@@ -75,7 +75,7 @@ Danach die App installieren, **„Neue Familie einrichten“** wählen, Server-A
 ### Server aktualisieren (direkt von GitHub)
 
 ```bash
-sudo familyplaner-update --repo https://github.com/<name>/<repo>.git   # beim ersten Mal
+sudo familyplaner-update --repo https://github.com/ReuschlerIT/Familyplaner.git   # beim ersten Mal
 sudo familyplaner-update                                                # danach
 ```
 
