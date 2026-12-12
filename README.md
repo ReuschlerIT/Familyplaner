@@ -61,7 +61,7 @@ Unterstützt: Debian 12/13, Ubuntu 22.04/24.04, Raspberry Pi OS (64 Bit). Du bra
 
 ```bash
 sudo apt install -y git
-sudo git clone https://github.com/<name>/<repo>.git /opt/familyplaner-src
+sudo git clone https://github.com/ReuschlerIT/Familyplaner.git /opt/familyplaner-src
 cd /opt/familyplaner-src/deploy/native
 sudo bash install.sh
 ```
