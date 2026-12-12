@@ -9,8 +9,6 @@ Der Familyplaner besteht aus zwei Teilen:
 
 Ohne Werbung, ohne Abo und ohne Google-Konto. Die Daten liegen nur auf eurem Server.
 
-> **Hinweis zum Stand:** Die Version ist mit automatischen Tests geprüft, aber noch nicht im echten Betrieb ausprobiert, also weder auf einem Handy noch auf einem Linux-Server. Beim ersten Einrichten bitte mit Fehlern rechnen und diese melden.
-
 ---
 
 ## Teil 1: Server einrichten
