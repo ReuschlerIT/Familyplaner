@@ -1,0 +1,10 @@
+# Skripte immer mit LF (sonst laufen sie auf dem Linux-Server nicht)
+*.sh text eol=lf
+gradlew text eol=lf
+deploy/native/familyplaner-admin text eol=lf
+deploy/native/familyplaner-update text eol=lf
+deploy/native/Caddyfile* text eol=lf
+*.yml text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary

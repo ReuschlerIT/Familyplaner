@@ -1,0 +1,484 @@
+# Familyplaner – Anleitung
+
+Stand: Version 0.5.0 (11. Dezember 2026)
+
+Der Familyplaner besteht aus zwei Teilen:
+
+- **Server:** läuft zu Hause auf einem Linux-Rechner, zum Beispiel einem Raspberry Pi oder einem Mini-PC. Er speichert alle Daten der Familie.
+- **App:** für Android. Jedes Familienmitglied installiert sie auf seinem Handy.
+
+Ohne Werbung, ohne Abo und ohne Google-Konto. Die Daten liegen nur auf eurem Server.
+
+> **Hinweis zum Stand:** Die Version ist mit automatischen Tests geprüft, aber noch nicht im echten Betrieb ausprobiert, also weder auf einem Handy noch auf einem Linux-Server. Beim ersten Einrichten bitte mit Fehlern rechnen und diese melden.
+
+---
+
+## Teil 1: Server einrichten
+
+### 1.1 Was du brauchst
+
+| Was | Hinweis |
+|---|---|
+| Linux-Rechner, der dauerhaft läuft | Siehe die Systemvoraussetzungen unten. |
+| Internetanschluss mit **öffentlicher IPv4-Adresse** | Bei **DS-Lite** (oft bei Kabel- und Glasfaseranschlüssen) ist der Server von außen nicht per IPv4 erreichbar. Beim Anbieter nach einer öffentlichen IPv4 fragen, oder einen Tunnel-Dienst nutzen. |
+| **Eigene Domain oder DynDNS-Name** | Zum Beispiel `familie.meinname.de`. Sie muss auf die IP-Adresse deines Anschlusses zeigen; ein DynDNS-Dienst hält das aktuell, wenn sich die IP ändert. |
+| Zugang zum **Router** | Für die Portweiterleitung von 80 und 443. |
+| E-Mail-Adresse | Für das kostenlose HTTPS-Zertifikat von Let's Encrypt. |
+
+#### Systemvoraussetzungen für den Server
+
+| | **Mindestens** | **Empfohlen** |
+|---|---|---|
+| **Gerät** | Raspberry Pi 4 (2 GB) oder ein alter PC/Laptop | Raspberry Pi 5 (4 oder 8 GB), Mini-PC (z. B. Intel N100) oder ein NAS mit Docker |
+| **Prozessor** | 64 Bit (ARM64 oder x86-64), 2 Kerne | 4 Kerne |
+| **Arbeitsspeicher (RAM)** | 2 GB plus 2 GB Auslagerungsspeicher (Swap) | 4 GB oder mehr |
+| **Speicher** | 16 GB frei | SSD mit 128 GB oder mehr (Fotos und Videos wachsen mit der Zeit) |
+| **Speichermedium** | SD-Karte (möglich, aber langsam und verschleißanfällig) | SSD, am Raspberry Pi per USB 3 oder NVMe |
+| **Betriebssystem** | Debian 12, Ubuntu 22.04 LTS oder Raspberry Pi OS (64 Bit) | Debian 12 / Ubuntu 24.04 LTS / Raspberry Pi OS Bookworm (64 Bit) |
+| **Software** | Docker mit Docker Compose v2 (installiert `install.sh` bei Bedarf selbst) – oder ohne Docker, siehe 1.9 | wie Mindestens |
+| **Internet (Upload)** | 10 Mbit/s | 40 Mbit/s oder mehr (für Fotos und Videos von unterwegs) |
+| **Sicherung** | zweites Laufwerk oder USB-Stick für `backup.sh` | externe Festplatte oder NAS, zusätzlich eine Kopie außer Haus |
+| **Stromversorgung** | Original-Netzteil | zusätzlich eine USV, damit die Datenbank bei Stromausfall nicht beschädigt wird |
+
+Hinweise:
+
+- **Nur 64 Bit:** Ein 32-Bit-System, etwa ein altes Raspberry Pi OS oder ein Raspberry Pi 3 mit 32 Bit, wird nicht unterstützt.
+- **Das erste Bauen braucht am meisten Speicher.** Der Server wird bei der Installation auf dem Gerät gebaut. Mit nur 2 GB RAM muss Swap eingerichtet sein, sonst kann das Bauen abbrechen. Auf Raspberry Pi OS geht das so: in `/etc/dphys-swapfile` den Wert `CONF_SWAPSIZE=2048` eintragen, dann `sudo systemctl restart dphys-swapfile`. Im laufenden Betrieb braucht der Server deutlich weniger, für eine Familie etwa 0,5 bis 1 GB RAM für alle Dienste zusammen.
+- **Speicherbedarf grob:** Programme und Datenbank etwa 5 GB. Ein Foto belegt etwa 0,5 bis 1,5 MB (die App verkleinert es auf höchstens 2048 Pixel), ein Video bis zu 100 MB.
+- Diese Werte sind Erfahrungswerte für die verwendeten Bausteine (Java-Server, PostgreSQL, ntfy, Caddy) und noch nicht auf echter Hardware gemessen.
+
+### 1.2 Router vorbereiten
+
+1. Dem Server im Router eine **feste lokale IP-Adresse** geben, zum Beispiel `192.168.178.50`.
+2. **Portfreigaben** einrichten:
+   - TCP **80** → Server (für das HTTPS-Zertifikat).
+   - TCP **443** → Server (für App und Push).
+3. **DynDNS** einrichten, im Router oder beim Domain-Anbieter, sodass `familie.meinname.de` auf die öffentliche IP zeigt.
+
+Bei einer FRITZ!Box: *Internet → Freigaben → Portfreigaben* und *Internet → Freigaben → DynDNS*.
+
+### 1.3 Installieren
+
+Diese Anleitung nutzt Docker. Ohne Docker geht es mit den Skripten in `deploy/native/`, siehe **1.9**.
+
+1. Den Projektordner auf den Server kopieren, zum Beispiel nach `/opt/familyplaner`, per USB-Stick, `scp` oder WinSCP.
+   Nötig sind die Ordner `deploy`, `server`, `shared` und `gradle` sowie die Dateien `gradlew`, `settings.gradle.kts`, `build.gradle.kts` und `gradle.properties`.
+2. Auf dem Server ein Terminal öffnen und ausführen:
+
+   ```bash
+   cd /opt/familyplaner/deploy
+   chmod +x install.sh backup.sh
+   sudo ./install.sh
+   ```
+
+3. Das Skript erledigt Folgendes:
+   - Es installiert Docker, falls es fehlt.
+   - Es fragt nach der **Domain** und der **E-Mail-Adresse**.
+   - Es erzeugt zufällige Passwörter und legt sie in `deploy/.env` ab.
+   - Es baut den Server und startet alle Dienste. Das dauert beim ersten Mal einige Minuten, auf einem Raspberry Pi auch länger.
+   - Am Ende zeigt es die **Server-Adresse** und den **Einrichtungs-Code** an.
+
+4. **Den Einrichtungs-Code notieren.** Mit ihm legst du in der App die Familie an. Er gilt nur einmal.
+
+Danach laufen vier Dienste (Container):
+
+| Dienst | Aufgabe |
+|---|---|
+| `db` | PostgreSQL-Datenbank |
+| `server` | Familyplaner-Server |
+| `ntfy` | Push-Benachrichtigungen ohne Google, erreichbar unter `https://<domain>/push` |
+| `caddy` | HTTPS mit automatischem Zertifikat |
+
+**Test:** Im Browser `https://familie.meinname.de/api/v1/health` öffnen. Es sollte eine kurze Antwort mit `"status":"ok"` und der Versionsnummer erscheinen.
+
+### 1.4 Einstellungen in `deploy/.env`
+
+Die Pflichtwerte legt `install.sh` an. Optional kannst du ergänzen (Vorlage: `deploy/env.example`):
+
+| Einstellung | Bedeutung |
+|---|---|
+| `LOCATION_RETENTION_DAYS=90` | Wie viele Tage der Standortverlauf gespeichert wird. |
+| `MAP_STYLE_LIGHT` / `MAP_STYLE_DARK` | Kartenstil. Standard ist OpenFreeMap, ohne Schlüssel. |
+| `MAP_SATELLITE` | Satellitenbilder für die Karte. Standard: Esri World Imagery. `MAP_SATELLITE=aus` schaltet die Satellitenansicht ab. Ohne Docker heißt der Wert `FP_MAP_SATELLITE`. Nutzungsbedingungen von Esri beachten. |
+| `NOMINATIM_URL` | Adresssuche (OpenStreetMap). |
+| `DATA_KEY` | Schlüssel für die verschlüsselten Daten (siehe 1.6). Normalerweise leer lassen. |
+| `HOLIDAYS_URL` | Quelle für Schulferien und Feiertage. Standard ist die OpenHolidays-API. |
+
+Nach einer Änderung ausführen:
+
+```bash
+cd /opt/familyplaner/deploy && sudo docker compose up -d
+```
+
+### 1.5 Sicherung (Backup) – unbedingt einrichten
+
+`backup.sh` sichert die Datenbank und alle Dateien: Fotos, Videos, Belege und den Schlüssel. Ältere Sicherungen als 14 Tage werden gelöscht.
+
+Einmal von Hand testen, Ziel zum Beispiel ein USB-Laufwerk:
+
+```bash
+sudo /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup
+```
+
+Täglich um 3:15 Uhr automatisch: `sudo crontab -e` öffnen und diese Zeile eintragen:
+
+```
+15 3 * * *  /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup
+```
+
+So stellst du die Datenbank wieder her:
+
+```bash
+cd /opt/familyplaner/deploy
+sudo docker compose exec -T db pg_restore -U familyplaner -d familyplaner --clean < /mnt/usb/familyplaner-backup/db_<datum>.dump
+```
+
+Die Dateien stellst du so wieder her: Server stoppen, `files_<datum>.tar.gz` in `deploy/data/` entpacken, Server starten.
+
+### 1.6 Wichtig: Der Datenschlüssel
+
+Seit Version 0.5.0 sind diese Daten auf dem Server **verschlüsselt** gespeichert:
+
+- Karten & Codes
+- Haushaltsbuch
+- Medikamente und Arzttermine
+- Notfall-Infos
+
+Der Schlüssel liegt in `deploy/data/server/data-key.txt`, außer du hast ihn in `.env` als `DATA_KEY` gesetzt.
+
+- **Geht der Schlüssel verloren, sind diese Daten nicht mehr lesbar.** `backup.sh` sichert ihn mit. Am besten zusätzlich eine Kopie an einem sicheren Ort aufbewahren, zum Beispiel im Passwort-Manager.
+- Den Schlüssel **nie nachträglich ändern**.
+
+### 1.7 Verwaltung auf dem Server
+
+Alle Befehle im Ordner `deploy` ausführen:
+
+| Aufgabe | Befehl |
+|---|---|
+| Status der Dienste | `sudo docker compose ps` |
+| Server-Protokoll ansehen | `sudo docker compose logs -f server` |
+| Alles neu starten | `sudo docker compose restart` |
+| Mitglieder auflisten | `sudo docker compose exec server familyplaner-admin members` |
+| Elternteil hat das Passwort vergessen | `sudo docker compose exec server familyplaner-admin reset-password <e-mail> <neues-passwort>` (mindestens 10 Zeichen) |
+| Alle Geräte eines Mitglieds abmelden, z. B. bei verlorenem Handy | `sudo docker compose exec server familyplaner-admin logout-member <mitglieds-id>` (die ID zeigt `members`) |
+| Einrichtungs-Code erneut anzeigen, solange noch keine Familie angelegt ist | `sudo docker compose exec server familyplaner-admin setup-code` |
+
+### 1.8 Server aktualisieren
+
+1. Neue Projektdateien über die alten kopieren. Den Ordner `deploy/data` und die Datei `deploy/.env` **nicht** überschreiben.
+2. Vorher eine Sicherung machen (siehe 1.5).
+3. Neu bauen und starten:
+
+   ```bash
+   cd /opt/familyplaner/deploy && sudo docker compose up -d --build
+   ```
+
+Datenbank-Änderungen spielt der Server beim Start automatisch ein.
+
+### 1.9 Alternative: Installation ohne Docker
+
+Wer kein Docker möchte, installiert alle Bausteine direkt auf dem System. Dafür liegen fertige Skripte in `deploy/native/`. Das Ergebnis ist dasselbe wie mit Docker, nur als normale Systemdienste:
+
+| Dienst | Herkunft | erreichbar |
+|---|---|---|
+| `postgresql` | Paket der Distribution | nur lokal |
+| `familyplaner` | aus dem Quellcode gebaut, läuft als eigener Benutzer `familyplaner` | nur lokal, `127.0.0.1:8080` |
+| `ntfy` | offizielle Paketquelle `archive.ntfy.sh` | nur lokal, `127.0.0.1:2586` |
+| `caddy` | Paket der Distribution (Ubuntu 22.04: offizielle Caddy-Quelle) | Ports 80 und 443 |
+
+Java 17 kommt aus der Distribution. Debian 13 hat kein Java 17 mehr; dort nimmt das Skript Eclipse Temurin (`packages.adoptium.net`).
+
+**Unterstützt:** Debian 12 und 13, Ubuntu 22.04 und 24.04, Raspberry Pi OS Bookworm, jeweils **64 Bit**. Die Systemvoraussetzungen aus 1.1 gelten genauso, nur ohne Docker.
+
+> Vorher prüfen: Auf dem Rechner darf kein anderer Webserver (Apache, nginx) die Ports 80 oder 443 belegen. Das Skript bricht sonst mit einem Hinweis ab.
+
+**Installieren**
+
+1. Router vorbereiten wie in 1.2.
+2. Den Projektordner auf den Server kopieren, und zwar nach **`/opt/familyplaner-src`**, nicht nach `/opt/familyplaner`: Dort wird der fertige Server installiert.
+3. Ausführen:
+
+   ```bash
+   cd /opt/familyplaner-src/deploy/native
+   chmod +x *.sh familyplaner-admin
+   sudo ./install.sh
+   ```
+
+4. Das Skript fragt Domain und E-Mail ab und erledigt dann alles Weitere:
+   - Es installiert die Pakete und legt Datenbank und Benutzer an.
+   - Es erzeugt Passwörter.
+   - Es baut den Server; das dauert beim ersten Mal 5 bis 15 Minuten.
+   - Es richtet ntfy und Caddy ein und startet alles.
+   - Am Ende zeigt es den **Einrichtungs-Code**. Weiter geht es mit Teil 2.
+
+Macht schon ein anderer Rechner HTTPS für deine Domain (z. B. ein Reverse-Proxy mit Authelia), installierst du mit `sudo FP_BEHIND_PROXY=1 ./install.sh`; die Einrichtung des Proxys beschreibt `Anleitung-HTTPS-Authelia.md`.
+
+Das Skript lässt sich gefahrlos erneut ausführen; vorhandene Passwörter und Daten bleiben erhalten. Eine vorhandene `/etc/caddy/Caddyfile` bzw. `/etc/ntfy/server.yml` wird als `.orig` gesichert.
+
+**Wo liegt was?**
+
+| Was | Ort |
+|---|---|
+| Server-Programm | `/opt/familyplaner/server` (die vorige Version liegt nach einem Update in `server.old`) |
+| Daten (Fotos, Videos, **`data-key.txt`**) | `/var/lib/familyplaner` |
+| Einstellungen (Passwörter, Domain, optionale Werte wie in 1.4) | `/etc/familyplaner/familyplaner.env` |
+| Datenbank | PostgreSQL, Datenbank und Benutzer `familyplaner` |
+| Caddy- und ntfy-Einstellungen | `/etc/caddy/Caddyfile`, `/etc/ntfy/server.yml` |
+
+Das Skript trägt außerdem `127.0.0.1 <deine-domain>` in `/etc/hosts` ein. Damit erreicht der Server seine eigene Push-Adresse auch dann, wenn der Router kein „NAT-Loopback“ kann.
+
+**Befehle ohne Docker**
+
+| Aufgabe | Befehl |
+|---|---|
+| Status | `systemctl status familyplaner caddy ntfy postgresql` |
+| Protokoll ansehen | `sudo journalctl -u familyplaner -f` |
+| Neu starten (z. B. nach Änderung der Einstellungen) | `sudo systemctl restart familyplaner` |
+| Einrichtungs-Code erneut anzeigen | `sudo journalctl -u familyplaner \| grep Einrichtungs-Code` oder `sudo familyplaner-admin setup-code` |
+| Verwaltung (wie in 1.7) | `sudo familyplaner-admin members`, `… reset-password <e-mail> <passwort>`, `… logout-member <id>` |
+
+**Sicherung ohne Docker**
+
+`deploy/native/backup.sh` sichert Datenbank, Daten (mit Schlüssel) und Einstellungen. Ältere Sicherungen als 14 Tage werden gelöscht. Täglich per `sudo crontab -e`:
+
+```
+15 3 * * *  /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup
+```
+
+So stellst du alles wieder her:
+
+```bash
+sudo systemctl stop familyplaner
+sudo runuser -u postgres -- pg_restore -d familyplaner --clean --if-exists < /mnt/usb/familyplaner-backup/db_<datum>.dump
+sudo tar -xzf /mnt/usb/familyplaner-backup/files_<datum>.tar.gz -C /
+sudo systemctl start familyplaner
+```
+
+**Aktualisieren ohne Docker**
+
+*Direkt von GitHub (empfohlen):* Liegt das Projekt in einem GitHub-Repository, genügt einmalig
+
+```bash
+sudo familyplaner-update --repo https://github.com/<name>/<repo>.git
+```
+
+Der Befehl merkt sich die Adresse (`/etc/familyplaner/git`), holt den neuesten Stand nach `/opt/familyplaner-src` und startet `update.sh` (Sicherung, Bauen, Neustart). Ab dann reicht `sudo familyplaner-update`; einen anderen Zweig wählt `--branch <name>`. Ein privates Repository braucht einen Zugang (z. B. Deploy-Key oder Token in der URL). Installiert wird der Befehl von `install.sh` und `update.sh`; beim ersten Mal also einmal wie unten von Hand aktualisieren.
+
+*Von Hand:*
+
+1. Die neuen Projektdateien über `/opt/familyplaner-src` kopieren.
+2. Ausführen:
+
+   ```bash
+   cd /opt/familyplaner-src/deploy/native && chmod +x *.sh familyplaner-admin && sudo ./update.sh
+   ```
+
+`update.sh` macht zuerst eine Sicherung nach `/var/backups/familyplaner`, baut dann die neue Version und startet den Server neu. Startet die neue Version nicht, zeigt das Skript den Befehl, mit dem du zur alten Version zurückkehrst.
+
+---
+
+## Teil 2: App installieren
+
+### 2.1 Familyplaner-App
+
+Die App gibt es nicht im Play Store. Sie wird als APK-Datei installiert.
+
+1. Die Datei `app-debug.apk` aufs Handy bringen, zum Beispiel per USB-Kabel, Cloud oder E-Mail an dich selbst. Sie liegt nach dem Bauen unter `app\build\outputs\apk\debug\`.
+2. Die Datei auf dem Handy antippen.
+3. Android fragt nach „Unbekannte Apps installieren“: für den Dateimanager oder Browser **erlauben**.
+4. **Installieren** tippen.
+
+Voraussetzung ist **Android 8.0** oder neuer.
+
+> Updates: Eine neue APK einfach über die alte installieren, die Daten bleiben erhalten. Die neue APK muss auf demselben PC gebaut sein, sonst lehnt Android das Update ab.
+
+### 2.2 ntfy-App (für sofortige Benachrichtigungen)
+
+Damit Nachrichten, SOS und Erinnerungen **sofort** ankommen, braucht jedes Handy zusätzlich die kostenlose App **ntfy**. Es gibt sie im Play Store oder bei F-Droid. Die App muss nur installiert sein, eingerichtet wird nichts: Der Familyplaner meldet sich dort automatisch an.
+
+Ohne ntfy kommen Meldungen nur etwa alle 15 Minuten.
+
+### 2.3 Akku-Optimierung ausschalten
+
+Viele Handys beenden Apps im Hintergrund. Dann kommen Benachrichtigungen zu spät, und der Standort wird nicht geteilt. In der App unter **Mehr → Benachrichtigungen** steht die passende Anleitung für dein Handy, zum Beispiel Samsung oder Xiaomi. Wichtig ist das für **Familyplaner und ntfy**.
+
+---
+
+## Teil 3: Familie einrichten
+
+### 3.1 Erstes Elternteil: Familie anlegen
+
+1. App öffnen und **„Neue Familie einrichten“** wählen.
+2. Folgendes eingeben:
+   - **Server-Adresse**, z. B. `familie.meinname.de`
+   - **Einrichtungs-Code** vom Server
+   - **Familienname**, dein Name und deine Farbe
+   - **E-Mail und Passwort** (mindestens 10 Zeichen)
+3. **„Familie anlegen“** tippen.
+
+Danach bitte gleich einstellen:
+
+- **Mehr → Familie & Wohnort:** Wohnort (für Wetter und Kleidungstipp) und ob neue Mitglieder bestätigt werden müssen.
+- **Ferien & Betreuung → Bundesland** (oben rechts) für die Schulferien. Standard ist Thüringen.
+
+### 3.2 Weitere Mitglieder einladen
+
+1. Ein Elternteil öffnet **Mehr → Mitglied einladen**.
+2. Die Rolle wählen:
+   - **Elternteil:** darf alles.
+   - **Kind:** mit Vorlage „unter 10“, „ab 10“ oder „Teenager“. Die Vorlage legt fest, welche Bereiche das Kind sieht und bearbeiten darf.
+   - **Gast:** zum Beispiel Oma oder Babysitter, mit eingeschränkten Rechten.
+3. Die App zeigt eine **Einladungs-ID** (`XXXX-XXXX`) und einen **QR-Code**. Die Einladung gilt nur einmal und läuft nach einer Weile ab.
+4. Auf dem neuen Handy:
+   - **„Mit Einladung beitreten“** wählen.
+   - **QR-Code scannen**, oder Server-Adresse und ID von Hand eingeben.
+   - Namen und Farbe wählen und **„Beitreten“** tippen.
+5. Ist die Bestätigung eingeschaltet, nimmt ein Elternteil das neue Mitglied unter **Mehr → Beitrittsanfragen** an.
+
+Kinder brauchen kein Passwort. Ihr Handy bleibt angemeldet.
+
+### 3.3 Weiteres Gerät für ein Elternteil
+
+Auf einem neuen Handy oder Tablet **„Als Elternteil anmelden“** wählen und Server-Adresse, E-Mail und Passwort eingeben.
+
+### 3.4 Rechte anpassen
+
+Unter **Mehr → Familienmitglieder** öffnet das Schild-Symbol neben einem Kind oder Gast die Rechte. Pro Bereich gibt es drei Stufen: **keins**, **lesen** oder **bearbeiten**. Dort wird auch der **Kinder-Modus** ein- oder ausgeschaltet; er bietet große Bildkacheln, Vorlesen und gesperrte Einstellungen.
+
+Das **Haushaltsbuch** ist immer nur für Eltern.
+
+---
+
+## Teil 4: Die App benutzen
+
+### 4.1 Grundlagen
+
+- **Unten** sind die Hauptbereiche: Heute, Kalender, Aufgaben, Karte, Chat und **Mehr**. Unter „Mehr“ liegen alle Module und Einstellungen.
+- **Startseite:** Oben stehen Datum, Begrüßung, Aktualisieren, Benachrichtigungen und dein Profilbild, darunter die Familie. Es folgt die Wetter-Kachel mit animiertem Himmel (Sonne, Wolken, Regen, Schnee, Gewitter, nachts Mond und Sterne), Temperatur, Kleidungstipp und 6-Tage-Vorschau. Darunter liegen alle Bereiche als Kacheln. Die Animation läuft auch, wenn am Handy „Animationen entfernen“ aktiv ist; abschalten kannst du sie unter *Mehr → Design*.
+- **Kalender:** Oben wählst du die Ansicht **Monat**, **Woche**, **Tag** oder **Liste**. Die Woche beginnt am Montag, im Monat stehen die Kalenderwochen links. Mit den Pfeilen oder durch Wischen nach links/rechts blätterst du. In der Wochenansicht öffnet ein Tipp auf den Tag die Tagesansicht mit Zeitleiste. Die Farbe eines Termins ist die Farbe des Familienmitglieds. Die App merkt sich die zuletzt gewählte Ansicht.
+- **Design** (*Mehr → Design*, gilt nur für dieses Handy): Hell, Dunkel oder wie das Handy, Akzentfarbe, Farben vom Hintergrundbild (ab Android 12), Schriftgröße, Ecken und ob die Bereiche als **Kacheln** oder als **Liste** erscheinen. „Zurücksetzen“ stellt das helle Standard-Design wieder her.
+- **Kacheln anpassen** (Startseite unten oder *Mehr → Design*): Am Griff ⠿ ziehen verschiebt eine Kachel. Über das Symbol rechts wählst du je Kachel **Klein** (zwei nebeneinander), **Breit** (ganze Zeile) oder **Mit Inhalt** (ganze Zeile mit Inhalt: heutige Termine, offene Aufgaben, Einkaufsliste, Chats, Countdowns, Essen heute, Fahrten, Geburtstage). Das Auge blendet eine Kachel auf der Startseite aus, unter „Mehr“ bleibt sie erreichbar. „Nach Themen gruppieren“ aus erlaubt eine völlig freie Reihenfolge. „Standard“ stellt die ursprüngliche Anordnung wieder her.
+- **Farbige Kacheln:** Die Kacheln sind hell eingefärbt, passend zur Farbe ihres Symbols. Unter *Kacheln anpassen* wählst du über die Palette je Kachel eine andere Pastellfarbe, „Ohne“ (weiß) oder „Automatisch“. Der Schalter „Farbige Kacheln“ schaltet alle Farben ab.
+- **Schnell-Status:** Oben auf der Startseite setzt ein Tipp z. B. „ist auf dem Heimweg“. Über „Status setzen“ gibt es weitere Vorschläge oder einen eigenen Text. Die Familie sieht den Status, Kinder unter „Wo ist …?“. Er läuft nach einigen Stunden ab, eigene Texte am Ende des Tages.
+- **Benachrichtigungsverlauf leeren:** in der Benachrichtigungszentrale oben rechts das Besen-Symbol. Löscht nur deine eigenen Benachrichtigungen, auf all deinen Geräten.
+- **SOS-Fenster beim Kind:** neben „Telefon“ gibt es je Elternteil den Knopf **App** – ruft über WLAN an, auch ohne Handyempfang.
+- **Handy suchen** (nur Eltern, *Mehr → Handy suchen* oder auf der Karte bei einer Person „Klingeln“): Das Handy klingelt laut und vibriert, auch wenn es lautlos ist. Es hört auf, wenn dort „Gefunden – Ton aus“ gedrückt wird, spätestens nach 3 Minuten. Ohne die ntfy-App kann es bis zu 15 Minuten dauern, bis das Handy die Anfrage bekommt. Damit es sofort klingelt, auf dem gesuchten Handy: ntfy installiert und verbunden (*Einstellungen → Benachrichtigungen → Selbsttest*), Familyplaner und ntfy bei der Akku-Optimierung **ausgenommen** (Samsung: *Akku → Hintergrundnutzungslimits*, beide nicht unter „Schlafende Apps“), und „Wecker und Erinnerungen“ erlaubt.
+- **Routinen** (*Planen → Routinen*): Wiederkehrende Erinnerungen, z. B. jeden Morgen um 7:00 „Schwimmsachen einpacken“ oder So–Do um 19:30 „Hausaufgabenheft vorschreiben“. Wochentage und Personen wählst du aus; jede gewählte Person wird auf dem eigenen Handy erinnert, auch Kinder. Für Erinnerungen genau auf die Minute fragt die App einmal nach der Erlaubnis „Alarme & Erinnerungen“.
+- **Karte:** Sie ist immer hell und gut lesbar. Nur wer das dunkle Design nutzt und *Design → Karte auch dunkel* einschaltet, bekommt eine dunkle Karte.
+- **Offline:** Alles funktioniert auch ohne Netz. Änderungen werden übertragen, sobald der Server wieder erreichbar ist.
+- **Benachrichtigungen** stellst du unter **Mehr → Benachrichtigungen** ein: was du bekommst, eine Ruhezeit, und ein **Selbsttest** prüft, ob Push funktioniert.
+
+### 4.2 Die Bereiche im Überblick
+
+| Bereich | Wofür |
+|---|---|
+| **Heute** | Termine, Aufgaben, Essen, Fahrten, Geburtstage, Wetter und Countdowns auf einen Blick. |
+| **Kalender** | Familientermine, auch wiederkehrend. Ferien, Feiertage, Reisen, Arzttermine und Fahrten erscheinen automatisch. Import aus dem Handy-Kalender über *Mehr → Kalender importieren*. |
+| **Aufgaben** | Mit Bild, Punkten und Erledigt-Haken. Kinder bekommen eine Belohnungs-Animation. |
+| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). |
+| **Karte** | Wo ist wer? Standort teilen, Verlauf, **Sicherheitszonen** (z. B. Meldung „Lena ist in der Schule angekommen“; Ort per Adresssuche oder Tippen auf die Karte). Startet in **3D**; unten rechts umschalten zwischen **2D/3D** und **Satellit/Karte**. Zoomen mit zwei Fingern. |
+| **Wo ist …?** | Zeigt, wo die Eltern sind. Haben sie einen Schnell-Status gesetzt (z. B. „ist auf dem Heimweg“), steht dieser dort. |
+| **SOS** | Großer Knopf. **Kurz drücken:** schickt allen Eltern sofort eine Meldung mit Standort. **1 Sekunde halten** (der Kreis um den Knopf füllt sich): Meldung und ein sehr lauter Sirenenton, auch bei lautlosem Handy. Dazu öffnet sich ein Fenster mit großen Bildern der Eltern (und den Notfallkontakten): Antippen ruft direkt an. Das Fenster schließt ein Tipp daneben, die Zurück-Taste oder „Schließen“; „Jemanden anrufen“ öffnet es wieder. Der Ton hört erst auf, wenn man noch einmal kurz auf SOS drückt. Läuft er schon länger als 5 Sekunden, ist dafür die 4-stellige **Alarm-PIN** nötig, die Eltern unter *Mehr → SOS-Alarm-PIN* festlegen. Die App fragt einmal nach der Erlaubnis zum Telefonieren. |
+| **Einkaufsliste** | Gemeinsam, mit Abhaken. Auch als Widget. Oben rechts umschalten: nach Kategorien, einfache Liste oder **mit Bildern (für Kinder)** – große Bildkacheln. Im Kinder-Modus öffnen Kinder die Liste über „Einkaufsliste“ und können dort nur abhaken, nichts hinzufügen oder löschen. Die Ansicht gilt je Gerät. |
+| **Pinnwand** | Zettel und Fotos für alle. |
+| **Notfall-Infos** | Allergien, Medikamente, Ärzte und Versicherung, auch offline lesbar. |
+| **Essensplan** | Wochenplan, Rezepte (Import per „Teilen“ aus dem Browser), Kochmodus, Essenswünsche der Kinder. Reiter **Entdecken**: Rezeptvorschläge von Gaumenfreundin, Familienkost und Chefkoch mit Suche und Schnellfiltern (Schnell, Kinder, Vegetarisch …); antippen → *Importieren* legt das Rezept unter *Rezepte* ab. |
+| **Stundenplan** | Pro Kind, mit A/B-Wochen, Ausfall und Vertretung. |
+| **Fahrdienst** | Wer fährt wann wohin? Knopf „Ich fahre“, Hinweis, wenn niemand eingetragen ist. |
+| **Taschengeld** | Automatische Gutschrift, Aufgaben-Bonus, Sparziele. |
+| **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
+| **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
+
+### 4.3 Neu in Version 0.5.0
+
+**Haushaltsbuch** (nur Eltern, *Mehr → Haushaltsbuch*)
+
+- **+** legt eine Buchung an: Betrag, Ausgabe oder Einnahme, Kategorie, Datum und optional ein Foto vom Kassenbon.
+- Im Reiter **Daueraufträge** stehen zum Beispiel Miete, Strom oder Kindergeld. Sie werden am Fälligkeitstag automatisch gebucht.
+- Im Reiter **Budget** legst du Monatsgrenzen fest, gesamt oder pro Kategorie. Bei 90 % kommt ein Hinweis.
+- Das Download-Symbol oben exportiert alles als **CSV-Datei** für Excel.
+- Screenshots sind in diesem Bereich gesperrt.
+
+**Karten & Codes** (*Mehr → Karten & Codes*)
+
+- Zum Öffnen braucht es **Fingerabdruck oder Handy-PIN**. Das Handy muss also eine Bildschirmsperre haben.
+- **Kundenkarte:** „Karte scannen“ liest den Barcode mit der Kamera. An der Kasse die Karte antippen; der Bildschirm wird dann hell.
+- **WLAN:** Netzname und Passwort eintragen. Gäste scannen den angezeigten QR-Code mit ihrer Kamera und sind verbunden.
+- **Code / Zugang / Notiz:** zum Beispiel Alarmanlage, Fahrradschloss oder Router-Passwort.
+- **Wer darf das sehen?** Pro Eintrag: nur ich, ausgewählte Mitglieder oder alle. Nur wer den Eintrag angelegt hat, kann ihn ändern.
+
+**Ferien & Betreuung** (*Mehr → Ferien & Betreuung*)
+
+- Zeigt die kommenden Schulferien und Feiertage.
+- Antippen einer Ferienzeit trägt ein, **wer frei hat** oder **wer betreut**, auch Personen außerhalb der App wie „Oma“.
+- Bei jeder Ferienzeit steht, ob alle Tage abgedeckt sind. Bis 4 Wochen vorher bekommen die Eltern einen Hinweis auf Lücken.
+
+**Urlaub** (*Mehr → Urlaub*)
+
+- Neue Reise anlegen: Ziel suchen (für das Wetter), Zeitraum und Mitreisende.
+- **Packliste:** pro Person, mit Vorschlägen passend zur Jahreszeit. Kinder haken ihre eigene Liste ab.
+- **Budget**, **Dokumente** (PDF oder Foto von Buchung und Tickets) und **Infos** mit Wetter am Ziel.
+
+**Medikamente & Arzttermine** (*Mehr → Medikamente & Arzttermine*)
+
+- **Medikament anlegen:** für wen, Dosis, Uhrzeiten und Zeitraum. Zur Uhrzeit kommt eine Erinnerung.
+- Im Reiter **Heute** wird abgehakt. Eltern sehen, ob ein Kind sein Medikament genommen hat, und bekommen nach 30 Minuten einen Hinweis, wenn nicht.
+- **Termine:** Arzt, Vorsorge, Impfung oder Zahnarzt. Die Erinnerung kommt am Vorabend und 2 Stunden vorher.
+- **U-Untersuchungen** werden vorgeschlagen, wenn beim Kind das Geburtsdatum **mit Jahr** im Profil steht. Antippen legt den Termin an.
+- Kinder sehen nur ihre eigenen Einträge.
+
+**Galerie** (*Mehr → Galerie*)
+
+- Album anlegen. Optional „Nur für ausgewählte Mitglieder“; Eltern sehen es immer.
+- **+** im Album fügt Fotos oder **Videos** (bis 100 MB) hinzu.
+- Ein Foto antippen öffnet die Großansicht mit Reaktionen ❤️😂, Kommentaren und Bildunterschrift.
+- Aus **Chat und Pinnwand:** Bild groß öffnen, dann **„Ins Album“**.
+- GPS-Daten werden aus Fotos entfernt.
+
+**Countdowns** (*Mehr → Countdowns*)
+
+- Ferien, Weihnachten, Reisen und Geburtstage erscheinen automatisch, eigene kommen mit **+** dazu.
+- Die nächsten Countdowns erscheinen auf „Heute“. Für Kinder heißt es „Noch 12 × schlafen“.
+
+### 4.4 Widgets für den Startbildschirm
+
+Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gibt fünf Widgets:
+
+- **Heute:** Termine, Essen und Wetter.
+- **Einkaufsliste:** direkt abhaken.
+- **Stundenplan**
+- **Essen heute**
+- **Countdowns**
+
+### 4.5 Standort teilen
+
+Unter **Mehr → Standort teilen**:
+
+1. Das Teilen einschalten.
+2. Die Standort-Berechtigung auf **„Immer erlauben“** stellen, damit es auch im Hintergrund funktioniert.
+3. Die Akku-Optimierung ausschalten (siehe 2.3).
+
+Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf wird nach 90 Tagen gelöscht, sofern nichts anderes eingestellt ist.
+
+---
+
+## Teil 5: Hilfe bei Problemen
+
+| Problem | Lösung |
+|---|---|
+| App findet den Server nicht | Adresse ohne `https://` eingeben, z. B. `familie.meinname.de`. Im Browser `https://<domain>/api/v1/health` testen. Portfreigaben 80/443 und DynDNS prüfen. Bei DS-Lite siehe 1.1. |
+| Kein HTTPS-Zertifikat | Port 80 muss von außen erreichbar sein. Protokoll ansehen: `sudo docker compose logs caddy` (ohne Docker: `sudo journalctl -u caddy`). |
+| Benachrichtigungen kommen spät | ntfy-App installieren (2.2), Akku-Optimierung für Familyplaner **und** ntfy ausschalten (2.3), dann *Mehr → Benachrichtigungen → Selbsttest*. |
+| Standort wird nicht aktualisiert | Berechtigung „Immer erlauben“ prüfen, Akku-Optimierung ausschalten. |
+| „Karten & Codes“ lässt sich nicht öffnen | Am Handy eine Bildschirmsperre (PIN, Muster oder Fingerabdruck) einrichten. |
+| Ferien fehlen | Bundesland prüfen. Ist die Ferien-Quelle nicht erreichbar, zeigt die App nur die gesetzlichen Feiertage („offline berechnet“). |
+| Handy verloren | `familyplaner-admin logout-member <id>` auf dem Server (1.7 bzw. 1.9). Das Gerät verliert sofort den Zugang. |
+| Passwort vergessen (Elternteil) | `familyplaner-admin reset-password <e-mail> <neues-passwort>` (1.7). |
+| Einladung abgelaufen | Unter *Mehr → Mitglied einladen* eine neue erzeugen. |
+
+### Bekannte Einschränkungen (Version 0.5.0)
+
+- Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
+- Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.
+- Das Countdown-Widget zeigt immer „Noch N Tage“, nicht die Kinder-Form.
+- Es gibt nur eine App für Android, keine für iPhone.

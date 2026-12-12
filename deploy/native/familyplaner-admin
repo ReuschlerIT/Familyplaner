@@ -1,0 +1,8 @@
+#!/bin/sh
+# Verwaltung des Familyplaner-Servers (ohne Docker), z. B.:
+#   sudo familyplaner-admin members
+#   sudo familyplaner-admin reset-password <e-mail> <neues-passwort>
+#   sudo familyplaner-admin logout-member <mitglieds-id>
+#   sudo familyplaner-admin setup-code
+if [ "$(id -u)" -ne 0 ]; then echo "Bitte mit sudo starten." >&2; exit 1; fi
+exec runuser -u familyplaner -- sh -c 'set -a; . /etc/familyplaner/familyplaner.env; set +a; exec /opt/familyplaner/server/bin/server admin "$@"' familyplaner-admin "$@"

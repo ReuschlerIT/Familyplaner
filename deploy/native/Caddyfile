@@ -1,0 +1,25 @@
+# Familyplaner – Caddy ohne Docker (/etc/caddy/Caddyfile)
+{
+	email __ACME_EMAIL__
+}
+
+__DOMAIN__ {
+	encode gzip
+
+	# Push-Dienst (ntfy) unter /push
+	handle_path /push/* {
+		reverse_proxy 127.0.0.1:2586
+	}
+
+	# Familyplaner-API inkl. WebSocket
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

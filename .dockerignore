@@ -1,0 +1,6 @@
+# Lokale Test- und Build-Daten nicht ins Server-Image kopieren
+**/build
+**/.gradle
+server/data
+server/testdata
+app

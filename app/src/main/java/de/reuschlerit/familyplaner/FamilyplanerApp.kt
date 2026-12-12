@@ -1,0 +1,109 @@
+package de.reuschlerit.familyplaner
+
+import android.app.Application
+import android.content.Context
+import android.os.Build
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
+import coil.disk.DiskCache
+import de.reuschlerit.familyplaner.data.ApiClient
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import okhttp3.OkHttpClient
+import androidx.hilt.work.HiltWorker
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.*
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.HiltAndroidApp
+import de.reuschlerit.familyplaner.data.SyncRepository
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+
+@HiltAndroidApp
+class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactory {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var sync: SyncRepository
+    @Inject lateinit var api: ApiClient
+    @Inject lateinit var store: de.reuschlerit.familyplaner.data.SessionStore
+    @Inject lateinit var locationSharing: de.reuschlerit.familyplaner.location.LocationSharing
+    @Inject lateinit var appScope: kotlinx.coroutines.CoroutineScope
+
+    /** Bilder vom eigenen Server laden: mit Anmelde-Token, dauerhaft zwischengespeichert (auch offline sichtbar). */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .okHttpClient {
+            OkHttpClient.Builder().addInterceptor { chain ->
+                val token = runBlocking { runCatching { api.freshAccessToken() }.getOrNull() }
+                val req = chain.request().newBuilder().apply { if (token != null) header("Authorization", "Bearer $token") }.build()
+                chain.proceed(req)
+            }.build()
+        }
+        .respectCacheHeaders(false)
+        .diskCache { DiskCache.Builder().directory(cacheDir.resolve("media")).maxSizeBytes(300L * 1024 * 1024).build() }
+        .components { if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory()) else add(GifDecoder.Factory()) }
+        .crossfade(true)
+        .build()
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        // Echtzeit-Verbindung nur im Vordergrund; im Hintergrund übernimmt der periodische Abgleich (und später Push).
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = sync.startLive()
+            override fun onStop(owner: LifecycleOwner) = sync.stopLive()
+        })
+        SyncWorker.schedulePeriodic(this)
+        Notifications.createChannels(this)
+        // Nach dem Anmelden: Push einrichten, Standort-Freigabe und Benachrichtigungs-Einstellungen laden.
+        appScope.launch {
+            store.session.map { it?.deviceId }.distinctUntilChanged().collect { device ->
+                if (device == null) {
+                    locationSharing.stop()
+                    return@collect
+                }
+                val endpoint = de.reuschlerit.familyplaner.push.UnifiedPush.endpoint(this@FamilyplanerApp)
+                if (endpoint != null) runCatching { api.setPushEndpoint(endpoint) }
+                de.reuschlerit.familyplaner.push.UnifiedPush.register(this@FamilyplanerApp)
+                locationSharing.refresh()
+                sync.refreshNotificationPrefs()
+            }
+        }
+    }
+}
+
+/** Abgleich im Hintergrund alle 15 Minuten (kleinster Abstand, den Android erlaubt). */
+@HiltWorker
+class SyncWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val sync: SyncRepository,
+    private val importer: de.reuschlerit.familyplaner.data.CalendarImporter,
+    private val location: de.reuschlerit.familyplaner.location.LocationSharing,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        // Laufender Abgleich mit dem Samsung-/Gerätekalender (Abschnitt 3.8)
+        if (importer.ongoing) runCatching { importer.importSelected() }
+        sync.sync()
+        // Sicherheitsnetz: Standort-Dienst läuft noch? Gepufferte Punkte senden.
+        runCatching { location.refresh(); location.submit(null) }
+        return if (sync.status.value == null) Result.success() else Result.retry()
+    }
+
+    companion object {
+        fun schedulePeriodic(context: Context) {
+            val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync", ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+    }
+}

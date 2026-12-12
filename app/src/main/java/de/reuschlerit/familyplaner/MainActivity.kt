@@ -1,0 +1,76 @@
+package de.reuschlerit.familyplaner
+
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import de.reuschlerit.familyplaner.data.AccountRepository
+import de.reuschlerit.familyplaner.ui.MainScreen
+import de.reuschlerit.familyplaner.ui.onboarding.JoinLink
+import de.reuschlerit.familyplaner.ui.onboarding.OnboardingScreen
+import de.reuschlerit.familyplaner.ui.onboarding.WaitingForApprovalScreen
+import de.reuschlerit.familyplaner.ui.theme.FamilyplanerTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : androidx.fragment.app.FragmentActivity() {
+    @Inject lateinit var account: AccountRepository
+
+    /** Zuletzt geöffneter Link (Einladung oder Benachrichtigung). */
+    private val incomingIntent = MutableStateFlow<Intent?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        de.reuschlerit.familyplaner.ui.theme.DesignStore.init(this)
+        enableEdgeToEdge()
+        incomingIntent.value = intent
+        startAlarmFrom(intent)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        setContent {
+            FamilyplanerTheme {
+                // Statusleiste: dunkle Symbole im hellen Design, helle im dunklen – unabhängig vom Handy-Modus
+                val dark = de.reuschlerit.familyplaner.ui.theme.isAppDark()
+                androidx.compose.runtime.LaunchedEffect(dark) {
+                    val t = android.graphics.Color.TRANSPARENT
+                    enableEdgeToEdge(
+                        statusBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t),
+                        navigationBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t),
+                    )
+                }
+                val session by account.session.collectAsStateWithLifecycle()
+                val pending by account.pendingJoin.collectAsStateWithLifecycle()
+                val intent by incomingIntent.collectAsStateWithLifecycle()
+                val joinLink = intent?.dataString?.let { JoinLink.parse(it) }
+                when {
+                    session != null -> MainScreen(deepLink = intent?.takeIf { joinLink == null }, onDeepLinkHandled = { incomingIntent.value = null })
+                    pending != null -> WaitingForApprovalScreen(pending!!.name)
+                    else -> OnboardingScreen(initialLink = joinLink)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        incomingIntent.value = intent
+        startAlarmFrom(intent)
+    }
+
+    private fun startAlarmFrom(i: Intent?) {
+        val kind = i?.getStringExtra(de.reuschlerit.familyplaner.sos.SosAlarm.EXTRA_START_ALARM) ?: return
+        i.removeExtra(de.reuschlerit.familyplaner.sos.SosAlarm.EXTRA_START_ALARM)
+        getSystemService(android.app.NotificationManager::class.java).cancel(4716)
+        runCatching { de.reuschlerit.familyplaner.sos.SosAlarm.start(this, find = kind == "find") }
+    }
+
+}

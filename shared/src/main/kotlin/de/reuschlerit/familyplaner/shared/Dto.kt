@@ -1,0 +1,255 @@
+package de.reuschlerit.familyplaner.shared
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+
+// ---------- Anmeldung & Kopplung ----------
+
+@Serializable
+data class SetupRequest(
+    val setupCode: String,
+    val familyName: String,
+    val parentName: String,
+    val email: String,
+    val password: String,
+    val deviceName: String,
+    val color: String = "#2F6FD0",
+)
+
+@Serializable
+data class LoginRequest(val email: String, val password: String, val deviceName: String)
+
+@Serializable
+data class RefreshRequest(val refreshToken: String)
+
+@Serializable
+data class TokenResponse(
+    val accessToken: String,
+    val refreshToken: String,
+    val accessExpiresAt: Long,
+    val memberId: String,
+    val familyId: String,
+    val deviceId: String,
+)
+
+@Serializable
+data class JoinRequest(
+    val code: String,
+    val name: String,
+    val color: String,
+    val deviceName: String,
+)
+
+@Serializable
+enum class JoinStatus { APPROVED, PENDING, REJECTED }
+
+@Serializable
+data class JoinResponse(
+    val status: JoinStatus,
+    val tokens: TokenResponse? = null,
+    val pollToken: String? = null,
+)
+
+@Serializable
+data class JoinPollRequest(val pollToken: String)
+
+@Serializable
+data class ChangePasswordRequest(val memberId: String, val newPassword: String)
+
+// ---------- Familie & Mitglieder ----------
+
+@Serializable
+data class FamilyDto(
+    val id: String,
+    val name: String,
+    val timezone: String,
+    val bundesland: String?,
+    val requireApproval: Boolean,
+    /** Wohnort für Wetter (Abschnitt 3.1 Nr. 11). */
+    val placeName: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+)
+
+@Serializable
+data class MemberDto(
+    val id: String,
+    val name: String,
+    val role: Role,
+    val color: String,
+    val avatarMediaId: String? = null,
+    val birthday: String? = null,
+    val status: MemberStatus,
+    val kidMode: Boolean = false,
+    /** Telefonnummer für „Anrufen“ (z. B. bei SOS), optional. */
+    val phone: String? = null,
+)
+
+@Serializable
+data class MeResponse(
+    val member: MemberDto,
+    val family: FamilyDto,
+    val permissions: Map<Module, PermissionLevel>,
+    val deviceId: String,
+)
+
+@Serializable
+data class UpdateMemberRequest(
+    val name: String? = null,
+    val color: String? = null,
+    val birthday: String? = null,
+    val kidMode: Boolean? = null,
+    val role: Role? = null,
+    /** Leerer Text löscht die Nummer. */
+    val phone: String? = null,
+)
+
+@Serializable
+data class UpdateFamilyRequest(
+    val name: String? = null,
+    val bundesland: String? = null,
+    val requireApproval: Boolean? = null,
+    val placeName: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+)
+
+// ---------- Medien, Profilbild, Wetter ----------
+
+@Serializable
+data class MediaDto(val id: String, val mime: String, val size: Long, val hasThumb: Boolean)
+
+@Serializable
+data class SetAvatarRequest(val mediaId: String?)
+
+@Serializable
+data class GeoPlace(val name: String, val region: String?, val country: String?, val latitude: Double, val longitude: Double)
+
+@Serializable
+data class WeatherDay(val date: String, val code: Int, val minTemp: Double, val maxTemp: Double, val rainProbability: Int)
+
+@Serializable
+data class WeatherResponse(
+    val placeName: String,
+    val currentTemp: Double,
+    val currentCode: Int,
+    val description: String,
+    val tip: String,
+    val days: List<WeatherDay>,
+    val fetchedAt: Long,
+)
+
+@Serializable
+data class InviteCreateRequest(
+    val role: Role,
+    val validityMinutes: Int,
+    val prefillName: String? = null,
+)
+
+@Serializable
+data class InviteDto(
+    val id: String,
+    val role: Role,
+    val prefillName: String?,
+    val expiresAt: Long,
+    val createdBy: String,
+    /** Nur direkt nach dem Erzeugen gesetzt – der Server speichert lediglich einen Hash. */
+    val code: String? = null,
+    val joinUri: String? = null,
+)
+
+@Serializable
+data class JoinRequestDto(
+    val memberId: String,
+    val name: String,
+    val color: String,
+    val role: Role,
+    val deviceName: String,
+    val requestedAt: Long,
+)
+
+@Serializable
+data class DeviceDto(
+    val id: String,
+    val memberId: String,
+    val name: String,
+    val lastSeen: Long,
+    val current: Boolean,
+)
+
+@Serializable
+data class PermissionsDto(val memberId: String, val levels: Map<Module, PermissionLevel>)
+
+@Serializable
+data class ApplyTemplateRequest(val template: PermissionTemplate)
+
+@Serializable
+data class PushEndpointRequest(val endpoint: String?)
+
+// ---------- Synchronisierung ----------
+
+@Serializable
+data class RecordDto(
+    val id: String,
+    val type: String,
+    val ownerId: String,
+    val data: JsonElement?,
+    val deleted: Boolean,
+    val seq: Long,
+    val updatedAt: Long,
+    val updatedBy: String,
+)
+
+@Serializable
+data class PushChange(
+    val id: String,
+    val type: String,
+    val data: JsonElement? = null,
+    val deleted: Boolean = false,
+)
+
+@Serializable
+data class PushRequest(val changes: List<PushChange>)
+
+@Serializable
+data class PushResult(val id: String, val accepted: Boolean, val seq: Long? = null, val error: String? = null)
+
+@Serializable
+data class PushResponse(val results: List<PushResult>, val latestSeq: Long)
+
+@Serializable
+data class PullResponse(val records: List<RecordDto>, val latestSeq: Long, val hasMore: Boolean)
+
+/** Nachricht über den WebSocket: „Es gibt Änderungen bis seq – bitte /sync/pull aufrufen.“ */
+@Serializable
+data class WsEvent(val type: String, val seq: Long = 0)
+
+// ---------- Etappe 5a: Rezept-Import, Bildsuche, Wetter für Orte ----------
+
+@Serializable
+data class RecipeImportRequest(val url: String)
+
+@Serializable
+data class RecipeImportResponse(val recipe: RecipeData, val warning: String? = null)
+
+/** Rezeptvorschlag von einer bekannten Rezeptseite. Das Bild lädt die App über den eigenen Server (`/images/preview/{imageId}`). */
+@Serializable
+data class RecipeSuggestion(val source: String, val title: String, val url: String, val imageId: String? = null)
+
+@Serializable
+data class RecipeSuggestions(val items: List<RecipeSuggestion>, val failed: List<String> = emptyList())
+
+object RecipeSources {
+    /** Schlüssel → Anzeigename. */
+    val all = linkedMapOf("gaumenfreundin" to "Gaumenfreundin", "familienkost" to "Familienkost", "chefkoch" to "Chefkoch")
+}
+
+/** Treffer der Bildsuche (Openverse). Vorschau und Übernahme laufen über den eigenen Server. */
+@Serializable
+data class ImageResult(val id: String, val title: String, val creator: String?, val license: String, val source: String?)
+
+@Serializable
+data class ImageImportRequest(val id: String)
+
+@Serializable
+data class ImageImportResponse(val media: MediaDto, val credit: String)

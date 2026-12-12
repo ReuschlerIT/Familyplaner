@@ -1,0 +1,32 @@
+# Familyplaner – Caddy HINTER einem vorhandenen Reverse-Proxy (/etc/caddy/Caddyfile)
+# HTTPS macht der vorgeschaltete Proxy (z. B. nginx, Traefik, Nginx Proxy Manager).
+# Dieser Rechner nimmt nur HTTP auf Port 80 an und verteilt auf Server und Push-Dienst.
+# Die Client-Adresse vom vorgeschalteten Proxy wird durchgereicht (läuft auch mit älteren Caddy-Versionen).
+{
+	auto_https off
+}
+
+:80 {
+	encode gzip
+
+	# Push-Dienst (ntfy) unter /push
+	handle_path /push/* {
+		reverse_proxy 127.0.0.1:2586 {
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+		}
+	}
+
+	# Familyplaner-API inkl. WebSocket
+	handle {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

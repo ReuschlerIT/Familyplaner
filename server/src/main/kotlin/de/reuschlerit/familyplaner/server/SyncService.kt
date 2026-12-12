@@ -1,0 +1,824 @@
+package de.reuschlerit.familyplaner.server
+
+import de.reuschlerit.familyplaner.shared.*
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import org.jetbrains.exposed.sql.*
+import java.time.ZoneId
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Abgleich aller Modul-Datensätze.
+ *  - push: Geräte schicken Änderungen; der Server prüft Typ, Rechte und Besitz und vergibt eine fortlaufende Nummer (seq).
+ *  - pull: Geräte holen alles mit seq > since. Für Kinder wird dabei gefiltert (Rechte, Termin-Sichtbarkeit).
+ * Konflikte: die zuletzt beim Server angekommene Änderung gewinnt.
+ */
+class SyncService(
+    private val db: Db,
+    private val family: FamilyService,
+    private val clock: AppClock,
+) {
+    private val seq = AtomicLong(db.tx { Records.select(Records.seq.max()).singleOrNull()?.get(Records.seq.max()) ?: 0L })
+
+    /** Wird nach jeder angenommenen Änderung aufgerufen (WebSocket-Hinweis, Push). */
+    var onChanged: (familyId: String, seq: Long, sourceDevice: String) -> Unit = { _, _, _ -> }
+
+    /** Nach jeder angenommenen Änderung (für Benachrichtigungen und Zonen). Alte/neue Daten als JSON. */
+    var onRecordChanged: (caller: Caller, type: String, id: String, old: String?, new: String?, deleted: Boolean) -> Unit = { _, _, _, _, _, _ -> }
+
+    fun push(caller: Caller, req: PushRequest): PushResponse {
+        if (req.changes.size > 500) throw badRequest("too_many", "Höchstens 500 Änderungen pro Anfrage.")
+        val perms = family.permissionsOf(caller.memberId, caller.role)
+        val results = req.changes.map { change -> runCatching { applyChange(caller, perms, change) }.onSuccess { r ->
+            r.second?.let { (old, new) -> runCatching { onRecordChanged(caller, change.type, change.id, old, new, change.deleted) } }
+        }.map { it.first }.getOrElse { e ->
+            PushResult(change.id, accepted = false, error = (e as? ApiException)?.code ?: "invalid")
+        } }
+        val latest = seq.get()
+        if (results.any { it.accepted }) onChanged(caller.familyId, latest, caller.deviceId)
+        return PushResponse(results, latest)
+    }
+
+    private fun applyChange(caller: Caller, perms: Map<Module, PermissionLevel>, change: PushChange): Pair<PushResult, Pair<String?, String?>?> {
+        if (!change.id.matches(Regex("[0-9a-fA-F-]{36}"))) throw badRequest("bad_id", "Ungültige ID")
+        val spec = RecordTypes.all[change.type] ?: throw badRequest("unknown_type", "Unbekannter Typ")
+        val level = perms[spec.module] ?: PermissionLevel.NONE
+
+        return db.tx {
+            val existing = Records.selectAll().where { Records.id eq change.id }.singleOrNull()
+            if (existing != null && (existing[Records.familyId] != caller.familyId || existing[Records.type] != change.type)) {
+                throw forbidden()
+            }
+            var data: JsonElement? = if (change.deleted) null else (change.data ?: throw badRequest("missing_data", "Daten fehlen"))
+            if (data != null) {
+                // Prüfen, dass die Daten zum Typ passen, und normalisiert speichern.
+                @Suppress("UNCHECKED_CAST")
+                val ser = spec.serializer as kotlinx.serialization.KSerializer<Any>
+                val parsed = FamilyJson.decodeFromJsonElement(ser, data)
+                data = FamilyJson.encodeToJsonElement(ser, parsed)
+            }
+            data = authorize(caller, level, spec.type, change.id, existing, data, change.deleted)
+
+            // Wiederkehrende Aufgabe erledigt → der Server legt die nächste an (auch wenn ein Kind nur abhaken darf).
+            var spawn: TaskData? = null
+            if (spec.type == RecordTypes.TASK && data != null) {
+                val t = FamilyJson.decodeFromJsonElement<TaskData>(data)
+                val rule = Recurrences.parse(t.recurrence)
+                if (t.doneAt != null && rule != null && !t.nextCreated) {
+                    data = FamilyJson.encodeToJsonElement(t.copy(nextCreated = true))
+                    spawn = nextTask(t, rule, familyZone(caller.familyId))
+                }
+            }
+
+            val next = seq.incrementAndGet()
+            val now = clock.now()
+            if (existing == null) {
+                Records.insert {
+                    it[id] = change.id
+                    it[familyId] = caller.familyId
+                    it[type] = change.type
+                    it[module] = spec.module.name
+                    it[ownerId] = caller.memberId
+                    it[Records.data] = DataCipher.seal(change.type, data?.toString())
+                    it[deleted] = change.deleted
+                    it[Records.seq] = next
+                    it[updatedAt] = now
+                    it[updatedBy] = caller.memberId
+                }
+            } else {
+                Records.update({ Records.id eq change.id }) {
+                    it[Records.data] = if (change.deleted) existing[Records.data] else DataCipher.seal(change.type, data?.toString())
+                    it[deleted] = change.deleted
+                    it[Records.seq] = next
+                    it[updatedAt] = now
+                    it[updatedBy] = caller.memberId
+                }
+            }
+            spawn?.let { t ->
+                val owner = existing?.get(Records.ownerId) ?: caller.memberId
+                val spawnSeq = seq.incrementAndGet()
+                Records.insert {
+                    it[id] = UUID.randomUUID().toString()
+                    it[familyId] = caller.familyId
+                    it[type] = RecordTypes.TASK
+                    it[module] = Module.TASKS.name
+                    it[ownerId] = owner
+                    it[Records.data] = FamilyJson.encodeToString(TaskData.serializer(), t)
+                    it[deleted] = false
+                    it[Records.seq] = spawnSeq
+                    it[updatedAt] = now
+                    it[updatedBy] = caller.memberId
+                }
+            }
+            val oldJson = existing?.takeIf { !it[Records.deleted] }?.recordData()
+            PushResult(change.id, accepted = true, seq = next) to (oldJson to data?.toString())
+        }
+    }
+
+    // ---------- Hilfen für Benachrichtigungen ----------
+
+    fun chatMembersPublic(familyId: String, chatId: String): List<String>? = db.tx { runCatching { chatMembers(familyId, chatId) }.getOrDefault(emptyList()) }
+
+    fun chat(familyId: String, chatId: String): ChatData? = db.tx {
+        Records.selectAll().where { (Records.id eq chatId) and (Records.familyId eq familyId) and (Records.type eq RecordTypes.CHAT) }.singleOrNull()
+            ?.let { decodeStored<ChatData>(it) }
+    }
+
+    fun recordOwner(familyId: String, id: String): String? = db.tx {
+        Records.selectAll().where { (Records.id eq id) and (Records.familyId eq familyId) }.singleOrNull()?.get(Records.ownerId)
+    }
+
+    /** Alle nicht gelöschten Datensätze eines Typs einer Familie (z. B. Zonen). */
+    fun <T> recordsOfType(familyId: String, type: String, serializer: kotlinx.serialization.KSerializer<T>): List<Pair<String, T>> = db.tx {
+        Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq type) and (Records.deleted eq false) }
+            .mapNotNull { row -> row.recordData()?.let { d -> runCatching { row[Records.id] to FamilyJson.decodeFromString(serializer, d) }.getOrNull() } }
+    }
+
+    private fun nextTask(t: TaskData, rule: Recurrence, zone: ZoneId): TaskData {
+        val base = t.dueAt ?: t.doneAt!!
+        var due = Recurrences.next(base, rule, zone)
+        // Liegt der nächste Termin schon in der Vergangenheit (spät erledigt), auf die Zukunft vorrücken.
+        var guard = 0
+        while (due < clock.now() && guard++ < 1000) due = Recurrences.next(due, rule, zone)
+        val assignee = if (t.rotation.isNotEmpty()) {
+            val i = t.rotation.indexOf(t.assigneeId)
+            t.rotation[(i + 1).mod(t.rotation.size)]
+        } else t.assigneeId
+        return t.copy(dueAt = due, assigneeId = assignee, doneAt = null, doneBy = null, nextCreated = false)
+    }
+
+    private fun familyZone(familyId: String): ZoneId =
+        Families.selectAll().where { Families.id eq familyId }.singleOrNull()?.get(Families.timezone)
+            ?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.of("Europe/Berlin")
+
+    private fun requireLevel(level: PermissionLevel, needed: PermissionLevel) {
+        if (level.ordinal < needed.ordinal) throw forbidden()
+    }
+
+    private inline fun <reified T> decodeStored(row: ResultRow?): T? =
+        row?.recordData()?.let { FamilyJson.decodeFromString<T>(it) }
+
+    /** Mitglieder eines Chats; null = Familien-Chat (alle). */
+    private fun chatMembers(familyId: String, chatId: String): List<String>? {
+        if (chatId == familyId) return null
+        val row = Records.selectAll().where { (Records.id eq chatId) and (Records.familyId eq familyId) and (Records.type eq RecordTypes.CHAT) }.singleOrNull()
+        if (row == null || row[Records.deleted]) throw notFound("Chat nicht gefunden.")
+        return decodeStored<ChatData>(row)!!.memberIds
+    }
+
+    private fun ensureChatMember(caller: Caller, chatId: String) {
+        val members = chatMembers(caller.familyId, chatId)
+        if (members != null && caller.memberId !in members) throw forbidden()
+    }
+
+    /** Nur der eigene Eintrag in einer Map (Reaktionen, Stimmen) darf sich ändern. */
+    private fun <V> mergeOwn(old: Map<String, V>, new: Map<String, V>, me: String): Map<String, V> {
+        val mine = new[me]
+        return if (mine == null) old - me else old + (me to mine)
+    }
+
+    /**
+     * Rechte-Regeln (für alle Rollen, Eltern haben überall WRITE):
+     *  - Termine: Kinder nur eigene, ohne Sichtbarkeit zu setzen.
+     *  - Aufgaben: mit READ nur eigene Aufgaben abhaken. „nextCreated“ verwaltet der Server.
+     *  - Chat: nur Mitglieder eines Chats; fremde Nachrichten nur Reaktion/Stimme ändern;
+     *    eigene Texte 15 Min. bearbeitbar; „für alle löschen“ durch Absender oder Eltern.
+     *  - Pinnwand: Fremde dürfen nur reagieren; Besitzer und Eltern bearbeiten/löschen.
+     *  - Notfall-Infos: Eltern alle, sonst nur die eigenen (mit WRITE).
+     */
+    private fun Transaction.authorize(
+        caller: Caller, level: PermissionLevel, type: String, id: String,
+        existing: ResultRow?, data: JsonElement?, deleting: Boolean,
+    ): JsonElement? {
+        requireLevel(level, PermissionLevel.READ)
+        val isOwner = existing == null || existing[Records.ownerId] == caller.memberId
+        val now = clock.now()
+
+        when (type) {
+            RecordTypes.EVENT -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                if (caller.isParent) return data
+                if (!isOwner) throw forbidden()
+                if (data == null) return null
+                val ev = FamilyJson.decodeFromJsonElement<EventData>(data)
+                return FamilyJson.encodeToJsonElement(
+                    ev.copy(childVisibility = ChildVisibility.FULL, childVisibilityOverrides = emptyMap(), visibilityManuallySet = false, busyOnly = false),
+                )
+            }
+
+            RecordTypes.SHOPPING_ITEM -> {
+                if (level == PermissionLevel.WRITE) return data
+                // READ (z. B. Kinder in der Bilder-Einkaufsliste): nur abhaken, nichts anlegen, ändern oder löschen.
+                val old = decodeStored<ShoppingItemData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<ShoppingItemData>(it) }
+                if (old != null && new != null && new.copy(checked = old.checked) == old) return data
+                throw forbidden()
+            }
+
+            RecordTypes.TASK -> {
+                val old = decodeStored<TaskData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<TaskData>(it) }?.copy(nextCreated = old?.nextCreated ?: false)
+                if (level == PermissionLevel.WRITE) return new?.let { FamilyJson.encodeToJsonElement(it) }
+                // READ: Aufgabe abhaken ist erlaubt, wenn sie dem Kind zugewiesen ist und nur der Erledigt-Status sich ändert.
+                if (old != null && new != null && old.assigneeId == caller.memberId && new.copy(doneAt = old.doneAt, doneBy = old.doneBy, proofMediaId = old.proofMediaId) == old) {
+                    return FamilyJson.encodeToJsonElement(new.copy(doneBy = if (new.doneAt != null) caller.memberId else null))
+                }
+                throw forbidden()
+            }
+
+            RecordTypes.CHAT -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<ChatData>(existing)
+                if (old != null && caller.memberId !in old.memberIds && !caller.isParent) throw forbidden()
+                if (data == null) {
+                    if (!isOwner && !caller.isParent) throw forbidden()
+                    return null
+                }
+                val chat = FamilyJson.decodeFromJsonElement<ChatData>(data)
+                val ids = chat.memberIds.distinct()
+                if (caller.memberId !in ids) throw badRequest("not_member", "Du musst selbst Mitglied des Chats sein.")
+                val active = Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.map { it[Members.id] }.toSet()
+                if (!active.containsAll(ids)) throw badRequest("bad_member", "Unbekanntes Mitglied im Chat.")
+                if (chat.direct && ids.size != 2) throw badRequest("bad_direct", "Ein Einzelchat hat genau zwei Mitglieder.")
+                if (ids.size < 2) throw badRequest("too_small", "Ein Chat braucht mindestens zwei Mitglieder.")
+                return FamilyJson.encodeToJsonElement(chat.copy(memberIds = ids, name = chat.name?.trim()?.take(60)))
+            }
+
+            RecordTypes.CHAT_MESSAGE -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                if (deleting || data == null) throw badRequest("use_delete_for_all", "Nachrichten werden über „für alle löschen“ entfernt.")
+                val msg = FamilyJson.decodeFromJsonElement<ChatMessageData>(data)
+                ensureChatMember(caller, msg.chatId)
+                if (existing == null) {
+                    if (msg.text.length > 10_000) throw badRequest("too_long", "Nachricht zu lang.")
+                    msg.poll?.let { p ->
+                        if (p.question.isBlank() || p.options.size !in 2..12 || p.options.any { it.isBlank() }) throw badRequest("bad_poll", "Eine Umfrage braucht eine Frage und 2 bis 12 Antworten.")
+                    }
+                    if (msg.text.isBlank() && msg.mediaId == null && msg.poll == null) throw badRequest("empty", "Leere Nachricht.")
+                    return FamilyJson.encodeToJsonElement(
+                        msg.copy(sentAt = now, editedAt = null, deletedForAll = false, votes = emptyMap(), reactions = emptyMap()),
+                    )
+                }
+                val old = decodeStored<ChatMessageData>(existing)!!
+                if (msg.chatId != old.chatId) throw forbidden()
+                if (old.deletedForAll) throw badRequest("deleted", "Nachricht wurde gelöscht.")
+                if (msg.deletedForAll) {
+                    if (!isOwner && !caller.isParent) throw forbidden()
+                    return FamilyJson.encodeToJsonElement(
+                        old.copy(text = "", mediaId = null, mediaKind = null, mediaName = null, durationMs = null, poll = null,
+                            votes = emptyMap(), reactions = emptyMap(), deletedForAll = true),
+                    )
+                }
+                var result = old.copy(reactions = mergeOwn(old.reactions, msg.reactions.mapValues { it.value.take(16) }, caller.memberId))
+                val poll = old.poll
+                val closesAt = poll?.closesAt
+                if (poll != null && (closesAt == null || now < closesAt)) {
+                    val mine = msg.votes[caller.memberId]?.distinct()?.filter { it in poll.options.indices }
+                        ?.let { if (poll.multiple) it else it.take(1) }?.takeIf { it.isNotEmpty() }
+                    result = result.copy(votes = if (mine == null) old.votes - caller.memberId else old.votes + (caller.memberId to mine))
+                }
+                if (msg.text != old.text) {
+                    if (!isOwner) throw forbidden()
+                    if (now - old.sentAt > ChatMessageData.EDIT_WINDOW_MS) throw badRequest("edit_window", "Nachrichten lassen sich nur 15 Minuten lang bearbeiten.")
+                    result = result.copy(text = msg.text, editedAt = now)
+                }
+                return FamilyJson.encodeToJsonElement(result)
+            }
+
+            RecordTypes.CHAT_READ -> {
+                if (data == null) throw forbidden()
+                val r = FamilyJson.decodeFromJsonElement<ChatReadData>(data)
+                if (r.memberId != caller.memberId || id != ChatReadData.idFor(r.chatId, r.memberId)) throw forbidden()
+                ensureChatMember(caller, r.chatId)
+                return data
+            }
+
+            RecordTypes.PIN_POST -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<PinPostData>(existing)
+                if (data == null) {
+                    if (!isOwner && !caller.isParent) throw forbidden()
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<PinPostData>(data)
+                if (old == null) return FamilyJson.encodeToJsonElement(new.copy(reactions = mergeOwn(emptyMap(), new.reactions, caller.memberId)))
+                val reactions = mergeOwn(old.reactions, new.reactions.mapValues { it.value.take(16) }, caller.memberId)
+                return FamilyJson.encodeToJsonElement(if (isOwner || caller.isParent) new.copy(reactions = reactions) else old.copy(reactions = reactions))
+            }
+
+            RecordTypes.EMERGENCY_INFO -> {
+                val info = data?.let { FamilyJson.decodeFromJsonElement<EmergencyInfoData>(it) } ?: decodeStored<EmergencyInfoData>(existing)
+                    ?: throw badRequest("missing_data", "Daten fehlen")
+                if (id != EmergencyInfoData.idFor(info.memberId)) throw badRequest("bad_id", "Ungültige ID für Notfall-Infos.")
+                if (caller.isParent) return data
+                requireLevel(level, PermissionLevel.WRITE)
+                if (info.memberId != caller.memberId || data == null) throw forbidden()
+                return data
+            }
+
+            RecordTypes.ZONE -> {
+                // Sicherheitszonen legen nur Eltern an (Abschnitt 3.7).
+                if (!caller.isParent) throw forbidden("Nur Eltern verwalten Sicherheitszonen.")
+                val z = data?.let { FamilyJson.decodeFromJsonElement<ZoneData>(it) } ?: return null
+                if (z.lat !in -90.0..90.0 || z.lon !in -180.0..180.0 || z.name.isBlank()) throw badRequest("bad_zone", "Ungültige Zone.")
+                return FamilyJson.encodeToJsonElement(z.copy(name = z.name.trim().take(60), radius = z.radius.coerceIn(50, 5000)))
+            }
+
+            // ---------- Etappe 5a ----------
+
+            RecordTypes.RECIPE, RecordTypes.WEATHER_PLACE -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                return data
+            }
+
+            RecordTypes.MEAL -> {
+                // Bewerten (👍/👎) dürfen alle, die den Essensplan sehen – aber nur die eigene Stimme.
+                val old = decodeStored<MealData>(existing)
+                if (data == null) {
+                    requireLevel(level, PermissionLevel.WRITE)
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<MealData>(data)
+                val ratings = mergeOwn(old?.ratings ?: emptyMap(), new.ratings.mapValues { it.value.coerceIn(-1, 1) }.filterValues { it != 0 }, caller.memberId)
+                if (level == PermissionLevel.WRITE) return FamilyJson.encodeToJsonElement(new.copy(title = new.title.trim().take(120), ratings = ratings))
+                if (old == null) throw forbidden()
+                return FamilyJson.encodeToJsonElement(old.copy(ratings = ratings))
+            }
+
+            RecordTypes.MEAL_WISH -> {
+                val old = decodeStored<MealWishData>(existing)
+                if (data == null) {
+                    if (!caller.isParent && old?.memberId != caller.memberId) throw forbidden()
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<MealWishData>(data)
+                if (caller.isParent) return data
+                if (new.memberId != caller.memberId || (old != null && old.memberId != caller.memberId)) throw forbidden()
+                return FamilyJson.encodeToJsonElement(new.copy(title = new.title.trim().take(120), fulfilled = old?.fulfilled ?: false))
+            }
+
+            RecordTypes.TIMETABLE, RecordTypes.TIMETABLE_CHANGE -> {
+                val memberId = (data ?: existing?.recordData()?.let { FamilyJson.parseToJsonElement(it) })
+                    ?.let { (it as? kotlinx.serialization.json.JsonObject)?.get("memberId")?.let { m -> (m as kotlinx.serialization.json.JsonPrimitive).content } }
+                    ?: throw badRequest("missing_data", "Daten fehlen")
+                if (type == RecordTypes.TIMETABLE && id != TimetableData.idFor(memberId)) throw badRequest("bad_id", "Ungültige ID für den Stundenplan.")
+                if (caller.isParent) return data
+                requireLevel(level, PermissionLevel.WRITE)
+                if (memberId != caller.memberId) throw forbidden()
+                return data
+            }
+
+            RecordTypes.ALLOWANCE_ACCOUNT -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern verwalten das Taschengeld.")
+                val old = decodeStored<AllowanceAccountData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<AllowanceAccountData>(it) } ?: return null
+                if (id != AllowanceAccountData.idFor(new.memberId)) throw badRequest("bad_id", "Ungültige ID für das Taschengeld-Konto.")
+                // lastPaidOn verwaltet der Server. Beim ersten Einschalten zählt ab gestern (heutige Gutschrift wird noch gezahlt).
+                val yesterday = java.time.Instant.ofEpochMilli(now).atZone(familyZone(caller.familyId)).toLocalDate().minusDays(1).toString()
+                val lastPaid = old?.lastPaidOn ?: if (new.active) yesterday else null
+                return FamilyJson.encodeToJsonElement(
+                    new.copy(amountCents = new.amountCents.coerceIn(0, 100_000), centsPerPoint = new.centsPerPoint.coerceIn(0, 10_000), lastPaidOn = lastPaid),
+                )
+            }
+
+            RecordTypes.ALLOWANCE_TX -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern buchen Taschengeld.")
+                val new = data?.let { FamilyJson.decodeFromJsonElement<AllowanceTxData>(it) } ?: return null
+                if (existing != null) throw badRequest("immutable", "Buchungen lassen sich nur löschen, nicht ändern.")
+                val kind = if (new.kind == AllowanceTxKind.PAYOUT) AllowanceTxKind.PAYOUT else AllowanceTxKind.MANUAL
+                if (new.amountCents == 0L || Math.abs(new.amountCents) > 1_000_000) throw badRequest("bad_amount", "Ungültiger Betrag.")
+                return FamilyJson.encodeToJsonElement(new.copy(kind = kind, taskId = null, text = new.text.trim().take(120), at = if (new.at > 0) new.at else now))
+            }
+
+            RecordTypes.SAVINGS_GOAL -> {
+                val old = decodeStored<SavingsGoalData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<SavingsGoalData>(it) }
+                if (caller.isParent) return data
+                if ((old != null && old.memberId != caller.memberId) || (new != null && new.memberId != caller.memberId)) throw forbidden()
+                return data
+            }
+
+            RecordTypes.WISH -> {
+                val old = decodeStored<WishData>(existing)
+                if (data == null) {
+                    if (old != null && old.forMemberId != caller.memberId && !isOwner && !caller.isParent) throw forbidden()
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<WishData>(data)
+                if (old == null) {
+                    if (!caller.isParent) {
+                        requireLevel(level, PermissionLevel.WRITE)
+                        if (new.forMemberId != caller.memberId) throw forbidden("Wünsche trägt jeder für sich selbst ein.")
+                    }
+                    return FamilyJson.encodeToJsonElement(new.copy(title = new.title.trim().take(200), reservedBy = null, purchased = false))
+                }
+                val mine = old.forMemberId == caller.memberId
+                var result = if (mine || isOwner || caller.isParent) {
+                    new.copy(forMemberId = if (caller.isParent) new.forMemberId else old.forMemberId, reservedBy = old.reservedBy, purchased = old.purchased)
+                } else old
+                // Reservieren: nur für sich selbst, nie beim eigenen Wunsch (der Beschenkte erfährt davon nichts).
+                if (!mine && new.reservedBy != old.reservedBy) {
+                    result = when {
+                        old.reservedBy == null && new.reservedBy == caller.memberId -> result.copy(reservedBy = caller.memberId, purchased = false)
+                        old.reservedBy == caller.memberId && new.reservedBy == null -> result.copy(reservedBy = null, purchased = false)
+                        else -> throw badRequest("reserved", "Dieser Wunsch ist schon reserviert.")
+                    }
+                }
+                if (!mine && result.reservedBy == caller.memberId) result = result.copy(purchased = new.purchased)
+                return FamilyJson.encodeToJsonElement(result)
+            }
+
+            RecordTypes.GIFT_IDEA -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<GiftIdeaData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<GiftIdeaData>(it) }
+                if (old?.personId == caller.memberId || new?.personId == caller.memberId) throw forbidden()
+                return data
+            }
+
+            RecordTypes.RIDE -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<RideData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<RideData>(it) } ?: return null
+                if (new.destination.isBlank() || new.childIds.isEmpty()) throw badRequest("bad_ride", "Ziel und Kind angeben.")
+                // „Ich fahre“: Nicht-Eltern tragen nur sich selbst ein oder aus.
+                if (!caller.isParent && new.driverId != old?.driverId && new.driverId != caller.memberId && old?.driverId != caller.memberId) throw forbidden()
+                return FamilyJson.encodeToJsonElement(new.copy(destination = new.destination.trim().take(100), childIds = new.childIds.distinct()))
+            }
+
+            RecordTypes.BIRTHDAY_PERSON -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<BirthdayPersonData>(it) } ?: return null
+                val info = Birthdays.parse(new.date) ?: throw badRequest("bad_date", "Ungültiges Datum.")
+                if (new.name.isBlank()) throw badRequest("bad_name", "Name fehlt.")
+                return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(60), date = Birthdays.store(info)))
+            }
+
+            // ---------- Etappe 5b ----------
+
+            RecordTypes.BOOK_ENTRY -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val e = data?.let { FamilyJson.decodeFromJsonElement<BookEntryData>(it) } ?: return null
+                if (e.amountCents <= 0 || e.amountCents > 100_000_000) throw badRequest("bad_amount", "Ungültiger Betrag.")
+                if (runCatching { java.time.LocalDate.parse(e.date) }.isFailure) throw badRequest("bad_date", "Ungültiges Datum.")
+                return FamilyJson.encodeToJsonElement(e.copy(category = e.category.trim().take(40).ifBlank { "Sonstiges" }, text = e.text.trim().take(200)))
+            }
+
+            RecordTypes.STANDING_ORDER -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<StandingOrderData>(existing)
+                val o = data?.let { FamilyJson.decodeFromJsonElement<StandingOrderData>(it) } ?: return null
+                if (o.amountCents <= 0 || o.amountCents > 100_000_000) throw badRequest("bad_amount", "Ungültiger Betrag.")
+                val start = runCatching { java.time.LocalDate.parse(o.startDate) }.getOrNull() ?: throw badRequest("bad_date", "Ungültiges Datum.")
+                // Gebuchte Termine verwaltet der Server. Neue Daueraufträge buchen nicht rückwirkend.
+                val today = java.time.Instant.ofEpochMilli(now).atZone(familyZone(caller.familyId)).toLocalDate()
+                val last = old?.lastBookedOn ?: if (start.isBefore(today)) today.minusDays(1).toString() else null
+                return FamilyJson.encodeToJsonElement(o.copy(lastBookedOn = last, text = o.text.trim().take(100), category = o.category.trim().take(40).ifBlank { "Sonstiges" }))
+            }
+
+            RecordTypes.BUDGET -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val b = data?.let { FamilyJson.decodeFromJsonElement<BudgetData>(it) } ?: decodeStored<BudgetData>(existing) ?: return null
+                if (id != BudgetData.idFor(b.category)) throw badRequest("bad_id", "Ungültige ID für das Budget.")
+                if (data == null) return null
+                return FamilyJson.encodeToJsonElement(b.copy(monthlyCents = b.monthlyCents.coerceIn(0, 100_000_000)))
+            }
+
+            RecordTypes.CODE -> {
+                // Anlegen braucht Schreibrecht; ändern und löschen darf nur, wer den Eintrag angelegt hat.
+                requireLevel(level, PermissionLevel.WRITE)
+                if (!isOwner) throw forbidden("Nur wer den Eintrag angelegt hat, kann ihn ändern.")
+                val c = data?.let { FamilyJson.decodeFromJsonElement<CodeData>(it) } ?: return null
+                if (c.title.isBlank()) throw badRequest("bad_title", "Titel fehlt.")
+                return FamilyJson.encodeToJsonElement(c.copy(title = c.title.trim().take(80), value = c.value.take(2000), sharedWith = c.sharedWith.distinct() - caller.memberId))
+            }
+
+            RecordTypes.CARE_PLAN, RecordTypes.TRIP, RecordTypes.TRIP_EXPENSE, RecordTypes.TRIP_DOC, RecordTypes.COUNTDOWN -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                if (data == null) return null
+                when (type) {
+                    RecordTypes.CARE_PLAN -> FamilyJson.decodeFromJsonElement<CarePlanData>(data).let { if (it.to < it.from || (it.memberId == null && it.personName.isNullOrBlank())) throw badRequest("bad_plan", "Zeitraum und Person angeben.") }
+                    RecordTypes.TRIP -> FamilyJson.decodeFromJsonElement<TripData>(data).let { if (it.to < it.from || it.title.isBlank()) throw badRequest("bad_trip", "Titel und Zeitraum angeben.") }
+                    RecordTypes.TRIP_EXPENSE -> FamilyJson.decodeFromJsonElement<TripExpenseData>(data).let { if (it.amountCents <= 0) throw badRequest("bad_amount", "Ungültiger Betrag.") }
+                    RecordTypes.COUNTDOWN -> FamilyJson.decodeFromJsonElement<CountdownData>(data).let { if (runCatching { java.time.LocalDate.parse(it.date) }.isFailure || it.title.isBlank()) throw badRequest("bad_countdown", "Titel und Datum angeben.") }
+                }
+                return data
+            }
+
+            RecordTypes.ROUTINE -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                if (data == null) return null
+                val r = FamilyJson.decodeFromJsonElement<RoutineData>(data)
+                if (!Routines.valid(r)) throw badRequest("bad_routine", "Titel, Uhrzeit und mindestens einen Wochentag angeben.")
+                return FamilyJson.encodeToJsonElement(r.copy(title = r.title.trim().take(80), emoji = r.emoji.take(8), note = r.note?.trim()?.take(300),
+                    days = r.days.distinct().sorted(), memberIds = r.memberIds.distinct()))
+            }
+
+            RecordTypes.ALARM_PIN -> {
+                // Nur Eltern legen die Alarm-PIN fest (eine je Familie).
+                if (!caller.isParent) throw forbidden("Nur Eltern legen die Alarm-PIN fest.")
+                if (id != AlarmPinData.ID) throw badRequest("bad_id", "Ungültige ID für die Alarm-PIN.")
+                if (data == null) return null
+                val pin = FamilyJson.decodeFromJsonElement<AlarmPinData>(data)
+                if (pin.hash.length !in 20..100 || pin.salt.length !in 16..64 || pin.iterations !in 10_000..1_000_000) throw badRequest("bad_pin", "Ungültige PIN-Daten.")
+                return data
+            }
+
+            RecordTypes.MEMBER_STATUS -> {
+                // Jeder setzt nur den eigenen Status (Eltern dürfen auch löschen); Sehen genügt dafür.
+                if (level == PermissionLevel.NONE) throw forbidden()
+                val st = data?.let { FamilyJson.decodeFromJsonElement<MemberStatusData>(it) } ?: decodeStored<MemberStatusData>(existing)
+                    ?: return null
+                if (id != MemberStatusData.idFor(st.memberId)) throw badRequest("bad_id", "Ungültige ID für den Status.")
+                if (st.memberId != caller.memberId && !(caller.isParent && data == null)) throw forbidden()
+                if (data == null) return null
+                if (st.text.isBlank()) throw badRequest("empty", "Status ist leer.")
+                return FamilyJson.encodeToJsonElement(st.copy(text = st.text.trim().take(80), emoji = st.emoji.take(8)))
+            }
+
+            RecordTypes.PACK_ITEM -> {
+                // Kinder packen ihren eigenen Koffer: eigene Einträge auch mit Leserecht.
+                val old = decodeStored<PackItemData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<PackItemData>(it) }
+                val own = (old == null || old.memberId == caller.memberId) && (new == null || new.memberId == caller.memberId)
+                if (!own) requireLevel(level, PermissionLevel.WRITE)
+                return new?.let { FamilyJson.encodeToJsonElement(it.copy(text = it.text.trim().take(80))) }
+            }
+
+            RecordTypes.MEDICATION -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val m = data?.let { FamilyJson.decodeFromJsonElement<MedicationData>(it) } ?: return null
+                if (m.name.isBlank() || m.times.isEmpty() || m.times.any { !Medications.validTime(it) }) throw badRequest("bad_medication", "Name und Uhrzeiten (HH:MM) angeben.")
+                if (!caller.isParent && m.memberId != caller.memberId) throw forbidden()
+                return FamilyJson.encodeToJsonElement(m.copy(name = m.name.trim().take(80), times = m.times.distinct().sorted()))
+            }
+
+            RecordTypes.APPOINTMENT -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val a = data?.let { FamilyJson.decodeFromJsonElement<AppointmentData>(it) } ?: return null
+                if (a.title.isBlank()) throw badRequest("bad_title", "Titel fehlt.")
+                if (!caller.isParent && a.memberId != caller.memberId) throw forbidden()
+                return data
+            }
+
+            RecordTypes.MED_INTAKE -> {
+                // „Genommen“ abhaken: für sich selbst (auch Kinder mit Leserecht) oder als Elternteil für alle.
+                val i = data?.let { FamilyJson.decodeFromJsonElement<MedIntakeData>(it) } ?: decodeStored<MedIntakeData>(existing) ?: return null
+                if (id != MedIntakeData.idFor(i.medicationId, i.date, i.time)) throw badRequest("bad_id", "Ungültige ID.")
+                if (!caller.isParent && i.memberId != caller.memberId) throw forbidden()
+                val med = Records.selectAll().where { (Records.id eq i.medicationId) and (Records.familyId eq caller.familyId) }.singleOrNull()
+                    ?.recordData()?.let { FamilyJson.decodeFromString<MedicationData>(it) } ?: throw badRequest("bad_medication", "Medikament unbekannt.")
+                if (med.memberId != i.memberId) throw badRequest("bad_member", "Falsche Person.")
+                return data?.let { FamilyJson.encodeToJsonElement(i.copy(takenBy = caller.memberId, takenAt = now)) }
+            }
+
+            RecordTypes.ALBUM -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                if (!isOwner && !caller.isParent) throw forbidden()
+                val a = data?.let { FamilyJson.decodeFromJsonElement<AlbumData>(it) } ?: return null
+                if (a.title.isBlank()) throw badRequest("bad_title", "Titel fehlt.")
+                return FamilyJson.encodeToJsonElement(a.copy(title = a.title.trim().take(80), visibleTo = a.visibleTo?.distinct()))
+            }
+
+            RecordTypes.PHOTO -> {
+                val old = decodeStored<PhotoData>(existing)
+                val new = data?.let { FamilyJson.decodeFromJsonElement<PhotoData>(it) }
+                val albumId = new?.albumId ?: old?.albumId ?: return null
+                requireAlbumAccess(caller, albumId)
+                if (old != null && new != null && new.albumId != old.albumId) requireAlbumAccess(caller, old.albumId)
+                // Reaktionen: jede Person nur die eigene, schon mit Leserecht.
+                if (old != null && new != null && (level != PermissionLevel.WRITE || (!isOwner && !caller.isParent))) {
+                    return FamilyJson.encodeToJsonElement(old.copy(reactions = mergeOwn(old.reactions, new.reactions, caller.memberId)))
+                }
+                requireLevel(level, PermissionLevel.WRITE)
+                if (existing != null && !isOwner && !caller.isParent) throw forbidden()
+                if (new == null) return null
+                val media = MediaTable.selectAll().where { (MediaTable.id eq new.mediaId) and (MediaTable.familyId eq caller.familyId) }.singleOrNull()
+                    ?: throw badRequest("bad_media", "Datei unbekannt.")
+                val kind = if (media[MediaTable.mime].startsWith("video/")) PhotoKind.VIDEO else if (media[MediaTable.mime].startsWith("image/")) PhotoKind.IMAGE else throw badRequest("bad_media", "Nur Fotos und Videos.")
+                val reactions = if (old == null) new.reactions.filterKeys { it == caller.memberId } else mergeOwn(old.reactions, new.reactions, caller.memberId)
+                return FamilyJson.encodeToJsonElement(new.copy(kind = kind, caption = new.caption?.trim()?.take(300), reactions = reactions))
+            }
+
+            RecordTypes.PHOTO_COMMENT -> {
+                val c = data?.let { FamilyJson.decodeFromJsonElement<PhotoCommentData>(it) } ?: decodeStored<PhotoCommentData>(existing) ?: return null
+                requireAlbumAccess(caller, c.albumId)
+                if (existing != null && !isOwner && !caller.isParent) throw forbidden()
+                val photo = Records.selectAll().where { (Records.id eq c.photoId) and (Records.familyId eq caller.familyId) }.singleOrNull()
+                    ?.recordData()?.let { FamilyJson.decodeFromString<PhotoData>(it) }
+                if (photo == null || photo.albumId != c.albumId) throw badRequest("bad_photo", "Foto unbekannt.")
+                if (data == null) return null
+                if (c.text.isBlank()) throw badRequest("empty", "Leerer Kommentar.")
+                return FamilyJson.encodeToJsonElement(c.copy(text = c.text.trim().take(500), at = if (existing == null) now else decodeStored<PhotoCommentData>(existing)!!.at))
+            }
+
+            else -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                return data
+            }
+        }
+    }
+
+    /** Album sichtbar für den Aufrufer? (Eltern sehen alle Alben.) */
+    private fun Transaction.requireAlbumAccess(caller: Caller, albumId: String) {
+        val row = Records.selectAll().where { (Records.id eq albumId) and (Records.familyId eq caller.familyId) and (Records.type eq RecordTypes.ALBUM) and (Records.deleted eq false) }
+            .singleOrNull() ?: throw badRequest("bad_album", "Album unbekannt.")
+        val album = row.recordData()?.let { FamilyJson.decodeFromString<AlbumData>(it) } ?: throw notFound()
+        if (!Albums.visibleTo(album, row[Records.ownerId], caller.memberId, caller.isParent)) throw forbidden()
+    }
+
+    /**
+     * Änderung durch den Server selbst (Taschengeld-Gutschrift, Fahrten aus Vorlagen …).
+     * Liefert die neue seq; [onChanged] wird aufgerufen, damit Geräte abgleichen.
+     */
+    fun systemUpsert(familyId: String, type: String, id: String, ownerId: String, json: String?, deleted: Boolean = false, notify: Boolean = true): Long {
+        val spec = RecordTypes.all[type] ?: error("unknown type")
+        val next = db.tx {
+            val existing = Records.selectAll().where { Records.id eq id }.singleOrNull()
+            if (existing != null && existing[Records.familyId] != familyId) error("foreign record")
+            val n = seq.incrementAndGet()
+            if (existing == null) {
+                if (deleted) return@tx -1L
+                Records.insert {
+                    it[Records.id] = id
+                    it[Records.familyId] = familyId
+                    it[Records.type] = type
+                    it[module] = spec.module.name
+                    it[Records.ownerId] = ownerId
+                    it[data] = DataCipher.seal(type, json)
+                    it[Records.deleted] = false
+                    it[Records.seq] = n
+                    it[updatedAt] = clock.now()
+                    it[updatedBy] = ownerId
+                }
+            } else {
+                if (deleted && existing[Records.deleted]) return@tx -1L
+                Records.update({ Records.id eq id }) {
+                    if (!deleted) it[data] = DataCipher.seal(type, json)
+                    it[Records.deleted] = deleted
+                    it[Records.seq] = n
+                    it[updatedAt] = clock.now()
+                }
+            }
+            n
+        }
+        if (next > 0 && notify) onChanged(familyId, next, "")
+        return next
+    }
+
+    /** Einmalig beim Start: ältere, noch unverschlüsselte sensible Datensätze verschlüsseln. */
+    fun sealExisting(): Int = db.tx {
+        var n = 0
+        Records.selectAll().where { Records.type inList RecordTypes.ENCRYPTED.toList() }.forEach { row ->
+            val raw = row[Records.data]
+            if (raw != null && !DataCipher.isEncrypted(raw)) {
+                Records.update({ Records.id eq row[Records.id] }) { it[data] = DataCipher.encrypt(raw) }
+                n++
+            }
+        }
+        n
+    }
+
+    fun recordExists(id: String): Boolean = db.tx { Records.selectAll().where { (Records.id eq id) and (Records.deleted eq false) }.count() > 0 }
+
+    fun <T> record(familyId: String, id: String, serializer: kotlinx.serialization.KSerializer<T>): T? = db.tx {
+        Records.selectAll().where { (Records.id eq id) and (Records.familyId eq familyId) and (Records.deleted eq false) }.singleOrNull()
+            ?.recordData()?.let { runCatching { FamilyJson.decodeFromString(serializer, it) }.getOrNull() }
+    }
+
+    fun pull(caller: Caller, since: Long, limit: Int): PullResponse {
+        val max = limit.coerceIn(1, 1000)
+        val rows = db.tx {
+            Records.selectAll().where { (Records.familyId eq caller.familyId) and (Records.seq greater since) }
+                .orderBy(Records.seq)
+                .limit(max + 1)
+                .toList()
+        }
+        val hasMore = rows.size > max
+        val page = rows.take(max)
+        val perms = family.permissionsOf(caller.memberId, caller.role)
+        val names by lazy { family.memberNames(caller.familyId) }
+        // Mitglieder aller Gruppen-/Einzelchats (auch gelöschter), um private Chats zu filtern.
+        val chats by lazy {
+            db.tx {
+                Records.selectAll().where { (Records.familyId eq caller.familyId) and (Records.type eq RecordTypes.CHAT) }
+                    .associate { r -> r[Records.id] to (r.recordData()?.let { FamilyJson.decodeFromString<ChatData>(it).memberIds } ?: emptyList()) }
+            }
+        }
+        val albums by lazy {
+            db.tx {
+                Records.selectAll().where { (Records.familyId eq caller.familyId) and (Records.type eq RecordTypes.ALBUM) and (Records.deleted eq false) }
+                    .mapNotNull { r -> r.recordData()?.let { r[Records.id] to (r[Records.ownerId] to FamilyJson.decodeFromString<AlbumData>(it)) } }.toMap()
+            }
+        }
+        val records = page.mapNotNull { row -> filterFor(caller, perms, row, { names[it] }, { chats[it] }, { albums[it] }) }
+        // Der Zeiger rückt auch über herausgefilterte Datensätze hinweg vor.
+        val latest = page.lastOrNull()?.get(Records.seq) ?: since.coerceAtLeast(0)
+        return PullResponse(records, latest, hasMore)
+    }
+
+    /** Filter für Kinder und Gäste. Liefert null, wenn das Gerät den Datensatz gar nicht kennen darf. */
+    private fun filterFor(
+        caller: Caller, perms: Map<Module, PermissionLevel>, row: ResultRow,
+        nameOf: (String) -> String?, chatMembersOf: (String) -> List<String>?,
+        albumOf: (String) -> Pair<String, AlbumData>? = { null },
+    ): RecordDto? {
+        val base = RecordDto(
+            id = row[Records.id],
+            type = row[Records.type],
+            ownerId = row[Records.ownerId],
+            data = row.recordData()?.let { FamilyJson.parseToJsonElement(it) },
+            deleted = row[Records.deleted],
+            seq = row[Records.seq],
+            updatedAt = row[Records.updatedAt],
+            updatedBy = row[Records.updatedBy],
+        )
+        if (base.deleted) return base.copy(data = null)
+
+        // Private Chats sehen nur ihre Mitglieder – auch Eltern nicht. Nicht-Mitglieder bekommen einen Löschhinweis.
+        val chatId = when (base.type) {
+            RecordTypes.CHAT -> base.id
+            RecordTypes.CHAT_MESSAGE -> base.data?.let { FamilyJson.decodeFromJsonElement<ChatMessageData>(it).chatId }
+            RecordTypes.CHAT_READ -> base.data?.let { FamilyJson.decodeFromJsonElement<ChatReadData>(it).chatId }
+            else -> null
+        }
+        if (chatId != null && chatId != caller.familyId) {
+            val members = chatMembersOf(chatId) ?: emptyList()
+            if (caller.memberId !in members) return base.copy(data = null, deleted = true)
+        }
+        // Wunschzettel: Wer reserviert hat, bleibt für den Beschenkten unsichtbar – auch für Eltern.
+        if (base.type == RecordTypes.WISH && base.data != null) {
+            val w = FamilyJson.decodeFromJsonElement<WishData>(base.data!!)
+            if (w.forMemberId == caller.memberId && (w.reservedBy != null || w.purchased)) {
+                return base.copy(data = FamilyJson.encodeToJsonElement(w.copy(reservedBy = null, purchased = false)))
+            }
+        }
+        // Geschenkideen sieht die beschenkte Person nie.
+        if (base.type == RecordTypes.GIFT_IDEA && base.data != null) {
+            if (FamilyJson.decodeFromJsonElement<GiftIdeaData>(base.data!!).personId == caller.memberId) return base.copy(data = null, deleted = true)
+        }
+        // Karten & Codes: nur Ersteller und freigegebene Mitglieder – auch Eltern sehen fremde Einträge nicht.
+        if (base.type == RecordTypes.CODE && base.data != null) {
+            if (!Codes.visibleTo(FamilyJson.decodeFromJsonElement<CodeData>(base.data!!), base.ownerId, caller.memberId)) return base.copy(data = null, deleted = true)
+        }
+        // Galerie: ausgeblendete Alben samt Fotos und Kommentaren als gelöscht senden.
+        val albumId = when (base.type) {
+            RecordTypes.ALBUM -> base.id
+            RecordTypes.PHOTO -> base.data?.let { FamilyJson.decodeFromJsonElement<PhotoData>(it).albumId }
+            RecordTypes.PHOTO_COMMENT -> base.data?.let { FamilyJson.decodeFromJsonElement<PhotoCommentData>(it).albumId }
+            else -> null
+        }
+        if (albumId != null && !caller.isParent) {
+            val (owner, album) = albumOf(albumId) ?: return base.copy(data = null, deleted = true)
+            if (!Albums.visibleTo(album, owner, caller.memberId, false)) return base.copy(data = null, deleted = true)
+        }
+        if (caller.isParent) return base
+
+        // Gesundheitsdaten: Kinder sehen nur ihre eigenen.
+        if (base.type in setOf(RecordTypes.MEDICATION, RecordTypes.MED_INTAKE, RecordTypes.APPOINTMENT) && base.data != null) {
+            val owner = (base.data as? kotlinx.serialization.json.JsonObject)?.get("memberId")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            if (owner != caller.memberId) return null
+        }
+
+        // Taschengeld: Kinder sehen nur ihr eigenes Konto.
+        if (base.type in setOf(RecordTypes.ALLOWANCE_ACCOUNT, RecordTypes.ALLOWANCE_TX, RecordTypes.SAVINGS_GOAL) && base.data != null) {
+            val owner = (base.data as? kotlinx.serialization.json.JsonObject)?.get("memberId")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            if (owner != caller.memberId) return null
+        }
+
+        val module = runCatching { Module.valueOf(row[Records.module]) }.getOrNull() ?: return null
+        if ((perms[module] ?: PermissionLevel.NONE) == PermissionLevel.NONE) return null
+
+        val payload = base.data
+        if (base.type == RecordTypes.EVENT && payload != null) {
+            val ev = FamilyJson.decodeFromJsonElement<EventData>(payload)
+            val visibility = ev.childVisibilityOverrides[caller.memberId] ?: ev.childVisibility
+            return when (visibility) {
+                ChildVisibility.FULL -> base.copy(data = FamilyJson.encodeToJsonElement(ev.copy(childVisibilityOverrides = emptyMap())))
+                // Ausgeblendet: als gelöscht senden, damit ein früher sichtbarer Termin vom Kindergerät verschwindet.
+                ChildVisibility.HIDDEN -> base.copy(data = null, deleted = true)
+                ChildVisibility.BUSY_ONLY -> {
+                    val owner = nameOf(base.ownerId) ?: "Familie"
+                    val reduced = EventData(
+                        title = "Termin von $owner",
+                        start = ev.start,
+                        end = ev.end,
+                        allDay = ev.allDay,
+                        memberIds = ev.memberIds,
+                        recurrence = ev.recurrence,
+                        recurrenceUntil = ev.recurrenceUntil,
+                        childVisibility = ChildVisibility.BUSY_ONLY,
+                        busyOnly = true,
+                    )
+                    base.copy(data = FamilyJson.encodeToJsonElement(reduced))
+                }
+            }
+        }
+        return base
+    }
+
+    fun latestSeq(): Long = seq.get()
+}

@@ -1,0 +1,33 @@
+[Unit]
+Description=Familyplaner-Server
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=familyplaner
+Group=familyplaner
+EnvironmentFile=/etc/familyplaner/familyplaner.env
+ExecStart=/opt/familyplaner/server/bin/server
+Restart=on-failure
+RestartSec=5
+# Java beendet sich bei SIGTERM mit Code 143 – das ist ein normales Ende
+SuccessExitStatus=143
+
+# Absicherung
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadWritePaths=/var/lib/familyplaner
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

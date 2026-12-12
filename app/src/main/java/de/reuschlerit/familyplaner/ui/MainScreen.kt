@@ -1,0 +1,235 @@
+package de.reuschlerit.familyplaner.ui
+
+import android.content.Intent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navDeepLink
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import de.reuschlerit.familyplaner.ui.components.LocalMediaUrl
+import de.reuschlerit.familyplaner.shared.Module
+import de.reuschlerit.familyplaner.ui.screens.*
+import de.reuschlerit.familyplaner.ui.map.*
+import de.reuschlerit.familyplaner.ui.modules.*
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector, val module: Module)
+
+private val tabs = listOf(
+    Tab("home", "Heute", Icons.Default.Home, Module.HOME),
+    Tab("calendar", "Kalender", Icons.Default.CalendarMonth, Module.CALENDAR),
+    Tab("tasks", "Aufgaben", Icons.Default.TaskAlt, Module.TASKS),
+    Tab("map", "Karte", Icons.Default.Map, Module.MAP),
+    Tab("chat", "Chat", Icons.Default.Forum, Module.CHAT),
+)
+
+/** Hauptansicht mit unterer Navigation (Heute, Kalender, Aufgaben, Karte, Chat + Mehr) laut Entwürfen. */
+@Composable
+fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewModel = hiltViewModel()) {
+    val nav = rememberNavController()
+    val me by vm.me.collectAsStateWithLifecycle()
+    val chats by vm.chats.collectAsStateWithLifecycle()
+    val backStack by nav.currentBackStackEntryAsState()
+    val current = backStack?.destination?.route
+
+    LaunchedEffect(deepLink) {
+        if (deepLink?.action == Intent.ACTION_SEND) {
+            // „Teilen“ → Familyplaner: Rezept-Link importieren
+            deepLink.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.contains("http") }?.let { nav.navigate("recipe-import?text=" + android.net.Uri.encode(it.take(2000))) }
+            onDeepLinkHandled()
+        } else if (deepLink?.data != null) {
+            // Aus einer Benachrichtigung geöffnet → als gelesen markieren (11.6)
+            deepLink.getStringExtra(de.reuschlerit.familyplaner.Notifications.EXTRA_NOTIFICATION_LINK)?.let { vm.markNotificationRead(it) }
+                ?: deepLink.dataString?.let { vm.markNotificationRead(it) }
+            nav.handleDeepLink(deepLink)
+            onDeepLinkHandled()
+        }
+    }
+    LaunchedEffect(Unit) { vm.refreshNotifications() }
+    de.reuschlerit.familyplaner.sos.FindingOverlay()
+
+    val visibleTabs = tabs.filter { me == null || vm.canSee(it.module) }
+    val showBar = current == null || current in visibleTabs.map { it.route } || current == "more"
+
+    CompositionLocalProvider(LocalMediaUrl provides { id, thumb -> vm.mediaUrl(id, thumb) }) {
+    Scaffold(
+        bottomBar = {
+            if (showBar) Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                visibleTabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = current == tab.route,
+                        onClick = { nav.navigateTab(tab.route) },
+                        icon = {
+                            val unread = if (tab.route == "chat") chats.sumOf { it.unread } else 0
+                            if (unread > 0) BadgedBox(badge = { Badge { Text("$unread") } }) { Icon(tab.icon, null) } else Icon(tab.icon, null)
+                        },
+                        label = { Text(tab.label, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)) },
+                        colors = navColors(),
+                    )
+                }
+                NavigationBarItem(
+                    selected = current == "more",
+                    onClick = { nav.navigateTab("more") },
+                    icon = { Icon(Icons.Default.Menu, null) },
+                    label = { Text("Mehr", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)) },
+                    colors = navColors(),
+                )
+                }
+            }
+        },
+    ) { pad ->
+        NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
+            composable("home") { if (me?.member?.kidMode == true) KidHomeScreen(nav) else HomeScreen(vm, nav) }
+            // ---------- Etappe 5a: Module Phase 2 ----------
+            composable("meals", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/meals" })) { MealsScreen(nav) }
+            composable("meals/wishes", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/meals/wishes" })) { MealsScreen(nav, initialTab = 2) }
+            composable("recipe/{id}") { e -> RecipeScreen(nav, e.arguments?.getString("id")!!) }
+            composable("recipe-edit/{id}") { e -> RecipeEditScreen(nav, e.arguments?.getString("id")!!.takeIf { it != "new" }) }
+            composable("recipe-import?text={text}", arguments = listOf(navArgument("text") { type = NavType.StringType; defaultValue = "" })) { e ->
+                RecipeImportScreen(nav, e.arguments?.getString("text") ?: "")
+            }
+            composable("cook/{id}?servings={servings}", arguments = listOf(navArgument("servings") { type = NavType.IntType; defaultValue = 4 })) { e ->
+                CookModeScreen(nav, e.arguments?.getString("id")!!, e.arguments?.getInt("servings") ?: 4)
+            }
+            composable("timetable", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/timetable" })) { TimetableScreen(nav) }
+            composable("timetable-edit/{member}") { e -> TimetableEditScreen(nav, e.arguments?.getString("member")!!) }
+            composable("allowance", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/allowance" })) { AllowanceScreen(nav) }
+            composable("wishlist", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/wishlist" })) { WishlistScreen(nav) }
+            composable("birthdays", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/birthdays" })) { BirthdaysScreen(nav) }
+            composable("rides") { RidesScreen(nav) }
+            composable("ride/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/ride/{id}" })) { e -> RidesScreen(nav, highlight = e.arguments?.getString("id")) }
+            composable("weather-places") { WeatherPlacesScreen(nav) }
+            composable("household", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/household" })) { de.reuschlerit.familyplaner.ui.phase3.HouseholdScreen(nav) }
+            composable("codes", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/codes" })) { de.reuschlerit.familyplaner.ui.phase3.CodesScreen(nav) }
+            composable("holidays", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/holidays" })) { de.reuschlerit.familyplaner.ui.phase3.HolidaysScreen(nav) }
+            composable("trips", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/trips" })) { de.reuschlerit.familyplaner.ui.phase3.TripsScreen(nav) }
+            composable("trip/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/trip/{id}" })) { e -> de.reuschlerit.familyplaner.ui.phase3.TripScreen(nav, e.arguments?.getString("id")!!) }
+            composable("medication", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/medication" })) { de.reuschlerit.familyplaner.ui.phase3.MedicationScreen(nav) }
+            composable("gallery", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery" })) { de.reuschlerit.familyplaner.ui.phase3.GalleryScreen(nav) }
+            composable("gallery/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery/{id}" })) { e -> de.reuschlerit.familyplaner.ui.phase3.AlbumScreen(nav, e.arguments?.getString("id")!!) }
+            composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }
+            composable("calendar") { CalendarScreen(vm, nav) }
+            composable(
+                "event/{id}?title={title}&start={start}&allDay={allDay}",
+                arguments = listOf(
+                    navArgument("title") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("start") { type = NavType.LongType; defaultValue = -1L },
+                    navArgument("allDay") { type = NavType.BoolType; defaultValue = false },
+                ),
+                deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/event/{id}" }),
+            ) { entry ->
+                val a = entry.arguments
+                EventEditScreen(
+                    vm, nav, a?.getString("id")?.takeIf { it != "new" },
+                    prefillTitle = a?.getString("title"),
+                    prefillStart = a?.getLong("start")?.takeIf { it > 0 },
+                    prefillAllDay = a?.getBoolean("allDay") ?: false,
+                )
+            }
+            composable("calendar-import") { CalendarImportScreen(vm, nav) }
+            composable(
+                "tasks",
+                deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/task/{id}" }),
+            ) { TasksScreen(vm, nav) }
+            composable("shopping", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/shopping" })) { ShoppingScreen(vm, nav) }
+            composable("map") { MapScreen(vm, nav) }
+            composable("map/{member}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/map/{member}" })) { entry ->
+                MapScreen(vm, nav, focusMemberId = entry.arguments?.getString("member"))
+            }
+            composable("sos/{member}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/sos/{member}" })) { entry ->
+                SosScreen(vm, nav, entry.arguments?.getString("member")!!)
+            }
+            composable("history/{member}") { entry -> HistoryScreen(vm, nav, entry.arguments?.getString("member")!!) }
+            composable("zones") { ZonesScreen(vm, nav) }
+            composable(
+                "zone/{id}?lat={lat}&lon={lon}",
+                arguments = listOf(
+                    navArgument("lat") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("lon") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) { entry ->
+                val a = entry.arguments
+                ZoneEditScreen(vm, nav, a?.getString("id")?.takeIf { it != "new" }, a?.getString("lat")?.toDoubleOrNull(), a?.getString("lon")?.toDoubleOrNull())
+            }
+            composable("location-settings", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/location-settings" })) { LocationSettingsScreen(vm, nav) }
+            composable("notifications", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/notifications" })) { NotificationCenterScreen(vm, nav) }
+            composable(
+                "notification-settings?member={member}",
+                arguments = listOf(navArgument("member") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry -> NotificationSettingsScreen(vm, nav, entry.arguments?.getString("member")) }
+            composable("chat") { ChatListScreen(vm, nav) }
+            composable(
+                "chat/{id}",
+                deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/chat/{id}" }),
+            ) { entry -> ChatScreen(vm, nav, entry.arguments?.getString("id")!!) }
+            composable("pinboard", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/pinboard" })) { PinboardScreen(vm, nav) }
+            composable("emergency") { EmergencyScreen(vm, nav) }
+            composable("routines", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/routines" })) {
+                de.reuschlerit.familyplaner.ui.automation.RoutinesScreen(nav)
+            }
+            composable("family") { FamilySettingsScreen(vm, nav) }
+            composable("more") { MoreScreen(vm, nav) }
+            composable("design") { de.reuschlerit.familyplaner.ui.screens.DesignScreen(nav) }
+            composable("tiles-edit") { de.reuschlerit.familyplaner.ui.home.TilesEditScreen(vm, nav) }
+            composable(
+                "profile?member={member}",
+                arguments = listOf(navArgument("member") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry -> ProfileScreen(vm, nav, entry.arguments?.getString("member")) }
+            composable("members") { MembersScreen(vm, nav) }
+            composable("invite") { InviteScreen(vm, nav) }
+            composable("requests", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/requests" })) { JoinRequestsScreen(vm, nav) }
+            composable("permissions/{id}") { entry -> PermissionsScreen(vm, nav, entry.arguments?.getString("id")!!) }
+            composable("devices") { DevicesScreen(vm, nav) }
+        }
+    }
+    }
+}
+
+fun NavHostController.navigateTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+fun ComingSoon(title: String, text: String) {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Default.Construction, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(56.dp))
+        Spacer(Modifier.height(16.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun navColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = MaterialTheme.colorScheme.primary,
+    selectedTextColor = MaterialTheme.colorScheme.primary,
+    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)

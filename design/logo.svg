@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+  <!-- Familyplaner-Logo: bunte Notizzettel, in der Mitte Familie mit Herz. 108er-Raster wie Android Adaptive Icon. -->
+  <rect width="108" height="108" fill="#F5F2EC"/>
+  <!-- Zettel in den Ecken -->
+  <g transform="rotate(-10 33 35)">
+    <rect x="19" y="21" width="30" height="30" rx="1.5" fill="#000" opacity=".10"/>
+    <rect x="18" y="20" width="30" height="30" rx="1.5" fill="#F28B82"/>
+    <rect x="18" y="20" width="30" height="6" rx="1.5" fill="#000" opacity=".07"/>
+  </g>
+  <g transform="rotate(8 75 33)">
+    <rect x="61" y="19" width="30" height="30" rx="1.5" fill="#000" opacity=".10"/>
+    <rect x="60" y="18" width="30" height="30" rx="1.5" fill="#7ED9C8"/>
+    <rect x="60" y="18" width="30" height="6" rx="1.5" fill="#000" opacity=".07"/>
+  </g>
+  <g transform="rotate(7 33 75)">
+    <rect x="19" y="61" width="30" height="30" rx="1.5" fill="#000" opacity=".10"/>
+    <rect x="18" y="60" width="30" height="30" rx="1.5" fill="#6BB8EE"/>
+    <rect x="18" y="60" width="30" height="6" rx="1.5" fill="#000" opacity=".07"/>
+  </g>
+  <g transform="rotate(-8 75 75)">
+    <rect x="61" y="61" width="30" height="30" rx="1.5" fill="#000" opacity=".10"/>
+    <rect x="60" y="60" width="30" height="30" rx="1.5" fill="#F7A24B"/>
+    <rect x="60" y="60" width="30" height="6" rx="1.5" fill="#000" opacity=".07"/>
+  </g>
+  <!-- Mittlerer Zettel -->
+  <g transform="rotate(-3 54 54)">
+    <path d="M33.5,34 H77.5 V70 L69.5,78 H33.5 Z" fill="#000" opacity=".14"/>
+    <path d="M32,32 H76 V68 L68,76 H32 Z" fill="#FFF3A6"/>
+    <path d="M76,68 L68,76 V70 Q68,68 70,68 Z" fill="#E6D16A"/>
+    <!-- Herz -->
+    <path d="M54,48 C54,48 47.5,43.8 47.5,39.8 C47.5,37.6 49.2,36.2 51,36.2 C52.4,36.2 53.4,37 54,38.1 C54.6,37 55.6,36.2 57,36.2 C58.8,36.2 60.5,37.6 60.5,39.8 C60.5,43.8 54,48 54,48 Z" fill="#E53935"/>
+    <g fill="#1E2A4A">
+      <!-- Papa -->
+      <circle cx="44" cy="52.2" r="2.8"/>
+      <rect x="40.6" y="56" width="6.8" height="8.5" rx="2.2"/>
+      <rect x="41.3" y="63" width="2.3" height="8" rx="1"/>
+      <rect x="44.4" y="63" width="2.3" height="8" rx="1"/>
+      <!-- Mama -->
+      <circle cx="64" cy="52.2" r="2.8"/>
+      <path d="M61.6,56 H66.4 Q67.2,56 67.4,57 L69.2,69 Q69.3,70 68.3,70 H59.7 Q58.7,70 58.8,69 L60.6,57 Q60.8,56 61.6,56 Z"/>
+      <rect x="61.9" y="69" width="1.8" height="2.6" rx=".8"/>
+      <rect x="64.3" y="69" width="1.8" height="2.6" rx=".8"/>
+      <!-- Kind -->
+      <circle cx="54" cy="59.2" r="2.2"/>
+      <rect x="51.6" y="62.2" width="4.8" height="5.6" rx="1.6"/>
+      <rect x="51.9" y="66.6" width="1.8" height="4.8" rx=".8"/>
+      <rect x="54.3" y="66.6" width="1.8" height="4.8" rx=".8"/>
+    </g>
+    <!-- Hände halten -->
+    <path d="M47.2,58.2 L51.8,63.4 M60.8,58.2 L56.2,63.4" stroke="#1E2A4A" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

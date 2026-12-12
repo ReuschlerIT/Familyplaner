@@ -1,0 +1,76 @@
+# Familyplaner – Heimserver
+# Start:   docker compose up -d --build
+# Logs:    docker compose logs -f server
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: familyplaner
+      POSTGRES_USER: familyplaner
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt in .env}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U familyplaner"]
+      interval: 10s
+      retries: 10
+
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FP_PUBLIC_URL: https://${DOMAIN}
+      FP_DB_URL: jdbc:postgresql://db:5432/familyplaner
+      FP_DB_USER: familyplaner
+      FP_DB_PASSWORD: ${DB_PASSWORD}
+      FP_JWT_SECRET: ${JWT_SECRET:?JWT_SECRET fehlt in .env}
+      FP_TRUST_PROXY: "true"
+      # Etappe 4: Standortverlauf (Tage), Kartenstil, Adresssuche
+      FP_LOCATION_RETENTION_DAYS: ${LOCATION_RETENTION_DAYS:-90}
+      FP_MAP_STYLE_LIGHT: ${MAP_STYLE_LIGHT:-https://tiles.openfreemap.org/styles/liberty}
+      FP_MAP_STYLE_DARK: ${MAP_STYLE_DARK:-https://tiles.openfreemap.org/styles/dark}
+      # MAP_SATELLITE=aus schaltet die Satellitenansicht ab
+      FP_MAP_SATELLITE: ${MAP_SATELLITE:-standard}
+      FP_NOMINATIM_URL: ${NOMINATIM_URL:-https://nominatim.openstreetmap.org}
+      # Etappe 5b: Schlüssel für verschlüsselte Datensätze (leer = data/server/data-key.txt), Ferien-Quelle
+      FP_DATA_KEY: ${DATA_KEY:-}
+      FP_HOLIDAYS_URL: ${HOLIDAYS_URL:-https://openholidaysapi.org}
+    volumes:
+      - ./data/server:/data
+
+  # Push ohne Google: Die ntfy-App auf den Handys empfängt die Weck-Signale (UnifiedPush).
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    restart: unless-stopped
+    command: serve
+    environment:
+      NTFY_BASE_URL: https://${DOMAIN}/push
+      NTFY_LISTEN_HTTP: ":80"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      # Nur Themen mit zufälligem Namen (UnifiedPush) – kein öffentliches Lesen der Themenliste.
+      NTFY_ENABLE_LOGIN: "false"
+    volumes:
+      - ./data/ntfy:/var/cache/ntfy
+
+  # Caddy holt automatisch ein HTTPS-Zertifikat (Let's Encrypt) für die Domain.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [server, ntfy]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data

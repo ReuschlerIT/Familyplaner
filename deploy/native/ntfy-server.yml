@@ -1,0 +1,8 @@
+# ntfy – Push ohne Google für den Familyplaner (/etc/ntfy/server.yml)
+# Die ntfy-App auf den Handys empfängt hierüber die Weck-Signale (UnifiedPush).
+# base-url bleibt leer: ntfy läuft unter https://__DOMAIN__/push, neuere ntfy-Versionen erlauben dort keinen Unterpfad.
+# Für die Weckrufe (UnifiedPush) wird base-url nicht gebraucht.
+listen-http: "127.0.0.1:2586"
+behind-proxy: true
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"

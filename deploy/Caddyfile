@@ -1,0 +1,24 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip
+
+	# Push-Dienst (ntfy) unter /push
+	handle_path /push/* {
+		reverse_proxy ntfy:80
+	}
+
+	# Familyplaner-API inkl. WebSocket
+	handle {
+		reverse_proxy server:8080
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

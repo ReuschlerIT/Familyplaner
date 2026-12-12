@@ -1,0 +1,256 @@
+package de.reuschlerit.familyplaner.server
+
+import de.reuschlerit.familyplaner.shared.*
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.*
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.encodeToJsonElement
+import java.util.UUID
+import kotlin.test.*
+
+class ServerFlowTest {
+    private val base = ApiInfo.BASE_PATH
+
+    private fun withServer(block: suspend ApplicationTestBuilder.(Services, HttpClient) -> Unit) {
+        val services = Services(ServerConfig.forTest())
+        try {
+            testApplication {
+                application { familyplanerModule(services) }
+                val client = createClient { install(ContentNegotiation) { json(FamilyJson) } }
+                block(services, client)
+            }
+        } finally {
+            services.close()
+        }
+    }
+
+    private suspend fun HttpClient.postJson(path: String, body: Any, token: String? = null): HttpResponse = post(path) {
+        contentType(ContentType.Application.Json)
+        token?.let { bearerAuth(it) }
+        setBody(body)
+    }
+
+    private suspend fun setupFamily(services: Services, client: HttpClient, requireApproval: Boolean = true): TokenResponse {
+        val code = services.family.createSetupCode()!!
+        val res = client.postJson(
+            "$base/setup",
+            SetupRequest(code, "Familie Test", "Papa", "papa@example.org", "geheim-passwort-123", "Pixel"),
+        )
+        assertEquals(HttpStatusCode.OK, res.status)
+        val tokens = res.body<TokenResponse>()
+        if (!requireApproval) {
+            client.patch("$base/family") {
+                contentType(ContentType.Application.Json); bearerAuth(tokens.accessToken)
+                setBody(UpdateFamilyRequest(requireApproval = false))
+            }
+        }
+        return tokens
+    }
+
+    private suspend fun invite(client: HttpClient, parent: TokenResponse, role: Role = Role.CHILD, minutes: Int = 60): InviteDto =
+        client.postJson("$base/invites", InviteCreateRequest(role, minutes, "Lena"), parent.accessToken).body()
+
+    private suspend fun joinChild(client: HttpClient, parent: TokenResponse, name: String = "Lena"): TokenResponse {
+        val inv = invite(client, parent)
+        val res = client.postJson("$base/auth/join", JoinRequest(inv.code!!, name, "#B45309", "Kinderhandy")).body<JoinResponse>()
+        assertEquals(JoinStatus.APPROVED, res.status)
+        return res.tokens!!
+    }
+
+    private fun eventChange(id: String, ev: EventData) = PushChange(id, RecordTypes.EVENT, FamilyJson.encodeToJsonElement(ev))
+
+    @Test
+    fun setupOnlyOnceAndWithCorrectCode() = withServer { services, client ->
+        val code = services.family.createSetupCode()!!
+        val wrong = client.postJson("$base/setup", SetupRequest("FALSCH", "F", "Papa", "a@b.de", "geheim-passwort-123", "x"))
+        assertEquals(HttpStatusCode.Forbidden, wrong.status)
+        val ok = client.postJson("$base/setup", SetupRequest(code, "F", "Papa", "a@b.de", "geheim-passwort-123", "x"))
+        assertEquals(HttpStatusCode.OK, ok.status)
+        val again = client.postJson("$base/setup", SetupRequest(code, "F", "Papa", "a@b.de", "geheim-passwort-123", "x"))
+        assertEquals(HttpStatusCode.Conflict, again.status)
+        assertNull(services.family.createSetupCode())
+    }
+
+    @Test
+    fun loginAndRefreshRotation() = withServer { services, client ->
+        setupFamily(services, client)
+        val bad = client.postJson("$base/auth/login", LoginRequest("papa@example.org", "falsch-falsch", "x"))
+        assertEquals(HttpStatusCode.Unauthorized, bad.status)
+        val t = client.postJson("$base/auth/login", LoginRequest("PAPA@example.org", "geheim-passwort-123", "Tablet")).body<TokenResponse>()
+        val t2 = client.postJson("$base/auth/refresh", RefreshRequest(t.refreshToken)).body<TokenResponse>()
+        assertNotEquals(t.refreshToken, t2.refreshToken)
+        // Altes Erneuerungs-Token ist nach der Rotation ungültig.
+        assertEquals(HttpStatusCode.Unauthorized, client.postJson("$base/auth/refresh", RefreshRequest(t.refreshToken)).status)
+        val me = client.get("$base/me") { bearerAuth(t2.accessToken) }.body<MeResponse>()
+        assertEquals("Papa", me.member.name)
+        assertEquals(PermissionLevel.WRITE, me.permissions[Module.HOUSEHOLD_BOOK])
+    }
+
+    @Test
+    fun inviteIsSingleUseAndFormatted() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val inv = invite(client, parent)
+        assertTrue(inv.code!!.matches(Regex("[A-Z2-9]{4}-[A-Z2-9]{4}")))
+        assertTrue(inv.joinUri!!.startsWith("familyplaner://join?server="))
+        val first = client.postJson("$base/auth/join", JoinRequest(inv.code!!.lowercase(), "Lena", "#B45309", "x"))
+        assertEquals(HttpStatusCode.OK, first.status)
+        val second = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "Max", "#6B4FC8", "y"))
+        assertEquals(HttpStatusCode.NotFound, second.status)
+    }
+
+    @Test
+    fun expiredInviteIsRejected() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val inv = invite(client, parent, minutes = 15)
+        services.clock.offsetMillis = 16 * 60_000L
+        // Zugriffstoken der Eltern ist nach 16 Minuten abgelaufen – der Beitritt braucht aber keins.
+        val res = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "Lena", "#B45309", "x"))
+        assertEquals(HttpStatusCode.Gone, res.status)
+    }
+
+    @Test
+    fun joinIsRateLimited() = withServer { services, client ->
+        setupFamily(services, client)
+        val statuses = (1..6).map { client.postJson("$base/auth/join", JoinRequest("AAAA-BBBB", "X", "#000000", "x")).status }
+        assertEquals(HttpStatusCode.TooManyRequests, statuses.last())
+    }
+
+    @Test
+    fun joinWithParentApproval() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = true)
+        val inv = invite(client, parent)
+        val pending = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "Lena", "#B45309", "Kinderhandy")).body<JoinResponse>()
+        assertEquals(JoinStatus.PENDING, pending.status)
+        val poll1 = client.postJson("$base/auth/join/poll", JoinPollRequest(pending.pollToken!!)).body<JoinResponse>()
+        assertEquals(JoinStatus.PENDING, poll1.status)
+
+        val requests = client.get("$base/join-requests") { bearerAuth(parent.accessToken) }.body<List<JoinRequestDto>>()
+        assertEquals(listOf("Lena"), requests.map { it.name })
+        client.post("$base/join-requests/${requests[0].memberId}/approve") { bearerAuth(parent.accessToken) }
+
+        val poll2 = client.postJson("$base/auth/join/poll", JoinPollRequest(pending.pollToken!!)).body<JoinResponse>()
+        assertEquals(JoinStatus.APPROVED, poll2.status)
+        val me = client.get("$base/me") { bearerAuth(poll2.tokens!!.accessToken) }.body<MeResponse>()
+        assertEquals(Role.CHILD, me.member.role)
+        assertEquals(PermissionLevel.NONE, me.permissions[Module.HOUSEHOLD_BOOK])
+    }
+
+    @Test
+    fun childCannotUseParentEndpoints() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val child = joinChild(client, parent)
+        assertEquals(HttpStatusCode.Forbidden, client.postJson("$base/invites", InviteCreateRequest(Role.PARENT, 60), child.accessToken).status)
+        // Auch eine freigegebene Haushaltsbuch-Berechtigung wird serverseitig verworfen.
+        val levels = Permissions.parent()
+        client.put("$base/members/${child.memberId}/permissions") {
+            contentType(ContentType.Application.Json); bearerAuth(parent.accessToken)
+            setBody(PermissionsDto(child.memberId, levels))
+        }
+        val me = client.get("$base/me") { bearerAuth(child.accessToken) }.body<MeResponse>()
+        assertEquals(PermissionLevel.NONE, me.permissions[Module.HOUSEHOLD_BOOK])
+        assertEquals(PermissionLevel.WRITE, me.permissions[Module.CALENDAR])
+    }
+
+    @Test
+    fun calendarVisibilityIsFilteredForChildren() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val child = joinChild(client, parent)
+        val full = UUID.randomUUID().toString()
+        val busy = UUID.randomUUID().toString()
+        val hidden = UUID.randomUUID().toString()
+        val start = 1_800_000_000_000L
+        val push = client.postJson(
+            "$base/sync/push",
+            PushRequest(
+                listOf(
+                    eventChange(full, EventData("Kino", start, start + 7_200_000)),
+                    eventChange(busy, EventData("Zahnarzt Dr. Müller", start, start + 3_600_000, location = "Praxis", notes = "Privat", childVisibility = ChildVisibility.BUSY_ONLY)),
+                    eventChange(hidden, EventData("Geschenk kaufen", start, start + 3_600_000, childVisibility = ChildVisibility.HIDDEN)),
+                ),
+            ),
+            parent.accessToken,
+        ).body<PushResponse>()
+        assertTrue(push.results.all { it.accepted })
+
+        val pulled = client.get("$base/sync/pull?since=0") { bearerAuth(child.accessToken) }.body<PullResponse>()
+        val byId = pulled.records.associateBy { it.id }
+        val busyData = FamilyJson.decodeFromJsonElement(EventData.serializer(), byId.getValue(busy).data!!)
+        assertEquals("Termin von Papa", busyData.title)
+        assertNull(busyData.location)
+        assertNull(busyData.notes)
+        assertTrue(busyData.busyOnly)
+        assertTrue(byId.getValue(hidden).deleted)
+        assertNull(byId.getValue(hidden).data)
+        assertEquals("Kino", FamilyJson.decodeFromJsonElement(EventData.serializer(), byId.getValue(full).data!!).title)
+
+        // Eltern sehen alles.
+        val parentPull = client.get("$base/sync/pull?since=0") { bearerAuth(parent.accessToken) }.body<PullResponse>()
+        assertEquals("Geschenk kaufen", FamilyJson.decodeFromJsonElement(EventData.serializer(), parentPull.records.first { it.id == hidden }.data!!).title)
+
+        // Nachträglich für dieses Kind wieder vollständig freigeben.
+        client.postJson(
+            "$base/sync/push",
+            PushRequest(listOf(eventChange(busy, EventData("Zahnarzt Dr. Müller", start, start + 3_600_000, childVisibility = ChildVisibility.BUSY_ONLY, childVisibilityOverrides = mapOf(child.memberId to ChildVisibility.FULL))))),
+            parent.accessToken,
+        )
+        val delta = client.get("$base/sync/pull?since=${pulled.latestSeq}") { bearerAuth(child.accessToken) }.body<PullResponse>()
+        assertEquals("Zahnarzt Dr. Müller", FamilyJson.decodeFromJsonElement(EventData.serializer(), delta.records.single().data!!).title)
+    }
+
+    @Test
+    fun childCannotChangeParentEventsOrVisibility() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val child = joinChild(client, parent)
+        val id = UUID.randomUUID().toString()
+        client.postJson("$base/sync/push", PushRequest(listOf(eventChange(id, EventData("Elternabend", 1, 2)))), parent.accessToken)
+        val attempt = client.postJson("$base/sync/push", PushRequest(listOf(eventChange(id, EventData("Gehackt", 1, 2)))), child.accessToken).body<PushResponse>()
+        assertFalse(attempt.results.single().accepted)
+
+        // Unter 10 nur Lesen – eigener Termin wird abgelehnt.
+        val denied = client.postJson("$base/sync/push", PushRequest(listOf(eventChange(UUID.randomUUID().toString(), EventData("X", 1, 2)))), child.accessToken).body<PushResponse>()
+        assertFalse(denied.results.single().accepted)
+        client.postJson("$base/members/${child.memberId}/permissions/template", ApplyTemplateRequest(PermissionTemplate.CHILD_10_PLUS), parent.accessToken)
+
+        val own = UUID.randomUUID().toString()
+        val res = client.postJson(
+            "$base/sync/push",
+            PushRequest(listOf(eventChange(own, EventData("Training", 1, 2, childVisibility = ChildVisibility.HIDDEN)))),
+            child.accessToken,
+        ).body<PushResponse>()
+        assertTrue(res.results.single().accepted)
+        val parentView = client.get("$base/sync/pull?since=0") { bearerAuth(parent.accessToken) }.body<PullResponse>()
+        val stored = FamilyJson.decodeFromJsonElement(EventData.serializer(), parentView.records.first { it.id == own }.data!!)
+        assertEquals(ChildVisibility.FULL, stored.childVisibility)
+    }
+
+    @Test
+    fun childWithReadCanOnlyCheckOffOwnTask() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val child = joinChild(client, parent)
+        val id = UUID.randomUUID().toString()
+        val task = TaskData("Zimmer aufräumen", assigneeId = child.memberId, points = 5)
+        client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.TASK, FamilyJson.encodeToJsonElement(task)))), parent.accessToken)
+
+        val cheat = client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.TASK, FamilyJson.encodeToJsonElement(task.copy(points = 100))))), child.accessToken).body<PushResponse>()
+        assertFalse(cheat.results.single().accepted)
+        val done = client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.TASK, FamilyJson.encodeToJsonElement(task.copy(doneAt = 5))))), child.accessToken).body<PushResponse>()
+        assertTrue(done.results.single().accepted)
+    }
+
+    @Test
+    fun removedMemberLosesAccess() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val child = joinChild(client, parent)
+        client.delete("$base/members/${child.memberId}") { bearerAuth(parent.accessToken) }
+        assertEquals(HttpStatusCode.Unauthorized, client.get("$base/me") { bearerAuth(child.accessToken) }.status)
+        assertEquals(HttpStatusCode.Unauthorized, client.postJson("$base/auth/refresh", RefreshRequest(child.refreshToken)).status)
+    }
+}

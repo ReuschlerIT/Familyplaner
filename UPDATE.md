@@ -1,0 +1,484 @@
+# Update: Version 0.5.0
+
+Datum: 11. Dezember 2026 · Etappe 5b der Worklist (Module Phase 3)
+
+## Deutsch
+
+### Neu in der App
+- **Neues Design** (hell, modern): weiße Flächen, Karten ohne Schatten, farbige Symbole.
+  - Startseite: eigene Kopfzeile (Begrüßung, Datum, Profil, Benachrichtigungen), darunter eine **animierte Wetter-Kachel**, dann die Bereiche als **Kacheln** (oder Liste).
+  - **Kalender** mit den Ansichten Monat, Woche, Tag und Liste, Woche ab Montag, Kalenderwochen, Wischen zum Blättern.
+  - **Mehr → Design:** Hell/Dunkel/wie Handy, 8 Akzentfarben, Farben vom Hintergrundbild, Schriftgröße, Ecken, Kacheln oder Liste.
+  - **Kacheln frei anpassen:** ziehen, klein/breit/**mit Inhalt** (wie „Heute“ oder „Offene Aufgaben“), ausblenden, mit oder ohne Themen-Überschriften.
+  - **Karte** bleibt hell und lesbar, auch wenn das Handy im Dunkelmodus ist.
+- **Handy suchen** (Eltern, *Mehr → Handy suchen* oder auf der Karte „Klingeln“): Das gewählte Handy klingelt und vibriert laut, auch wenn es lautlos ist, bis „Ton aus“ gedrückt wird (höchstens 3 Minuten).
+- **Server hinter Reverse-Proxy:** Installation mit `FP_BEHIND_PROXY=1`; HTTPS macht der vorhandene Proxy, Anleitung inklusive Authelia in `Anleitung-HTTPS-Authelia.md`.
+- **Farbige Kacheln:** Kacheln in hellen Pastellfarben passend zum Symbol (z. B. Kalender hellblau). Unter *Kacheln anpassen* über die Palette je Kachel eine andere Farbe oder ohne Farbe wählen; ganz abschaltbar.
+- **Routinen:** wiederkehrende Erinnerungen zu fester Uhrzeit an gewählten Wochentagen, z. B. „Schwimmsachen einpacken“ morgens oder „Hausaufgabenheft vorschreiben“ abends. Jede gewählte Person wird auf dem eigenen Handy erinnert, auch Kinder.
+- **Schnell-Status:** auf der Startseite mit einem Tipp „ist auf dem Heimweg“, „ist bei der Arbeit“ … oder eigenen Text setzen. Die Familie sieht ihn, Kinder unter „Wo ist …?“. Er verschwindet von selbst.
+- **Kinder-Modus:** Countdowns vollständig lesbar (Titel über die ganze Breite, Restzeit darunter, Schrift passt sich an).
+- **Startseite:** Begrüßung in einer Zeile („Hallo, Papa!“) in großer Schrift.
+- **SOS im Kinder-Modus:** kurz drücken benachrichtigt die Eltern. 1 Sekunde halten (Timerkreis um den Knopf) benachrichtigt, öffnet ein Fenster mit großen Bildern der Eltern zum direkten Anrufen (schließbar) und startet auf dem Kinderhandy einen sehr lauten Sirenenton der App, auch bei lautlos gestelltem Handy. Der Alarm endet erst mit einem erneuten kurzen Druck auf SOS; läuft er länger als 5 Sekunden, nur mit der 4-stelligen Alarm-PIN (*Mehr → SOS-Alarm-PIN*, legen Eltern fest).
+- **Neues App-Symbol:** bunte Notizzettel, in der Mitte eine Familie mit Herz.
+- **Behoben:** Bei der Bildersuche im Essensplan erschienen keine Vorschaubilder (Server bekam von Openverse Fehler 406).
+- **Haushaltsbuch** (nur Eltern, Menü „Mehr“):
+  - Einnahmen und Ausgaben mit Kategorien, Monatsübersicht mit Saldo.
+  - Tortendiagramm nach Kategorie und Balken für die letzten 6 Monate.
+  - Kassenbon fotografieren oder aus der Galerie wählen.
+  - **Daueraufträge** (monatlich, vierteljährlich, jährlich) werden am Fälligkeitstag automatisch gebucht, nie rückwirkend.
+  - **Budgets** gesamt und pro Kategorie, mit Hinweis bei 90 % und 100 %.
+  - **CSV-Export** (für Excel, mit Semikolon; Formeln werden entschärft).
+  - Keine Screenshots und keine Vorschau im App-Wechsler.
+- **Karten & Codes:**
+  - Kundenkarten als Barcode oder QR-Code (zum Einscannen mit der Kamera), WLAN mit QR-Code zum Verbinden, Codes (Alarmanlage, Schloss), Zugänge und Notizen.
+  - **Entsperren mit Fingerabdruck oder Handy-PIN** (gilt 5 Minuten).
+  - Freigabe pro Eintrag: nur für mich, für ausgewählte Mitglieder oder für alle. Nur der Ersteller ändert einen Eintrag.
+  - Beim Anzeigen einer Karte wird der Bildschirm hell. Kopierte Codes werden als vertraulich markiert.
+  - Keine Screenshots und keine Vorschau im App-Wechsler.
+- **Ferien & Betreuung:**
+  - Schulferien und Feiertage für das eingestellte Bundesland, automatisch (Eltern wechseln das Bundesland oben rechts).
+  - Betreuungsplan: wer hat frei, wer betreut (auch Oma & Co.). Pro Ferien steht, ob alle Tage abgedeckt sind.
+  - Ferien und Feiertage erscheinen im Kalender.
+- **Urlaub:**
+  - Reisen mit Ort, Datum und Mitreisenden. Wetter am Ziel (über die Ortssuche).
+  - **Packlisten pro Person** mit Vorschlägen nach Jahreszeit; Kinder bekommen große Bilder und haken ihre eigene Liste selbst ab.
+  - Budget mit Ausgaben, Dokumente (PDF oder Foto, z. B. Buchung und Tickets).
+  - Reisen erscheinen im Kalender und als Countdown.
+- **Medikamente & Arzttermine:**
+  - Einnahmeplan mit Uhrzeiten und Erinnerung; „genommen“ abhaken. Eltern sehen, ob ein Kind es genommen hat.
+  - Arzt-, Vorsorge-, Impf- und Zahnarzttermine mit Erinnerung am Vorabend und 2 Stunden vorher; sie stehen auch im Kalender.
+  - **U-Untersuchungen** (U3 bis J2) werden für Kinder mit Geburtsjahr vorgeschlagen, ein Tipp legt den Termin an.
+  - Kinder sehen nur ihre eigenen Gesundheitsdaten.
+- **Familien-Galerie:**
+  - Alben mit Fotos und **Videos** (bis 100 MB). Das Vorschaubild für Videos erzeugt das Handy.
+  - Reaktionen und Kommentare, Bildunterschrift, Titelbild.
+  - Alben lassen sich auf ausgewählte Mitglieder beschränken.
+  - **„Ins Album“** direkt aus der Bildansicht im Chat und auf der Pinnwand.
+  - Fotos werden verkleinert, der Server entfernt GPS-Daten.
+- **Countdowns:**
+  - Automatisch für Ferien, Weihnachten, Reisen und Geburtstage, dazu eigene Countdowns mit Symbol.
+  - Karte auf der Startseite. Für Kinder heißt es „Noch 12 × schlafen“.
+  - Neues **Widget „Countdowns“**.
+
+### Neu auf dem Server
+- **Kindgerechte Einkaufsliste:** neue Ansicht „Mit Bildern (für Kinder)“ – große Bildkacheln zeigen, was gebraucht wird (🍌 🥛 🍞 …). Kinder öffnen sie über „Einkaufsliste“ im Kinder-Modus und können dort **nur abhaken**, nichts hinzufügen oder löschen; das prüft auch der Server. Eltern können die Ansicht ebenfalls wählen, müssen aber nicht.
+- **Karte:** startet mit dem Abstand wie nach „Mein Standort“ statt ganz nah, standardmäßig in **3D** (schräg von vorne). Kleine Schalter: **2D/3D** und **Satellit/Karte** (Satellitenbilder von Esri, abschaltbar mit `MAP_SATELLITE=aus` bzw. `FP_MAP_SATELLITE=aus`).
+- **Server direkt von GitHub aktualisieren:** `sudo familyplaner-update --repo <GitHub-URL>` holt den neuesten Stand, macht eine Sicherung und spielt das Update ein. Danach reicht `sudo familyplaner-update`.
+- **Bereit für GitHub:** README mit Screenshots (nur Beispieldaten „Familie Muster“), persönliche Anleitungen nach `privat/` (nicht hochgeladen), `.gitattributes` für Linux-Zeilenenden.
+- Kleinigkeiten: Reiter im Essensplan und die untere Leiste („Aufgaben“) werden nicht mehr abgeschnitten.
+- **App-Anrufe:** telefonieren in der Familie über WLAN oder mobile Daten, ohne Telefonnummer – aus dem Chat (Hörer-Symbol) oder beim Kind im SOS-Fenster („App“). Klingelt mit Annehmen/Ablehnen, auch bei gesperrtem Bildschirm. Für Anrufe von unterwegs TURN einrichten: [Anleitung-Anrufe.md](Anleitung-Anrufe.md).
+- **Rezepte entdecken:** neuer Reiter im Essensplan mit Vorschlägen von Gaumenfreundin, Familienkost und Chefkoch, Suche und Schnellfiltern; „Importieren“ legt das Rezept unter „Rezepte“ ab.
+- **Einkaufsliste ohne Kategorien** (umschaltbar) und **Benachrichtigungsverlauf leeren**.
+- **Handy suchen sofort:** der Suchton startet direkt nach dem Push, auch wenn Android Hintergrunddienste blockiert (Wecker-Umweg bzw. Vollbild-Benachrichtigung).
+- **Karte:** lädt sofort und lässt sich mit einem Finger verschieben. **Sicherheitszonen** haben eine Adresssuche.
+- **Bildsuche robuster:** wartet länger auf den Bilderdienst (Openverse) und meldet „antwortet gerade zu langsam“ statt „Server nicht erreichbar“. Im Essensplan bleiben die Bild-Knöpfe („Suchen“ usw.) einzeilig.
+- **Verschlüsselung gespeicherter Daten** (AES-256-GCM) für Codes, Haushaltsbuch, Medikamente, Einnahmen, Arzttermine und Notfall-Infos. Ältere Notfall-Infos werden beim Start einmalig nachträglich verschlüsselt.
+  - Der Schlüssel liegt in `data-key.txt` im Datenordner (wird mitgesichert) oder kommt aus `DATA_KEY` in der `.env`.
+  - **Wichtig:** Ohne diesen Schlüssel sind die verschlüsselten Daten verloren. Backup des Datenordners aufbewahren.
+- **Ferien:** Der Server holt Schulferien und Feiertage bei der OpenHolidays-API (kostenlos, ohne Schlüssel) und speichert sie 7 Tage zwischen. Ohne Internet berechnet er die gesetzlichen Feiertage selbst. Die Handys sprechen keine fremde Seite an.
+- Neue Hintergrund-Aufgaben: Daueraufträge buchen, Medikamenten-Erinnerung und Hinweis an die Eltern bei vergessener Einnahme, Arzttermin-Erinnerungen, Hinweis bei Betreuungslücken (bis 4 Wochen vor den Ferien).
+- Hinweise bei Budget-Grenzen und neuen Fotos in einem Album (höchstens einer pro halbe Stunde).
+- Uploads bis 100 MB für Videos (mp4, 3gp, webm, mov), Abruf als Stream. Neue Routen `PUT /api/v1/media/{id}/thumb` und `GET /api/v1/holidays`.
+- Strenge Rechteprüfung pro Typ. Versteckte Codes und Alben bekommen die Geräte als gelöscht gemeldet, damit sie dort verschwinden.
+- **Installation ohne Docker** (nachgereicht): `deploy/native/install.sh` richtet PostgreSQL, den Server als systemd-Dienst, ntfy und Caddy direkt auf Debian, Ubuntu oder Raspberry Pi OS (64 Bit) ein; dazu `backup.sh`, `update.sh` und `familyplaner-admin`. Neue Einstellung `FP_HOST`: Der Server lauscht dann nur lokal. Noch nicht auf einem echten Linux-System ausprobiert.
+
+### Getestet
+- 73 automatische Tests (24 gemeinsam, 49 Server), alle bestanden. Neu getestet:
+  - Codes verschlüsselt in der Datenbank, Freigabe und Entzug, nur der Ersteller ändert.
+  - Nachträgliche Verschlüsselung der Notfall-Infos.
+  - Haushaltsbuch nur für Eltern; Dauerauftrag bucht genau einmal und nicht rückwirkend; Budget-Hinweis bei 90 %.
+  - Medikamenten-Erinnerung und Hinweis bei vergessener Einnahme; Abhaken nur selbst oder durch Eltern; Gesundheitsdaten nur für das eigene Kind sichtbar.
+  - Arzttermin-Erinnerungen, versteckte Alben, Reaktionen, Kommentare, Video-Vorschaubild.
+  - Ferien aus der API, Zwischenspeicher, Ersatz ohne Internet, Betreuungslücken.
+  - Packlisten-Rechte, Feiertage aller Bundesländer, Ostern, Daueraufträge, CSV, U-Untersuchungen, Countdowns.
+- Debug-APK baut fehlerfrei (ca. 77 MB).
+- **Nicht auf einem Handy oder Emulator ausprobiert.** Ungeprüft sind damit alle neuen Bildschirme, Fingerabdruck/PIN, Screenshot-Sperre, Barcode-Anzeige und -Scan, Video-Upload und -Wiedergabe, CSV-Export und das neue Widget. Die OpenHolidays-API wurde einmal von Hand für Thüringen abgefragt; die automatischen Tests laufen gegen nachgestellte Antworten. Docker-Betrieb auf Linux weiterhin ungetestet.
+
+### Bekannte Einschränkungen
+- Datei-IDs (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine ID kennt, kann die Datei aber als Familienmitglied abrufen, auch aus einem versteckten Album.
+- Fotos aus einem Album, das nachträglich versteckt wird, verschwinden aus der App. Bereits geladene Bilder können im Zwischenspeicher des Handys bleiben.
+- Das Countdown-Widget zeigt immer „Noch N Tage“, nicht die Kinder-Form.
+
+## English
+
+Version 0.5.0 (11 December 2026) adds stage 5b of the worklist (modules, phase 3):
+- **New light design:** animated weather behind the greeting on Home, areas as tiles or a list, calendar with month, week, day and list views (weeks start on Monday), and *More → Design* for light/dark, accent colour, font size and corners.
+- **Child-friendly shopping list:** new “With pictures (for kids)” view with large picture tiles (🍌 🥛 🍞 …). Children open it via “Shopping list” in kid mode and can **only tick items off**, not add or delete (enforced by the server). Parents can use the view too, but don’t have to.
+- **Map:** opens at the distance of “My location” instead of very close, in **3D** (tilted) by default. Small toggles for **2D/3D** and **satellite/map** (Esri imagery, disable with `MAP_SATELLITE=aus` / `FP_MAP_SATELLITE=aus`).
+- **Update the server from GitHub:** `sudo familyplaner-update --repo <GitHub URL>` fetches the latest version, makes a backup and installs it. Afterwards `sudo familyplaner-update` is enough.
+- **Ready for GitHub:** README with screenshots (sample data only), personal guides moved to `privat/` (not uploaded), `.gitattributes` for Linux line endings.
+- **App calls:** call family members over Wi-Fi or mobile data without a phone number – from a chat (phone icon) or on the child’s SOS screen (“App”). Rings with answer/decline, even on the lock screen. For calls on the go, set up TURN: [Anleitung-Anrufe.md](Anleitung-Anrufe.md).
+- **Discover recipes:** new meal plan tab with suggestions from Gaumenfreundin, Familienkost and Chefkoch, search and quick filters; “Import” saves the recipe under “Recipes”.
+- **Shopping list without categories** (switchable) and **clear notification history**.
+- **Find phone immediately:** the sound starts right after the push, even when Android blocks background services (alarm workaround or full-screen notification).
+- **Map:** loads immediately and pans with one finger. **Safe zones** have an address search.
+- **Image search more robust:** waits longer for the image service (Openverse) and says it is “responding too slowly” instead of “server not reachable”. Meal plan image buttons (“Search” etc.) stay on one line.
+- **Find phone** (parents, *More → Find phone* or “Ring” on the map): the chosen phone rings and vibrates loudly, even in silent mode, until “Sound off” is pressed (max. 3 minutes).
+- **Server behind a reverse proxy:** install with `FP_BEHIND_PROXY=1`; the existing proxy handles HTTPS (guide incl. Authelia in `Anleitung-HTTPS-Authelia.md`).
+- **Coloured tiles:** pastel tiles matching their icon; colour per tile (or none) in *Customise tiles*.
+- **Routines:** recurring reminders at a set time on chosen weekdays (e.g. swim kit in the morning, homework diary in the evening), delivered on each chosen person’s phone.
+- **Quick status:** one tap on Home sets “is on the way home”, “is at work” … or your own text; children see it under “Where is …?”. It expires automatically.
+- **Kid mode:** countdowns fully readable (title across the full width, time left below).
+- **Home:** greeting on one line (“Hallo, Papa!”) in large type.
+- **SOS in kid mode:** a short press notifies the parents. Holding for 1 second (timer ring around the button) opens a pop-up with large parent pictures for a direct call (can be closed) and plays a very loud siren generated by the app on the child’s phone, even in silent mode. The alarm stops only with another short press on SOS; after 5 seconds this requires the 4-digit alarm PIN set by the parents.
+- **New app icon:** colourful sticky notes with a family and a heart in the middle.
+- **Household book** (parents only):
+  - Income and expenses with categories, pie and bar charts, and receipt photos.
+  - Standing orders booked automatically on the due date.
+  - Monthly budgets with 90 % and 100 % warnings, and CSV export.
+  - Screenshots are blocked.
+- **Cards & codes:**
+  - Loyalty cards as barcode or QR (scan with the camera), Wi-Fi with a join QR code, alarm and lock codes, logins and notes.
+  - Unlocked with fingerprint or phone PIN, shared per entry, and screenshots are blocked.
+- **Holidays & care:**
+  - School and public holidays per federal state, fetched by the server from OpenHolidays (with an offline fallback for public holidays).
+  - A care plan showing who is off or looking after the children, with a warning about uncovered days.
+  - Holidays appear in the calendar.
+- **Trips:** destination weather, packing lists per person (kids tick off their own), budget and documents.
+- **Medication & appointments:**
+  - Dose schedules with reminders and a "taken" check, with parents alerted if a child missed a dose.
+  - Doctor, check-up and vaccination appointments with reminders, also shown in the calendar.
+  - German U-check-ups are suggested from the child's birth date.
+- **Family gallery:** albums with photos and videos up to 100 MB (the phone makes the video thumbnail), reactions, comments, per-member visibility and "add to album" from chat and pinboard.
+- **Countdowns:** automatic and custom ones on Home, as "Noch 12 × schlafen" for kids, plus a new widget.
+- **Encryption at rest** (AES-256-GCM) for codes, finances, health data and emergency info. The key is `data-key.txt` in the data folder or `DATA_KEY`; losing it means losing that data.
+- 73 automated tests pass and the debug APK builds. Nothing has been run on a device yet.
+
+## Français
+
+La version 0.5.0 (11 décembre 2026) ajoute l’étape 5b (modules, phase 3) :
+- **Nouveau design clair :** météo animée derrière le message d’accueil, rubriques en tuiles ou en liste, calendrier en vue mois, semaine, jour et liste (semaine commençant le lundi), et *Plus → Design* pour clair/sombre, couleur d’accent, taille du texte et coins.
+- **Liste de courses pour enfants :** nouvelle vue « Avec images (pour enfants) » avec de grandes tuiles illustrées (🍌 🥛 🍞 …). Les enfants l’ouvrent via « Liste de courses » en mode enfant et peuvent **seulement cocher**, ni ajouter ni supprimer (contrôlé par le serveur). Les parents peuvent aussi l’utiliser, sans obligation.
+- **Carte :** s’ouvre à la distance de « Ma position » au lieu de très près, en **3D** (inclinée) par défaut. Petits boutons **2D/3D** et **satellite/carte** (images Esri, désactivables avec `MAP_SATELLITE=aus` / `FP_MAP_SATELLITE=aus`).
+- **Mettre à jour le serveur depuis GitHub :** `sudo familyplaner-update --repo <URL GitHub>` récupère la dernière version, fait une sauvegarde et l’installe. Ensuite `sudo familyplaner-update` suffit.
+- **Prêt pour GitHub :** README avec captures d’écran (données d’exemple uniquement), guides personnels déplacés dans `privat/` (non publié), `.gitattributes` pour les fins de ligne Linux.
+- **Appels dans l’app :** appeler la famille via Wi-Fi ou données mobiles, sans numéro de téléphone – depuis une discussion (icône de combiné) ou sur l’écran SOS de l’enfant (« App »). Sonnerie avec accepter/refuser, même écran verrouillé. Pour appeler en déplacement, configurer TURN : [Anleitung-Anrufe.md](Anleitung-Anrufe.md).
+- **Découvrir des recettes :** nouvel onglet du plan des repas avec des suggestions de Gaumenfreundin, Familienkost et Chefkoch, recherche et filtres rapides ; « Importer » enregistre la recette sous « Recettes ».
+- **Liste de courses sans catégories** (commutable) et **effacer l’historique des notifications**.
+- **Retrouver un téléphone immédiatement :** le son démarre dès le push, même si Android bloque les services en arrière-plan (réveil ou notification plein écran).
+- **Carte :** se charge immédiatement et se déplace avec un doigt. Les **zones de sécurité** ont une recherche d’adresse.
+- **Recherche d’images plus fiable :** attend plus longtemps le service d’images (Openverse) et indique qu’il « répond trop lentement » au lieu de « serveur injoignable ». Les boutons d’image du plan des repas (« Rechercher », etc.) restent sur une ligne.
+- **Retrouver un téléphone** (parents, *Plus → Retrouver un téléphone* ou « Sonner » sur la carte) : le téléphone choisi sonne et vibre fort, même en silencieux, jusqu’à « Couper le son » (3 minutes max.).
+- **Serveur derrière un proxy inverse :** installation avec `FP_BEHIND_PROXY=1` ; le proxy existant gère le HTTPS (guide avec Authelia dans `Anleitung-HTTPS-Authelia.md`).
+- **Tuiles colorées :** tuiles pastel assorties à leur icône ; couleur réglable par tuile (ou aucune) dans *Personnaliser les tuiles*.
+- **Routines :** rappels récurrents à heure fixe les jours choisis (affaires de piscine le matin, cahier de textes le soir), sur le téléphone de chaque personne choisie.
+- **Statut rapide :** en un geste sur l’accueil, « rentre à la maison », « est au travail »… ou un texte libre ; les enfants le voient sous « Où est … ? ». Il expire tout seul.
+- **Mode enfant :** comptes à rebours entièrement lisibles (titre sur toute la largeur, durée restante en dessous).
+- **Accueil :** message d’accueil sur une seule ligne (« Hallo, Papa! ») en grands caractères.
+- **SOS en mode enfant :** un appui court prévient les parents. Un appui d’une seconde (cercle de minuterie autour du bouton) ouvre une fenêtre avec les photos des parents pour un appel direct (refermable) et déclenche sur le téléphone de l’enfant une sirène très forte générée par l’app, même en mode silencieux. L’alarme ne s’arrête qu’avec un nouvel appui court sur SOS ; au-delà de 5 secondes, uniquement avec le code PIN d’alarme à 4 chiffres défini par les parents.
+- **Nouvelle icône de l’app :** des notes autocollantes colorées, avec au centre une famille et un cœur.
+- **Livre de comptes** (parents uniquement) : recettes et dépenses, graphiques, photo du ticket, virements permanents automatiques, budgets avec alerte, export CSV, captures d’écran bloquées.
+- **Cartes & codes :** cartes de fidélité en code-barres ou QR, Wi-Fi avec QR de connexion, codes d’alarme ou de cadenas ; déverrouillage par empreinte ou code PIN, partage par entrée.
+- **Vacances & garde :** vacances scolaires et jours fériés du Land, planning de garde avec alerte pour les jours non couverts, affichage dans le calendrier.
+- **Voyages :** météo sur place, listes de bagages par personne, budget et documents.
+- **Médicaments & rendez-vous :** rappels de prise avec case « pris », alerte aux parents en cas d’oubli ; rendez-vous médicaux, examens « U » et vaccins avec rappels.
+- **Galerie familiale :** albums avec photos et vidéos, réactions, commentaires, visibilité par membre, « ajouter à l’album » depuis le chat et le tableau d’affichage.
+- **Comptes à rebours :** automatiques et personnalisés, « Noch 12 × schlafen » pour les enfants, nouveau widget.
+- **Chiffrement des données sensibles** sur le serveur (codes, finances, santé). Conserver la sauvegarde de la clé `data-key.txt`.
+- 73 tests automatiques réussis. L’application n’a pas encore été essayée sur un téléphone.
+
+# Update: Version 0.4.0
+
+Datum: 10. Dezember 2026 · Etappe 5a der Worklist (Module Phase 2)
+
+## Deutsch
+
+### Neu in der App
+- **Essensplan** (Menü „Mehr“):
+  - Wochenplan mit Frühstück, Mittag und Abend, Wochen vor und zurück, Woche kopieren.
+  - Jedes Gericht mit echtem Bild oder großem Symbol (🍝, 🍕 …). Bilder kommen aus dem Rezept, als eigenes Foto, von der Kamera oder über die Bildsuche (frei nutzbare Bilder von Openverse, über den eigenen Server).
+  - 👍/👎 pro Person.
+  - Reiter **Rezepte**:
+    - Suche nach Name oder Zutat, Lieblingsrezepte.
+    - Rezept selbst anlegen, oder per Link importieren: Im Browser „Teilen“ → Familyplaner, oder Link einfügen.
+    - Zutaten umrechnen auf beliebig viele Personen und **auf die Einkaufsliste** setzen.
+    - **Allergie-Warnung** aus den Notfall-Infos.
+    - „In den Plan“.
+  - **Kochmodus:** Bildschirm bleibt an, große Schritte, Vorlesen, Timer aus „10 Minuten“ im Text mit Signalton.
+  - Reiter **Wünsche:** Kinder wünschen sich Gerichte, Eltern planen sie mit einem Tipp ein.
+  - Karte „Heute gibt es …“ auf der Startseite, mit Vorlese-Knopf.
+- **Stundenplan pro Kind:**
+  - Tages- und Wochenansicht, farbige Fächer.
+  - A/B-Wochen. Uhrzeiten der Stunden lassen sich ändern.
+  - Ausfall und Vertretung für einen bestimmten Tag eintragen.
+- **Taschengeld** (nur Eltern buchen):
+  - Wöchentlich oder monatlich automatisch gutgeschrieben, mit Mitteilung an das Kind.
+  - Gutschrift, Auszahlung und Abzug.
+  - Bonus pro Aufgaben-Punkt bei erledigten Aufgaben; er wird wieder abgezogen, wenn der Haken entfernt wird.
+  - Sparziele mit Fortschrittsbalken, auch direkt vom Wunschzettel.
+  - Kinder sehen nur ihr eigenes Konto.
+- **Wunschzettel** für jedes Familienmitglied, mit Link, Foto, Preis und ⭐.
+  - „Ich besorge das“ reserviert den Wunsch und „Gekauft“ hakt ihn ab.
+  - **Der Beschenkte sieht Reservierungen nie**, auch Eltern nicht auf ihrer eigenen Liste.
+- **Geburtstage:**
+  - Aus den Profilen der Familie, dazu Verwandte und Freunde mit Datum (Jahr optional), Beziehung und Telefon.
+  - Anzeige mit Alter, sortiert nach dem nächsten Termin.
+  - Erinnerung 7 Tage vorher und am Tag selbst (nicht an das Geburtstagskind).
+  - Geschenkideen, die die Person selbst nicht sieht.
+  - „Gratulieren“ öffnet den Chat, „Anrufen“ wählt die Nummer der Person.
+- **Fahrdienst:**
+  - Einzelne und wöchentliche Fahrten (z. B. „Di 16:00 Fußball“), als Hinfahrt, Abholung oder beides.
+  - Knopf „Ich fahre“.
+  - Abends um 18 Uhr Hinweis an die Eltern, wenn für morgen noch niemand eingetragen ist.
+  - Erinnerung an den Fahrer 30 Minuten vorher.
+  - Fahrten erscheinen im Kalender und auf „Heute“. Das Ziel öffnet sich in der Karten-App.
+- **Wetter am Urlaubsort:** beliebige Orte hinzufügen, mit 7-Tage-Vorhersage und Kleidungstipp.
+- **Homescreen-Widgets:**
+  - „Heute“ mit Terminen, Essen und Wetter.
+  - „Einkaufsliste“: direkt im Widget abhaken.
+  - „Stundenplan“: nach 15 Uhr der nächste Schultag.
+  - „Essen heute“ mit Bild.
+  - Antippen öffnet die passende Stelle in der App.
+- **Kinder-Modus** (für neue Kinder und mit der Vorlage „unter 10“ automatisch an; Eltern schalten ihn unter Mitglieder → Rechte um):
+  - Große Bildkacheln: Essen, „Meine Aufgaben“ (großer Haken mit Belohnungs-Animation), „Wer holt mich ab?“, „Wo ist Mama/Papa?“ und der Stundenplan.
+  - Alles lässt sich vorlesen.
+  - Großer SOS-Knopf, großer Mikrofon-Knopf im Chat.
+  - Einstellungen sind gesperrt.
+- Aufgaben bekommen ein Bild (🪥, 🛏️, 🐕 …), das automatisch vorgeschlagen wird.
+- Korrigiert: Die Handynummer aus 0.3.0 wurde in der App nicht gespeichert, dadurch blieb „Anrufen“ bei SOS ausgegraut. Die App-Datenbank hat dafür jetzt Version 2.
+
+### Neu auf dem Server
+- Neue Datensatz-Typen, ohne neue Migration: Rezept, Mahlzeit, Essenswunsch, Stundenplan, Stundenplan-Änderung, Taschengeld-Konto, Buchung, Sparziel, Wunsch, Geschenkidee, Fahrt, Geburtstagsperson und Wetterort.
+- Strenge Rechteprüfung pro Typ, zum Beispiel:
+  - Bewertungen ändert jede Person nur für sich.
+  - Nur Eltern buchen Taschengeld.
+  - Reservierungen nur für sich selbst.
+  - Kinder tragen beim Fahrdienst nur sich selbst als Fahrer ein oder aus.
+- **Rezept-Import:** Der Server liest das Rezept (schema.org/Recipe) und lädt das Bild. Er ist gegen Anfragen ins Heimnetz geschützt: nur http/https, keine internen Adressen, Weiterleitungen werden einzeln geprüft, Größe begrenzt.
+- **Bildsuche** über Openverse, ohne dass die Handys eine fremde Seite ansprechen. Übernommen werden nur Bilder, die der Server selbst gefunden hat.
+- Hintergrund-Aufgaben jede Minute: Taschengeld auszahlen (doppelt ausgeschlossen), Fahrten aus Wochenvorlagen für 14 Tage anlegen, Fahrdienst-Hinweise und Geburtstags-Erinnerungen.
+- Neue Benachrichtigungsarten: Fahrdienst (übernommen, offen, Erinnerung), Geburtstage, Essenswunsch und Taschengeld.
+- Geburtsdatum im Profil wird geprüft und einheitlich gespeichert.
+- Wetter für beliebige Orte: `GET /api/v1/weather/at`.
+
+### Getestet
+- 60 automatische Tests (20 gemeinsam, 40 Server), alle bestanden. Neu getestet:
+  - Geheimhaltung von Wunsch-Reservierungen und Geschenkideen.
+  - Taschengeld: einmalige Auszahlung, Sichtbarkeit und Aufgaben-Bonus.
+  - Wöchentliche Fahrten mit allen drei Hinweisen; Geburtstags-Erinnerung ohne das Geburtstagskind.
+  - Bewertungen, Essenswünsche und Stundenplan-Rechte.
+  - Rezept-Import (auch ohne strukturierte Daten), Schutz vor internen Adressen, Openverse-Auswertung.
+  - Zutaten-Erkennung (½, 1/2, 1 1/2, 2–3) mit Umrechnung, Allergie-Treffer, A/B-Wochen und Geburtstage (29. Februar).
+- Debug-APK baut fehlerfrei (ca. 73 MB).
+- **Nicht auf einem Handy oder Emulator ausprobiert.** Ungeprüft sind damit alle neuen Bildschirme, die Widgets, der „Teilen“-Import, Vorlesen, Kochmodus-Timer und Kinder-Modus. Auch die Umstellung der App-Datenbank auf Version 2 ist ungeprüft; sie muss beim Update von 0.3.0 vorhandene Daten behalten. Rezept-Import und Bildsuche liefen nur gegen nachgestellte Antworten, nicht gegen echte Webseiten. Docker-Betrieb auf Linux weiterhin ungetestet.
+
+### Noch nicht enthalten
+- Etappe 5b (Module Phase 3) folgt als Version 0.5.0.
+- Rezeptvorschläge aus fremden Datenbanken gibt es bewusst nicht (Entscheidung: nur Link-Import).
+
+## English
+
+Version 0.4.0 (10 December 2026) adds stage 5a of the worklist (modules, phase 2):
+- **Meal plan:**
+  - Weekly plan with photos or emoji, ratings and copy-week.
+  - Recipes imported by sharing a link from the browser (parsed by the family server via schema.org/Recipe), or created by hand.
+  - Free image search through Openverse, proxied by the server.
+  - Servings scaling, ingredients to the shopping list, allergy warnings from the emergency info.
+  - Cooking mode with screen-on, read-aloud and timers; children's meal wishes.
+- **Timetable** per child with A/B weeks, cancellations and substitutes.
+- **Allowance:** automatic weekly or monthly credit, manual bookings, a task bonus per point, and savings goals linked to the wish list. Children only see their own account.
+- **Wish lists:** reservations are hidden from the recipient.
+- **Birthdays:** from member profiles plus relatives, with age, reminders 7 days before and on the day, secret gift ideas, and "congratulate" via chat.
+- **Rides:** one-off and weekly rides with an "I'll drive" button, an evening warning when nobody has signed up and a driver reminder. Rides appear in the calendar and on Home.
+- Weather for holiday destinations.
+- Home screen widgets (Jetpack Glance): Today, shopping list with check-off, timetable, and today's meal.
+- **Kid mode:** big picture tiles, read-aloud, task icons with a reward animation, "who picks me up" and "where is mum/dad". It also has a big SOS button and a big mic button in chat, and settings are locked.
+- **Fix:** the phone number added in 0.3.0 was not stored in the app database (Room migration to version 2).
+- 60 automated tests pass and the debug APK builds. Nothing has been run on a device yet, and recipe import was tested only against simulated pages.
+
+## Français
+
+La version 0.4.0 (10 décembre 2026) ajoute l’étape 5a (modules, phase 2) :
+- **Menu de la semaine :**
+  - Photos ou emoji pour chaque plat, avis 👍/👎.
+  - Recettes importées via « Partager » depuis le navigateur ; recherche d’images libres (Openverse) passant par le serveur.
+  - Portions recalculées, ingrédients ajoutés à la liste de courses, alerte allergies.
+  - Mode cuisine avec écran allumé, lecture à voix haute et minuteur ; souhaits de plats des enfants.
+- **Emploi du temps** par enfant (semaines A/B, cours annulés ou remplacés).
+- **Argent de poche** automatique avec bonus pour les tâches et objectifs d’épargne.
+- **Listes de souhaits :** les réservations restent invisibles pour la personne concernée.
+- **Anniversaires :** rappels à J-7 et le jour même, idées cadeaux secrètes.
+- **Trajets :** bouton « Je conduis », alerte la veille si personne n’est inscrit, rappel au conducteur.
+- Météo des lieux de vacances.
+- Widgets d’écran d’accueil : aujourd’hui, liste de courses, emploi du temps, repas du jour.
+- **Mode enfant :** grandes tuiles, lecture à voix haute, grand bouton SOS, réglages verrouillés.
+- 60 tests automatiques réussis. L’application n’a pas encore été essayée sur un téléphone.
+
+# Update: Version 0.3.0
+
+Datum: 10. Dezember 2026 · Etappe 4 der Worklist (Push, Standort, Sicherheitszonen, SOS)
+
+## Deutsch
+
+### Neu in der App
+- **Push ohne Google (UnifiedPush über ntfy):** Die App meldet sich bei der ntfy-App auf dem Handy an. Der Server schickt nur ein inhaltsloses Wecksignal, danach holt die App die Meldung verschlüsselt vom eigenen Server. **Dafür muss die ntfy-App installiert sein** (F-Droid oder Play Store); ohne sie kommen Meldungen nur beim Abgleich etwa alle 15 Minuten.
+- **Benachrichtigungen nach Tabelle 11.2:** Chat (Einzel, Gruppe, Antworten, Reaktionen, Umfragen), geänderte Termine, neue und erledigte Aufgaben, Einkauf, Pinnwand, Sicherheitszonen, Nicht-Ankunft, Akku fast leer, SOS, Beitrittsanfragen.
+  - Chat-Meldungen mit Profilbild, gruppiert pro Chat, mit **Antworten direkt aus der Benachrichtigung** und „Als gelesen markieren“.
+  - **SOS** auf eigenem Kanal: laut, durchbricht „Nicht stören“, nicht abschaltbar.
+  - Antippen öffnet genau den Eintrag und markiert ihn als gelesen. Für eigene Aktionen gibt es keine Meldung.
+- **Benachrichtigungs-Einstellungen:** Schalter pro Art (mit „Alle an/aus“ pro Bereich), Ruhezeit, Pausieren (1 Std. / bis morgen), Inhalt auf dem Sperrbildschirm ja/nein, Chats stummschalten (8 Std. / 1 Woche / immer, im Chat oben über ⋮). Eltern können die Einstellungen der Kinder ändern und sperren.
+- **Selbsttest:** zeigt, ob Benachrichtigungen erlaubt sind, ob ntfy verbunden ist und ob die Akku-Optimierung aus ist, mit Knopf „Test-Benachrichtigung senden“ und Anleitung für Samsung, Xiaomi, Huawei und OnePlus.
+- **Benachrichtigungszentrale:** Glocke auf „Heute“ mit Zähler, Liste der letzten 30 Tage, „Alle gelesen“.
+- **Standort teilen:** Hintergrunddienst mit dauerhaftem Hinweis. In Bewegung höchstens alle 5 Minuten, im Stillstand alle 15 Minuten, mit Akkustand. Ohne Netz werden Punkte gepuffert. Funktioniert auch ohne Google-Dienste und startet nach einem Neustart wieder. Vor jeder Berechtigung erklärt ein Hinweis, wofür sie gebraucht wird.
+  - Eltern schalten das Teilen der Kinder an oder aus. Jedes Elternteil entscheidet selbst, ob Kinder seinen Standort sehen. Eltern können ihr eigenes Teilen pausieren.
+- **Karte (MapLibre mit OpenStreetMap-Daten über OpenFreeMap, ohne API-Schlüssel):** ruhige Farben ähnlich Google Maps, dazu ein dunkles Design.
+  - Mitglieder als runde Profilbilder. Antippen zeigt Adresse, „vor X Min.“, Genauigkeit und Akku, mit Verlauf, Chat und Anrufen.
+  - Unten eine Leiste mit allen Mitgliedern. Dazu Adresssuche, Adresse per langem Druck und „Mein Standort“.
+- **Standortverlauf:** pro Person und Tag als Linie auf der Karte, mit Zeitleiste (Aufenthalte, Zonen-Ereignisse) und Schieberegler zum Abspielen. Gespeichert werden 90 Tage. Kinder sehen nur ihren eigenen Verlauf.
+- **Sicherheitszonen (nur Eltern):** Kreis per Tippen auf die Karte, Radius 50–1000 m, pro Kind „Betreten“ und/oder „Verlassen“, Wochentage, Uhrzeitfenster und „Warnung, wenn bis HH:MM nicht angekommen“. Eine Zone lässt sich auch per langem Druck auf die Karte anlegen.
+- **Warnungen an die Eltern:** keine Standortmeldung seit 30 Minuten und Akku ≤ 15 %. Jede Warnung kommt nur einmal, bis sich die Lage geändert hat.
+- **SOS:** Knopf auf der Karte, 2 Sekunden gedrückt halten. Er sendet die aktuelle Position und den Akkustand an die Eltern. Bei ihnen öffnet sich eine SOS-Ansicht mit Live-Position, „Anrufen“, „Im Chat antworten“ und „In Navigations-App öffnen“.
+- **Profil:** Handynummer für „Anrufen“.
+- **Offline-Karte:** den Wohnort (ca. 8 × 8 km) auf dem Handy speichern.
+
+### Neu auf dem Server
+- Datenbank-Migration `V3__location_notifications.sql`: Standorte, Freigaben, Zonenstatus und -ereignisse, Benachrichtigungen (30 Tage), Einstellungen und Warn-Merker.
+- Der Server erstellt alle Benachrichtigungen selbst und beachtet dabei Datenschutz (private Chats, Sichtbarkeit von Terminen für Kinder), Einstellungen, Ruhezeit und Stummschaltungen. Die Weck-Signale (Push und WebSocket) enthalten keinen Inhalt.
+- Zonenprüfung mit Toleranz gegen GPS-Springen, Hintergrundprüfung jede Minute (Funkstille, Nicht-Ankunft, Aufräumen).
+- Adresssuche und Rückwärtssuche über Nominatim mit höchstens 1 Anfrage pro Sekunde und 7 Tagen Zwischenspeicher. Die Handys fragen nur den eigenen Server.
+- Neue optionale Einstellungen in `.env`: `LOCATION_RETENTION_DAYS`, `MAP_STYLE_LIGHT`, `MAP_STYLE_DARK`, `NOMINATIM_URL`.
+
+### Getestet
+- 45 automatische Tests (15 gemeinsam, 30 Server), alle bestanden. Neu getestet: Sichtbarkeit von Standorten, eigener Verlauf für Kinder, Zonen-Meldung an Eltern, SOS trotz Pause, private Chats und Stummschaltung, Termin-Sichtbarkeit für Kinder, Funkstille und Nicht-Ankunft (je nur einmal), Akku-Warnung, gesperrte Kinder-Einstellungen, Adress-Auswertung.
+- Debug-APK baut fehlerfrei (jetzt ca. 74 MB, weil die Karten-Bibliothek für alle Prozessortypen enthalten ist).
+- **Nicht auf einem Handy oder Emulator ausprobiert.** Ungeprüft sind damit Karte, Standortdienst, Hintergrundstart, ntfy-Anmeldung, Benachrichtigungen, SOS und Offline-Karte. UnifiedPush ist ohne Bibliothek direkt nach dem Protokoll umgesetzt und wurde noch nie mit einer echten ntfy-App getestet. Docker-Betrieb auf Linux weiterhin ungetestet.
+
+### Noch nicht enthalten
+- Kartenausschnitt in der Release-APK nach Prozessortyp aufteilen (macht die App kleiner).
+- GIFs im Chat (Entscheidung offen), Videos, Weiterleiten.
+
+## English
+
+Version 0.3.0 (10 December 2026) adds stage 4 of the worklist:
+- Push without Google via UnifiedPush and the ntfy app, which must be installed on the phone. The server sends a content-free wake-up, and the app then fetches the notification from the family server.
+- Notifications for chat, events, tasks, shopping, pinboard, zones, not-arrived, low battery, SOS and join requests. Chat notifications support direct reply and mark as read. SOS bypasses Do Not Disturb.
+- Per-member notification settings: per-type switches, quiet hours, pause, lock-screen preview and per-chat mute. Parents can lock their children's settings. Includes a self-test screen with manufacturer battery tips, and a notification center with a 30-day history.
+- Background location sharing as a foreground service (5 min moving / 15 min still), with an offline queue, restart after boot and an explanation before each permission. Parents control their children's sharing, and each parent decides whether children see them.
+- Map with MapLibre and OpenFreeMap (no API key), recolored in a Google-like style plus a dark mode. It shows avatar markers, address search, a 90-day history with timeline and playback, and safety zones with day and time windows and not-arrived warnings. The SOS button is hold-to-send; parents get an SOS screen with call and chat actions. Also an offline map of the home area.
+- 45 automated tests pass and the debug APK builds. Nothing has been run on a device yet; the hand-written UnifiedPush integration is untested against a real ntfy app.
+
+## Français
+
+La version 0.3.0 (10 décembre 2026) ajoute l’étape 4 :
+- Notifications push sans Google via UnifiedPush. L’application ntfy doit être installée sur le téléphone. Le serveur envoie seulement un signal de réveil, sans contenu.
+- Notifications pour le chat, les rendez-vous, les tâches, les courses, le tableau, les zones, les retards d’arrivée, la batterie faible, le SOS et les demandes d’adhésion. Réponse directe depuis la notification. Le SOS passe outre le mode « Ne pas déranger ».
+- Réglages par membre : choix par type, heures calmes, pause, aperçu sur l’écran verrouillé, chats en sourdine. Les parents peuvent verrouiller les réglages des enfants. Écran d’autotest et centre de notifications (30 jours).
+- Partage de position en arrière-plan (toutes les 5 min en mouvement, 15 min à l’arrêt), avec carte MapLibre/OpenFreeMap, historique de 90 jours, zones de sécurité avec horaires, bouton SOS et carte hors ligne du domicile.
+- 45 tests automatiques réussis, APK de débogage compilé. Pas encore testé sur un appareil.
+
+---
+
+# Update: Version 0.2.0
+
+Datum: 10. Dezember 2026 · Etappe 3 der Worklist (Module der Phase 1)
+
+## Deutsch
+
+### Neu in der App
+- **Chat wie WhatsApp:** Familien-Chat, Einzelchats und Gruppen (z. B. „Nur Eltern“). Private Chats sieht nur, wer dabei ist, auch Eltern nicht. Ungelesen-Zähler auf dem Chat-Reiter, Datumstrenner, Häkchen (gesendet / teilweise gelesen / von allen gelesen), „Info: gelesen von“.
+  - Sprachnachrichten: Mikrofon gedrückt halten, nach links wischen bricht ab. Wiedergabe mit 1× / 1,5× / 2×.
+  - Fotos mit Bildunterschrift, PDF-Dokumente, Emoji-Auswahl, Umfragen (eine oder mehrere Antworten, mit Profilbildern der Abstimmenden).
+  - Antworten (auch durch Wischen nach rechts), Reaktionen, Kopieren, Bearbeiten (15 Minuten), „Für alle löschen“.
+  - Lange drücken auf eine Nachricht: **Zum Kalender hinzufügen** (erkennt z. B. „Freitag 15 Uhr“, „morgen um 9:30“, „am 24.12.“), **Als Aufgabe**, **Auf die Einkaufsliste** (trennt bei Komma/„und“), **An die Pinnwand**.
+- **Profilbilder:** Foto aus der Galerie oder Kamera, Editor mit Zoomen, Verschieben und Drehen, runde Vorschau. Eltern können Bilder für Kinder setzen. Überall rund mit Ring in der Mitgliedsfarbe.
+- **Heute:** Wetter mit Kleidungstipp und 6-Tage-Vorschau, angeheftete Pinnwand-Einträge.
+- **Kalender:** Wiederholungen (täglich, wöchentlich, alle 2 Wochen, monatlich, jährlich, optional mit Ende), Erinnerungen (zur Startzeit bis 1 Tag vorher).
+- **Kalender-Import:** Samsung Kalender und alle anderen Kalender auf dem Handy. Pro Kalender wählbar, was Kinder sehen. Einmalig oder laufend; keine Doppelten; einzeln geänderte Sichtbarkeit bleibt erhalten.
+- **Aufgaben:** Fälligkeitsdatum, Wiederholung und Reihum-Verteilung. Beim Abhaken legt der Server die nächste Aufgabe für die nächste Person an.
+- **Einkaufsliste:** automatische Kategorien (Obst & Gemüse, Milch & Käse, …), lange drücken zum Ändern.
+- **Pinnwand:** Text und Foto, Anheften, Reaktionen, automatisches Entfernen nach 1 Tag / 1 Woche / 1 Monat.
+- **Notfall-Infos:** pro Person Blutgruppe, Allergien, Medikamente, Erkrankungen, Krankenkasse, Ärzte und Kontakte (antippen = anrufen), Notruf 112. Offline verfügbar; Eltern bearbeiten alle, Kinder mit Schreibrecht nur sich selbst.
+- **Familie & Wohnort:** Ortssuche für das Wetter, Familienname, Bestätigung neuer Mitglieder.
+- **Benachrichtigungen:** neue Chat-Nachrichten, neue Aufgaben für mich und Termin-Erinnerungen. Antippen öffnet direkt Chat, Termin oder Aufgabe.
+
+### Neu auf dem Server
+- Medien-Upload bis 25 MB (Fotos, Sprachnachrichten, PDF). Fotos werden neu kodiert (Standortdaten/EXIF entfernt), dazu ein Vorschaubild. Abruf nur innerhalb der eigenen Familie.
+- Wetter über Open-Meteo (ohne API-Schlüssel) mit 30-Minuten-Zwischenspeicher. Die Handys fragen nur den eigenen Server, nie direkt den Wetterdienst.
+- Regeln pro Datentyp: Mitgliedschaft in Chats, Reaktionen und Stimmen nur für sich selbst, Bearbeitungsfrist, Lesebestätigungen, Pinnwand, Notfall-Infos, wiederkehrende Aufgaben mit Rotation.
+
+### Getestet
+- 32 automatische Tests (12 gemeinsam, 20 Server), alle bestanden. Neu sind u. a. Datums-Erkennung, Wiederholungen über die Zeitumstellung, Einkaufskategorien, Medien, Wetter, private Chats, Bearbeitungsfrist und Rotation.
+- Debug-APK baut fehlerfrei.
+- **Noch nicht auf einem Handy oder Emulator ausprobiert**, also auch nicht Kamera, Mikrofon, Kalender-Import und Benachrichtigungen. Docker-Betrieb noch nicht auf Linux getestet.
+
+### Noch nicht enthalten
+- GIFs im Chat (Entscheidung offen), Videos, Weiterleiten.
+- Push-Empfang über UnifiedPush; bis dahin kommen Benachrichtigungen nur, wenn die App im Hintergrund abgleicht (etwa alle 15 Minuten).
+- Karte, Standort, Sicherheitszonen und SOS (Etappe 4).
+
+## English
+
+Version 0.2.0 (10 December 2026) adds stage 3 of the worklist:
+- WhatsApp-style chat (family, direct and group chats) with voice messages, photos, PDFs, emojis, polls, replies, reactions, editing, delete for everyone, and read receipts. Long-press a message to turn it into an event (German date detection), a task, shopping items or a pinboard post.
+- Profile pictures with a zoom, pan and rotate editor. Parents can set pictures for their children.
+- Home: weather with a clothing tip and forecast. Calendar: recurrence, reminders, and import from Samsung and other device calendars with per-calendar visibility for children.
+- Tasks: due date, recurrence and rotation. Shopping categories, pinboard and emergency info.
+- Server: media upload with EXIF stripping, weather proxy (Open-Meteo), per-type authorization rules.
+- 32 automated tests pass and the debug APK builds. Not yet run on a device; Docker not yet run on Linux.
+
+## Français
+
+La version 0.2.0 (10 décembre 2026) ajoute l’étape 3 :
+- Chat façon WhatsApp (famille, discussions privées, groupes) : messages vocaux, photos, PDF, emojis, sondages, réponses, réactions, modification, suppression pour tous et accusés de lecture. Un appui long transforme un message en rendez-vous, tâche, article de courses ou note sur le tableau.
+- Photos de profil avec éditeur (zoom, déplacement, rotation). Les parents peuvent les définir pour les enfants.
+- Accueil avec météo et conseil vestimentaire. Agenda avec répétitions, rappels et import du calendrier Samsung et des autres calendriers du téléphone.
+- Tâches avec échéance, répétition et rotation ; catégories de courses, tableau d’affichage, infos d’urgence.
+- 32 tests automatiques réussis, APK de débogage compilé. Pas encore testé sur un appareil.
+
+---
+
+# Update: Version 0.1.0
+
+Datum: 10. Dezember 2026 · Erste Version (Etappen 0–2 der Worklist, Teile von Etappe 3)
+
+## Deutsch
+
+### Server (Linux, Docker)
+- Ktor-Server mit PostgreSQL (Docker) bzw. H2 (Entwicklung), Datenbank-Migrationen mit Flyway.
+- **Einrichtung:** Beim ersten Start wird ein einmaliger Einrichtungs-Code ins Log geschrieben (und von `install.sh` angezeigt). Damit legt das erste Elternteil die Familie an.
+- **Anmeldung:** Zugriffstoken (15 Min.) + Erneuerungs-Token pro Gerät mit Rotation. Passwörter mit Argon2id. Entfernte Mitglieder und abgemeldete Geräte verlieren sofort den Zugriff.
+- **Einladungen:** 8-stellige ID ohne verwechselbare Zeichen (`XXXX-XXXX`) + QR-Inhalt `familyplaner://join?...`. Einmalig, mit Ablaufzeit (15 Min. bis 7 Tage), nur als Hash gespeichert, 5 Versuche pro Minute. Bestätigung durch ein Elternteil (Standard: an).
+- **Rechte:** Matrix pro Modul (Aus/Lesen/Schreiben) mit Vorlagen „unter 10“, „ab 10“, „Teenager“. Haushaltsbuch nur für Eltern. Alle Prüfungen auf dem Server.
+- **Abgleich:** `/sync/push` und `/sync/pull` mit fortlaufender Nummer. Für Kinder wird gefiltert: Module ohne Recht werden nicht gesendet, Termine je nach Sichtbarkeit vollständig, als „Termin von …“ (ohne Ort und Notiz) oder gar nicht. Kinder können fremde Termine nicht ändern und keine Sichtbarkeit setzen; mit Leserecht dürfen sie nur eigene Aufgaben abhaken.
+- **Echtzeit:** WebSocket-Hinweis an verbundene Geräte; Push-Weckruf über UnifiedPush/ntfy an die übrigen (ohne Inhalt).
+- **Betrieb:** `docker-compose.yml` (PostgreSQL, Server, ntfy, Caddy mit automatischem HTTPS), `install.sh`, `backup.sh`, Verwaltungsbefehl `familyplaner-admin`.
+
+### App (Android)
+- Kotlin, Jetpack Compose, Material 3, Hilt, Room, WorkManager, Ktor-Client. Farben und Aufbau laut App-Entwürfen.
+- **Start:** „Mit Einladung beitreten“ (QR-Code scannen oder ID eingeben, Name und Farbe), „Neue Familie einrichten“, „Als Elternteil anmelden“, Warteseite bis zur Bestätigung. Einladungslinks öffnen die App direkt.
+- **Untere Navigation:** Heute, Kalender, Aufgaben, Karte, Chat + Mehr. Module ohne Recht werden ausgeblendet.
+- **Heute:** Begrüßung, Familienmitglieder, Termine des Tages, offene Aufgaben, Einkaufsliste, Hinweis auf Beitrittsanfragen.
+- **Kalender:** Tagesleiste, Tagesliste, „Demnächst“, Termin anlegen und bearbeiten (Datum/Uhrzeit, ganztägig, Ort, Notiz, Teilnehmer). Eltern wählen, was Kinder sehen (Alles / Nur „Termin“ / Nichts), auch abweichend pro Kind.
+- **Aufgaben:** Meine/Alle, Zuweisung, Punkte, Abhaken, Punkte-Übersicht der Kinder.
+- **Einkaufsliste:** Hinzufügen, Abhaken, Erledigte löschen.
+- **Mehr:** Profil (Name, Farbe), Mitglieder, Einladen (ID, QR-Code, Countdown, Teilen, Widerrufen), Beitrittsanfragen, Rechte pro Kind, Geräte, Abmelden.
+- **Offline:** Änderungen werden sofort lokal gespeichert und später übertragen. Anmeldedaten verschlüsselt im Android-Keystore.
+- Benachrichtigungs-Links `familyplaner://open/event/<id>` öffnen den Termin.
+
+### Getestet
+- 15 automatische Tests (Server-Abläufe, Einladungs-ID, Rechte-Vorlagen), alle bestanden.
+- Server lokal gestartet: Einrichtungs-Code, Einrichtung und Statusabfrage funktionieren.
+- Debug-APK baut fehlerfrei. **Noch nicht auf einem Handy oder Emulator getestet** (kein Gerät angeschlossen).
+- Docker-Image und `install.sh` noch nicht auf einem Linux-Server ausprobiert.
+
+### Noch nicht enthalten (nächste Etappen)
+- Push-Empfang in der App (UnifiedPush-Anbindung), Benachrichtigungseinstellungen und Benachrichtigungszentrale.
+- Karte mit Standort, Verlauf und Sicherheitszonen; SOS.
+- Chat, Profilfotos und Medien-Upload; Wetter; Essensplan und alle weiteren Module.
+- Samsung-Kalender-Import, Englisch als zweite Sprache, verschlüsselte lokale Datenbank (SQLCipher), Update-Prüfung in der App, Release-Signatur.
+
+## English
+
+First version 0.1.0 (worklist stages 0–2, parts of stage 3).
+- **Server:** Ktor + PostgreSQL in Docker (H2 for development). One-time setup code, device tokens with rotation, Argon2id passwords. Single-use invite IDs (`XXXX-XXXX` + QR) with expiry, stored only as a hash, rate-limited, with parent approval. Server-enforced permission matrix with templates. Delta sync (`/sync/push`, `/sync/pull`) that filters data for children: modules without permission are not sent, events are sent in full, as "Appointment of …" without details, or not at all. WebSocket hints and content-free UnifiedPush/ntfy wake-ups. Docker Compose with Caddy (automatic HTTPS), install and backup scripts, admin CLI.
+- **App:** Kotlin, Compose, Material 3, Hilt, Room, WorkManager. Onboarding (join via QR/ID, set up family, parent login, waiting for approval), bottom navigation as in the mockups, Today, Calendar with per-child visibility, Tasks with points, Shopping list, profile, members, invites with QR and countdown, join requests, per-child permissions, devices. Offline-first with encrypted credentials.
+- **Tested:** 15 automated tests pass; server started locally; debug APK builds. Not yet tested on a phone/emulator or on a Linux server.
+- **Not yet included:** push reception in the app, map/location/safety zones, chat, profile photos and media, weather, meal plan and further modules, Samsung calendar import, English UI, SQLCipher, in-app update check.
+
+## Français
+
+Première version 0.1.0 (étapes 0 à 2 de la liste de travail, une partie de l'étape 3).
+- **Serveur :** Ktor + PostgreSQL dans Docker (H2 pour le développement). Code d'installation à usage unique, jetons par appareil avec rotation, mots de passe Argon2id. Identifiants d'invitation à usage unique (`XXXX-XXXX` + QR) avec expiration, stockés uniquement sous forme de hachage, tentatives limitées, avec validation par un parent. Matrice de droits contrôlée par le serveur, avec modèles. Synchronisation différentielle (`/sync/push`, `/sync/pull`) qui filtre les données pour les enfants : les modules sans droit ne sont pas envoyés, les rendez-vous sont envoyés en entier, sous la forme « Rendez-vous de … » sans détails, ou pas du tout. Notifications WebSocket et réveils UnifiedPush/ntfy sans contenu. Docker Compose avec Caddy (HTTPS automatique), scripts d'installation et de sauvegarde, outil d'administration.
+- **Application :** Kotlin, Compose, Material 3, Hilt, Room, WorkManager. Accueil (rejoindre par QR/identifiant, créer la famille, connexion parent, attente de validation), navigation du bas conforme aux maquettes, Aujourd'hui, Agenda avec visibilité par enfant, Tâches avec points, Liste de courses, profil, membres, invitations avec QR et compte à rebours, demandes d'adhésion, droits par enfant, appareils. Fonctionne hors ligne, identifiants chiffrés.
+- **Testé :** 15 tests automatiques réussis ; serveur démarré en local ; l'APK de débogage se construit. Pas encore testé sur un téléphone/émulateur ni sur un serveur Linux.
+- **Pas encore inclus :** réception des notifications push dans l'application, carte/position/zones de sécurité, chat, photos de profil et médias, météo, menu des repas et autres modules, import de l'agenda Samsung, interface en anglais, SQLCipher, vérification des mises à jour dans l'application.

@@ -1,0 +1,29 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.kotlin/
+deploy/.env
+deploy/data/
+server/data/
+*.keystore
+*.jks
+
+# Persönliche Notizen (echte Domain, IP-Adressen) – nicht hochladen
+privat/
+# Lokale Test-Daten, Logs und Update-Pakete
+server/testdata/
+deploy/updates/
+*.log
+*.apk
+*.aab
+
+# Firewall-/Router-Sicherungen (enthalten Geheimnisse) – niemals hochladen
+config-*.xml
+*opnsense*
+*OPNsense*
+*.env
+!deploy/env.example

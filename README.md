@@ -1,2 +1,111 @@
 # Familyplaner
+
 Endlich nur noch eine App für alles. Egal ob Einkauf, Essenplanung, Stundenplan, Chat, Standort, Aufgaben und vieles mehr... Damit bleiben die Daten bei euch!
+
+Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns: eine **Android-App** und ein **eigener Linux-Server** zu Hause. Alle Daten bleiben auf eurem Server.
+
+**Einrichtung und Bedienung Schritt für Schritt: [Anleitung.md](Anleitung.md)** · Änderungen je Version: [UPDATE.md](UPDATE.md)
+
+<p>
+  <img src="docs/screenshots/start.png" width="200" alt="Startseite für Eltern">
+  <img src="docs/screenshots/kalender.png" width="200" alt="Kalender">
+  <img src="docs/screenshots/karte-3d.png" width="200" alt="Karte in 3D">
+  <img src="docs/screenshots/chat.png" width="200" alt="Familienchat">
+</p>
+
+## Funktionen
+
+- **Kalender** (Monat, Woche, Tag, Liste) mit Farben pro Person; Kinder sehen nur, was sie sehen sollen.
+- **Aufgaben** mit Sternen als Belohnung, **Routinen** mit Erinnerung, **Countdowns** („Noch 12 × schlafen“).
+- **Einkaufsliste**: nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**. Kinder dürfen dort nur abhaken.
+- **Essensplan** mit Rezepten, Kochmodus, Essenswünschen der Kinder und Rezeptvorschlägen zum Importieren.
+- **Chat** mit Fotos, Sprachnachrichten und **App-Anrufen** über WLAN oder mobile Daten, ohne Telefonnummer.
+- **Karte**: Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf.
+- **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm).
+- **Handy suchen**: lässt ein Familienhandy laut klingeln, auch wenn es lautlos ist.
+- Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Widgets.
+- **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.
+- **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto.
+
+## Screenshots
+
+Alle Bilder zeigen die erfundene Beispielfamilie „Familie Muster“.
+
+| Eltern | | | |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/start.png" width="180" alt="Startseite"> | <img src="docs/screenshots/aufgaben.png" width="180" alt="Aufgaben"> | <img src="docs/screenshots/einkaufsliste.png" width="180" alt="Einkaufsliste nach Kategorien"> | <img src="docs/screenshots/essensplan.png" width="180" alt="Essensplan"> |
+| Startseite | Aufgaben | Einkaufsliste | Essensplan |
+| <img src="docs/screenshots/kalender.png" width="180" alt="Kalender"> | <img src="docs/screenshots/karte-3d.png" width="180" alt="Karte"> | <img src="docs/screenshots/chat.png" width="180" alt="Chat"> | <img src="docs/screenshots/mehr.png" width="180" alt="Alle Bereiche"> |
+| Kalender | Karte (3D) | Chat mit Anruf | Alle Bereiche |
+
+| Kinder-Modus | |
+|:-:|:-:|
+| <img src="docs/screenshots/kind-start.png" width="180" alt="Startseite im Kinder-Modus"> | <img src="docs/screenshots/kind-einkaufsliste.png" width="180" alt="Einkaufsliste mit Bildern"> |
+| Startseite mit SOS | Einkaufsliste mit Bildern |
+
+## Aufbau
+
+| Ordner    | Inhalt |
+|-----------|--------|
+| `shared/` | Gemeinsamer Kotlin-Code: Datenformate, Rollen, Rechte-Vorlagen, Einladungs-IDs |
+| `server/` | Ktor-Server (Kotlin): Anmeldung, Einladungen, Rechte, Abgleich (`/sync`), WebSocket, Push, Anrufe |
+| `app/`    | Android-App (Kotlin, Jetpack Compose, Material 3, Hilt, Room, WorkManager, MapLibre, WebRTC) |
+| `deploy/` | Docker Compose (PostgreSQL, Server, ntfy, Caddy/HTTPS); `deploy/native/` für die Installation ohne Docker |
+| `docs/`   | Screenshots |
+
+## Server installieren
+
+Unterstützt: Debian 12/13, Ubuntu 22.04/24.04, Raspberry Pi OS (64 Bit). Du brauchst eine eigene Domain, die auf deinen Anschluss zeigt (z. B. per DynDNS), und die Ports 80 und 443 im Router.
+
+**Ohne Docker (empfohlen):**
+
+```bash
+sudo apt install -y git
+sudo git clone https://github.com/<name>/<repo>.git /opt/familyplaner-src
+cd /opt/familyplaner-src/deploy/native
+sudo bash install.sh
+```
+
+Das Skript fragt Domain und E-Mail ab, installiert PostgreSQL, den Server (systemd), ntfy und Caddy und zeigt am Ende den **Einrichtungs-Code**. Läuft schon ein Reverse-Proxy mit HTTPS: `sudo FP_BEHIND_PROXY=1 bash install.sh` (siehe [Anleitung-HTTPS-Authelia.md](Anleitung-HTTPS-Authelia.md)).
+
+**Mit Docker:** `cd deploy && sudo ./install.sh`, Details in der [Anleitung](Anleitung.md), Abschnitt 1.3.
+
+Danach die App installieren, **„Neue Familie einrichten“** wählen, Server-Adresse und Einrichtungs-Code eingeben.
+
+### Server aktualisieren (direkt von GitHub)
+
+```bash
+sudo familyplaner-update --repo https://github.com/<name>/<repo>.git   # beim ersten Mal
+sudo familyplaner-update                                                # danach
+```
+
+Der Befehl holt den neuesten Stand, sichert Datenbank und Daten nach `/var/backups/familyplaner`, baut den Server neu und startet ihn. Ein anderer Zweig: `--branch <name>`.
+
+### Optional
+
+- **Anrufe von unterwegs** (über mobile Daten): TURN-Server einrichten mit `sudo bash deploy/native/turn.sh`, siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). Im selben WLAN geht es auch ohne.
+- **Sicherung:** `deploy/native/backup.sh /ziel` täglich per Cron (Anleitung 1.9). Die Datei `data-key.txt` unbedingt mitsichern, sonst sind verschlüsselte Daten verloren.
+- **Satellitenbilder** kommen standardmäßig von Esri World Imagery. Bitte deren Nutzungsbedingungen prüfen; abschalten mit `FP_MAP_SATELLITE=aus` (Docker: `MAP_SATELLITE=aus`).
+
+## Entwickeln
+
+Voraussetzung: JDK 17, Android SDK (Pfad in `local.properties`).
+
+```powershell
+.\gradlew :server:test :shared:test        # Tests
+.\gradlew :server:run                      # Server lokal mit H2-Datenbank, Port 8080
+.\gradlew :app:assembleDebug               # APK: app\build\outputs\apk\debug\app-debug.apk
+.\gradlew :app:assembleDebug -Pfp.allAbis  # zusätzlich x86_64 für den Emulator
+```
+
+Im Android-Emulator ist der lokale Server unter `http://10.0.2.2:8080` erreichbar. Klartext-HTTP erlaubt die App nur in der Debug-Version und nur für lokale Adressen (`app/src/debug/res/xml/network_security_config.xml`; eigene LAN-Adresse dort eintragen).
+
+## Datenschutz
+
+- Keine Werbung, kein Tracking, keine Analyse-Dienste.
+- Der Server spricht nur mit wenigen freien Diensten: Kartenkacheln (OpenFreeMap), Adresssuche (Nominatim/OpenStreetMap), Wetter, Schulferien (OpenHolidays), Bildersuche (Openverse), Rezeptvorschläge und auf Wunsch Satellitenbilder (Esri). Die Handys laden Karten- und Satellitenkacheln direkt, alles andere läuft über euren Server.
+- Positionen, Chats und Fotos liegen nur auf eurem Server. Sensible Bereiche (Codes, Haushaltsbuch, Gesundheit) werden mit AES-256-GCM verschlüsselt gespeichert.
+
+## Lizenz
+
+[MIT](LICENSE)

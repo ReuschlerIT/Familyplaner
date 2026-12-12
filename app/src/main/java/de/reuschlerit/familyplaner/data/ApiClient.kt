@@ -1,0 +1,281 @@
+package de.reuschlerit.familyplaner.data
+
+import de.reuschlerit.familyplaner.shared.*
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.request.*
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.http.content.OutgoingContent
+import io.ktor.http.content.TextContent
+import io.ktor.http.content.ByteArrayContent
+import io.ktor.client.statement.readRawBytes
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.plugins.timeout
+import io.ktor.utils.io.readAvailable
+import io.ktor.utils.io.writeFully
+import kotlinx.serialization.encodeToString
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Fehler mit verständlicher Meldung für die Oberfläche. */
+class ApiError(val code: String, override val message: String, val status: Int = 0) : Exception(message)
+
+object ServerUrl {
+    /** „familie.example.de“ → „https://familie.example.de“. http nur für Emulator/Entwicklung. */
+    fun normalize(input: String): String {
+        val t = input.trim().trimEnd('/')
+        if (t.isEmpty()) return t
+        return if (t.startsWith("http://") || t.startsWith("https://")) t else "https://$t"
+    }
+}
+
+@Singleton
+class ApiClient @Inject constructor(private val store: SessionStore) {
+    val http = HttpClient(OkHttp) {
+        expectSuccess = false
+        install(ContentNegotiation) { json(FamilyJson) }
+        install(WebSockets)
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000
+            requestTimeoutMillis = 30_000
+        }
+    }
+    private val refreshMutex = Mutex()
+
+    // ---------------- ohne Anmeldung ----------------
+
+    suspend fun health(server: String): HealthResponse = open { http.get("$server${ApiInfo.BASE_PATH}/health") }
+    suspend fun setup(server: String, req: SetupRequest): TokenResponse = open { http.postJson("$server${ApiInfo.BASE_PATH}/setup", req) }
+    suspend fun login(server: String, req: LoginRequest): TokenResponse = open { http.postJson("$server${ApiInfo.BASE_PATH}/auth/login", req) }
+    suspend fun join(server: String, req: JoinRequest): JoinResponse = open { http.postJson("$server${ApiInfo.BASE_PATH}/auth/join", req) }
+    suspend fun pollJoin(server: String, pollToken: String): JoinResponse =
+        open { http.postJson("$server${ApiInfo.BASE_PATH}/auth/join/poll", JoinPollRequest(pollToken)) }
+
+    // ---------------- mit Anmeldung ----------------
+
+    suspend fun me(): MeResponse = authed(HttpMethod.Get, "/me")
+    suspend fun members(): List<MemberDto> = authed(HttpMethod.Get, "/members")
+    suspend fun updateMember(id: String, req: UpdateMemberRequest): MemberDto = authedBody(HttpMethod.Patch, "/members/$id", req)
+    suspend fun removeMember(id: String): Unit = authed(HttpMethod.Delete, "/members/$id")
+    suspend fun updateFamily(req: UpdateFamilyRequest): FamilyDto = authedBody(HttpMethod.Patch, "/family", req)
+
+    suspend fun createInvite(req: InviteCreateRequest): InviteDto = authedBody(HttpMethod.Post, "/invites", req)
+    suspend fun invites(): List<InviteDto> = authed(HttpMethod.Get, "/invites")
+    suspend fun revokeInvite(id: String): Unit = authed(HttpMethod.Delete, "/invites/$id")
+
+    suspend fun joinRequests(): List<JoinRequestDto> = authed(HttpMethod.Get, "/join-requests")
+    suspend fun approve(memberId: String): Unit = authed(HttpMethod.Post, "/join-requests/$memberId/approve")
+    suspend fun reject(memberId: String): Unit = authed(HttpMethod.Post, "/join-requests/$memberId/reject")
+
+    suspend fun permissions(memberId: String): PermissionsDto = authed(HttpMethod.Get, "/members/$memberId/permissions")
+    suspend fun setPermissions(dto: PermissionsDto): PermissionsDto = authedBody(HttpMethod.Put, "/members/${dto.memberId}/permissions", dto)
+    suspend fun applyTemplate(memberId: String, t: PermissionTemplate): PermissionsDto =
+        authedBody(HttpMethod.Post, "/members/$memberId/permissions/template", ApplyTemplateRequest(t))
+
+    suspend fun devices(): List<DeviceDto> = authed(HttpMethod.Get, "/devices")
+    suspend fun revokeDevice(id: String): Unit = authed(HttpMethod.Delete, "/devices/$id")
+
+    suspend fun pull(since: Long): PullResponse = authed(HttpMethod.Get, "/sync/pull?since=$since&limit=500")
+    suspend fun push(req: PushRequest): PushResponse = authedBody(HttpMethod.Post, "/sync/push", req)
+
+    // ---------------- Medien, Profilbild, Wetter ----------------
+
+    suspend fun uploadMedia(bytes: ByteArray, mime: String): MediaDto =
+        parse(rawAuthed(HttpMethod.Post, "/media", ByteArrayContent(bytes, ContentType.parse(mime))))
+
+    suspend fun downloadMedia(id: String): ByteArray {
+        val res = rawAuthed(HttpMethod.Get, "/media/$id", null)
+        if (!res.status.isSuccess()) throw ApiError("download", "Datei konnte nicht geladen werden (${res.status.value}).")
+        return res.readRawBytes()
+    }
+
+    /** Adresse eines Bildes (für Coil; das Token setzt der Bild-Lader). */
+    fun mediaUrl(id: String, thumb: Boolean): String? =
+        store.session.value?.let { it.serverUrl + ApiInfo.BASE_PATH + "/media/" + id + if (thumb) "?size=thumb" else "" }
+
+    suspend fun setAvatar(memberId: String, mediaId: String?): MemberDto = authedBody(HttpMethod.Put, "/members/$memberId/avatar", SetAvatarRequest(mediaId))
+    suspend fun family(): FamilyDto = authed(HttpMethod.Get, "/family")
+    suspend fun weather(): WeatherResponse = authed(HttpMethod.Get, "/weather")
+    suspend fun geocode(query: String): List<GeoPlace> = authed(HttpMethod.Get, "/geocode?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
+
+    // ---------------- Push & Benachrichtigungen (Etappe 4) ----------------
+
+    suspend fun setPushEndpoint(endpoint: String?): Unit = authedBody(HttpMethod.Put, "/devices/me/push", PushEndpointRequest(endpoint))
+    suspend fun notifications(since: Long = 0): NotificationList = authed(HttpMethod.Get, "/notifications?since=$since")
+    suspend fun markNotificationsRead(req: MarkReadRequest): Unit = authedBody(HttpMethod.Post, "/notifications/read", req)
+    suspend fun startCall(memberId: String): CallStart = authedBody(HttpMethod.Post, "/calls", StartCallRequest(memberId))
+    suspend fun callInfo(id: String): CallInfo = authed(HttpMethod.Get, "/calls/$id")
+    suspend fun callSignal(id: String, signal: CallSignal): Unit = authedBody(HttpMethod.Post, "/calls/$id/signal", signal)
+    suspend fun callEvents(id: String, after: Int): CallEvents = authed(HttpMethod.Get, "/calls/$id/events?after=$after")
+    suspend fun clearNotifications(): Unit = authed(HttpMethod.Post, "/notifications/clear")
+    suspend fun testNotification(): Unit = authed(HttpMethod.Post, "/notifications/test")
+    suspend fun notificationPrefs(memberId: String): NotificationPrefs = authed(HttpMethod.Get, "/notifications/prefs/$memberId")
+    suspend fun setNotificationPrefs(memberId: String, prefs: NotificationPrefs): NotificationPrefs =
+        authedBody(HttpMethod.Put, "/notifications/prefs/$memberId", prefs)
+
+    // ---------------- Standort, Karte, SOS ----------------
+
+    suspend fun mapConfig(): MapConfig = authed(HttpMethod.Get, "/map/config")
+    suspend fun reportLocation(points: List<LocationPoint>): LocationReportResponse = authedBody(HttpMethod.Post, "/location", LocationReport(points))
+    suspend fun latestLocations(): List<MemberLocation> = authed(HttpMethod.Get, "/location/latest")
+    suspend fun locationHistory(memberId: String, from: Long, to: Long): LocationHistory =
+        authed(HttpMethod.Get, "/location/history/$memberId?from=$from&to=$to")
+    suspend fun locationSettings(): List<LocationSettingsDto> = authed(HttpMethod.Get, "/location/settings")
+    suspend fun updateLocationSettings(memberId: String, req: UpdateLocationSettings): LocationSettingsDto =
+        authedBody(HttpMethod.Put, "/location/settings/$memberId", req)
+    suspend fun sos(req: SosRequest): SosResponse = authedBody(HttpMethod.Post, "/sos", req)
+    suspend fun findPhone(memberId: String): FindPhoneResponse = authed(HttpMethod.Post, "/find-phone/$memberId")
+    suspend fun searchPlaces(query: String, lat: Double?, lon: Double?): List<AddressResult> =
+        authed(HttpMethod.Get, "/places/search?q=" + java.net.URLEncoder.encode(query, "UTF-8") + (if (lat != null && lon != null) "&lat=$lat&lon=$lon" else ""))
+    suspend fun reverse(lat: Double, lon: Double): AddressResult? {
+        val res = rawAuthed(HttpMethod.Get, "/places/reverse?lat=$lat&lon=$lon", null)
+        return if (res.status == HttpStatusCode.NoContent) null else parse(res)
+    }
+
+    // ---------------- Etappe 5b ----------------
+
+    /** Große Datei (z. B. Video) direkt aus einem Stream hochladen, ohne sie ganz in den Speicher zu laden. */
+    suspend fun uploadStream(open: () -> java.io.InputStream, mime: String, length: Long?): MediaDto =
+        parse(rawAuthed(HttpMethod.Post, "/media", object : io.ktor.http.content.OutgoingContent.WriteChannelContent() {
+            override val contentType = ContentType.parse(mime)
+            override val contentLength = length
+            override suspend fun writeTo(channel: io.ktor.utils.io.ByteWriteChannel) {
+                open().use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { input.read(buf) }
+                        if (n < 0) break
+                        channel.writeFully(buf, 0, n)
+                    }
+                }
+            }
+        }))
+
+    suspend fun setMediaThumb(id: String, jpeg: ByteArray) {
+        val res = rawAuthed(HttpMethod.Put, "/media/$id/thumb", ByteArrayContent(jpeg, ContentType.Image.JPEG))
+        if (!res.status.isSuccess()) throw ApiError("thumb", "Vorschaubild konnte nicht gespeichert werden.")
+    }
+
+    /** Datei direkt in eine Datei schreiben (große Videos). */
+    suspend fun downloadMediaTo(id: String, target: java.io.File) {
+        val res = rawAuthed(HttpMethod.Get, "/media/$id", null)
+        if (!res.status.isSuccess()) throw ApiError("download", "Datei konnte nicht geladen werden (${res.status.value}).")
+        val channel = res.bodyAsChannel()
+        target.outputStream().use { out ->
+            val buf = ByteArray(64 * 1024)
+            while (!channel.isClosedForRead) {
+                val n = channel.readAvailable(buf, 0, buf.size)
+                if (n > 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { out.write(buf, 0, n) }
+            }
+        }
+    }
+
+    suspend fun holidays(from: String, to: String): HolidayList = authed(HttpMethod.Get, "/holidays?from=$from&to=$to")
+
+    // ---------------- Etappe 5a: Rezepte, Bildsuche, Wetter für Orte ----------------
+
+    suspend fun importRecipe(text: String): RecipeImportResponse = authedBody(HttpMethod.Post, "/recipes/import", RecipeImportRequest(text))
+    suspend fun suggestRecipes(query: String, source: String): RecipeSuggestions =
+        authed(HttpMethod.Get, "/recipes/suggest?q=" + java.net.URLEncoder.encode(query, "UTF-8") + "&source=" + java.net.URLEncoder.encode(source, "UTF-8"))
+    suspend fun searchImages(query: String): List<ImageResult> = authed(HttpMethod.Get, "/images/search?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
+    suspend fun importImage(id: String): ImageImportResponse = authedBody(HttpMethod.Post, "/images/import", ImageImportRequest(id))
+    fun imagePreviewUrl(id: String): String? = store.session.value?.let { it.serverUrl + ApiInfo.BASE_PATH + "/images/preview/" + java.net.URLEncoder.encode(id, "UTF-8") }
+    suspend fun weatherAt(lat: Double, lon: Double, name: String): WeatherResponse =
+        authed(HttpMethod.Get, "/weather/at?lat=$lat&lon=$lon&name=" + java.net.URLEncoder.encode(name, "UTF-8"))
+
+    /** Gültiges Zugriffstoken, bei Bedarf erneuert (für den WebSocket). */
+    suspend fun freshAccessToken(): String = ensureFresh(force = false).accessToken
+
+    // ---------------- intern ----------------
+
+    private suspend inline fun <reified B : Any> HttpClient.postJson(url: String, body: B): HttpResponse = post(url) {
+        setBody(TextContent(FamilyJson.encodeToString(body), ContentType.Application.Json))
+    }
+
+    private suspend inline fun <reified T> open(block: () -> HttpResponse): T {
+        val res = try {
+            block()
+        } catch (e: IOException) {
+            throw ApiError("offline", "Server nicht erreichbar. Adresse und Internetverbindung prüfen.")
+        } catch (e: Exception) {
+            if (e is ApiError) throw e
+            throw ApiError("offline", "Server nicht erreichbar: ${e.message ?: e.javaClass.simpleName}")
+        }
+        return parse(res)
+    }
+
+    private suspend inline fun <reified T> parse(res: HttpResponse): T {
+        if (!res.status.isSuccess()) {
+            val err = runCatching { res.body<ErrorResponse>() }.getOrNull()
+            throw ApiError(err?.code ?: "http_${res.status.value}", err?.message ?: "Fehler ${res.status.value}", res.status.value)
+        }
+        if (T::class == Unit::class) return Unit as T
+        return res.body()
+    }
+
+    private suspend inline fun <reified T> authed(method: HttpMethod, path: String): T =
+        parse(rawAuthed(method, path, null))
+
+    private suspend inline fun <reified T, reified B : Any> authedBody(method: HttpMethod, path: String, body: B): T =
+        parse(rawAuthed(method, path, TextContent(FamilyJson.encodeToString(body), ContentType.Application.Json)))
+
+    private suspend fun send(s: Session, method: HttpMethod, path: String, body: OutgoingContent?): HttpResponse = try {
+        http.request(s.serverUrl + ApiInfo.BASE_PATH + path) {
+            this.method = method
+            bearerAuth(s.accessToken)
+            // Fotos und Videos (bis 100 MB) brauchen länger als normale Anfragen
+            if (path.startsWith("/media")) timeout { requestTimeoutMillis = 15 * 60_000L; socketTimeoutMillis = 120_000L }
+            // Bildsuche und Rezept-Import warten auf fremde Seiten (z. B. Openverse) – länger Zeit geben
+            if (path.startsWith("/images") || path.startsWith("/recipes/import") || path.startsWith("/recipes/suggest") || path.contains("/events?")) timeout { requestTimeoutMillis = 75_000L; socketTimeoutMillis = 75_000L }
+            if (body != null) setBody(body)
+        }
+    } catch (e: io.ktor.client.plugins.HttpRequestTimeoutException) {
+        throw ApiError("timeout", "Der Server hat zu lange gebraucht. Bitte nochmal versuchen.")
+    } catch (e: IOException) {
+        throw ApiError("offline", "Server nicht erreichbar. Änderungen werden später übertragen.")
+    }
+
+    /** Anfrage mit Token; bei 401 einmal erneuern und wiederholen. */
+    private suspend fun rawAuthed(method: HttpMethod, path: String, body: OutgoingContent?): HttpResponse {
+        var res = send(ensureFresh(force = false), method, path, body)
+        if (res.status == HttpStatusCode.Unauthorized) {
+            res = send(ensureFresh(force = true), method, path, body)
+            if (res.status == HttpStatusCode.Unauthorized) {
+                store.clear()
+                throw ApiError("session_invalid", "Sitzung ungültig. Bitte neu verbinden.", 401)
+            }
+        }
+        return res
+    }
+
+    private suspend fun ensureFresh(force: Boolean): Session = refreshMutex.withLock {
+        val s = store.session.value ?: throw ApiError("no_session", "Nicht angemeldet")
+        if (!force && s.accessExpiresAt - System.currentTimeMillis() > 60_000) return s
+        val res = try {
+            http.postJson("${s.serverUrl}${ApiInfo.BASE_PATH}/auth/refresh", RefreshRequest(s.refreshToken))
+        } catch (e: IOException) {
+            throw ApiError("offline", "Server nicht erreichbar")
+        }
+        if (res.status == HttpStatusCode.Unauthorized) {
+            // Gerät wurde abgemeldet oder Mitglied entfernt.
+            store.clear()
+            throw ApiError("session_invalid", "Sitzung abgelaufen. Bitte neu verbinden.", 401)
+        }
+        val tokens = parse<TokenResponse>(res)
+        store.save(s.serverUrl, tokens)
+        store.session.value!!
+    }
+}

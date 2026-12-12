@@ -1,0 +1,360 @@
+package de.reuschlerit.familyplaner.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.reuschlerit.familyplaner.data.*
+import de.reuschlerit.familyplaner.shared.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Gemeinsamer Zustand der Hauptansicht: eigenes Profil, Rechte, Mitglieder und die Daten der Module.
+ * Alle Änderungen gehen über das SyncRepository (offline-first).
+ */
+@HiltViewModel
+class FamilyViewModel @Inject constructor(
+    private val account: AccountRepository,
+    private val sync: SyncRepository,
+    val api: ApiClient,
+    val calendarImporter: CalendarImporter,
+) : ViewModel() {
+    val me: StateFlow<MeResponse?> = account.me
+    val members: StateFlow<List<MemberDto>> = account.members.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val syncStatus: StateFlow<String?> = sync.status
+
+    val events = sync.observe(RecordTypes.EVENT, EventData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val tasks = sync.observe(RecordTypes.TASK, TaskData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val shopping = sync.observe(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val pins = sync.observe(RecordTypes.PIN_POST, PinPostData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val emergency = sync.observe(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val statuses = sync.observe(RecordTypes.MEMBER_STATUS, MemberStatusData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Eigenen Status setzen (Schnelltipp), z. B. „ist auf dem Heimweg“ für [hours] Stunden. */
+    fun setStatus(emoji: String, text: String, hours: Int?) = viewModelScope.launch {
+        val me = myId ?: return@launch
+        val now = System.currentTimeMillis()
+        sync.save(RecordTypes.MEMBER_STATUS, MemberStatusData.serializer(),
+            MemberStatusData(me, emoji, text, now, hours?.let { now + it * 3_600_000L }), MemberStatusData.idFor(me))
+    }
+
+    val alarmPin = sync.observe(RecordTypes.ALARM_PIN, AlarmPinData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** SOS-Alarm-PIN festlegen (nur Eltern); gespeichert wird nur ein Hash. */
+    fun setAlarmPin(pin: String) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+        if (!AlarmPins.valid(pin)) return@launch
+        sync.save(RecordTypes.ALARM_PIN, AlarmPinData.serializer(), AlarmPins.create(pin), AlarmPinData.ID)
+    }
+
+    fun clearStatus() = viewModelScope.launch { myId?.let { sync.delete(MemberStatusData.idFor(it)) } }
+
+    private val chatRecords = sync.observe(RecordTypes.CHAT, ChatData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val messages = sync.observe(RecordTypes.CHAT_MESSAGE, ChatMessageData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val reads = sync.observe(RecordTypes.CHAT_READ, ChatReadData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _weather = MutableStateFlow<WeatherResponse?>(null)
+    val weather: StateFlow<WeatherResponse?> = _weather.asStateFlow()
+    private val _weatherError = MutableStateFlow<String?>(null)
+    val weatherError: StateFlow<String?> = _weatherError.asStateFlow()
+
+    private val _joinRequests = MutableStateFlow<List<JoinRequestDto>>(emptyList())
+    val joinRequests: StateFlow<List<JoinRequestDto>> = _joinRequests.asStateFlow()
+
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            runCatching { account.refresh() }
+            sync.sync()
+            loadJoinRequests()
+            loadWeather()
+        }
+    }
+
+    fun loadWeather() = viewModelScope.launch {
+        runCatching { api.weather() }
+            .onSuccess { _weather.value = it; _weatherError.value = null }
+            .onFailure { _weatherError.value = (it as? ApiError)?.takeIf { e -> e.code == "no_location" }?.message ?: if (_weather.value == null) it.message else null }
+    }
+
+    fun mediaUrl(id: String, thumb: Boolean) = api.mediaUrl(id, thumb)
+
+    val isParent: Boolean get() = me.value?.member?.role == Role.PARENT
+    val myId: String? get() = me.value?.member?.id
+
+    fun level(module: Module): PermissionLevel = me.value?.permissions?.get(module) ?: PermissionLevel.NONE
+    fun canWrite(module: Module) = level(module) == PermissionLevel.WRITE
+    fun canSee(module: Module) = level(module) != PermissionLevel.NONE
+
+    fun member(id: String?): MemberDto? = members.value.firstOrNull { it.id == id }
+
+    // ---------- Kalender ----------
+    fun saveEvent(id: String?, data: EventData) = viewModelScope.launch {
+        if (id == null) sync.save(RecordTypes.EVENT, EventData.serializer(), data)
+        else sync.save(RecordTypes.EVENT, EventData.serializer(), data, id)
+    }
+
+    fun observeEvent(id: String) = sync.observeOne(id, EventData.serializer())
+
+    /** Darf ich diesen Termin ändern? Eltern immer; Kinder nur eigene und nur mit Schreibrecht. */
+    fun canEditEvent(item: Item<EventData>?): Boolean = when {
+        item == null -> canWrite(Module.CALENDAR)
+        item.data.busyOnly -> false
+        isParent -> true
+        else -> canWrite(Module.CALENDAR) && item.ownerId == myId
+    }
+
+    // ---------- Aufgaben ----------
+    fun saveTask(id: String?, data: TaskData) = viewModelScope.launch {
+        if (id == null) sync.save(RecordTypes.TASK, TaskData.serializer(), data)
+        else sync.save(RecordTypes.TASK, TaskData.serializer(), data, id)
+    }
+
+    fun toggleTask(item: Item<TaskData>) = viewModelScope.launch {
+        val done = item.data.doneAt == null
+        sync.save(
+            RecordTypes.TASK, TaskData.serializer(),
+            item.data.copy(doneAt = if (done) System.currentTimeMillis() else null, doneBy = if (done) myId else null),
+            item.id,
+        )
+    }
+
+    fun canToggleTask(item: Item<TaskData>) = canWrite(Module.TASKS) || (canSee(Module.TASKS) && item.data.assigneeId == myId)
+
+    // ---------- Einkaufsliste ----------
+    fun addShopping(name: String, category: String? = ShoppingCategories.guess(name)) = viewModelScope.launch {
+        if (name.isNotBlank()) sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(name.trim(), category = category))
+    }
+
+    fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
+        sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(category = category), item.id)
+    }
+
+    fun toggleShopping(item: Item<ShoppingItemData>) = viewModelScope.launch {
+        sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(checked = !item.data.checked), item.id)
+    }
+
+    fun clearCheckedShopping() = viewModelScope.launch {
+        shopping.value.filter { it.data.checked }.forEach { sync.delete(it.id) }
+    }
+
+    fun delete(id: String) = viewModelScope.launch { sync.delete(id) }
+
+    // ---------- Familie (nur Eltern) ----------
+    fun loadJoinRequests() {
+        if (!isParent) return
+        viewModelScope.launch { runCatching { _joinRequests.value = api.joinRequests() } }
+    }
+
+    fun decideJoin(memberId: String, approve: Boolean, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val err = runCatching { if (approve) api.approve(memberId) else api.reject(memberId) }.exceptionOrNull()
+        loadJoinRequests()
+        runCatching { account.refresh() }
+        onDone(err?.message)
+    }
+
+    fun updateMe(name: String, color: String, phone: String? = null, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val id = myId ?: return@launch
+        val err = runCatching { api.updateMember(id, UpdateMemberRequest(name = name, color = color, phone = phone)); account.refresh() }.exceptionOrNull()
+        onDone(err?.message)
+    }
+
+    // ---------- Benachrichtigungen (Etappe 4) ----------
+
+    val unreadNotifications: StateFlow<Int> = sync.unreadNotifications
+
+    fun markNotificationRead(link: String) = viewModelScope.launch { runCatching { sync.markNotificationRead(link) } }
+
+    fun refreshNotifications() = viewModelScope.launch { runCatching { sync.fetchNotifications() } }
+
+    /** Chat stummschalten: [until] = Zeitpunkt, Long.MAX_VALUE = immer, null = wieder laut. */
+    fun muteChat(chatId: String, until: Long?, onDone: (String) -> Unit) = viewModelScope.launch {
+        val me = myId ?: return@launch
+        runCatching {
+            val p = api.notificationPrefs(me)
+            api.setNotificationPrefs(me, p.copy(mutedChats = if (until == null) p.mutedChats - chatId else p.mutedChats + (chatId to until)))
+        }.onSuccess { onDone(if (until == null) "Chat ist wieder laut." else "Chat stummgeschaltet.") }
+            .onFailure { onDone("Nicht möglich: ${it.message}") }
+    }
+
+    suspend fun chatMutedUntil(chatId: String): Long? =
+        myId?.let { me -> runCatching { api.notificationPrefs(me).mutedChats[chatId] }.getOrNull() }?.takeIf { it > System.currentTimeMillis() }
+
+    fun removeMember(memberId: String, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val err = runCatching { api.removeMember(memberId); account.refresh() }.exceptionOrNull()
+        onDone(err?.message)
+    }
+
+    // ---------- Profilbild ----------
+    fun uploadAvatar(memberId: String, jpeg: ByteArray?, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val err = runCatching {
+            val mediaId = jpeg?.let { api.uploadMedia(it, "image/jpeg").id }
+            api.setAvatar(memberId, mediaId)
+            account.refresh()
+        }.exceptionOrNull()
+        onDone(err?.message)
+    }
+
+    // ---------- Familien-Einstellungen ----------
+    suspend fun searchPlace(q: String): List<GeoPlace> = runCatching { api.geocode(q) }.getOrDefault(emptyList())
+
+    fun updateFamily(req: UpdateFamilyRequest, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val err = runCatching { api.updateFamily(req); account.refresh() }.exceptionOrNull()
+        if (err == null) loadWeather()
+        onDone(err?.message)
+    }
+
+    // ---------- Pinnwand ----------
+    fun addPin(text: String, image: ByteArray?, expiresAt: Long? = null, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val err = runCatching {
+            val mediaId = image?.let { api.uploadMedia(it, "image/jpeg").id }
+            sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), PinPostData(text.trim(), mediaId = mediaId, expiresAt = expiresAt))
+        }.exceptionOrNull()
+        onDone(err?.message)
+    }
+
+    fun savePin(item: Item<PinPostData>, data: PinPostData) = viewModelScope.launch {
+        sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), data, item.id)
+    }
+
+    fun reactPin(item: Item<PinPostData>, emoji: String?) = viewModelScope.launch {
+        val me = myId ?: return@launch
+        val r = if (emoji == null || item.data.reactions[me] == emoji) item.data.reactions - me else item.data.reactions + (me to emoji)
+        sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), item.data.copy(reactions = r), item.id)
+    }
+
+    fun canEditPin(item: Item<PinPostData>) = isParent || (item.ownerId == myId && canWrite(Module.PINBOARD))
+
+    // ---------- Notfall-Infos ----------
+    fun saveEmergency(data: EmergencyInfoData) = viewModelScope.launch {
+        sync.save(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer(), data, EmergencyInfoData.idFor(data.memberId))
+    }
+
+    fun canEditEmergency(memberId: String) = isParent || (memberId == myId && canWrite(Module.EMERGENCY))
+
+    // ---------- Chat ----------
+    data class ChatSummary(
+        val id: String,
+        val title: String,
+        val isFamily: Boolean,
+        val memberIds: List<String>,
+        val partner: MemberDto?,
+        val last: Item<ChatMessageData>?,
+        val unread: Int,
+    )
+
+    val familyChatId: String? get() = me.value?.family?.id
+
+    fun messageTime(m: Item<ChatMessageData>) = if (m.data.sentAt > 0) m.data.sentAt else m.updatedAt
+
+    val chats: StateFlow<List<ChatSummary>> = combine(chatRecords, messages, reads, members, me) { chats, msgs, rd, mem, meResp ->
+        val meId = meResp?.member?.id ?: return@combine emptyList()
+        val fam = meResp.family
+        val byChat = msgs.groupBy { it.data.chatId }
+        val myReads = rd.filter { it.data.memberId == meId }.associate { it.data.chatId to it.data.readUntil }
+        fun summary(id: String, title: String, isFamily: Boolean, ids: List<String>, partner: MemberDto?): ChatSummary {
+            val list = byChat[id].orEmpty()
+            val last = list.maxByOrNull { messageTime(it) }
+            val readUntil = myReads[id] ?: 0L
+            val unread = list.count { it.ownerId != meId && messageTime(it) > readUntil && !it.data.deletedForAll }
+            return ChatSummary(id, title, isFamily, ids, partner, last, unread)
+        }
+        val family = summary(fam.id, fam.name, true, mem.map { it.id }, null)
+        val others = chats.filter { meId in it.data.memberIds }.map { c ->
+            val partner = if (c.data.direct) mem.firstOrNull { it.id != meId && it.id in c.data.memberIds } else null
+            val title = c.data.name ?: partner?.name ?: c.data.memberIds.mapNotNull { id -> mem.firstOrNull { it.id == id }?.name }.joinToString(", ")
+            summary(c.id, title, false, c.data.memberIds, partner)
+        }
+        (listOf(family) + others).sortedByDescending { it.last?.let(::messageTime) ?: 0L }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun chatMessages(chatId: String): Flow<List<Item<ChatMessageData>>> =
+        messages.map { list -> list.filter { it.data.chatId == chatId }.sortedBy { messageTime(it) } }
+
+    /** Lesestände der anderen Mitglieder in einem Chat (memberId → gelesen bis). */
+    fun chatReads(chatId: String): Flow<Map<String, Long>> =
+        reads.map { list -> list.filter { it.data.chatId == chatId }.associate { it.data.memberId to it.data.readUntil } }
+
+    fun markRead(chatId: String) = viewModelScope.launch { sync.markChatRead(chatId, System.currentTimeMillis()) }
+
+    fun setOpenChat(chatId: String?) { sync.openChatId = chatId }
+
+    private fun newMessage(chatId: String, base: ChatMessageData) = viewModelScope.launch {
+        sync.save(RecordTypes.CHAT_MESSAGE, ChatMessageData.serializer(), base.copy(chatId = chatId, sentAt = System.currentTimeMillis()))
+    }
+
+    fun sendText(chatId: String, text: String, replyTo: String?) {
+        if (text.isNotBlank()) newMessage(chatId, ChatMessageData(chatId, text.trim(), replyToId = replyTo))
+    }
+
+    fun sendPoll(chatId: String, poll: PollData) = newMessage(chatId, ChatMessageData(chatId, poll = poll))
+
+    fun sendMedia(chatId: String, bytes: ByteArray, mime: String, kind: MediaKind, name: String?, durationMs: Long?, caption: String, onError: (String) -> Unit) =
+        viewModelScope.launch {
+            runCatching { api.uploadMedia(bytes, mime) }
+                .onSuccess { m -> newMessage(chatId, ChatMessageData(chatId, caption.trim(), mediaId = m.id, mediaKind = kind, mediaName = name, durationMs = durationMs)) }
+                .onFailure { onError(it.message ?: "Upload fehlgeschlagen") }
+        }
+
+    private fun update(item: Item<ChatMessageData>, data: ChatMessageData) = viewModelScope.launch {
+        sync.save(RecordTypes.CHAT_MESSAGE, ChatMessageData.serializer(), data, item.id)
+    }
+
+    fun react(item: Item<ChatMessageData>, emoji: String) {
+        val me = myId ?: return
+        val r = if (item.data.reactions[me] == emoji) item.data.reactions - me else item.data.reactions + (me to emoji)
+        update(item, item.data.copy(reactions = r))
+    }
+
+    fun vote(item: Item<ChatMessageData>, index: Int) {
+        val me = myId ?: return
+        val poll = item.data.poll ?: return
+        val current = item.data.votes[me].orEmpty()
+        val next = when {
+            index in current -> current - index
+            poll.multiple -> current + index
+            else -> listOf(index)
+        }
+        update(item, item.data.copy(votes = if (next.isEmpty()) item.data.votes - me else item.data.votes + (me to next)))
+    }
+
+    fun canEditMessage(item: Item<ChatMessageData>) =
+        item.ownerId == myId && !item.data.deletedForAll && item.data.mediaKind == null && item.data.poll == null &&
+            System.currentTimeMillis() - messageTime(item) < ChatMessageData.EDIT_WINDOW_MS
+
+    fun editMessage(item: Item<ChatMessageData>, text: String) { if (text.isNotBlank()) update(item, item.data.copy(text = text.trim())) }
+
+    fun canDeleteForAll(item: Item<ChatMessageData>) = !item.data.deletedForAll && (item.ownerId == myId || isParent)
+
+    fun deleteForAll(item: Item<ChatMessageData>) = update(item, item.data.copy(deletedForAll = true))
+
+    /** Bestehenden Einzelchat finden oder neu anlegen. */
+    fun openDirectChat(partnerId: String, onReady: (String) -> Unit) = viewModelScope.launch {
+        val me = myId ?: return@launch
+        val existing = chatRecords.value.firstOrNull { it.data.direct && it.data.memberIds.toSet() == setOf(me, partnerId) }
+        onReady(existing?.id ?: sync.save(RecordTypes.CHAT, ChatData.serializer(), ChatData(memberIds = listOf(me, partnerId), direct = true)))
+    }
+
+    fun createGroup(name: String, memberIds: List<String>, onReady: (String) -> Unit) = viewModelScope.launch {
+        val me = myId ?: return@launch
+        onReady(sync.save(RecordTypes.CHAT, ChatData.serializer(), ChatData(name.trim().ifBlank { null }, (memberIds + me).distinct())))
+    }
+
+    fun downloadMedia(id: String, onResult: (ByteArray?) -> Unit) = viewModelScope.launch {
+        onResult(runCatching { api.downloadMedia(id) }.getOrNull())
+    }
+
+    fun addShoppingItems(names: List<String>) = viewModelScope.launch {
+        names.filter { it.isNotBlank() }.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(it.trim())) }
+    }
+
+    fun addPinText(text: String) = viewModelScope.launch { sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), PinPostData(text.trim())) }
+
+    fun logout(onDone: () -> Unit) = viewModelScope.launch {
+        account.logout()
+        onDone()
+    }
+}

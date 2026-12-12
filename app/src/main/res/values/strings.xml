@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Familyplaner</string>
+    <string name="widget_desc_today">Termine, Essen und Wetter von heute</string>
+    <string name="widget_desc_shopping">Einkaufsliste zum Abhaken</string>
+    <string name="widget_desc_timetable">Stundenplan von heute</string>
+    <string name="widget_desc_meal">Heute gibt es …</string>
+    <string name="widget_desc_countdown">Wie lange noch bis Ferien, Urlaub, Geburtstag …</string>
+</resources>

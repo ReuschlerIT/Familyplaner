@@ -1,0 +1,299 @@
+package de.reuschlerit.familyplaner.ui.theme
+
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Feste Farben, die unabhängig vom Design gelten. */
+object FpColors {
+    val Primary = Color(0xFF14866D)
+    val Secondary = Color(0xFFF4A261)
+
+    /** Auswahl an Mitgliedsfarben (Papa, Mama, Lena, Max, Mia aus den Entwürfen + weitere). */
+    val Member = listOf("#2F6FD0", "#C2417A", "#B45309", "#6B4FC8", "#2E7D6B", "#0E7490", "#BE123C", "#4D7C0F")
+}
+
+fun parseColor(hex: String, fallback: Color = FpColors.Primary): Color =
+    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
+
+// ====================== Design-Einstellungen ======================
+
+enum class ThemeMode(val label: String) { LIGHT("Hell"), DARK("Dunkel"), SYSTEM("Wie Handy") }
+
+/** Akzentfarben: Hauptfarbe hell, Fläche hell, Hauptfarbe dunkel, Fläche dunkel. */
+enum class Accent(val label: String, val light: Long, val lightContainer: Long, val dark: Long, val darkContainer: Long) {
+    GREEN("Salbei", 0xFF14866D, 0xFFDDF3EC, 0xFF6FD3B8, 0xFF0F4A3D),
+    BLUE("Ozean", 0xFF2563EB, 0xFFE0EAFF, 0xFF8AB4FF, 0xFF1C3A7A),
+    INDIGO("Indigo", 0xFF5B5BD6, 0xFFE8E8FC, 0xFFA9A9FF, 0xFF2F2F7A),
+    VIOLET("Lavendel", 0xFF8B5CF6, 0xFFF0E8FF, 0xFFC4A8FF, 0xFF44287A),
+    PINK("Beere", 0xFFDB2777, 0xFFFCE4F0, 0xFFFF8CC0, 0xFF6E1640),
+    CORAL("Koralle", 0xFFE4572E, 0xFFFDE7DF, 0xFFFF9E80, 0xFF6E2410),
+    AMBER("Sonne", 0xFFD97706, 0xFFFEF0D7, 0xFFFFC266, 0xFF6B3A00),
+    GRAPHITE("Graphit", 0xFF374151, 0xFFE8EBEF, 0xFFC9D1DC, 0xFF2B323C),
+}
+
+enum class CornerStyle(val label: String, val small: Int, val medium: Int, val large: Int) {
+    ROUND("Rund", 12, 20, 28), SOFT("Weich", 8, 14, 20), SHARP("Sachlich", 4, 8, 12)
+}
+
+data class DesignSettings(
+    val mode: ThemeMode = ThemeMode.LIGHT,
+    val accent: Accent = Accent.GREEN,
+    /** Material You: Farben aus dem Hintergrundbild des Handys (ab Android 12). */
+    val dynamicColor: Boolean = false,
+    val fontScale: Float = 1f,
+    val corners: CornerStyle = CornerStyle.ROUND,
+    /** Bereiche auf Startseite und unter „Mehr“ als Kacheln (true) oder als Liste. */
+    val tiles: Boolean = true,
+    /** Zuletzt gewählte Kalenderansicht: MONTH, WEEK, DAY, LIST. */
+    val calendarView: String = "MONTH",
+    /** Karte im dunklen Design ebenfalls dunkel (sonst immer die helle, gut lesbare Karte). */
+    val darkMap: Boolean = false,
+    /** Eigene Reihenfolge der Kacheln (Schlüssel aus ModuleCatalog); fehlende hinten in Standardreihenfolge. */
+    val tileOrder: List<String> = emptyList(),
+    /** Auf der Startseite ausgeblendete Kacheln (unter „Mehr“ bleiben sie erreichbar). */
+    val hiddenTiles: Set<String> = emptySet(),
+    /** Kacheln über die volle Breite. */
+    val wideTiles: Set<String> = emptySet(),
+    /** Überschriften nach Themen; aus = völlig freie Anordnung. */
+    val groupTiles: Boolean = true,
+    /** Kacheln mit Inhalt (wie „Heute“, „Offene Aufgaben“, „Countdowns“) statt kompakt. */
+    val detailTiles: Set<String> = DEFAULT_DETAIL_TILES,
+    /** Wetter-Kachel auf der Startseite und ob sie animiert ist. */
+    val showWeather: Boolean = true,
+    val animateWeather: Boolean = true,
+    /** Kacheln farbig (Pastell) statt weiß. */
+    val colorTiles: Boolean = true,
+    /** Eigene Grundfarbe je Kachel (ARGB); fehlt = Farbe des Symbols, 0 = ohne Farbe (weiß). */
+    val tileColors: Map<String, Long> = emptyMap(),
+)
+
+val DEFAULT_DETAIL_TILES = setOf("calendar", "tasks", "countdowns", "meals")
+
+/** Speichert das Design auf dem Gerät (pro Handy, nicht in der Familie). */
+object DesignStore {
+    private const val PREFS = "design"
+    private val _settings = MutableStateFlow(DesignSettings())
+    val settings: StateFlow<DesignSettings> = _settings.asStateFlow()
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        if (appContext != null) return
+        appContext = context.applicationContext
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        fun <E : Enum<E>> enumOr(values: Array<E>, key: String, def: E) = values.firstOrNull { it.name == p.getString(key, null) } ?: def
+        _settings.value = DesignSettings(
+            mode = enumOr(ThemeMode.entries.toTypedArray(), "mode", ThemeMode.LIGHT),
+            accent = enumOr(Accent.entries.toTypedArray(), "accent", Accent.GREEN),
+            dynamicColor = p.getBoolean("dynamic", false),
+            fontScale = p.getFloat("fontScale", 1f).coerceIn(0.85f, 1.35f),
+            corners = enumOr(CornerStyle.entries.toTypedArray(), "corners", CornerStyle.ROUND),
+            tiles = p.getBoolean("tiles", true),
+            calendarView = p.getString("calendarView", "MONTH") ?: "MONTH",
+            darkMap = p.getBoolean("darkMap", false),
+            tileOrder = p.getString("tileOrder", "")!!.split(',').filter { it.isNotBlank() },
+            hiddenTiles = p.getString("hiddenTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet(),
+            wideTiles = p.getString("wideTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet(),
+            groupTiles = p.getBoolean("groupTiles", true),
+            detailTiles = if (p.contains("detailTiles")) p.getString("detailTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet() else DEFAULT_DETAIL_TILES,
+            showWeather = p.getBoolean("showWeather", true),
+            animateWeather = p.getBoolean("animateWeather", true),
+            colorTiles = p.getBoolean("colorTiles", true),
+            tileColors = p.getString("tileColors", "")!!.split(';').mapNotNull { e ->
+                val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+                v.toLongOrNull(16)?.let { k to it }
+            }.toMap(),
+        )
+    }
+
+    fun update(change: (DesignSettings) -> DesignSettings) {
+        val s = change(_settings.value)
+        _settings.value = s
+        appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()
+            ?.putString("mode", s.mode.name)?.putString("accent", s.accent.name)?.putBoolean("dynamic", s.dynamicColor)
+            ?.putFloat("fontScale", s.fontScale)?.putString("corners", s.corners.name)
+            ?.putBoolean("tiles", s.tiles)?.putString("calendarView", s.calendarView)
+            ?.putBoolean("darkMap", s.darkMap)?.putString("tileOrder", s.tileOrder.joinToString(","))
+            ?.putString("hiddenTiles", s.hiddenTiles.joinToString(","))?.putString("wideTiles", s.wideTiles.joinToString(","))
+            ?.putBoolean("groupTiles", s.groupTiles)?.putString("detailTiles", s.detailTiles.joinToString(","))
+            ?.putBoolean("showWeather", s.showWeather)?.putBoolean("animateWeather", s.animateWeather)
+            ?.putBoolean("colorTiles", s.colorTiles)?.putString("tileColors", s.tileColors.entries.joinToString(";") { "${it.key}=${it.value.toString(16)}" })
+            ?.apply()
+    }
+
+    /** Farben/Schrift zurücksetzen; Kalenderansicht und Kachel-Anordnung bleiben. */
+    fun reset() = update { DesignSettings(calendarView = it.calendarView, tileOrder = it.tileOrder, hiddenTiles = it.hiddenTiles,
+        wideTiles = it.wideTiles, groupTiles = it.groupTiles, detailTiles = it.detailTiles, showWeather = it.showWeather,
+        colorTiles = it.colorTiles, tileColors = it.tileColors) }
+}
+
+// ====================== Farbschemata ======================
+
+/** Modernes helles Schema: weißer Grund, hellgraue Flächen, kräftige Akzentfarbe. */
+fun lightScheme(a: Accent): ColorScheme {
+    val primary = Color(a.light)
+    val container = Color(a.lightContainer)
+    return lightColorScheme(
+        primary = primary,
+        onPrimary = Color.White,
+        primaryContainer = container,
+        onPrimaryContainer = Color(0xFF111827),
+        inversePrimary = Color(a.dark),
+        secondary = primary,
+        onSecondary = Color.White,
+        secondaryContainer = container,
+        onSecondaryContainer = Color(0xFF111827),
+        tertiary = Color(0xFFE07A2F),
+        onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFFFEBD9),
+        onTertiaryContainer = Color(0xFF3B1C00),
+        background = Color(0xFFFFFFFF),
+        onBackground = Color(0xFF111827),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF111827),
+        surfaceVariant = Color(0xFFF2F4F7),
+        onSurfaceVariant = Color(0xFF5B6472),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFF1F2937),
+        inverseOnSurface = Color(0xFFF9FAFB),
+        error = Color(0xFFDC2626),
+        onError = Color.White,
+        errorContainer = Color(0xFFFEE2E2),
+        onErrorContainer = Color(0xFF7F1D1D),
+        outline = Color(0xFFD0D5DD),
+        outlineVariant = Color(0xFFEAECF0),
+        scrim = Color(0x99000000),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceDim = Color(0xFFEEF0F3),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF7F8FA),
+        surfaceContainer = Color(0xFFF3F4F7),
+        surfaceContainerHigh = Color(0xFFEEF0F3),
+        surfaceContainerHighest = Color(0xFFE8EAEE),
+    )
+}
+
+/** Dunkles Schema: tiefes Anthrazit statt reinem Schwarz. */
+fun darkScheme(a: Accent): ColorScheme {
+    val primary = Color(a.dark)
+    val container = Color(a.darkContainer)
+    return darkColorScheme(
+        primary = primary,
+        onPrimary = Color(0xFF0B0F14),
+        primaryContainer = container,
+        onPrimaryContainer = Color(0xFFF3F4F6),
+        inversePrimary = Color(a.light),
+        secondary = primary,
+        onSecondary = Color(0xFF0B0F14),
+        secondaryContainer = container,
+        onSecondaryContainer = Color(0xFFF3F4F6),
+        tertiary = Color(0xFFFFB27A),
+        onTertiary = Color(0xFF3B1C00),
+        tertiaryContainer = Color(0xFF5A3010),
+        onTertiaryContainer = Color(0xFFFFE3CC),
+        background = Color(0xFF111418),
+        onBackground = Color(0xFFE8EAED),
+        surface = Color(0xFF111418),
+        onSurface = Color(0xFFE8EAED),
+        surfaceVariant = Color(0xFF242930),
+        onSurfaceVariant = Color(0xFFA3ABB7),
+        surfaceTint = Color.Transparent,
+        inverseSurface = Color(0xFFE8EAED),
+        inverseOnSurface = Color(0xFF1F2937),
+        error = Color(0xFFF87171),
+        onError = Color(0xFF450A0A),
+        errorContainer = Color(0xFF5C1A1A),
+        onErrorContainer = Color(0xFFFEE2E2),
+        outline = Color(0xFF3B424C),
+        outlineVariant = Color(0xFF2A3038),
+        scrim = Color(0xCC000000),
+        surfaceBright = Color(0xFF2A2F37),
+        surfaceDim = Color(0xFF111418),
+        surfaceContainerLowest = Color(0xFF0C0F12),
+        surfaceContainerLow = Color(0xFF181C21),
+        surfaceContainer = Color(0xFF1C2026),
+        surfaceContainerHigh = Color(0xFF22272E),
+        surfaceContainerHighest = Color(0xFF2A2F37),
+    )
+}
+
+private fun typography(): Typography {
+    val t = Typography()
+    return t.copy(
+        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        titleSmall = t.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        labelLarge = t.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+    )
+}
+
+private fun shapes(c: CornerStyle) = Shapes(
+    extraSmall = RoundedCornerShape((c.small / 2).dp),
+    small = RoundedCornerShape(c.small.dp),
+    medium = RoundedCornerShape(c.medium.dp),
+    large = RoundedCornerShape(c.large.dp),
+    extraLarge = RoundedCornerShape((c.large + 4).dp),
+)
+
+/** Ist das App-Design gerade dunkel? (für Statusleiste und Symbole) */
+@Composable
+fun isAppDark(s: DesignSettings = DesignStore.settings.collectAsState().value): Boolean = when (s.mode) {
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+}
+
+/** Aktuelle Design-Einstellungen für Bausteine, die sich danach richten. */
+val LocalDesign = staticCompositionLocalOf { DesignSettings() }
+
+@Composable
+fun FamilyplanerTheme(content: @Composable () -> Unit) {
+    val s by DesignStore.settings.collectAsState()
+    val dark = isAppDark(s)
+    val context = LocalContext.current
+    val scheme = when {
+        s.dynamicColor && Build.VERSION.SDK_INT >= 31 -> {
+            val d = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            // Grundflächen bleiben neutral (weiß bzw. anthrazit), nur die Akzente kommen vom Hintergrundbild
+            val base = if (dark) darkScheme(s.accent) else lightScheme(s.accent)
+            base.copy(primary = d.primary, onPrimary = d.onPrimary, primaryContainer = d.primaryContainer, onPrimaryContainer = d.onPrimaryContainer,
+                secondary = d.primary, secondaryContainer = d.secondaryContainer, onSecondaryContainer = d.onSecondaryContainer, inversePrimary = d.inversePrimary)
+        }
+        dark -> darkScheme(s.accent)
+        else -> lightScheme(s.accent)
+    }
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * s.fontScale),
+        LocalDesign provides s,
+    ) {
+        MaterialTheme(colorScheme = scheme, typography = typography(), shapes = shapes(s.corners), content = content)
+    }
+}

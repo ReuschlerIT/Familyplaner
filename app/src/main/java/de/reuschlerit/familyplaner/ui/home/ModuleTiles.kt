@@ -1,0 +1,260 @@
+package de.reuschlerit.familyplaner.ui.home
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.reuschlerit.familyplaner.shared.Module
+import androidx.compose.ui.graphics.lerp
+import de.reuschlerit.familyplaner.ui.theme.LocalDesign
+import de.reuschlerit.familyplaner.ui.theme.isAppDark
+
+/** Ein Bereich der App, wie er als Kachel oder Listenzeile erscheint. */
+data class AppModule(
+    val key: String,
+    val title: String,
+    val icon: ImageVector,
+    val color: Long,
+    val route: String,
+    val module: Module,
+    val section: String,
+    val description: String,
+    val parentOnly: Boolean = false,
+    /** Teil der unteren Leiste (öffnet als Reiter). */
+    val tab: Boolean = false,
+)
+
+object ModuleCatalog {
+    const val PLAN = "Planen"
+    const val FAMILY = "Familie"
+    const val TRAVEL = "Freizeit & Reisen"
+    const val HEALTH = "Gesundheit & Sicherheit"
+    const val MONEY = "Geld & Codes"
+
+    val all = listOf(
+        AppModule("calendar", "Kalender", Icons.Default.CalendarMonth, 0xFF3B6FE0, "calendar", Module.CALENDAR, PLAN, "Termine der Familie", tab = true),
+        AppModule("tasks", "Aufgaben", Icons.Default.TaskAlt, 0xFF1F8A5B, "tasks", Module.TASKS, PLAN, "Wer macht was?", tab = true),
+        AppModule("routines", "Routinen", Icons.Default.Alarm, 0xFFD97706, "routines", Module.TASKS, PLAN, "Jeden Tag erinnert werden"),
+        AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, PLAN, "Gemeinsam einkaufen"),
+        AppModule("meals", "Essensplan", Icons.Default.Restaurant, 0xFFC2410C, "meals", Module.MEALS, PLAN, "Wochenplan, Rezepte"),
+        AppModule("timetable", "Stundenplan", Icons.Default.School, 0xFF0E7490, "timetable", Module.TIMETABLE, PLAN, "Schule und A/B-Wochen"),
+        AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
+
+        AppModule("chat", "Chat", Icons.Default.Forum, 0xFF6D4BD8, "chat", Module.CHAT, FAMILY, "Nachrichten", tab = true),
+        AppModule("pinboard", "Pinnwand", Icons.Default.PushPin, 0xFFD97706, "pinboard", Module.PINBOARD, FAMILY, "Zettel für alle"),
+        AppModule("map", "Karte", Icons.Default.Map, 0xFF15803D, "map", Module.MAP, FAMILY, "Wo ist wer?", tab = true),
+        AppModule("gallery", "Galerie", Icons.Default.PhotoLibrary, 0xFFDB2777, "gallery", Module.GALLERY, FAMILY, "Alben, Fotos, Videos"),
+        AppModule("birthdays", "Geburtstage", Icons.Default.Cake, 0xFFBE185D, "birthdays", Module.BIRTHDAYS, FAMILY, "mit Geschenkideen"),
+        AppModule("wishlist", "Wunschzettel", Icons.Default.CardGiftcard, 0xFF9333EA, "wishlist", Module.WISHLIST, FAMILY, "Wünsche aller"),
+        AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FAMILY, "Worauf wir uns freuen"),
+
+        AppModule("holidays", "Ferien & Betreuung", Icons.Default.BeachAccess, 0xFF0891B2, "holidays", Module.HOLIDAYS, TRAVEL, "Schulferien, wer betreut"),
+        AppModule("trips", "Urlaub", Icons.Default.Luggage, 0xFF2563EB, "trips", Module.TRIPS, TRAVEL, "Reisen, Packlisten"),
+        AppModule("weather", "Urlaubswetter", Icons.Default.WbSunny, 0xFFEAB308, "weather-places", Module.WEATHER, TRAVEL, "Wetter an anderen Orten"),
+
+        AppModule("medication", "Medikamente", Icons.Default.Medication, 0xFFDC2626, "medication", Module.MEDICATION, HEALTH, "Einnahme, Arzttermine"),
+        AppModule("emergency", "Notfall-Infos", Icons.Default.LocalHospital, 0xFFB91C1C, "emergency", Module.EMERGENCY, HEALTH, "Allergien, Ärzte – offline"),
+
+        AppModule("allowance", "Taschengeld", Icons.Default.Savings, 0xFF16A34A, "allowance", Module.ALLOWANCE, MONEY, "Konto und Sparziele"),
+        AppModule("household", "Haushaltsbuch", Icons.Default.AccountBalanceWallet, 0xFF0F766E, "household", Module.HOUSEHOLD_BOOK, MONEY, "Einnahmen, Ausgaben", parentOnly = true),
+        AppModule("codes", "Karten & Codes", Icons.Default.QrCode2, 0xFF334155, "codes", Module.CARDS, MONEY, "Kundenkarten, WLAN"),
+    )
+
+    val sections = listOf(PLAN, FAMILY, TRAVEL, HEALTH, MONEY)
+
+    fun visible(canSee: (Module) -> Boolean, isParent: Boolean, includeTabs: Boolean = true) =
+        all.filter { canSee(it.module) && (!it.parentOnly || isParent) && (includeTabs || !it.tab) }
+
+    /** Eigene Reihenfolge anwenden; bei Gruppierung zuerst nach Thema. Unbekannte Kacheln hinten in Standardreihenfolge. */
+    fun arrange(mods: List<AppModule>, order: List<String>, grouped: Boolean): List<AppModule> {
+        val idx = order.withIndex().associate { it.value to it.index }
+        val def = all.withIndex().associate { it.value.key to it.index }
+        val byOrder = compareBy<AppModule> { idx[it.key] ?: (10_000 + (def[it.key] ?: 0)) }
+        return if (grouped) mods.sortedWith(compareBy<AppModule> { sections.indexOf(it.section) }.then(byOrder)) else mods.sortedWith(byOrder)
+    }
+}
+
+/** Kachel wie in den Entwürfen: farbiges Symbol, Pfeil, Titel, zweizeilige Info. */
+/** Grundfarben zur Auswahl je Kachel; die Kachel zeigt davon eine helle Pastell-Variante. */
+val TILE_PALETTE: List<Pair<Long, String>> = listOf(
+    0xFF2563EB to "Blau", 0xFF0EA5E9 to "Hellblau", 0xFF0D9488 to "Türkis", 0xFF16A34A to "Grün", 0xFF65A30D to "Lindgrün",
+    0xFFCA8A04 to "Gelb", 0xFFEA580C to "Orange", 0xFFDC2626 to "Rot", 0xFFDB2777 to "Pink", 0xFF7C3AED to "Lila",
+    0xFF92400E to "Braun", 0xFF64748B to "Grau",
+)
+
+/** Helle Pastellfarbe zu einer Grundfarbe (im Dunkelmodus eine gedeckte dunkle Variante). */
+fun pastelOf(base: Color, dark: Boolean): Color = if (dark) lerp(base, Color(0xFF1C1E21), 0.74f) else lerp(base, Color.White, 0.84f)
+
+/** Grundfarbe der Kachel: eigene Wahl, sonst Symbolfarbe; null = ohne Farbe. */
+fun tileBaseColor(key: String, iconColor: Long, colorTiles: Boolean, custom: Map<String, Long>): Color? {
+    if (!colorTiles) return null
+    val c = custom[key] ?: iconColor
+    return if (c == 0L) null else Color(c)
+}
+
+@Composable
+fun tileContainerColor(m: AppModule): Color {
+    val s = LocalDesign.current
+    val base = tileBaseColor(m.key, m.color, s.colorTiles, s.tileColors) ?: return MaterialTheme.colorScheme.surfaceContainerLowest
+    return pastelOf(base, isAppDark())
+}
+
+@Composable
+private fun tileBorder(m: AppModule): BorderStroke? {
+    val s = LocalDesign.current
+    return if (tileBaseColor(m.key, m.color, s.colorTiles, s.tileColors) == null) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+}
+
+@Composable
+fun ModuleTile(m: AppModule, subtitle: String?, badge: Int = 0, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 132.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = tileContainerColor(m)),
+        border = tileBorder(m),
+        elevation = CardDefaults.cardElevation(0.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(Modifier.size(44.dp).clip(MaterialTheme.shapes.medium).background(Color(m.color)), contentAlignment = Alignment.Center) {
+                    if (badge > 0) BadgedBox(badge = { Badge { Text(if (badge > 99) "99+" else "$badge") } }) { Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+                    else Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(m.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle ?: m.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Kachel mit Inhalt (Termine, Aufgaben, Countdowns …) über die volle Breite. */
+@Composable
+fun ModuleDetailCard(m: AppModule, subtitle: String?, badge: Int, content: (@Composable ColumnScope.() -> Unit)?, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = tileContainerColor(m)),
+        border = tileBorder(m),
+        elevation = CardDefaults.cardElevation(0.dp),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).clip(MaterialTheme.shapes.medium).background(Color(m.color)), contentAlignment = Alignment.Center) {
+                    Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(m.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (content != null && subtitle != null) Text(subtitle.lineSequence().first(), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (badge > 0) Badge { Text(if (badge > 99) "99+" else "$badge") }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
+            }
+            Column(Modifier.padding(top = 10.dp)) {
+                if (content != null) content()
+                else Text(subtitle ?: m.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Listenzeile als Alternative zur Kachel. */
+@Composable
+fun ModuleRow(m: AppModule, subtitle: String?, badge: Int = 0, onClick: () -> Unit) =
+    IconRow(m.icon, Color(m.color), m.title, subtitle ?: m.description, badge, onClick)
+
+/** Gemeinsame Zeile: farbiges Symbolfeld, Titel, eine Zeile Info, Pfeil – für Module und Einstellungen unter „Mehr“. */
+@Composable
+fun IconRow(icon: ImageVector, color: Color, title: String, subtitle: String?, badge: Int = 0, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
+        supportingContent = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        leadingContent = {
+            Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(color), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (badge > 0) Badge { Text("$badge") }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick),
+    )
+}
+
+/** Kacheln (2 Spalten, breite Kacheln über die ganze Zeile) oder Listenzeilen; optional mit Themen-Überschriften. */
+@Composable
+fun ModuleSections(
+    modules: List<AppModule>,
+    tiles: Boolean,
+    subtitles: Map<String, String> = emptyMap(),
+    badges: Map<String, Int> = emptyMap(),
+    grouped: Boolean = true,
+    wide: Set<String> = emptySet(),
+    detail: Set<String> = emptySet(),
+    content: Map<String, @Composable ColumnScope.() -> Unit> = emptyMap(),
+    onOpen: (AppModule) -> Unit,
+) {
+    val groups: List<Pair<String?, List<AppModule>>> =
+        if (grouped) ModuleCatalog.sections.map { sec -> sec to modules.filter { it.section == sec } }.filter { it.second.isNotEmpty() }
+        else listOf(null to modules)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        groups.forEach { (section, list) ->
+            if (section != null) Text(section.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
+            if (tiles) {
+                tileRows(list, wide + detail).forEach { row ->
+                    val single = row.singleOrNull()
+                    if (single != null && single.key in detail) {
+                        ModuleDetailCard(single, subtitles[single.key], badges[single.key] ?: 0, content[single.key]) { onOpen(single) }
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { m -> ModuleTile(m, subtitles[m.key], badges[m.key] ?: 0, Modifier.weight(1f)) { onOpen(m) } }
+                        if (row.size == 1 && row[0].key !in wide) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    list.forEach { m ->
+                        if (m.key in detail) ModuleDetailCard(m, subtitles[m.key], badges[m.key] ?: 0, content[m.key]) { onOpen(m) }
+                        else ModuleRow(m, subtitles[m.key], badges[m.key] ?: 0) { onOpen(m) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Zeilen bilden: breite Kacheln allein, schmale paarweise nebeneinander. */
+fun tileRows(list: List<AppModule>, wide: Set<String>): List<List<AppModule>> {
+    val rows = mutableListOf<List<AppModule>>()
+    var pending: AppModule? = null
+    for (m in list) {
+        if (m.key in wide) { pending?.let { rows += listOf(it) }; pending = null; rows += listOf(m) }
+        else if (pending == null) pending = m
+        else { rows += listOf(pending, m); pending = null }
+    }
+    pending?.let { rows += listOf(it) }
+    return rows
+}

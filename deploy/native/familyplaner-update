@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Familyplaner-Server direkt aus GitHub (oder einem anderen Git-Server) aktualisieren.
+#
+#   Erstes Mal:  sudo familyplaner-update --repo https://github.com/<konto>/<projekt>.git [--branch main]
+#   Danach:      sudo familyplaner-update
+#
+# Holt den neuesten Stand nach /opt/familyplaner-src, legt eine Sicherung an, baut und startet den Server neu
+# (über deploy/native/update.sh). Repository und Branch werden in /etc/familyplaner/git gemerkt.
+# Für private Repositories: --repo mit Zugangsschlüssel angeben, z. B. per SSH-Adresse (git@github.com:…)
+# und einem Deploy-Key für root.
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo starten." >&2; exit 1; }
+CONF=/etc/familyplaner/git
+SRC=/opt/familyplaner-src
+
+REPO=""; BRANCH=""
+[ -f "$CONF" ] && . "$CONF"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) REPO="$2"; shift 2 ;;
+    --branch) BRANCH="$2"; shift 2 ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) echo "Unbekannte Angabe: $1 (siehe --help)" >&2; exit 1 ;;
+  esac
+done
+BRANCH=${BRANCH:-main}
+[ -n "$REPO" ] || { echo "Kein Repository bekannt. Einmalig angeben: sudo familyplaner-update --repo https://github.com/<konto>/<projekt>.git" >&2; exit 1; }
+install -d -m 755 /etc/familyplaner
+printf 'REPO=%q\nBRANCH=%q\n' "$REPO" "$BRANCH" > "$CONF"
+
+command -v git >/dev/null || { echo "== git installieren =="; apt-get install -y git >/dev/null; }
+
+echo "== Neuesten Stand holen ($REPO, $BRANCH) =="
+if [ -d "$SRC/.git" ]; then
+  git -C "$SRC" remote set-url origin "$REPO"
+  git -C "$SRC" fetch --depth 1 origin "$BRANCH"
+  OLD=$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo "-")
+  git -C "$SRC" reset --hard FETCH_HEAD
+  git -C "$SRC" clean -fdx -e .gradle -e build -e '*/build' >/dev/null
+else
+  if [ -d "$SRC" ]; then
+    BAK="$SRC.alt-$(date +%Y%m%d-%H%M%S)"
+    echo "Bisheriger Quellordner (ohne Git) wird nach $BAK verschoben."
+    mv "$SRC" "$BAK"
+  fi
+  OLD="-"
+  git clone --depth 1 --branch "$BRANCH" "$REPO" "$SRC"
+fi
+NEW=$(git -C "$SRC" rev-parse --short HEAD)
+echo "Stand: $OLD → $NEW ($(git -C "$SRC" log -1 --format='%cd, %s' --date=short))"
+
+bash "$SRC/deploy/native/update.sh"

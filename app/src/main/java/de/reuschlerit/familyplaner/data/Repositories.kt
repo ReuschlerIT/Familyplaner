@@ -1,0 +1,419 @@
+package de.reuschlerit.familyplaner.data
+
+import android.content.Context
+import android.os.Build
+import androidx.room.Room
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import de.reuschlerit.familyplaner.data.db.AppDatabase
+import de.reuschlerit.familyplaner.data.db.MemberEntity
+import de.reuschlerit.familyplaner.data.db.RecordEntity
+import de.reuschlerit.familyplaner.shared.*
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonElement
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    @Provides
+    @Singleton
+    fun database(@ApplicationContext context: Context): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, "familyplaner.db").addMigrations(de.reuschlerit.familyplaner.data.db.MIGRATION_1_2).build()
+
+    @Provides
+    @Singleton
+    fun appScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+}
+
+fun deviceName(): String = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}".take(60)
+
+/** Ein Datensatz mit ausgelesenen Daten. */
+data class Item<T>(val id: String, val ownerId: String, val data: T, val updatedAt: Long, val pending: Boolean)
+
+/** Anmeldung, Kopplung, Familie, Mitglieder und Rechte. */
+@Singleton
+class AccountRepository @Inject constructor(
+    private val api: ApiClient,
+    private val store: SessionStore,
+    private val db: AppDatabase,
+) {
+    val session = store.session
+    val pendingJoin = store.pendingJoin
+
+    private val _me = MutableStateFlow<MeResponse?>(null)
+    val me: StateFlow<MeResponse?> = _me.asStateFlow()
+
+    val members: Flow<List<MemberDto>> = db.members().observeAll().map { list ->
+        list.map { MemberDto(it.id, it.name, Role.valueOf(it.role), it.color, it.avatarMediaId, it.birthday, MemberStatus.ACTIVE, it.kidMode, it.phone) }
+    }
+
+    suspend fun checkServer(url: String): HealthResponse = api.health(ServerUrl.normalize(url))
+
+    suspend fun setupFamily(url: String, code: String, family: String, name: String, email: String, password: String, color: String) {
+        val server = ServerUrl.normalize(url)
+        val tokens = api.setup(server, SetupRequest(code, family, name, email, password, deviceName(), color))
+        startSession(server, tokens)
+    }
+
+    suspend fun login(url: String, email: String, password: String) {
+        val server = ServerUrl.normalize(url)
+        startSession(server, api.login(server, LoginRequest(email, password, deviceName())))
+    }
+
+    /** Beitritt mit Einladungs-ID. Liefert true, wenn sofort freigeschaltet, false wenn auf Bestätigung gewartet wird. */
+    suspend fun join(url: String, code: String, name: String, color: String): Boolean {
+        val server = ServerUrl.normalize(url)
+        val res = api.join(server, JoinRequest(InviteCodes.normalize(code), name, color, deviceName()))
+        return when (res.status) {
+            JoinStatus.APPROVED -> { startSession(server, res.tokens!!); true }
+            JoinStatus.PENDING -> { store.savePending(PendingJoin(server, res.pollToken!!, name)); false }
+            JoinStatus.REJECTED -> throw ApiError("rejected", "Der Beitritt wurde abgelehnt.")
+        }
+    }
+
+    /** Fragt, ob ein Elternteil den Beitritt bestätigt hat. */
+    suspend fun pollPending(): JoinStatus {
+        val p = store.pendingJoin.value ?: return JoinStatus.REJECTED
+        val res = api.pollJoin(p.serverUrl, p.pollToken)
+        when (res.status) {
+            JoinStatus.APPROVED -> startSession(p.serverUrl, res.tokens!!)
+            JoinStatus.REJECTED -> store.clearPending()
+            JoinStatus.PENDING -> Unit
+        }
+        return res.status
+    }
+
+    fun cancelPending() = store.clearPending()
+
+    private suspend fun startSession(server: String, tokens: TokenResponse) {
+        db.records().clear()
+        db.members().clear()
+        store.lastSeq = 0
+        store.save(server, tokens)
+        refresh()
+    }
+
+    /** Lädt eigenes Profil, Rechte und Mitglieder neu. */
+    suspend fun refresh() {
+        val me = api.me()
+        _me.value = me
+        val list = api.members()
+        db.members().replaceAll(list.mapIndexed { i, m -> MemberEntity(m.id, m.name, m.role.name, m.color, m.avatarMediaId, m.birthday, m.kidMode, i, m.phone) })
+    }
+
+    suspend fun logout() {
+        val s = store.session.value
+        if (s != null) runCatching { api.revokeDevice(s.deviceId) }
+        store.clear()
+        db.records().clear()
+        db.members().clear()
+        _me.value = null
+    }
+
+    fun permission(module: de.reuschlerit.familyplaner.shared.Module): PermissionLevel =
+        _me.value?.permissions?.get(module) ?: PermissionLevel.NONE
+
+}
+
+/**
+ * Offline-first-Abgleich: Änderungen werden sofort lokal gespeichert (dirty) und im Hintergrund übertragen.
+ * Der WebSocket meldet neue Änderungen anderer Geräte; dann wird per /sync/pull nachgeladen.
+ */
+@Singleton
+class SyncRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val api: ApiClient,
+    private val store: SessionStore,
+    private val db: AppDatabase,
+    private val scope: CoroutineScope,
+    private val account: AccountRepository,
+    private val calls: de.reuschlerit.familyplaner.call.CallManager,
+) {
+    /** App im Vordergrund? Dann keine Benachrichtigungen für neue Chat-Nachrichten. */
+    @Volatile var foreground = false
+    /** Gerade geöffneter Chat (keine Benachrichtigung für diesen). */
+    @Volatile var openChatId: String? = null
+
+    private val mutex = Mutex()
+    private val _status = MutableStateFlow<String?>(null)
+    /** null = alles abgeglichen, sonst Hinweis (z. B. offline). */
+    val status: StateFlow<String?> = _status.asStateFlow()
+
+    private var liveJob: Job? = null
+
+    fun <T> observe(type: String, serializer: KSerializer<T>): Flow<List<Item<T>>> =
+        db.records().observe(type).map { list ->
+            list.mapNotNull { e ->
+                val data = e.data?.let { runCatching { FamilyJson.decodeFromString(serializer, it) }.getOrNull() } ?: return@mapNotNull null
+                Item(e.id, e.ownerId, data, e.updatedAt, e.dirty)
+            }
+        }
+
+    fun <T> observeOne(id: String, serializer: KSerializer<T>): Flow<Item<T>?> =
+        db.records().observeOne(id).map { e ->
+            if (e == null || e.deleted || e.data == null) null
+            else runCatching { Item(e.id, e.ownerId, FamilyJson.decodeFromString(serializer, e.data), e.updatedAt, e.dirty) }.getOrNull()
+        }
+
+    /** Aktueller lokaler Stand aller Datensätze eines Typs. */
+    suspend fun <T> items(type: String, serializer: KSerializer<T>): List<Item<T>> =
+        db.records().byType(type).mapNotNull { e ->
+            e.data?.let { runCatching { Item(e.id, e.ownerId, FamilyJson.decodeFromString(serializer, it), e.updatedAt, e.dirty) }.getOrNull() }
+        }
+
+    suspend fun <T> save(type: String, serializer: KSerializer<T>, data: T, id: String = UUID.randomUUID().toString()): String {
+        val s = store.session.value ?: return id
+        val existing = db.records().get(id)
+        db.records().upsert(
+            RecordEntity(
+                id = id,
+                type = type,
+                ownerId = existing?.ownerId ?: s.memberId,
+                data = FamilyJson.encodeToString(serializer, data),
+                deleted = false,
+                seq = existing?.seq ?: 0,
+                updatedAt = System.currentTimeMillis(),
+                updatedBy = s.memberId,
+                dirty = true,
+            ),
+        )
+        syncSoon()
+        return id
+    }
+
+    suspend fun delete(id: String) {
+        val e = db.records().get(id) ?: return
+        db.records().upsert(e.copy(deleted = true, dirty = true, updatedAt = System.currentTimeMillis()))
+        syncSoon()
+    }
+
+    fun syncSoon() {
+        de.reuschlerit.familyplaner.widgets.FamilyWidgets.refreshSoon(context, scope)
+        scope.launch { runCatching { sync() } }
+    }
+
+    /** Erst eigene Änderungen senden, dann neue holen. */
+    suspend fun sync() = mutex.withLock {
+        if (store.session.value == null) return@withLock
+        try {
+            pushDirty()
+            pullAll()
+            de.reuschlerit.familyplaner.widgets.FamilyWidgets.refreshSoon(context, scope)
+            _status.value = null
+            fetchNotifications()
+        } catch (e: ApiError) {
+            _status.value = if (e.code == "offline") "Offline – Änderungen werden später übertragen" else e.message
+        }
+    }
+
+    private suspend fun pushDirty() {
+        val dirty = db.records().dirty()
+        if (dirty.isEmpty()) return
+        val changes = dirty.map { e ->
+            PushChange(e.id, e.type, e.data?.takeIf { !e.deleted }?.let { FamilyJson.parseToJsonElement(it) }, e.deleted)
+        }
+        val res = api.push(PushRequest(changes))
+        var needFullPull = false
+        res.results.forEach { r ->
+            val local = dirty.first { it.id == r.id }
+            if (r.accepted) {
+                if (local.deleted) db.records().delete(r.id) else db.records().markSynced(r.id, r.seq ?: local.seq)
+            } else {
+                // Vom Server abgelehnt (z. B. fehlende Rechte): lokale Änderung verwerfen, Serverstand neu laden.
+                if (local.seq == 0L) db.records().delete(r.id) else { db.records().markSynced(r.id, local.seq); needFullPull = true }
+            }
+        }
+        if (needFullPull) store.lastSeq = 0
+    }
+
+    private suspend fun pullAll() {
+        var since = store.lastSeq
+        val firstSync = since == 0L
+        var changedEvents = false
+        var changedRoutines = false
+        do {
+            val page = api.pull(since)
+            page.records.forEach { r ->
+                val isNew = apply(r)
+                if (r.type == RecordTypes.EVENT) changedEvents = true
+                if (r.type == RecordTypes.ROUTINE) changedRoutines = true
+            }
+            since = page.latestSeq
+            store.lastSeq = since
+        } while (page.hasMore)
+        if (changedEvents || firstSync) rescheduleReminders()
+        if (changedRoutines || firstSync) rescheduleRoutines()
+    }
+
+    /** Übernimmt einen Datensatz. Liefert true, wenn er auf diesem Gerät neu ist. */
+    private suspend fun apply(r: RecordDto): Boolean {
+        val local = db.records().get(r.id)
+        if (local != null && local.dirty) return false // eigene, noch nicht gesendete Änderung hat Vorrang
+        if (r.deleted || r.data == null) {
+            db.records().delete(r.id)
+            return false
+        }
+        db.records().upsert(RecordEntity(r.id, r.type, r.ownerId, r.data.toString(), false, r.seq, r.updatedAt, r.updatedBy, false))
+        return local == null
+    }
+
+    // ---------------- Benachrichtigungen vom Server (Abschnitt 11) ----------------
+
+    private val _unread = MutableStateFlow(0)
+    /** Ungelesene Einträge der Benachrichtigungszentrale (Glocke). */
+    val unreadNotifications: StateFlow<Int> = _unread.asStateFlow()
+    private val notifPrefs = context.getSharedPreferences("notifications_shown", Context.MODE_PRIVATE)
+    private val notifMutex = Mutex()
+    @Volatile private var showPreview = true
+
+    /**
+     * Holt neue Benachrichtigungen und zeigt sie an. Beim allerersten Abruf werden ältere nicht nachträglich angezeigt.
+     * Im Vordergrund erscheinen nur dringende Meldungen und Chats, die gerade nicht offen sind.
+     */
+    suspend fun fetchNotifications() = notifMutex.withLock {
+        if (store.session.value == null) return@withLock
+        val list = runCatching { api.notifications() }.getOrNull() ?: return@withLock
+        _unread.value = list.unread
+        val lastShown = notifPrefs.getLong("last_created", -1L)
+        val newest = list.items.maxOfOrNull { it.createdAt } ?: 0L
+        if (lastShown < 0) {
+            notifPrefs.edit().putLong("last_created", newest).apply()
+            return@withLock
+        }
+        val fresh = list.items.filter { !it.read && it.createdAt > lastShown }.sortedBy { it.createdAt }
+        if (fresh.isEmpty()) return@withLock
+        val members = db.members().all().associateBy { it.id }
+        fresh.forEach { n ->
+            // „Handy suchen“: sofort laut klingeln (nur wenn die Anfrage frisch ist)
+            if (n.kind == NotificationKind.FIND_PHONE && System.currentTimeMillis() - n.createdAt < 10 * 60_000L) {
+                de.reuschlerit.familyplaner.sos.SosAlarm.start(context, find = true)
+                runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
+                return@forEach
+            }
+            // Eingehender App-Anruf: klingeln (nur solange er frisch ist)
+            if (n.kind == NotificationKind.CALL) {
+                val callId = n.deepLink.substringAfter("/call/", "")
+                if (callId.isNotEmpty() && System.currentTimeMillis() - n.createdAt < Calls.RING_TIMEOUT_MS) {
+                    val actor = n.actorId?.let { members[it] }
+                    val avatar = actor?.avatarMediaId?.let { loadAvatar(it) }
+                    calls.incoming(callId, n.actorId, actor?.name, avatar)
+                    if (foreground) runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallActivity.showIntent(context, callId)) }
+                }
+                runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
+                return@forEach
+            }
+            val chatId = n.deepLink.substringAfter("/chat/", "").takeIf { it.isNotEmpty() }
+            val urgent = n.kind == NotificationKind.SOS || n.kind == NotificationKind.ZONE || n.kind == NotificationKind.NOT_ARRIVED
+            val visible = !foreground || urgent || (chatId != null && chatId != openChatId)
+            if (chatId != null && chatId == openChatId && foreground) {
+                runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
+                return@forEach
+            }
+            if (!visible) return@forEach
+            val actor = n.actorId?.let { members[it] }
+            val avatar = actor?.avatarMediaId?.let { loadAvatar(it) }
+            de.reuschlerit.familyplaner.Notifications.showServer(context, n, actor?.name, avatar, showPreview)
+        }
+        notifPrefs.edit().putLong("last_created", newest).apply()
+    }
+
+    private suspend fun loadAvatar(mediaId: String): android.graphics.Bitmap? = runCatching {
+        val url = api.mediaUrl(mediaId, thumb = true) ?: return null
+        val req = coil.request.ImageRequest.Builder(context).data(url).allowHardware(false)
+            .transformations(coil.transform.CircleCropTransformation()).size(192).build()
+        (coil.Coil.imageLoader(context).execute(req).drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+    }.getOrNull()
+
+    suspend fun refreshNotificationPrefs() {
+        val me = store.session.value?.memberId ?: return
+        runCatching { api.notificationPrefs(me) }.onSuccess { showPreview = it.showPreview }
+    }
+
+    /** Eintrag geöffnet → gelesen (auch auf den anderen Geräten). */
+    suspend fun markNotificationRead(deepLink: String) {
+        runCatching { api.markNotificationsRead(MarkReadRequest(deepLink = deepLink)) }
+        runCatching { _unread.value = api.notifications().unread }
+    }
+
+    fun setUnread(n: Int) { _unread.value = n }
+
+    /** Routinen, an die dieses Mitglied erinnert werden soll, auf dem Gerät planen. */
+    suspend fun rescheduleRoutines() {
+        val me = store.session.value?.memberId ?: return
+        val mine = db.records().byType(RecordTypes.ROUTINE).mapNotNull { e ->
+            e.data?.let { runCatching { e.id to FamilyJson.decodeFromString(RoutineData.serializer(), it) }.getOrNull() }
+        }.filter { me in it.second.memberIds }
+        de.reuschlerit.familyplaner.automation.RoutineScheduler.reschedule(context, mine)
+    }
+
+    private suspend fun rescheduleReminders() {
+        val events = db.records().byType(RecordTypes.EVENT).mapNotNull { e ->
+            e.data?.let { runCatching { e.id to FamilyJson.decodeFromString(EventData.serializer(), it) }.getOrNull() }
+        }
+        de.reuschlerit.familyplaner.ReminderScheduler.reschedule(context, events)
+    }
+
+    /** Lesestand im Chat setzen (für die Häkchen der anderen). */
+    suspend fun markChatRead(chatId: String, until: Long) {
+        val me = store.session.value?.memberId ?: return
+        val id = ChatReadData.idFor(chatId, me)
+        val current = db.records().get(id)?.data?.let { runCatching { FamilyJson.decodeFromString(ChatReadData.serializer(), it) }.getOrNull() }
+        if (current != null && current.readUntil >= until) return
+        save(RecordTypes.CHAT_READ, ChatReadData.serializer(), ChatReadData(chatId, me, until), id)
+    }
+
+    /** Echtzeit-Verbindung, solange die App im Vordergrund ist. */
+    fun startLive() {
+        foreground = true
+        if (liveJob?.isActive == true) return
+        liveJob = scope.launch {
+            var backoff = 2_000L
+            while (isActive) {
+                val s = store.session.value ?: break
+                runCatching {
+                    sync()
+                    val token = api.freshAccessToken()
+                    val wsUrl = s.serverUrl.replaceFirst("http", "ws") + ApiInfo.BASE_PATH + "/ws?token=" + token
+                    api.http.webSocket(wsUrl) {
+                        backoff = 2_000L
+                        for (frame in incoming) {
+                            if (frame is Frame.Text) {
+                                val ev = runCatching { FamilyJson.decodeFromString(WsEvent.serializer(), frame.readText()) }.getOrNull()
+                                if (ev?.type == "changed") {
+                                    sync()
+                                    runCatching { account.refresh() } // z. B. neue Profilbilder
+                                } else if (ev?.type == "notify") {
+                                    fetchNotifications()
+                                }
+                            }
+                        }
+                    }
+                }
+                delay(backoff)
+                backoff = (backoff * 2).coerceAtMost(60_000L)
+            }
+        }
+    }
+
+    fun stopLive() {
+        foreground = false
+        liveJob?.cancel()
+        liveJob = null
+    }
+}
+
+/** Hilfen zum Umwandeln. */
+fun <T> KSerializer<T>.toJson(value: T): JsonElement = FamilyJson.encodeToJsonElement(this, value)

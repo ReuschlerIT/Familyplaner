@@ -1,0 +1,95 @@
+# App-Anrufe einrichten (Anrufen über WLAN/mobile Daten)
+
+Mit App-Anrufen kann man innerhalb der Familie telefonieren, ohne Telefonnummer und ohne Mobilfunkvertrag. Ein Kind ohne Handyempfang kann so zum Beispiel über WLAN anrufen.
+
+## So funktioniert es
+
+- **Verbindungsaufbau** läuft über euren eigenen Familyplaner-Server: wer ruft an, Klingeln, Annehmen, Auflegen. Das Klingeln weckt das Handy wie jede andere Benachrichtigung über ntfy.
+- **Sprache** läuft verschlüsselt mit WebRTC (DTLS-SRTP):
+  - wenn möglich direkt von Handy zu Handy,
+  - sonst über den **TURN-Dienst** (coturn) auf eurem Server. Der Server leitet dabei nur verschlüsselte Pakete weiter und kann das Gespräch nicht mithören.
+- Es werden keine fremden Dienste genutzt, auch kein Google-STUN.
+- Gespräche werden nicht gespeichert. Nur „Verpasster Anruf“ landet als Benachrichtigung im Verlauf.
+
+Ohne TURN klappen Anrufe meist nur, wenn beide Handys im selben WLAN sind. Für Anrufe von unterwegs braucht ihr die folgenden drei Schritte.
+
+## 1. DNS-Name für TURN (IONOS)
+
+Im eigenen Netz zeigt `familyplaner.example.de` per Unbound-Override auf den Proxy-Server (192.168.50.30). Für TURN braucht es aber einen Namen, der **überall die öffentliche IP** liefert. Deshalb:
+
+- Bei IONOS unter *Domains → example.de → DNS* einen Eintrag anlegen:
+  - Typ **CNAME**, Host **turn**, Ziel **example.de** (wie damals bei `familienplaner`).
+- In der OPNsense **keinen** Unbound-Override für `turn` anlegen.
+
+Prüfen mit:
+
+```powershell
+nslookup turn.example.de
+```
+
+Die Antwort muss die öffentliche IP sein (z. B. 203.0.113.10).
+
+## 2. TURN auf dem Familyplaner-Server installieren
+
+Per SSH von 192.168.1.50 auf 192.168.50.31, im Quellordner:
+
+```bash
+cd /opt/familyplaner-src/deploy/native
+sudo FP_TURN_HOST=turn.example.de ./turn.sh
+```
+
+Das Skript:
+
+- installiert coturn;
+- erzeugt ein geheimes Schlüsselwort, das nur Server und coturn kennen. Die Handys bekommen daraus Zugangsdaten, die 12 Stunden gelten;
+- trägt TURN in `/etc/familyplaner/familyplaner.env` ein und startet den Familyplaner neu;
+- sperrt Weiterleitungen ins eigene Netz (Schutz vor Missbrauch).
+
+Falls der Server die öffentliche IP nicht selbst auflösen kann, gebt sie mit an: `FP_TURN_PUBLIC_IP=203.0.113.10`. Ändert sich eure öffentliche IP, das Skript einfach erneut ausführen.
+
+## 3. OPNsense: Ports weiterleiten
+
+*Firewall → NAT → Portweiterleitung → +*, zwei Regeln:
+
+| | Regel 1 | Regel 2 |
+|---|---|---|
+| Schnittstelle | WAN | WAN |
+| Protokoll | TCP/UDP | UDP |
+| Ziel | WAN-Adresse | WAN-Adresse |
+| Ziel-Portbereich | 3478 – 3478 | 49160 – 49200 |
+| Umleitungsziel-IP | 192.168.50.31 | 192.168.50.31 |
+| Umleitungsziel-Port | 3478 | 49160 |
+| Beschreibung | Familyplaner TURN | Familyplaner TURN Relay |
+| NAT-Reflexion | **Aktivieren** | **Aktivieren** |
+| Filterregel-Zuordnung | Zugehörige Filterregel hinzufügen | Zugehörige Filterregel hinzufügen |
+
+Dann *Übernehmen*.
+
+- **NAT-Reflexion** ist nötig, damit ein Handy in eurem eigenen WLAN den TURN-Dienst über die öffentliche Adresse erreicht.
+- **Quelle:** Wie bei 443 könnt ihr die Quelle auf `GEO_DE` beschränken. Dann klappen App-Anrufe aber nicht aus dem Ausland, zum Beispiel im Urlaub.
+
+## 4. Testen
+
+1. Neue App-Version auf beiden Handys installieren.
+2. Beim ersten Anruf die **Mikrofon-Erlaubnis** erteilen.
+3. Ein Handy ins WLAN, das andere nur ins Mobilfunknetz (WLAN aus), dann anrufen:
+   - aus einem Chat über das Hörer-Symbol oben rechts,
+   - oder beim Kind: SOS lange drücken, dann im Fenster beim Elternteil auf **App** tippen.
+4. Auf dem angerufenen Handy klingelt es mit dem normalen Klingelton. Dort *Annehmen* oder *Ablehnen*.
+
+Für sofortiges Klingeln gilt dasselbe wie bei „Handy suchen“:
+
+- ntfy ist verbunden.
+- Familyplaner und ntfy sind von der Akku-Optimierung ausgenommen.
+- Bei Samsung stehen beide nicht unter „Schlafende Apps“.
+
+## Fehlersuche
+
+| Meldung / Verhalten | Ursache |
+|---|---|
+| „Keine Verbindung möglich. Ist der Anrufdienst (TURN) …“ | TURN fehlt oder Ports nicht weitergeleitet. Auf dem Familyplaner-Server: `systemctl status coturn`, `grep TURN /etc/familyplaner/familyplaner.env`. |
+| Klingelt erst viel später | Push (ntfy) oder Akku-Optimierung, siehe *Einstellungen → Benachrichtigungen → Selbsttest*. |
+| Im eigenen WLAN geht's, unterwegs nicht | NAT-Reflexion nicht aktiv oder `turn.example.de` zeigt intern auf eine private Adresse. |
+| Man hört sich nur in eine Richtung | Portbereich 49160–49200 (UDP) fehlt in der Weiterleitung. |
+
+Mitlesen auf dem Server: `journalctl -u coturn -f`.
