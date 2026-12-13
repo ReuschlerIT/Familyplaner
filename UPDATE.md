@@ -1,3 +1,59 @@
+# Update: Version 0.7.0
+
+Datum: 13. Dezember 2026 · Eigener Hintergrund, Wetter-Ansichten, Periodenkalender-Tagesmenü, Familienspiele
+
+## Deutsch
+
+### Neu in der App
+- **Eigener Hintergrund** (*Mehr → Design → Hintergrund*): Standard, Farbe, Verlauf (zwei Farben), eigenes Bild aus der Galerie oder **das aktuelle Wetter** als realistischer Himmel (Tageszeit, Sonne, Mond, Sterne, Wolken, Regen, Schnee, Nebel, Gewitter; Sonnenauf- und -untergang je nach Jahreszeit). Ein Regler „Abdeckung“ hält Text lesbar; bei dunklem Himmel und hellem Design deckt die App automatisch mehr ab.
+- **Wetter auf der Startseite** (*Mehr → Design*):
+  - Anzeige als Kachel, ohne Kachel direkt bei „Guten Tag …!“ (Temperatur, Wetter, Min/Max, Tipp) oder aus.
+  - Stil: Standard-Design oder realistische Ansicht.
+  - Zeitraum: nur heute, 3 Tage oder Wochenvorschau.
+  - Animation an oder aus.
+- **Periodenkalender:** Ein Tipp auf einen Kalendertag öffnet jetzt ein Menü mit **Beginn der Periode** (bzw. „Periode endet an diesem Tag“), **Notiz hinzufügen/bearbeiten**, **Periode bearbeiten** (Beginn verschieben, Dauer ändern, löschen) und **Tagebuch**. Vorher ließen sich dort keine neuen Einträge anlegen.
+- **Familienspiele** (*Mehr → Familienspiele*): Alle ausgewählten Mitglieder sind abwechselnd dran und bekommen eine Benachrichtigung, wenn sie am Zug sind. Drei Schwierigkeitsstufen, Punkte und Animationen.
+  - **Familien-Quiz:** Kategorie wählen, 3 Fragen mit Zeitlimit für alle, Bonus für schnelle Antworten. Über 100 Fragen in 7 Kategorien plus Rechenaufgaben.
+  - **Strichmännchen:** Wort raten, Buchstabe für Buchstabe. Freundliches Strichmännchen ohne Galgen; das Wort kommt aus der App oder jemand denkt sich eins aus.
+  - **Familieninsel:** gemeinsam eine Insel aufbauen: sammeln, basteln (Werkzeuge, Seile, Bretter, Brot …), bauen, säen, Tiere halten und füttern, tauschen, fünf Zeitalter bis zur Inselstadt. Kein Gewinner, niemand verliert.
+  - Kinder dürfen standardmäßig mitspielen; Eltern können das pro Kind abschalten.
+
+### Neu auf dem Server
+- Neuer Datensatz-Typ „Spiel“. Der Server prüft, dass nur die Person ziehen darf, die dran ist, dass alle Mitspieler zur Familie gehören und dass niemand einen veralteten Spielstand speichert. Löschen dürfen nur Eltern und wer das Spiel gestartet hat.
+- Benachrichtigungen „Ich bin im Spiel an der Reihe“ und „Spiel beendet“.
+- **Server muss aktualisiert werden** (`sudo familyplaner-update`), sonst lehnt er die Spiele ab.
+
+### Getestet
+- Alle automatischen Tests bestanden (`:shared:test :server:test`, App-Tests), neu: Spielregeln, Quiz-Fragen und Rechenaufgaben, Strichmännchen, Insel, Zugreihenfolge und Rechte auf dem Server.
+- Im Android-Emulator: Hintergründe (Wetter klassisch und realistisch, Regen, Abend, Nacht), Wetter-Kachel und Wetter bei der Begrüßung, Quiz (Kategorie, Zeitlimit, Punkte, zweite Runde), Strichmännchen (Zufallswort, Fehler, Zugwechsel), Insel (sammeln, bauen, Runde beenden), Periodenkalender-Tagesmenü (Beginn, Notiz, Bearbeiten, Löschen).
+- **Nicht geprüft:** auf einem echten Handy, Hintergrund mit eigenem Bild, dunkles Design mit Hintergrund, Insel ab Zeitalter 2.
+
+### Bekannte Einschränkungen
+- Sonnenauf- und -untergang im Wetter-Hintergrund gelten für Mitteldeutschland, nicht exakt für den Wohnort.
+- Ein Spiel, bei dem man Wörter auf ein Brett legt, fehlt noch: Dafür bräuchte die App ein Wörterbuch.
+
+## English
+
+Version 0.7.0 (13 December 2026):
+- **Custom background** (*More → Design*): colour, gradient, your own photo, or **the current weather** as a realistic sky (time of day, sun, moon, stars, clouds, rain, snow, fog, thunderstorms). A “cover” slider keeps text readable.
+- **Weather on the home screen:** as a tile, inline next to the greeting, or off; classic or realistic style; today only, 3 days or the week; with or without animation.
+- **Period calendar:** tapping a day now offers *Period started*, *Add note*, *Edit period* (move start, change length, delete) and *Log*. Before, no new entries could be added there.
+- **Family games** (*More → Family games*): everyone takes turns and gets a notification when it is their turn. Three difficulty levels, points and animations. *Family quiz* (timed questions, over 100 in 7 categories plus maths), *Stick figure* (guess the word, friendly drawing without gallows) and *Family island* (build an island together: gather, craft, build, farm animals, five ages, no winner and nobody loses). Children may play by default; parents can turn it off.
+- **Server update required** (`sudo familyplaner-update`): new record type with turn checks.
+- Tested with automated tests and in the Android emulator; not yet on a real phone.
+
+## Français
+
+Version 0.7.0 (13 décembre 2026) :
+- **Fond personnalisé** (*Plus → Design*) : couleur, dégradé, photo personnelle ou **la météo actuelle** en ciel réaliste (moment de la journée, soleil, lune, étoiles, nuages, pluie, neige, brouillard, orage). Un curseur « Voile » garde le texte lisible.
+- **Météo sur l’accueil :** en tuile, à côté du message d’accueil ou désactivée ; style classique ou réaliste ; aujourd’hui, 3 jours ou la semaine ; avec ou sans animation.
+- **Calendrier des règles :** un appui sur un jour propose *Début des règles*, *Ajouter une note*, *Modifier les règles* (décaler le début, changer la durée, supprimer) et *Journal*. Avant, on ne pouvait pas y ajouter d’entrées.
+- **Jeux en famille** (*Plus → Jeux en famille*) : chacun joue à son tour et reçoit une notification quand c’est à lui ou à elle. Trois niveaux, des points et des animations. *Quiz familial* (questions chronométrées, plus de 100 dans 7 catégories plus du calcul), *Bonhomme bâton* (deviner le mot, dessin sympathique sans potence) et *Île familiale* (construire une île ensemble : récolter, fabriquer, bâtir, ferme et animaux, cinq époques, sans gagnant ni perdant). Les enfants peuvent jouer par défaut ; les parents peuvent le désactiver.
+- **Mise à jour du serveur nécessaire** (`sudo familyplaner-update`) : nouveau type de données avec contrôle des tours.
+- Testé avec les tests automatiques et dans l’émulateur Android ; pas encore sur un vrai téléphone.
+
+---
+
 # Update: Version 0.6.0
 
 Datum: 13. Dezember 2026 · Anrufbildschirm, SOS-Widget, Periodenkalender

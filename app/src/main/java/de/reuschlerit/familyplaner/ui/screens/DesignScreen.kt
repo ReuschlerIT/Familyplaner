@@ -14,10 +14,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -33,6 +36,17 @@ private val fontSizes = listOf(0.9f to "Klein", 1f to "Normal", 1.15f to "Groß"
 fun DesignScreen(nav: NavHostController) {
     val s by DesignStore.settings.collectAsState()
     val dark = isAppDark(s)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var imageError by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var previewSky by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(de.reuschlerit.familyplaner.ui.home.currentSky(null)) }
+    val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val path = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { importBackgroundImage(context, uri) }
+            if (path != null) { imageError = null; DesignStore.update { it.copy(background = BackgroundMode.IMAGE, bgImage = path) } }
+            else imageError = "Das Bild konnte nicht geladen werden."
+        }
+    }
     SubScaffold("Design", nav, actions = {
         TextButton(onClick = { DesignStore.reset() }) { Text("Zurücksetzen") }
     }) { pad ->
@@ -129,17 +143,80 @@ fun DesignScreen(nav: NavHostController) {
                 )
             }
 
+            SectionTitle("Hintergrund")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BackgroundMode.entries.forEach { m ->
+                    FilterChip(s.background == m, onClick = {
+                        if (m == BackgroundMode.IMAGE && s.bgImage == null) pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        else DesignStore.update { it.copy(background = m) }
+                    }, label = { Text(m.label) }, leadingIcon = {
+                        Icon(when (m) {
+                            BackgroundMode.NONE -> Icons.Default.CropSquare; BackgroundMode.COLOR -> Icons.Default.FormatColorFill
+                            BackgroundMode.GRADIENT -> Icons.Default.Gradient; BackgroundMode.IMAGE -> Icons.Default.Image; BackgroundMode.WEATHER -> Icons.Default.WbSunny
+                        }, null, Modifier.size(18.dp))
+                    })
+                }
+            }
+            when (s.background) {
+                BackgroundMode.COLOR -> ColorPalette("Farbe", s.bgColor) { c -> DesignStore.update { it.copy(bgColor = c) } }
+                BackgroundMode.GRADIENT -> {
+                    ColorPalette("Oben", s.bgColor) { c -> DesignStore.update { it.copy(bgColor = c) } }
+                    ColorPalette("Unten", s.bgColor2) { c -> DesignStore.update { it.copy(bgColor2 = c) } }
+                }
+                BackgroundMode.IMAGE -> Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                        Icon(Icons.Default.Image, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (s.bgImage == null) "Bild wählen" else "Anderes Bild")
+                    }
+                }
+                BackgroundMode.WEATHER -> Text("Der Himmel zeigt das aktuelle Wetter am Wohnort – mit Tageszeit, Sonne, Mond, Wolken, Regen oder Schnee. Stil und Animation wie unten beim Wetter.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                BackgroundMode.NONE -> {}
+            }
+            if (s.background == BackgroundMode.IMAGE || s.background == BackgroundMode.WEATHER) {
+                Text("Abdeckung (für gut lesbaren Text): ${(s.bgDim * 100).toInt()} %", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+                Slider(s.bgDim, { v -> DesignStore.update { it.copy(bgDim = v) } }, valueRange = 0f..0.9f)
+            }
+            imageError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
             SectionTitle("Wetter auf der Startseite")
-            ListItem(
-                headlineContent = { Text("Wetter-Kachel anzeigen") },
-                trailingContent = { Switch(s.showWeather, { v -> DesignStore.update { it.copy(showWeather = v) } }) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-            )
+            Text("Anzeige", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(s.showWeather && s.weatherPlace == WeatherPlace.TILE, onClick = { DesignStore.update { it.copy(showWeather = true, weatherPlace = WeatherPlace.TILE) } }, label = { Text("Als Kachel") })
+                FilterChip(s.showWeather && s.weatherPlace == WeatherPlace.HEADER, onClick = { DesignStore.update { it.copy(showWeather = true, weatherPlace = WeatherPlace.HEADER) } }, label = { Text("Ohne Kachel, bei der Begrüßung") })
+                FilterChip(!s.showWeather, onClick = { DesignStore.update { it.copy(showWeather = false) } }, label = { Text("Aus") })
+            }
+            Text("Stil", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WeatherStyle.entries.forEach { st ->
+                    FilterChip(s.weatherStyle == st, onClick = { DesignStore.update { it.copy(weatherStyle = st) } }, label = { Text(if (st == WeatherStyle.REAL) "Realistische Ansicht" else "Standard-Design") })
+                }
+            }
+            Text("Zeitraum", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WeatherRange.entries.forEach { r ->
+                    FilterChip(s.weatherRange == r, onClick = { DesignStore.update { it.copy(weatherRange = r) } },
+                        label = { Text(when (r) { WeatherRange.TODAY -> "Nur heute"; WeatherRange.THREE -> "3 Tage"; WeatherRange.WEEK -> "Wochenvorschau" }) })
+                }
+            }
+            // Vorschau des Himmels
+            Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(110.dp).clip(MaterialTheme.shapes.large)) {
+                de.reuschlerit.familyplaner.ui.home.SkyBackdrop(previewSky, s.weatherStyle, s.animateWeather, Modifier.matchParentSize())
+                Row(Modifier.align(Alignment.BottomStart).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(de.reuschlerit.familyplaner.ui.home.Sky.CLEAR to "☀️", de.reuschlerit.familyplaner.ui.home.Sky.PARTLY to "⛅", de.reuschlerit.familyplaner.ui.home.Sky.RAIN to "🌧️",
+                        de.reuschlerit.familyplaner.ui.home.Sky.STORM to "⛈️", de.reuschlerit.familyplaner.ui.home.Sky.SNOW to "❄️", de.reuschlerit.familyplaner.ui.home.Sky.FOG to "🌫️",
+                        de.reuschlerit.familyplaner.ui.home.Sky.NIGHT_CLEAR to "🌙").forEach { (sky, e) ->
+                        Surface(onClick = { previewSky = sky }, shape = CircleShape, color = Color.White.copy(alpha = if (previewSky == sky) 0.85f else 0.4f)) {
+                            Text(e, Modifier.padding(6.dp))
+                        }
+                    }
+                }
+            }
+            Text("Vorschau – antippen, um andere Wetterlagen zu sehen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             ListItem(
                 headlineContent = { Text("Wetter animieren") },
-                supportingContent = { Text("Sonne, Wolken, Regen und Schnee bewegen sich – auch wenn am Handy „Animationen entfernen“ an ist.") },
-                trailingContent = { Switch(s.animateWeather, { v -> DesignStore.update { it.copy(animateWeather = v) } }, enabled = s.showWeather) },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                supportingContent = { Text("Sonne, Wolken, Regen und Schnee bewegen sich – auch wenn am Handy „Animationen entfernen“ an ist. Aus spart Akku.") },
+                trailingContent = { Switch(s.animateWeather, { v -> DesignStore.update { it.copy(animateWeather = v) } }) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
 
             SectionTitle("Schriftgröße")
@@ -168,6 +245,29 @@ fun DesignScreen(nav: NavHostController) {
                 }
             }
             Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+/** Farbauswahl: helle Pastelltöne, kräftige und dunkle Farben. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorPalette(label: String, selected: Long, onPick: (Long) -> Unit) {
+    val colors = listOf(
+        0xFFDCEBFF, 0xFFE3F2FD, 0xFFE0F7FA, 0xFFE8F5E9, 0xFFF1F8E9, 0xFFFFFDE7, 0xFFFFF3E0, 0xFFFCE4EC,
+        0xFFF3E5F5, 0xFFEDE7F6, 0xFFEFEBE9, 0xFFECEFF1, 0xFF90CAF9, 0xFFA5D6A7, 0xFFFFCC80, 0xFFF48FB1,
+        0xFFCE93D8, 0xFF80CBC4, 0xFF1E3A5F, 0xFF263238, 0xFF3E2723, 0xFF1B5E20, 0xFF4A148C, 0xFF000000,
+    )
+    Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        colors.forEach { c ->
+            val sel = c == selected
+            Box(
+                Modifier.size(36.dp).clip(CircleShape).background(Color(c))
+                    .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .clickable { onPick(c) },
+                contentAlignment = Alignment.Center,
+            ) { if (sel) Icon(Icons.Default.Check, "Ausgewählt", tint = if (Color(c).luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp)) }
         }
     }
 }

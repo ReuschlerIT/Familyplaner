@@ -67,8 +67,12 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     val visibleTabs = tabs.filter { me == null || vm.canSee(it.module) }
     val showBar = current == null || current in visibleTabs.map { it.route } || current == "more"
 
+    val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
+    val weather by vm.weather.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalMediaUrl provides { id, thumb -> vm.mediaUrl(id, thumb) }) {
+    de.reuschlerit.familyplaner.ui.theme.AppBackground(design, weather) {
     Scaffold(
+        containerColor = if (de.reuschlerit.familyplaner.ui.theme.LocalBackgroundActive.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBar) Column {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -126,6 +130,8 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("gallery", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery" })) { de.reuschlerit.familyplaner.ui.phase3.GalleryScreen(nav) }
             composable("gallery/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery/{id}" })) { e -> de.reuschlerit.familyplaner.ui.phase3.AlbumScreen(nav, e.arguments?.getString("id")!!) }
             composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }
+            composable("games", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/games" })) { de.reuschlerit.familyplaner.games.GamesScreen(nav) }
+            composable("game/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/game/{id}" })) { e -> de.reuschlerit.familyplaner.games.GameScreen(nav, e.arguments?.getString("id")!!) }
             composable("cycle", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/cycle" })) { de.reuschlerit.familyplaner.cycle.CycleScreen(nav) }
             composable("cycle-settings") { de.reuschlerit.familyplaner.cycle.CycleSettingsScreen(nav) }
             composable("calendar") { CalendarScreen(vm, nav) }
@@ -201,6 +207,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("permissions/{id}") { entry -> PermissionsScreen(vm, nav, entry.arguments?.getString("id")!!) }
             composable("devices") { DevicesScreen(vm, nav) }
         }
+    }
     }
     }
 }

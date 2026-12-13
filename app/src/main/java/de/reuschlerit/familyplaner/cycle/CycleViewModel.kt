@@ -128,6 +128,31 @@ class CycleViewModel @Inject constructor(
         if (days in 1..15) replacePeriod(p.second.start, p.second.copy(days = days))
     }
 
+    /** Periode, zu der der Tag gehört – sonst die letzte davor (höchstens 40 Tage zurück). */
+    fun periodNear(date: LocalDate): CyclePeriodData? {
+        val list = view.value.periods.mapNotNull { p -> Cycles.parse(p.start)?.let { it to p } }
+        list.firstOrNull { (s, p) -> !date.isBefore(s) && ChronoUnit.DAYS.between(s, date) < p.days }?.let { return it.second }
+        return list.filter { !it.first.isAfter(date) && ChronoUnit.DAYS.between(it.first, date) <= 40 }.maxByOrNull { it.first }?.second
+    }
+
+    /** Neue Periode genau ab diesem Tag (verschiebt eine Periode, die kurz danach beginnt). */
+    fun startPeriodOn(date: LocalDate) {
+        if (isPeriodDay(date)) return
+        startPeriod(date)
+    }
+
+    /** Beginn und Dauer einer Periode ändern. */
+    fun editPeriod(oldStart: String, newStart: LocalDate, days: Int) =
+        replacePeriod(oldStart, CyclePeriodData(newStart.toString(), days.coerceIn(1, 15), view.value.periods.firstOrNull { it.start == oldStart }?.source))
+
+    fun deletePeriod(start: String) = replacePeriod(start, null)
+
+    /** Nur die Notiz eines Tages ändern, der Rest des Tagebuchs bleibt. */
+    fun saveNote(date: LocalDate, note: String) {
+        val old = view.value.days[date.toString()] ?: CycleDayData(date.toString())
+        saveDay(old.copy(note = note.trim().ifBlank { null }))
+    }
+
     fun saveDay(day: CycleDayData) {
         val me = myId ?: return
         val id = CycleDayData.idFor(me, day.date)

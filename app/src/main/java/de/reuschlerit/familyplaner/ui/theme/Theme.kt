@@ -60,6 +60,18 @@ enum class CornerStyle(val label: String, val small: Int, val medium: Int, val l
     ROUND("Rund", 12, 20, 28), SOFT("Weich", 8, 14, 20), SHARP("Sachlich", 4, 8, 12)
 }
 
+/** Hintergrund der App. */
+enum class BackgroundMode(val label: String) { NONE("Standard"), COLOR("Farbe"), GRADIENT("Verlauf"), IMAGE("Bild"), WEATHER("Wetter") }
+
+/** Wie das Wetter gezeichnet wird. */
+enum class WeatherStyle(val label: String) { CLASSIC("Standard"), REAL("Realistisch") }
+
+/** Wie viele Tage die Wetteranzeige zeigt. */
+enum class WeatherRange(val label: String, val days: Int) { TODAY("Nur heute", 1), THREE("3 Tage", 3), WEEK("Woche", 7) }
+
+/** Wo das Wetter auf der Startseite steht. */
+enum class WeatherPlace(val label: String) { TILE("Als Kachel"), HEADER("In der Begrüßung") }
+
 data class DesignSettings(
     val mode: ThemeMode = ThemeMode.LIGHT,
     val accent: Accent = Accent.GREEN,
@@ -90,6 +102,17 @@ data class DesignSettings(
     val colorTiles: Boolean = true,
     /** Eigene Grundfarbe je Kachel (ARGB); fehlt = Farbe des Symbols, 0 = ohne Farbe (weiß). */
     val tileColors: Map<String, Long> = emptyMap(),
+    /** Hintergrund der App (gilt für alle Seiten mit normaler Kopfzeile). */
+    val background: BackgroundMode = BackgroundMode.NONE,
+    val bgColor: Long = 0xFFDCEBFF,
+    val bgColor2: Long = 0xFFFCE4EC,
+    /** Eigenes Hintergrundbild (Datei im App-Speicher). */
+    val bgImage: String? = null,
+    /** Helle bzw. dunkle Abdeckung über Bild und Wetter, damit Text lesbar bleibt (0 = keine). */
+    val bgDim: Float = 0.35f,
+    val weatherStyle: WeatherStyle = WeatherStyle.CLASSIC,
+    val weatherRange: WeatherRange = WeatherRange.WEEK,
+    val weatherPlace: WeatherPlace = WeatherPlace.TILE,
 )
 
 val DEFAULT_DETAIL_TILES = setOf("calendar", "tasks", "countdowns", "meals")
@@ -127,6 +150,14 @@ object DesignStore {
                 val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
                 v.toLongOrNull(16)?.let { k to it }
             }.toMap(),
+            background = enumOr(BackgroundMode.entries.toTypedArray(), "background", BackgroundMode.NONE),
+            bgColor = p.getLong("bgColor", 0xFFDCEBFF),
+            bgColor2 = p.getLong("bgColor2", 0xFFFCE4EC),
+            bgImage = p.getString("bgImage", null),
+            bgDim = p.getFloat("bgDim", 0.35f).coerceIn(0f, 0.9f),
+            weatherStyle = enumOr(WeatherStyle.entries.toTypedArray(), "weatherStyle", WeatherStyle.CLASSIC),
+            weatherRange = enumOr(WeatherRange.entries.toTypedArray(), "weatherRange", WeatherRange.WEEK),
+            weatherPlace = enumOr(WeatherPlace.entries.toTypedArray(), "weatherPlace", WeatherPlace.TILE),
         )
     }
 
@@ -142,13 +173,17 @@ object DesignStore {
             ?.putBoolean("groupTiles", s.groupTiles)?.putString("detailTiles", s.detailTiles.joinToString(","))
             ?.putBoolean("showWeather", s.showWeather)?.putBoolean("animateWeather", s.animateWeather)
             ?.putBoolean("colorTiles", s.colorTiles)?.putString("tileColors", s.tileColors.entries.joinToString(";") { "${it.key}=${it.value.toString(16)}" })
+            ?.putString("background", s.background.name)?.putLong("bgColor", s.bgColor)?.putLong("bgColor2", s.bgColor2)
+            ?.putString("bgImage", s.bgImage)?.putFloat("bgDim", s.bgDim)
+            ?.putString("weatherStyle", s.weatherStyle.name)?.putString("weatherRange", s.weatherRange.name)?.putString("weatherPlace", s.weatherPlace.name)
             ?.apply()
     }
 
     /** Farben/Schrift zurücksetzen; Kalenderansicht und Kachel-Anordnung bleiben. */
     fun reset() = update { DesignSettings(calendarView = it.calendarView, tileOrder = it.tileOrder, hiddenTiles = it.hiddenTiles,
         wideTiles = it.wideTiles, groupTiles = it.groupTiles, detailTiles = it.detailTiles, showWeather = it.showWeather,
-        colorTiles = it.colorTiles, tileColors = it.tileColors) }
+        colorTiles = it.colorTiles, tileColors = it.tileColors, animateWeather = it.animateWeather, weatherStyle = it.weatherStyle,
+        weatherRange = it.weatherRange, weatherPlace = it.weatherPlace, bgImage = it.bgImage) }
 }
 
 // ====================== Farbschemata ======================
@@ -269,6 +304,9 @@ fun isAppDark(s: DesignSettings = DesignStore.settings.collectAsState().value): 
     ThemeMode.DARK -> true
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
 }
+
+/** Ist ein eigener Hintergrund aktiv? Dann sind Seitenflächen durchsichtig. */
+val DesignSettings.hasBackground: Boolean get() = background != BackgroundMode.NONE && !(background == BackgroundMode.IMAGE && bgImage == null)
 
 /** Aktuelle Design-Einstellungen für Bausteine, die sich danach richten. */
 val LocalDesign = staticCompositionLocalOf { DesignSettings() }

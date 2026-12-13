@@ -56,6 +56,8 @@ object RecordTypes {
     const val CYCLE_PERIOD = "cycle_period"
     const val CYCLE_DAY = "cycle_day"
     const val CYCLE_SETTINGS = "cycle_settings"
+    // Familienspiele
+    const val GAME = "game"
 
     /** Zyklusdaten: privat, auch Eltern sehen sie nur mit Freigabe. */
     val CYCLE: Set<String> by lazy { setOf(CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
@@ -110,6 +112,7 @@ object RecordTypes {
         Spec(CYCLE_PERIOD, Module.CYCLE, CyclePeriodData.serializer()),
         Spec(CYCLE_DAY, Module.CYCLE, CycleDayData.serializer()),
         Spec(CYCLE_SETTINGS, Module.CYCLE, CycleSettingsData.serializer()),
+        Spec(GAME, Module.GAMES, GameData.serializer()),
     ).associateBy { it.type }
 
     fun moduleOf(type: String): Module? = all[type]?.module

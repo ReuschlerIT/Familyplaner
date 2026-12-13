@@ -86,13 +86,15 @@ fun EventData.timeLabel(): String =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubScaffold(title: String, nav: NavHostController, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
+    val bgActive = de.reuschlerit.familyplaner.ui.theme.LocalBackgroundActive.current
     Scaffold(
+        containerColor = if (bgActive) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = if (bgActive) MaterialTheme.colorScheme.background.copy(alpha = 0.72f) else MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = if (bgActive) MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f) else MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 navigationIcon = {
                     if (nav.previousBackStackEntry != null) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
@@ -101,7 +103,6 @@ fun SubScaffold(title: String, nav: NavHostController, actions: @Composable RowS
             )
         },
         floatingActionButton = fab,
-        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
         content = content,
     )
@@ -197,12 +198,14 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
                 greeting = greeting, name = me?.member?.name ?: "", dateText = today.format(dayFmt),
                 me = me?.member, members = members, unread = unread,
                 onBell = { nav.navigate("notifications") }, onAvatar = { nav.navigate("profile") }, onRefresh = { vm.refresh() },
+                weatherSlot = weather?.takeIf { design.showWeather && design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.HEADER }
+                    ?.let { w -> { de.reuschlerit.familyplaner.ui.home.HeaderWeather(w, design) } },
             )
         }
         item { de.reuschlerit.familyplaner.ui.automation.QuickStatusRow(vm, members, me?.member) }
-        if (design.showWeather) item {
+        if (design.showWeather && (design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.TILE || weather == null)) item {
             de.reuschlerit.familyplaner.ui.home.WeatherSkyCard(
-                weather, design.animateWeather,
+                weather, design,
                 onSetPlace = if (weather == null && weatherError != null && vm.isParent) ({ nav.navigate("family") }) else null,
             )
         }

@@ -29,6 +29,7 @@ class NotificationRules(
                 RecordTypes.TASK -> task(caller, id, decode<TaskData>(old), decode<TaskData>(new)!!)
                 RecordTypes.PIN_POST -> if (old == null) pin(caller, id, decode<PinPostData>(new)!!)
                 RecordTypes.SHOPPING_ITEM -> if (old == null) shopping(caller, decode<ShoppingItemData>(new)!!)
+                RecordTypes.GAME -> game(caller, id, decode<GameData>(old), decode<GameData>(new)!!)
             }
         }
     }
@@ -128,6 +129,25 @@ class NotificationRules(
             fam, notifications.readersOf(fam, Module.PINBOARD), NotificationKind.PIN_NEW,
             "📌 ${name(fam, caller.memberId)} an der Pinnwand", p.text.ifBlank { "📷 Foto" }, "familyplaner://open/pinboard", caller.memberId,
         )
+    }
+
+    /** Familienspiele: wer jetzt an der Reihe ist, bekommt Bescheid; am Ende alle Mitspieler. */
+    private fun game(caller: Caller, id: String, old: GameData?, g: GameData) {
+        val fam = caller.familyId
+        val link = "familyplaner://open/game/$id"
+        val readers = notifications.readersOf(fam, Module.GAMES)
+        val title = "${g.kind.emoji} ${g.title.ifBlank { g.kind.title }}"
+        if (g.finished) {
+            if (old?.finished == true) return
+            val text = if (g.kind == GameKind.ISLAND) "Das Spiel ist beendet – schaut euch eure Insel an!"
+            else Games.ranking(g).firstOrNull()?.let { (m, p) -> "Spiel beendet – vorne liegt ${name(fam, m)} mit $p Punkten." } ?: "Spiel beendet."
+            notifications.emit(fam, readers.filter { it.memberId in g.players && it.memberId != caller.memberId }, NotificationKind.GAME_OVER, title, text, link, caller.memberId, groupKey = "game-$id")
+            return
+        }
+        val current = g.current ?: return
+        if (current == caller.memberId || (old != null && old.current == current && !old.finished)) return
+        val text = (g.lastMove?.let { "$it · " } ?: if (old == null) "${name(fam, caller.memberId)} hat ein neues Spiel gestartet · " else "") + "Du bist am Zug!"
+        notifications.emit(fam, readers.filter { it.memberId == current }, NotificationKind.GAME_TURN, title, text, link, caller.memberId, groupKey = "game-$id")
     }
 
     private fun shopping(caller: Caller, s: ShoppingItemData) {

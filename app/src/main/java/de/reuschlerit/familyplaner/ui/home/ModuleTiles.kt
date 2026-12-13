@@ -59,6 +59,7 @@ object ModuleCatalog {
         AppModule("gallery", "Galerie", Icons.Default.PhotoLibrary, 0xFFDB2777, "gallery", Module.GALLERY, FAMILY, "Alben, Fotos, Videos"),
         AppModule("birthdays", "Geburtstage", Icons.Default.Cake, 0xFFBE185D, "birthdays", Module.BIRTHDAYS, FAMILY, "mit Geschenkideen"),
         AppModule("wishlist", "Wunschzettel", Icons.Default.CardGiftcard, 0xFF9333EA, "wishlist", Module.WISHLIST, FAMILY, "Wünsche aller"),
+        AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FAMILY, "Quiz, Strichmännchen, Insel"),
         AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FAMILY, "Worauf wir uns freuen"),
 
         AppModule("holidays", "Ferien & Betreuung", Icons.Default.BeachAccess, 0xFF0891B2, "holidays", Module.HOLIDAYS, TRAVEL, "Schulferien, wer betreut"),

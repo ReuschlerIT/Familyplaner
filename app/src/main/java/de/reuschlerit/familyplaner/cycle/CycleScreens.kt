@@ -300,6 +300,9 @@ private fun CalendarTab(vm: CycleViewModel, v: CycleViewModel.View, onLog: (Loca
     val today = LocalDate.now()
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selected by remember { mutableStateOf(today) }
+    var actionDay by remember { mutableStateOf<LocalDate?>(null) }
+    var noteDay by remember { mutableStateOf<LocalDate?>(null) }
+    var editPeriod by remember { mutableStateOf<CyclePeriodData?>(null) }
     val first = month.atDay(1)
     val gridStart = first.minusDays((first.dayOfWeek.value - 1).toLong())
     val kinds = remember(v.periods, v.settings, month) { Cycles.dayKinds(v.periods, v.settings, today, gridStart, gridStart.plusDays(41)) }
@@ -340,7 +343,7 @@ private fun CalendarTab(vm: CycleViewModel, v: CycleViewModel.View, onLog: (Loca
                     }
                     Box(
                         Modifier.weight(1f).height(62.dp).padding(1.dp).clip(RoundedCornerShape(8.dp)).background(bg).border(border, RoundedCornerShape(8.dp))
-                            .clickable { selected = d },
+                            .clickable { selected = d; if (v.own) actionDay = d },
                     ) {
                         if (inMonth || kind != CycleDayKind.NONE) {
                             cycleDay(d)?.let { Text("$it", Modifier.align(Alignment.TopEnd).padding(3.dp), fontSize = 10.sp, color = if (kind == CycleDayKind.PERIOD) Pink else Color.Gray) }
@@ -395,6 +398,111 @@ private fun CalendarTab(vm: CycleViewModel, v: CycleViewModel.View, onLog: (Loca
         }
         Spacer(Modifier.height(40.dp))
     }
+
+    actionDay?.let { d ->
+        DayActionsSheet(
+            date = d, isPeriod = vm.isPeriodDay(d), period = vm.periodNear(d), hasNote = !v.days[d.toString()]?.note.isNullOrBlank(),
+            onDismiss = { actionDay = null },
+            onStart = { vm.startPeriodOn(d); actionDay = null },
+            onEndHere = { vm.endPeriod(d); actionDay = null },
+            onNote = { noteDay = d; actionDay = null },
+            onEditPeriod = { p -> editPeriod = p; actionDay = null },
+            onLog = { onLog(d); actionDay = null },
+        )
+    }
+    noteDay?.let { d ->
+        NoteDialog(d, v.days[d.toString()]?.note.orEmpty(), onDismiss = { noteDay = null }) { vm.saveNote(d, it); noteDay = null }
+    }
+    editPeriod?.let { p ->
+        EditPeriodDialog(p, onDismiss = { editPeriod = null },
+            onDelete = { vm.deletePeriod(p.start); editPeriod = null },
+        ) { start, days -> vm.editPeriod(p.start, start, days); editPeriod = null }
+    }
+}
+
+@Composable
+private fun SheetAction(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String?, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
+        supportingContent = sub?.let { { Text(it) } },
+        leadingContent = {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = if (enabled) 0.15f else 0.06f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = if (enabled) color else Color.Gray)
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, onClick = onClick),
+    )
+}
+
+/** Menü beim Antippen eines Kalendertags. */
+@Composable
+private fun DayActionsSheet(
+    date: LocalDate, isPeriod: Boolean, period: CyclePeriodData?, hasNote: Boolean,
+    onDismiss: () -> Unit, onStart: () -> Unit, onEndHere: () -> Unit, onNote: () -> Unit,
+    onEditPeriod: (CyclePeriodData) -> Unit, onLog: () -> Unit,
+) {
+    val future = date.isAfter(LocalDate.now())
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text(date.format(dmy), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            if (!isPeriod) SheetAction(Icons.Default.WaterDrop, "Beginn der Periode", if (future) "Erst an diesem Tag möglich" else "Die Periode hat an diesem Tag begonnen", Pink, enabled = !future, onClick = onStart)
+            else SheetAction(Icons.Default.Stop, "Periode endet an diesem Tag", "Die Periode auf diesen Tag kürzen", Pink, onClick = onEndHere)
+            SheetAction(Icons.Default.EditNote, if (hasNote) "Notiz bearbeiten" else "Notiz hinzufügen", null, Purple, onClick = onNote)
+            if (period != null) SheetAction(Icons.Default.Edit, "Periode bearbeiten",
+                "Beginn ${Cycles.parse(period.start)?.format(dm)} · ${period.days} Tage", Orange) { onEditPeriod(period) }
+            SheetAction(Icons.Default.Favorite, "Tagebuch", "Blutung, Symptome, Stimmung, Temperatur …", Color(0xFF00897B), onClick = onLog)
+        }
+    }
+}
+
+@Composable
+private fun NoteDialog(date: LocalDate, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Notiz · ${date.format(dm)}") },
+        text = { OutlinedTextField(text, { text = it.take(1000) }, Modifier.fillMaxWidth().heightIn(min = 120.dp), placeholder = { Text("z. B. Bauchschmerzen, Arzttermin …") }) },
+        confirmButton = { Button(onClick = { onSave(text) }) { Text("Speichern") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+@Composable
+private fun EditPeriodDialog(p: CyclePeriodData, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (LocalDate, Int) -> Unit) {
+    val original = Cycles.parse(p.start) ?: LocalDate.now()
+    var start by remember { mutableStateOf(original) }
+    var days by remember { mutableIntStateOf(p.days) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Periode bearbeiten") },
+        text = {
+            Column {
+                Text("Beginn", fontWeight = FontWeight.Medium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { start = start.minusDays(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Einen Tag früher") }
+                    Text(start.format(dmy), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = { start = start.plusDays(1) }, enabled = start.isBefore(LocalDate.now())) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Einen Tag später") }
+                }
+                Stepper("Dauer (Tage)", days, 1..15) { days = it }
+                Text("Ende: ${start.plusDays(days - 1L).format(dmy)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { confirmDelete = true }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error), modifier = Modifier.padding(top = 8.dp)) {
+                    Icon(Icons.Default.Delete, null); Spacer(Modifier.width(6.dp)); Text("Periode löschen")
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(start, days) }) { Text("Speichern") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Periode löschen?") },
+        text = { Text("Die Periode ab ${original.format(dmy)} wird entfernt. Die Vorhersage wird neu berechnet.") },
+        confirmButton = { Button(onClick = { confirmDelete = false; onDelete() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Löschen") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+    )
 }
 
 @Composable

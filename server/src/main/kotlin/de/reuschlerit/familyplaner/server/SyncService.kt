@@ -510,6 +510,34 @@ class SyncService(
                 return FamilyJson.encodeToJsonElement(c.copy(title = c.title.trim().take(80), value = c.value.take(2000), sharedWith = c.sharedWith.distinct() - caller.memberId))
             }
 
+            RecordTypes.GAME -> {
+                // Familienspiele: jeder mit Schreibrecht startet ein Spiel; ziehen darf nur, wer an der Reihe ist.
+                // Ersteller und Eltern dürfen zusätzlich überspringen, Spieler ändern, beenden und löschen.
+                requireLevel(level, PermissionLevel.WRITE)
+                val admin = caller.isParent || isOwner
+                val old = decodeStored<GameData>(existing)
+                if (data == null) {
+                    if (!admin) throw forbidden("Nur wer das Spiel gestartet hat oder Eltern können es löschen.")
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<GameData>(data)
+                if (old != null && caller.memberId !in old.players && !caller.isParent) throw forbidden("Du spielst hier nicht mit.")
+                if (old == null || old.players != new.players) {
+                    val active = Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.map { it[Members.id] }.toSet()
+                    if (new.players.any { it !in active }) throw badRequest("bad_players", "Mitspieler gehören nicht zur Familie.")
+                }
+                Games.validate(old, new, caller.memberId, admin)?.let { code ->
+                    throw when (code) {
+                        "stale" -> badRequest("game_stale", "Das Spiel wurde inzwischen weitergespielt. Bitte neu laden.")
+                        "not_your_turn" -> forbidden("Du bist gerade nicht an der Reihe.")
+                        "not_player", "not_admin", "finished" -> forbidden("Das ist in diesem Spiel nicht erlaubt.")
+                        else -> badRequest(code, "Ungültiger Spielstand.")
+                    }
+                }
+                val createdBy = old?.createdBy ?: caller.memberId
+                return FamilyJson.encodeToJsonElement(new.copy(createdBy = createdBy, title = new.title.trim().take(60)))
+            }
+
             RecordTypes.CARE_PLAN, RecordTypes.TRIP, RecordTypes.TRIP_EXPENSE, RecordTypes.TRIP_DOC, RecordTypes.COUNTDOWN -> {
                 requireLevel(level, PermissionLevel.WRITE)
                 if (data == null) return null

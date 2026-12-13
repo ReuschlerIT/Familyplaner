@@ -1,6 +1,6 @@
 # Familyplaner – Anleitung
 
-Stand: Version 0.6.0 (13. Dezember 2026)
+Stand: Version 0.7.0 (13. Dezember 2026)
 
 Der Familyplaner besteht aus zwei Teilen:
 
@@ -373,7 +373,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Heute** | Termine, Aufgaben, Essen, Fahrten, Geburtstage, Wetter und Countdowns auf einen Blick. |
 | **Kalender** | Familientermine, auch wiederkehrend. Ferien, Feiertage, Reisen, Arzttermine und Fahrten erscheinen automatisch. Import aus dem Handy-Kalender über *Mehr → Kalender importieren*. |
 | **Aufgaben** | Mit Bild, Punkten und Erledigt-Haken. Kinder bekommen eine Belohnungs-Animation. |
-| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). Ein Anruf öffnet einen Anrufbildschirm zum Annehmen, klingelt und vibriert (siehe 4.3). |
+| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). Ein Anruf öffnet einen Anrufbildschirm zum Annehmen, klingelt und vibriert (siehe 4.4). |
 | **Karte** | Wo ist wer? Standort teilen, Verlauf, **Sicherheitszonen** (z. B. Meldung „Lena ist in der Schule angekommen“; Ort per Adresssuche oder Tippen auf die Karte). Startet in **3D**; unten rechts umschalten zwischen **2D/3D** und **Satellit/Karte**. Zoomen mit zwei Fingern. |
 | **Wo ist …?** | Zeigt, wo die Eltern sind. Haben sie einen Schnell-Status gesetzt (z. B. „ist auf dem Heimweg“), steht dieser dort. |
 | **SOS** | Großer Knopf. **Kurz drücken:** schickt allen Eltern sofort eine Meldung mit Standort. **1 Sekunde halten** (der Kreis um den Knopf füllt sich): Meldung und ein sehr lauter Sirenenton, auch bei lautlosem Handy. Dazu öffnet sich ein Fenster mit großen Bildern der Eltern (und den Notfallkontakten): Antippen ruft direkt an. Das Fenster schließt ein Tipp daneben, die Zurück-Taste oder „Schließen“; „Jemanden anrufen“ öffnet es wieder. Der Ton hört erst auf, wenn man noch einmal kurz auf SOS drückt. Läuft er schon länger als 5 Sekunden, ist dafür die 4-stellige **Alarm-PIN** nötig, die Eltern unter *Mehr → SOS-Alarm-PIN* festlegen. Die App fragt einmal nach der Erlaubnis zum Telefonieren. |
@@ -386,9 +386,50 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Taschengeld** | Automatische Gutschrift, Aufgaben-Bonus, Sparziele. |
 | **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
 | **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
-| **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.3). |
+| **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.4). Tag im Kalender antippen für Periodenbeginn, Notiz und Bearbeiten (4.3). |
+| **Familienspiele** | Familien-Quiz, Strichmännchen und die Familieninsel: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3). |
 
-### 4.3 Neu in Version 0.6.0
+### 4.3 Neu in Version 0.7.0
+
+**Hintergrund der App** (*Mehr → Design → Hintergrund*)
+
+- **Standard:** wie bisher.
+- **Farbe** oder **Verlauf:** aus 24 Farben wählen (beim Verlauf eine Farbe oben, eine unten).
+- **Bild:** ein eigenes Foto aus der Galerie. Die App speichert eine verkleinerte Kopie nur auf diesem Handy; das Original bleibt unverändert.
+- **Wetter:** Der ganze Hintergrund zeigt das aktuelle Wetter am Wohnort, mit Tageszeit, Sonne, Mond, Sternen, Wolken, Regen, Schnee, Nebel oder Gewitter. Sonnenauf- und -untergang richten sich nach der Jahreszeit.
+- **Abdeckung:** Bei Bild und Wetter legt ein Schieberegler fest, wie stark der Hintergrund abgedeckt wird, damit Text gut lesbar bleibt. Ist der Himmel dunkel (Nacht, Regen) und das Design hell, deckt die App automatisch etwas mehr ab.
+- Die Einstellung gilt nur für dieses Handy.
+
+**Wetter auf der Startseite** (*Mehr → Design → Wetter auf der Startseite*)
+
+- **Anzeige:** *Als Kachel* (wie bisher), *Ohne Kachel, bei der Begrüßung* (klein unter „Guten Tag …!“ mit Temperatur, Wetter, Min/Max, Regenrisiko und Kleidungstipp) oder *Aus*.
+- **Stil:** *Standard-Design* (gezeichnet) oder *Realistische Ansicht* (Himmel mit Licht und Schatten, Landschaft, Dämmerung).
+- **Zeitraum:** *Nur heute*, *3 Tage* (Heute, Morgen, Übermorgen) oder *Wochenvorschau* (7 Tage).
+- **Wetter animieren:** an oder aus (aus spart Akku). Die Vorschau darunter zeigt alle Wetterlagen zum Antippen.
+
+**Periodenkalender: Tag antippen**
+
+- Im Reiter **Kalender** öffnet ein Tipp auf einen Tag ein Auswahlfenster:
+  - **Beginn der Periode:** die Periode hat an diesem Tag begonnen (für zukünftige Tage erst am Tag selbst möglich). Ist der Tag schon ein Periodentag, steht hier **Periode endet an diesem Tag**.
+  - **Notiz hinzufügen** bzw. **Notiz bearbeiten**.
+  - **Periode bearbeiten:** Beginn um Tage verschieben, Dauer ändern oder die Periode löschen (mit Rückfrage).
+  - **Tagebuch:** alle Angaben des Tages wie bisher.
+
+**Familienspiele** (*Mehr → Familienspiele*)
+
+- Alle ausgewählten Mitglieder spielen **abwechselnd**. Wer an der Reihe ist, bekommt eine Benachrichtigung „Du bist am Zug“ und sieht in der Liste das Zeichen **Dran**. Am Ende gibt es eine Benachrichtigung für alle Mitspieler.
+- Beim Start wählt man die Mitspieler (die Reihenfolge ergibt sich aus dem Antippen), die **Schwierigkeit** (*Leicht*, *Mittel*, *Schwer*) und bei Quiz und Strichmännchen die Anzahl der Runden.
+- **Familien-Quiz:** Wer eine Runde beginnt, wählt eine von drei Kategorien (Tiere, Natur & Weltall, Erde & Länder, Essen & Trinken, Sport & Spiel, Wissen & Technik, Sprache & Märchen, Rechnen). Alle beantworten dieselben 3 Fragen mit Zeitlimit (25, 20 oder 15 Sekunden). Richtige Antworten bringen 10, 15 oder 20 Punkte, schnelle Antworten bis zu 5 Bonuspunkte.
+- **Strichmännchen:** Ein Wort raten, pro Zug einen Buchstaben oder das ganze Wort. Jeder Fehler malt ein Stück vom Strichmännchen (ohne Galgen). Erraten: das Männchen springt vor Freude. Nicht erraten: eine Regenwolke zieht auf. Das Wort kommt aus der Wortliste der App oder jemand **denkt sich selbst eins aus** (rät dann nicht mit und bekommt 15 Punkte, wenn es niemand errät). Leicht: 10 Fehlversuche, Mittel: 8, Schwer: 6.
+- **Familieninsel:** Ihr seid zusammen auf einer Insel gestrandet und baut sie gemeinsam auf. Es gibt **keinen Gewinner und niemand verliert**.
+  - Wer dran ist, hat 4 (Leicht) bzw. 3 Aktionen: **sammeln** (Holz, Stein, Fasern, Beeren, Lehm, mit Angel auch Fisch), **bauen**, **basteln** (Seile, Werkzeuge, Bretter, Ziegel, Mehl, Brot), **säen und ernten**, **Tiere füttern** (bekommen Nachwuchs), am Marktplatz **tauschen**.
+  - Fünf Zeitalter: Gestrandet → Lager → Dorf → Bauernhof → Inselstadt. Was für das nächste Zeitalter fehlt, steht oben in der Karte.
+  - Wenn alle einmal dran waren, liefern Tiere und Gebäude Waren (Eier, Wolle, Milch, Honig, Fisch …) und manchmal passiert etwas Schönes, z. B. Delfine bringen Fisch. Auf *Schwer* kann ein Sturm etwas Holz wegwehen.
+  - Punkte zeigen, wer wie viel beigetragen hat, und die Summe der ganzen Familie.
+- Wer ein Spiel gestartet hat und Eltern können über **⋮** jemanden **überspringen**, das Spiel **beenden** oder **löschen**.
+- Kinder dürfen standardmäßig mitspielen. Eltern können das unter *Mehr → Familienmitglieder* → Schild-Symbol → **Familienspiele** ändern.
+
+### 4.4 Neu in Version 0.6.0
 
 **Anrufe: Anrufbildschirm, Klingelton und Vibration**
 
@@ -402,7 +443,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 
 **SOS-Widget**
 
-- Neues Widget **„Familyplaner: SOS“** (1 × 1, vergrößerbar): ein roter SOS-Knopf auf dem Startbildschirm. Hinzufügen wie in 4.5 beschrieben.
+- Neues Widget **„Familyplaner: SOS“** (1 × 1, vergrößerbar): ein roter SOS-Knopf auf dem Startbildschirm. Hinzufügen wie in 4.6 beschrieben.
 - Antippen öffnet sofort den Notfall-Bildschirm mit dem **gleichen SOS-Knopf** wie in der App: kurz drücken benachrichtigt die Eltern, 1 Sekunde halten startet zusätzlich den lauten Alarm und das Anruffenster.
 - Das Widget sendet absichtlich nicht schon beim ersten Antippen. So löst es in der Hosentasche keinen Fehlalarm aus.
 
@@ -426,7 +467,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Wer bekommt den Bereich?** Jugendliche (Vorlage „Teenager“) haben ihn automatisch. Für andere Kinder schalten Eltern ihn unter *Mehr → Familienmitglieder* → Schild-Symbol → **Periodenkalender** frei (siehe 3.4). Eltern haben ihn immer.
 - Die Vorhersage ist eine Schätzung und **kein Verhütungsmittel**.
 
-### 4.4 Neu in Version 0.5.0
+### 4.5 Neu in Version 0.5.0
 
 **Haushaltsbuch** (nur Eltern, *Mehr → Haushaltsbuch*)
 
@@ -477,7 +518,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - Ferien, Weihnachten, Reisen und Geburtstage erscheinen automatisch, eigene kommen mit **+** dazu.
 - Die nächsten Countdowns erscheinen auf „Heute“. Für Kinder heißt es „Noch 12 × schlafen“.
 
-### 4.5 Widgets für den Startbildschirm
+### 4.6 Widgets für den Startbildschirm
 
 Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gibt sechs Widgets:
 
@@ -486,9 +527,9 @@ Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gi
 - **Stundenplan**
 - **Essen heute**
 - **Countdowns**
-- **SOS:** roter Notfall-Knopf, öffnet direkt den SOS-Bildschirm (siehe 4.3).
+- **SOS:** roter Notfall-Knopf, öffnet direkt den SOS-Bildschirm (siehe 4.4).
 
-### 4.6 Standort teilen
+### 4.7 Standort teilen
 
 Unter **Mehr → Standort teilen**:
 
@@ -513,14 +554,18 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Handy verloren | `familyplaner-admin logout-member <id>` auf dem Server (1.7 bzw. 1.9). Das Gerät verliert sofort den Zugang. |
 | Passwort vergessen (Elternteil) | `familyplaner-admin reset-password <e-mail> <neues-passwort>` (1.7). |
 | Einladung abgelaufen | Unter *Mehr → Mitglied einladen* eine neue erzeugen. |
-| Anruf: nur Banner statt Anrufbildschirm | *Mehr → Benachrichtigungen → Selbsttest*: beide Zeilen „Anrufbildschirm …“ antippen und erlauben (4.3). |
+| Anruf: nur Banner statt Anrufbildschirm | *Mehr → Benachrichtigungen → Selbsttest*: beide Zeilen „Anrufbildschirm …“ antippen und erlauben (4.4). |
 | Anruf: kein Klingelton | Handy steht auf lautlos oder die Klingeltonlautstärke ist 0. Auf „Ton“ stellen. |
-| Periodenkalender fehlt | Eltern schalten ihn unter *Mehr → Familienmitglieder* → Schild-Symbol frei. Der Server muss auf 0.6.0 aktualisiert sein (1.8). |
+| Periodenkalender fehlt | Eltern schalten ihn unter *Mehr → Familienmitglieder* → Schild-Symbol frei. Der Server muss mindestens auf 0.6.0 aktualisiert sein (1.8). |
 | Periodenkalender-Import findet nichts | Die Sicherung als `.pc`-Datei erstellen, nicht als Screenshot. Bei CSV muss jede Zeile ein Datum enthalten (z. B. `2026-11-22` oder `22.11.2026`). |
+| Familienspiele fehlen | Server auf 0.7.0 aktualisieren (1.8). Bei Kindern prüfen, ob Eltern *Familienspiele* unter *Mehr → Familienmitglieder* → Schild-Symbol ausgeschaltet haben. |
+| Spielzug wird zurückgesetzt | Jemand anderes hat in der Zwischenzeit gespielt oder du bist nicht mehr dran. Liste aktualisieren und erneut ziehen. |
+| Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.6.0)
+### Bekannte Einschränkungen (Version 0.7.0)
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.
 - Das Countdown-Widget zeigt immer „Noch N Tage“, nicht die Kinder-Form.
 - Es gibt nur eine App für Android, keine für iPhone.
+- Der Wetter-Hintergrund berechnet Sonnenauf- und -untergang für Mitteldeutschland, nicht exakt für den Wohnort.

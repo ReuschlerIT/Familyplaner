@@ -304,7 +304,7 @@ private fun Module.label() = when (this) {
     Module.TIMETABLE -> "Stundenplan"; Module.ALLOWANCE -> "Taschengeld"; Module.WISHLIST -> "Wunschzettel"; Module.WEATHER -> "Wetter"
     Module.HOUSEHOLD_BOOK -> "Haushaltsbuch"; Module.CARDS -> "Karten & Codes"; Module.HOLIDAYS -> "Ferienplaner"; Module.TRIPS -> "Urlaubsplaner"
     Module.EMERGENCY -> "Notfall-Infos"; Module.RIDES -> "Fahrdienst"; Module.BIRTHDAYS -> "Geburtstage"; Module.GALLERY -> "Galerie"
-    Module.MEDICATION -> "Medikamente"; Module.COUNTDOWNS -> "Countdowns"; Module.CYCLE -> "Periodenkalender (privat)"
+    Module.MEDICATION -> "Medikamente"; Module.COUNTDOWNS -> "Countdowns"; Module.CYCLE -> "Periodenkalender (privat)"; Module.GAMES -> "Familienspiele"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

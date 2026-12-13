@@ -1,0 +1,305 @@
+package de.reuschlerit.familyplaner.games
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import de.reuschlerit.familyplaner.data.Item
+import de.reuschlerit.familyplaner.shared.*
+import de.reuschlerit.familyplaner.ui.components.FpCard
+import de.reuschlerit.familyplaner.ui.components.MemberAvatar
+import de.reuschlerit.familyplaner.ui.screens.SubScaffold
+import kotlin.random.Random
+
+// ============================================================ Übersicht
+
+@Composable
+fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
+    val games by vm.games.collectAsStateWithLifecycle()
+    val me by vm.me.collectAsStateWithLifecycle()
+    val members by vm.members.collectAsStateWithLifecycle()
+    var newKind by remember { mutableStateOf<GameKind?>(null) }
+    val myId = me?.member?.id
+
+    SubScaffold("Familienspiele", nav) { pad ->
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Text("Neues Spiel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GameKind.entries.forEach { k -> KindCard(k, Modifier.weight(1f), enabled = vm.canPlay()) { newKind = k } }
+                }
+                if (!vm.canPlay()) Text("Du darfst die Spiele nur ansehen. Eltern können das unter Mitglieder → Rechte ändern.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            }
+            val mine = games.filter { myId in it.data.players || vm.isParent }
+            if (mine.isEmpty()) item {
+                Text("Noch keine Spiele. Wählt oben ein Spiel aus – alle Mitspieler sind abwechselnd an der Reihe und bekommen Bescheid, wenn sie dran sind.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+            }
+            val running = mine.filter { !it.data.finished }
+            val done = mine.filter { it.data.finished }
+            if (running.isNotEmpty()) item { Text("Laufende Spiele", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+            items(running, key = { it.id }) { g -> GameRow(g, myId, members) { nav.navigate("game/${g.id}") } }
+            if (done.isNotEmpty()) item { Text("Beendet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+            items(done.take(20), key = { it.id }) { g -> GameRow(g, myId, members) { nav.navigate("game/${g.id}") } }
+            item { Spacer(Modifier.height(40.dp)) }
+        }
+    }
+    newKind?.let { k ->
+        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, onDismiss = { newKind = null }) { players, level, rounds ->
+            newKind = null
+            vm.create(k, players, level, rounds) { id -> nav.navigate("game/$id") }
+        }
+    }
+}
+
+private fun kindColor(k: GameKind) = when (k) { GameKind.QUIZ -> Color(0xFF7C3AED); GameKind.WORDS -> Color(0xFFEA580C); GameKind.ISLAND -> Color(0xFF0891B2) }
+
+@Composable
+private fun KindCard(k: GameKind, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
+    val inf = rememberInfiniteTransition(label = "kind")
+    val bob by inf.animateFloat(-3f, 3f, infiniteRepeatable(tween(1400 + k.ordinal * 300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
+    Surface(onClick = onClick, enabled = enabled, modifier = modifier.height(128.dp), shape = RoundedCornerShape(20.dp), color = kindColor(k).copy(alpha = 0.14f)) {
+        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(k.emoji, fontSize = 34.sp, modifier = Modifier.graphicsLayer { translationY = bob * density })
+            // Lange Namen sauber trennen (automatische Silbentrennung klappt nicht auf allen Handys)
+            Text(k.title.replace("Strichmännchen", "Strich-\nmännchen"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto>, onClick: () -> Unit) {
+    val g = item.data
+    val myTurn = !g.finished && g.current == myId
+    val pulse = rememberInfiniteTransition(label = "turn").animateFloat(1f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "p")
+    FpCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(kindColor(g.kind).copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Text(g.kind.emoji, fontSize = 24.sp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(g.title.ifBlank { g.kind.title }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                val status = when {
+                    g.finished -> if (g.kind == GameKind.ISLAND) "Beendet" else Games.ranking(g).firstOrNull()?.let { (m, p) -> "🏆 ${members.firstOrNull { it.id == m }?.name ?: "?"} ($p Punkte)" } ?: "Beendet"
+                    myTurn -> "Du bist am Zug!"
+                    else -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} ist am Zug"
+                }
+                Text(status + " · " + g.level.label + if (g.kind != GameKind.ISLAND) " · Runde ${g.round}/${g.rounds}" else " · ${Island.AGES[g.island?.age ?: 0].emoji} ${Island.AGES[g.island?.age ?: 0].name}",
+                    style = MaterialTheme.typography.bodySmall, color = if (myTurn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (myTurn) FontWeight.Bold else null)
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
+                    g.players.take(6).forEach { MemberAvatar(members.firstOrNull { m -> m.id == it }, 26.dp) }
+                }
+            }
+            if (myTurn) Badge(Modifier.scale(pulse.value), containerColor = MaterialTheme.colorScheme.primary) { Text("Dran", Modifier.padding(horizontal = 4.dp)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int) -> Unit) {
+    var players by remember { mutableStateOf(listOfNotNull(myId)) }
+    var level by remember { mutableStateOf(GameLevel.EASY) }
+    var rounds by remember { mutableIntStateOf(if (kind == GameKind.QUIZ) 4 else 3) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${kind.emoji} ${kind.title}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(kind.description, style = MaterialTheme.typography.bodyMedium)
+                Text(rulesOf(kind), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Text("Wer spielt mit? (Reihenfolge = Antippen)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    members.forEach { m ->
+                        val idx = players.indexOf(m.id)
+                        FilterChip(idx >= 0, onClick = { players = if (idx >= 0) players - m.id else (players + m.id).take(Games.MAX_PLAYERS) },
+                            label = { Text(if (idx >= 0) "${idx + 1}. ${m.name}" else m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) })
+                    }
+                }
+                Text("Schwierigkeit", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameLevel.entries.forEach { l -> FilterChip(level == l, onClick = { level = l }, label = { Text(l.label) }) }
+                }
+                Text(levelHint(kind, level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (kind != GameKind.ISLAND) {
+                    Text("Runden: $rounds", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
+                    Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..10f, steps = 8)
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { onStart(players, level, rounds) }, enabled = players.isNotEmpty() && myId in players) { Text("Los geht's") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+private fun rulesOf(k: GameKind) = when (k) {
+    GameKind.QUIZ -> "Wer eine Runde beginnt, wählt eine von drei Kategorien. Alle beantworten dieselben 3 Fragen. Richtige Antworten bringen Punkte, schnelle Antworten Bonuspunkte."
+    GameKind.WORDS -> "Reihum einen Buchstaben oder das ganze Wort raten. Jeder Fehler malt ein Stück vom Strichmännchen. Ihr könnt ein Zufallswort nehmen oder euch selbst eins ausdenken."
+    GameKind.ISLAND -> "Ihr seid zusammen gestrandet. Wer dran ist, hat ein paar Aktionen: sammeln, basteln, bauen, säen, Tiere füttern. Gemeinsam erreicht ihr neue Zeitalter – vom Lager bis zur Inselstadt. Niemand verliert."
+}
+
+private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
+    GameKind.QUIZ -> when (l) { GameLevel.EASY -> "Kinderfragen, ${Quiz.seconds(l)} s Zeit"; GameLevel.MEDIUM -> "Gemischt, ${Quiz.seconds(l)} s Zeit"; GameLevel.HARD -> "Knifflig, ${Quiz.seconds(l)} s Zeit" }
+    GameKind.WORDS -> "Kurze bis lange Wörter, ${Words.maxWrong(l)} Fehlversuche"
+    GameKind.ISLAND -> when (l) { GameLevel.EASY -> "4 Aktionen pro Zug, mehr Ertrag, günstiger bauen"; GameLevel.MEDIUM -> "3 Aktionen pro Zug"; GameLevel.HARD -> "3 Aktionen, teurer bauen, Stürme (doppelte Punkte)" }
+}
+
+// ============================================================ Ein Spiel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltViewModel()) {
+    val item by vm.game(id).collectAsStateWithLifecycle(null)
+    val members by vm.members.collectAsStateWithLifecycle()
+    val me by vm.me.collectAsStateWithLifecycle()
+    var menu by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val it = item
+    SubScaffold(it?.data?.let { g -> "${g.kind.emoji} ${g.title.ifBlank { g.kind.title }}" } ?: "Spiel", nav, actions = {
+        if (it != null && vm.isAdmin(it)) {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
+            DropdownMenu(menu, { menu = false }) {
+                if (!it.data.finished && it.data.current != me?.member?.id) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
+                if (!it.data.finished) DropdownMenuItem({ Text("Spiel beenden") }, { menu = false; vm.finish(id) }, leadingIcon = { Icon(Icons.Default.Flag, null) })
+                DropdownMenuItem({ Text("Spiel löschen") }, { menu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Default.Delete, null) })
+            }
+        }
+    }) { pad ->
+        Box(Modifier.fillMaxSize().padding(pad)) {
+            if (it == null) {
+                Text("Spiel wird geladen …", Modifier.align(Alignment.Center))
+                return@Box
+            }
+            val myId = me?.member?.id
+            val ctx = GameCtx(it, myId, members, vm)
+            when (it.data.kind) {
+                GameKind.QUIZ -> QuizGame(ctx)
+                GameKind.WORDS -> WordsGame(ctx)
+                GameKind.ISLAND -> IslandGame(ctx)
+            }
+            if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
+        }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Spiel löschen?") },
+        text = { Text("Das Spiel verschwindet für alle Mitspieler.") },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete(id); nav.popBackStack() }) { Text("Löschen") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+    )
+}
+
+/** Was jedes Spiel braucht. */
+class GameCtx(val item: Item<GameData>, val myId: String?, val members: List<MemberDto>, val vm: GamesViewModel) {
+    val g get() = item.data
+    val myTurn get() = !g.finished && g.current == myId && myId != null
+    fun name(id: String?) = members.firstOrNull { it.id == id }?.name ?: "Jemand"
+    fun member(id: String?) = members.firstOrNull { it.id == id }
+    fun move(change: (GameData) -> GameData?) = vm.move(item.id, change)
+}
+
+/** Punktestand mit Krone für die Führung und Markierung, wer dran ist. */
+@Composable
+fun Scoreboard(ctx: GameCtx, title: String = "Punkte", modifier: Modifier = Modifier) {
+    val g = ctx.g
+    val best = g.scores.values.maxOrNull() ?: 0
+    FpCard(modifier) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        g.players.forEach { p ->
+            val score by animateIntAsState(g.score(p), tween(900), label = "score")
+            val current = !g.finished && p == g.current
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box { MemberAvatar(ctx.member(p), 32.dp); if (best > 0 && g.score(p) == best && g.kind != GameKind.ISLAND) Text("👑", fontSize = 14.sp, modifier = Modifier.align(Alignment.TopEnd).offset(6.dp, (-8).dp)) }
+                Text(ctx.name(p) + if (p == ctx.myId) " (du)" else "", Modifier.weight(1f).padding(start = 10.dp), fontWeight = if (current) FontWeight.Bold else null)
+                if (current) Text("⏳ dran ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text("$score", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** Banner: wer dran ist, letzter Zug. */
+@Composable
+fun TurnBanner(ctx: GameCtx) {
+    val g = ctx.g
+    val color = when { g.finished -> MaterialTheme.colorScheme.tertiaryContainer; ctx.myTurn -> MaterialTheme.colorScheme.primaryContainer; else -> MaterialTheme.colorScheme.surfaceContainerHigh }
+    Surface(color = color, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            AnimatedContent(Triple(g.finished, ctx.myTurn, g.current), label = "turn") { (fin, mine, cur) ->
+                Text(
+                    when {
+                        fin -> if (g.kind == GameKind.ISLAND) "🏝️ Spiel beendet – danke fürs gemeinsame Bauen!" else Games.ranking(g).first().let { (m, p) -> "🏆 ${ctx.name(m)} gewinnt mit $p Punkten!" }
+                        mine -> "🎲 Du bist am Zug!"
+                        else -> "⏳ ${ctx.name(cur)} ist am Zug"
+                    }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                )
+            }
+            g.lastMove?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp)) }
+            if (!ctx.myTurn && !g.finished) Text("Du bekommst eine Benachrichtigung, sobald du dran bist.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Fortschritt 0 → 1 über [durationMs] nach echter Zeit (läuft auch, wenn am Handy Animationen aus sind). */
+@Composable
+fun rememberTimeProgress(key: Any, durationMs: Int): State<Float> {
+    val p = remember(key) { mutableFloatStateOf(0f) }
+    LaunchedEffect(key) {
+        val start = withFrameMillis { it }
+        while (p.floatValue < 1f) withFrameMillis { now -> p.floatValue = ((now - start) / durationMs.toFloat()).coerceAtMost(1f) }
+    }
+    return p
+}
+
+/** Konfetti-Regen (für Sieg, richtige Antwort, neues Zeitalter). */
+@Composable
+fun Confetti(modifier: Modifier = Modifier, pieces: Int = 90, durationMs: Int = 3500, key: Any = Unit) {
+    val progress = rememberTimeProgress(key, durationMs)
+    val parts = remember(key) {
+        val r = Random(key.hashCode())
+        List(pieces) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.5f, 0.6f + r.nextFloat() * 0.8f, r.nextFloat() * 360f, (r.nextFloat() - 0.5f) * 0.2f, r.nextInt(6).toFloat()) }
+    }
+    val colors = listOf(Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFFEC4899))
+    if (progress.value >= 1f) return
+    Canvas(modifier) {
+        val t = progress.value
+        parts.forEach { p ->
+            val y = (-0.1f - p[1] + t * p[2] * 1.6f) * size.height
+            if (y < -20f || y > size.height + 20f) return@forEach
+            val x = (p[0] + kotlin.math.sin((t * 10f + p[3]).toDouble()).toFloat() * 0.03f + p[4] * t) * size.width
+            val rot = p[3] + t * 720f
+            val c = colors[p[5].toInt()].copy(alpha = (1f - t * 0.6f).coerceIn(0f, 1f))
+            drawContext.canvas.save()
+            drawContext.transform.rotate(rot, Offset(x, y))
+            drawRect(c, Offset(x - 5f, y - 3f), Size(10f + p[5] * 1.5f, 6f))
+            drawContext.canvas.restore()
+        }
+    }
+}

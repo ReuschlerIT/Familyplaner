@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.6.0"
+    const val VERSION_NAME = "0.7.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -29,6 +29,8 @@ enum class Module {
     BIRTHDAYS, GALLERY, MEDICATION, COUNTDOWNS,
     /** Periodenkalender – jede sieht nur ihre eigenen Daten (außer bei Freigabe). */
     CYCLE,
+    /** Familienspiele (Quiz, Strichmännchen, Familieninsel). */
+    GAMES,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */
@@ -64,6 +66,7 @@ object Permissions {
             Module.GALLERY to write,
             Module.MEDICATION to read,
             Module.COUNTDOWNS to read,
+            Module.GAMES to write,
         )
         val older = young + mapOf(
             Module.CALENDAR to write,

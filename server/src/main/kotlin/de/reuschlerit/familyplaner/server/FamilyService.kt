@@ -380,7 +380,9 @@ class FamilyService(
                 .associate { Module.valueOf(it[PermissionsTable.module]) to PermissionLevel.valueOf(it[PermissionsTable.level]) }
         }
         return Module.entries.associateWith { mod ->
-            if (mod in Permissions.PARENT_ONLY) PermissionLevel.NONE else stored[mod] ?: PermissionLevel.NONE
+            if (mod in Permissions.PARENT_ONLY) PermissionLevel.NONE
+            // Familienspiele kamen in 0.7.0 dazu: Kinder dürfen mitspielen, solange Eltern nichts anderes festlegen
+            else stored[mod] ?: if (mod == Module.GAMES && role == Role.CHILD) PermissionLevel.WRITE else PermissionLevel.NONE
         }
     }
 

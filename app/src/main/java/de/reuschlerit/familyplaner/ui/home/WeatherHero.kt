@@ -29,6 +29,11 @@ import androidx.compose.ui.unit.sp
 import de.reuschlerit.familyplaner.shared.MemberDto
 import de.reuschlerit.familyplaner.shared.WeatherResponse
 import de.reuschlerit.familyplaner.ui.components.MemberAvatar
+import de.reuschlerit.familyplaner.ui.theme.DesignSettings
+import de.reuschlerit.familyplaner.ui.theme.WeatherRange
+import de.reuschlerit.familyplaner.ui.theme.WeatherStyle
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -38,7 +43,7 @@ import kotlin.math.sin
 enum class Sky { CLEAR, PARTLY, CLOUDY, FOG, RAIN, SNOW, STORM, NIGHT_CLEAR, NIGHT_CLOUDY }
 
 fun skyFor(code: Int?, hour: Int): Sky {
-    val night = hour >= 20 || hour < 6
+    val night = SunTimes.isNight(hour + 0.5f)
     return when (code) {
         null -> if (night) Sky.NIGHT_CLEAR else Sky.PARTLY
         0 -> if (night) Sky.NIGHT_CLEAR else Sky.CLEAR
@@ -76,6 +81,7 @@ fun HomeHeader(
     onBell: () -> Unit,
     onAvatar: () -> Unit,
     onRefresh: () -> Unit,
+    weatherSlot: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -96,6 +102,7 @@ fun HomeHeader(
             Spacer(Modifier.width(6.dp))
             MemberAvatar(me, 48.dp, Modifier.clickable(onClick = onAvatar))
         }
+        weatherSlot?.invoke()
         val others = members.filter { it.id != me?.id }
         if (others.isNotEmpty()) {
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,32 +112,49 @@ fun HomeHeader(
     }
 }
 
-/** Wetter als eigene Kachel mit animiertem Himmel. */
+/** Himmel im gewählten Stil (Standard = gezeichnet, Realistisch = Tageszeit, Wolken mit Licht und Schatten, Landschaft). */
 @Composable
-fun WeatherSkyCard(weather: WeatherResponse?, animate: Boolean, onSetPlace: (() -> Unit)?) {
+fun SkyBackdrop(sky: Sky, style: WeatherStyle, animate: Boolean, modifier: Modifier = Modifier, landscape: Boolean = true) {
+    if (style == WeatherStyle.REAL) RealSky(sky, animate, modifier, landscape)
+    else Box(modifier.background(Brush.verticalGradient(gradientFor(sky)))) { AnimatedSky(sky, animate, Modifier.matchParentSize()) }
+}
+
+fun currentSky(weather: WeatherResponse?): Sky = skyFor(weather?.currentCode, java.time.LocalTime.now().hour)
+
+private fun dayLabel(date: String, index: Int): String = when (index) {
+    0 -> "Heute"
+    1 -> "Morgen"
+    else -> runCatching { java.time.LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern("EE", java.util.Locale.GERMANY)).take(2) }.getOrDefault("")
+}
+
+/** Wetter als eigene Kachel – Stil, Zeitraum und Animation laut Design-Einstellungen. */
+@Composable
+fun WeatherSkyCard(weather: WeatherResponse?, design: DesignSettings, onSetPlace: (() -> Unit)?) {
     if (weather == null && onSetPlace == null) return
-    val hour = remember { java.time.LocalTime.now().hour }
-    val sky = skyFor(weather?.currentCode, hour)
+    val sky = currentSky(weather)
+    val real = design.weatherStyle == WeatherStyle.REAL
     Box(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(Brush.verticalGradient(gradientFor(sky)))
             .then(if (weather == null && onSetPlace != null) Modifier.clickable(onClick = onSetPlace) else Modifier)
     ) {
-        AnimatedSky(sky, animate, Modifier.matchParentSize())
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.15f)))))
+        SkyBackdrop(sky, design.weatherStyle, design.animateWeather, Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = if (real) 0.12f else 0f), Color.Black.copy(alpha = if (real) 0.28f else 0.15f)))))
         Column(Modifier.padding(18.dp)) {
             if (weather == null) {
                 Text("🌤️ Wetter", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Wohnort festlegen, um hier das Wetter und einen Kleidungstipp zu sehen.", color = Color.White.copy(alpha = 0.9f))
                 return@Column
             }
-            Text(weather.placeName, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge)
+            val shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = if (real) 0.45f else 0.2f), Offset(0f, 2f), 6f)
+            Text(weather.placeName, color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.labelLarge.copy(shadow = shadow))
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("${weather.currentTemp.roundToInt()}°", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Light, lineHeight = 52.sp)
+                Text("${weather.currentTemp.roundToInt()}°", color = Color.White, fontSize = 52.sp, fontWeight = FontWeight.Light, lineHeight = 52.sp,
+                    style = LocalTextStyle.current.copy(shadow = shadow))
                 Column(Modifier.padding(start = 12.dp, bottom = 6.dp)) {
-                    Text(weather.description, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(weather.description, color = Color.White, fontWeight = FontWeight.SemiBold, style = LocalTextStyle.current.copy(shadow = shadow))
                     weather.days.firstOrNull()?.let {
-                        Text("${it.minTemp.roundToInt()}° / ${it.maxTemp.roundToInt()}°", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                        Text("${it.minTemp.roundToInt()}° / ${it.maxTemp.roundToInt()}°" + if (design.weatherRange == WeatherRange.TODAY && it.rainProbability > 0) " · 💧 ${it.rainProbability}%" else "",
+                            color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall.copy(shadow = shadow))
                     }
                 }
             }
@@ -139,14 +163,57 @@ fun WeatherSkyCard(weather: WeatherResponse?, animate: Boolean, onSetPlace: (() 
                     Text("👕 ${weather.tip}", color = Color.White, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                weather.days.drop(1).take(6).forEach { d ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val day = runCatching { java.time.LocalDate.parse(d.date).format(java.time.format.DateTimeFormatter.ofPattern("EE", java.util.Locale.GERMANY)).take(2) }.getOrDefault("")
-                        Text(day, color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
-                        Text(de.reuschlerit.familyplaner.ui.screens.weatherEmoji(d.code), fontSize = 18.sp)
-                        Text("${d.maxTemp.roundToInt()}°", color = Color.White, style = MaterialTheme.typography.labelMedium)
-                        if (d.rainProbability >= 30) Text("${d.rainProbability}%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+            when (design.weatherRange) {
+                WeatherRange.TODAY -> {}
+                WeatherRange.THREE -> Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    weather.days.take(3).forEachIndexed { i, d ->
+                        Surface(color = Color.White.copy(alpha = 0.18f), shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f)) {
+                            Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(dayLabel(d.date, i), color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text(de.reuschlerit.familyplaner.ui.screens.weatherEmoji(d.code), fontSize = 26.sp)
+                                Text("${d.maxTemp.roundToInt()}° / ${d.minTemp.roundToInt()}°", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                Text("💧 ${d.rainProbability}%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+                WeatherRange.WEEK -> Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    weather.days.take(7).forEachIndexed { i, d ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (i == 0) "Heute" else dayLabel(d.date, 2), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall, fontWeight = if (i == 0) FontWeight.Bold else null)
+                            Text(de.reuschlerit.familyplaner.ui.screens.weatherEmoji(d.code), fontSize = 18.sp)
+                            Text("${d.maxTemp.roundToInt()}°", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                            Text("${d.minTemp.roundToInt()}°", color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+                            if (d.rainProbability >= 30) Text("${d.rainProbability}%", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Wetter ohne Kachel: klein in der Begrüßung (Himmel als runder Ausschnitt, Temperatur, Tage). */
+@Composable
+fun HeaderWeather(weather: WeatherResponse, design: DesignSettings) {
+    val sky = currentSky(weather)
+    Column(Modifier.padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SkyBackdrop(sky, design.weatherStyle, design.animateWeather, Modifier.size(46.dp).clip(CircleShape), landscape = false)
+            Column(Modifier.padding(start = 10.dp)) {
+                Text("${weather.currentTemp.roundToInt()}° · ${weather.description}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                val today = weather.days.firstOrNull()
+                Text(listOfNotNull(weather.placeName, today?.let { "${it.minTemp.roundToInt()}° / ${it.maxTemp.roundToInt()}°" }, today?.takeIf { it.rainProbability >= 20 }?.let { "💧 ${it.rainProbability}%" }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (weather.tip.isNotBlank()) Text("👕 ${weather.tip}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        if (design.weatherRange != WeatherRange.TODAY) {
+            Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                weather.days.drop(1).take(design.weatherRange.days - 1).forEachIndexed { i, d ->
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        Text("${dayLabel(d.date, i + 1)} ${de.reuschlerit.familyplaner.ui.screens.weatherEmoji(d.code)} ${d.maxTemp.roundToInt()}°/${d.minTemp.roundToInt()}°",
+                            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
                 }
             }

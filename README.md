@@ -23,7 +23,9 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Karte**: Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf.
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm), auch als **Widget** auf dem Startbildschirm.
 - **Handy suchen**: lässt ein Familienhandy laut klingeln, auch wenn es lautlos ist.
-- **Periodenkalender**: Vorhersage, fruchtbare Tage, Tagebuch, Analyse und Import aus anderen Apps. Nur für die Person selbst sichtbar, optional für den Partner freigegeben.
+- **Periodenkalender**: Vorhersage, fruchtbare Tage, Tagebuch, Analyse und Import aus anderen Apps. Nur für die Person selbst sichtbar, optional für den Partner freigegeben. Tag antippen: Periodenbeginn, Notiz, Periode bearbeiten.
+- **Familienspiele**: Familien-Quiz, Strichmännchen und die Familieninsel (gemeinsam bauen, basteln, Bauernhof, ohne Verlierer). Alle spielen abwechselnd, mit Schwierigkeitsstufen, Punkten und Animationen.
+- **Eigener Hintergrund**: Farbe, Verlauf, eigenes Bild oder das aktuelle Wetter als realistischer Himmel. Wetter auf der Startseite als Kachel oder neben der Begrüßung, für heute, 3 Tage oder die Woche, mit oder ohne Animation.
 - Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Widgets.
 - **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.
 - **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto.

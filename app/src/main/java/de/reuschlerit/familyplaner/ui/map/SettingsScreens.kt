@@ -389,6 +389,7 @@ private fun iconFor(kind: NotificationKind): ImageVector = when (kind) {
     NotificationKind.STANDING_ORDER, NotificationKind.BUDGET -> Icons.Default.AccountBalanceWallet
     NotificationKind.GALLERY -> Icons.Default.PhotoLibrary
     NotificationKind.CARE_GAP -> Icons.Default.BeachAccess
+    NotificationKind.GAME_TURN, NotificationKind.GAME_OVER -> Icons.Default.SportsEsports
 }
 
 @Composable
