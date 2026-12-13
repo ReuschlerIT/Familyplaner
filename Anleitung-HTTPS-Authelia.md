@@ -1,11 +1,11 @@
 # Familyplaner über HTTPS freigeben (mit vorhandenem Reverse-Proxy und Authelia)
 
-Ziel: Die App erreicht den Server unter **https://familyplaner.example.de**. HTTPS macht dein vorhandener Reverse-Proxy (der auch Guacamole ausliefert). Von dort geht es intern als normales HTTP zum Familyplaner-Server **192.168.50.31**.
+Ziel: Die App erreicht den Server unter **https://familyplaner.example.de**. HTTPS macht dein vorhandener Reverse-Proxy (der auch Guacamole ausliefert). Von dort geht es intern als normales HTTP zum Familyplaner-Server **192.168.255.254**.
 
 Genau das ist die „Weiterleitung von HTTPS auf HTTP“: Eine reine Umleitung (Redirect) von `https://` auf `http://` funktioniert nicht, weil für die `https://`-Anfrage immer zuerst jemand das Zertifikat vorzeigen muss. Das übernimmt der Reverse-Proxy, danach reicht er die Anfrage unverschlüsselt im Heimnetz weiter.
 
 ```
-Handy ──HTTPS──▶ Router :443 ──▶ Reverse-Proxy (Zertifikat) ──HTTP──▶ 192.168.50.31:80 (Familyplaner)
+Handy ──HTTPS──▶ Router :443 ──▶ Reverse-Proxy (Zertifikat) ──HTTP──▶ 192.168.255.254:80 (Familyplaner)
 ```
 
 ## 1. Was auf dem Familyplaner-Server läuft
@@ -20,7 +20,7 @@ sudo FP_DOMAIN=familyplaner.example.de FP_BEHIND_PROXY=1 ./install.sh
 - Unter `/push` liegt der Push-Dienst (ntfy), alles andere ist die Familyplaner-API inklusive WebSocket.
 - Port 443 wird auf diesem Rechner nicht gebraucht.
 
-Test im Heimnetz: `http://192.168.50.31/api/v1/health` liefert `{"status":"ok",…}`.
+Test im Heimnetz: `http://192.168.255.254/api/v1/health` liefert `{"status":"ok",…}`.
 
 ## 2. DNS
 
@@ -33,14 +33,14 @@ Bei deinem DNS-Anbieter für `example.de` einen Eintrag anlegen:
 ## 3. Reverse-Proxy: neuer Eintrag
 
 Wichtig für alle Proxys:
-- **Ziel:** `http://192.168.50.31:80`
+- **Ziel:** `http://192.168.255.254:80`
 - **WebSockets einschalten** (Live-Aktualisierung und Push)
 - **Lange Zeitlimits** (mindestens 1 Stunde), weil Handys Verbindungen lange offen halten
 - **Uploads bis 25 MB** (Fotos, Belege)
 - Zertifikat per Let's Encrypt für `familyplaner.example.de`
 - **Kein Authelia** vor diesem Eintrag (siehe Abschnitt 4)
 
-### Caddy (so läuft es auf dem Proxy-Server, 192.168.50.30)
+### Caddy (so läuft es auf dem Proxy-Server, 192.168.255.254)
 
 In die Caddyfile auf dem Proxy-Server (meist `/etc/caddy/Caddyfile` oder im Docker-Ordner) einen eigenen Block eintragen:
 
@@ -70,7 +70,7 @@ server {
 
     location / {
         # KEIN "include authelia-authrequest.conf;" hier!
-        proxy_pass http://192.168.50.31:80;
+        proxy_pass http://192.168.255.254:80;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -88,7 +88,7 @@ server {
 ### Nginx Proxy Manager
 
 *Hosts → Proxy Hosts → Add Proxy Host*
-- Domain: `familyplaner.example.de`, Scheme `http`, Forward IP `192.168.50.31`, Port `80`
+- Domain: `familyplaner.example.de`, Scheme `http`, Forward IP `192.168.255.254`, Port `80`
 - „Websockets Support“ an, „Block Common Exploits“ an
 - Reiter *SSL*: neues Let's-Encrypt-Zertifikat, „Force SSL“ und „HTTP/2“ an
 - Reiter *Advanced*: **keine** Authelia-Zeilen eintragen, dafür:
@@ -114,7 +114,7 @@ http:
     familyplaner:
       loadBalancer:
         servers:
-          - url: "http://192.168.50.31:80"
+          - url: "http://192.168.255.254:80"
 ```
 
 ## 4. Authelia: Familyplaner ausnehmen
@@ -141,7 +141,7 @@ Guacamole bleibt dabei unverändert durch Authelia geschützt.
 
 ## 5. Router
 
-Nichts Neues nötig, wenn Port 443 schon auf den Reverse-Proxy zeigt (für Guacamole). **Nicht** Port 80 oder 443 direkt auf 192.168.50.31 weiterleiten.
+Nichts Neues nötig, wenn Port 443 schon auf den Reverse-Proxy zeigt (für Guacamole). **Nicht** Port 80 oder 443 direkt auf 192.168.255.254 weiterleiten.
 
 ## 6. Prüfen
 
