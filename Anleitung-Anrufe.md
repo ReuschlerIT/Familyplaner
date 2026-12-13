@@ -13,9 +13,9 @@ Mit App-Anrufen kann man innerhalb der Familie telefonieren, ohne Telefonnummer 
 
 Ohne TURN klappen Anrufe meist nur, wenn beide Handys im selben WLAN sind. Für Anrufe von unterwegs braucht ihr die folgenden drei Schritte.
 
-## 1. DNS-Name für TURN (IONOS)
+## 1. DNS-Name für TURN (Beispiel IONOS)
 
-Im eigenen Netz zeigt `familyplaner.example.de` per Unbound-Override auf den Proxy-Server (192.168.50.30). Für TURN braucht es aber einen Namen, der **überall die öffentliche IP** liefert. Deshalb:
+Im eigenen Netz zeigt `familyplaner.example.de` per Unbound-Override auf den Proxy-Server (192.168.255.254). Für TURN braucht es aber einen Namen, der **überall die öffentliche IP** liefert. Deshalb:
 
 - Bei IONOS unter *Domains → example.de → DNS* einen Eintrag anlegen:
   - Typ **CNAME**, Host **turn**, Ziel **example.de** (wie damals bei `familienplaner`).
@@ -31,7 +31,7 @@ Die Antwort muss die öffentliche IP sein (z. B. 203.0.113.10).
 
 ## 2. TURN auf dem Familyplaner-Server installieren
 
-Per SSH von 192.168.1.50 auf 192.168.50.31, im Quellordner:
+Per SSH von deinem Client auf den Server verbinden und im Quellordner:
 
 ```bash
 cd /opt/familyplaner-src/deploy/native
@@ -47,7 +47,7 @@ Das Skript:
 
 Falls der Server die öffentliche IP nicht selbst auflösen kann, gebt sie mit an: `FP_TURN_PUBLIC_IP=203.0.113.10`. Ändert sich eure öffentliche IP, das Skript einfach erneut ausführen.
 
-## 3. OPNsense: Ports weiterleiten
+## 3. OPNsense / Pfsense: Ports weiterleiten
 
 *Firewall → NAT → Portweiterleitung → +*, zwei Regeln:
 
@@ -57,7 +57,7 @@ Falls der Server die öffentliche IP nicht selbst auflösen kann, gebt sie mit a
 | Protokoll | TCP/UDP | UDP |
 | Ziel | WAN-Adresse | WAN-Adresse |
 | Ziel-Portbereich | 3478 – 3478 | 49160 – 49200 |
-| Umleitungsziel-IP | 192.168.50.31 | 192.168.50.31 |
+| Umleitungsziel-IP | 192.168.255.254 | 192.168.255.254 |
 | Umleitungsziel-Port | 3478 | 49160 |
 | Beschreibung | Familyplaner TURN | Familyplaner TURN Relay |
 | NAT-Reflexion | **Aktivieren** | **Aktivieren** |
@@ -66,7 +66,7 @@ Falls der Server die öffentliche IP nicht selbst auflösen kann, gebt sie mit a
 Dann *Übernehmen*.
 
 - **NAT-Reflexion** ist nötig, damit ein Handy in eurem eigenen WLAN den TURN-Dienst über die öffentliche Adresse erreicht.
-- **Quelle:** Wie bei 443 könnt ihr die Quelle auf `GEO_DE` beschränken. Dann klappen App-Anrufe aber nicht aus dem Ausland, zum Beispiel im Urlaub.
+- **Quelle:** Wie bei 443 könnt ihr die Quelle auf `GEO_DE` (Dann klappen App-Anrufe aber nicht aus dem Ausland, zum Beispiel im Urlaub.) / `WAN Adress` beschränken. 
 
 ## 4. Testen
 
