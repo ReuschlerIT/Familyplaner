@@ -19,10 +19,11 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Aufgaben** mit Sternen als Belohnung, **Routinen** mit Erinnerung, **Countdowns** („Noch 12 × schlafen“).
 - **Einkaufsliste**: nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**. Kinder dürfen dort nur abhaken.
 - **Essensplan** mit Rezepten, Kochmodus, Essenswünschen der Kinder und Rezeptvorschlägen zum Importieren.
-- **Chat** mit Fotos, Sprachnachrichten und **App-Anrufen** über WLAN oder mobile Daten, ohne Telefonnummer.
+- **Chat** mit Fotos, Sprachnachrichten und **App-Anrufen** über WLAN oder mobile Daten, ohne Telefonnummer, mit Anrufbildschirm und Klingelton.
 - **Karte**: Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf.
-- **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm).
+- **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm), auch als **Widget** auf dem Startbildschirm.
 - **Handy suchen**: lässt ein Familienhandy laut klingeln, auch wenn es lautlos ist.
+- **Periodenkalender**: Vorhersage, fruchtbare Tage, Tagebuch, Analyse und Import aus anderen Apps. Nur für die Person selbst sichtbar, optional für den Partner freigegeben.
 - Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Widgets.
 - **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.
 - **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto.

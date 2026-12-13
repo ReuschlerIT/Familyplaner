@@ -7,8 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.core.graphics.drawable.IconCompat
@@ -17,19 +15,20 @@ import de.reuschlerit.familyplaner.shared.Calls
 
 /** Klingel-Benachrichtigung für eingehende App-Anrufe (mit Annehmen/Ablehnen). */
 object CallNotifier {
-    const val CHANNEL_INCOMING = "calls_incoming"
+    /** Neuer Kanal ohne eigenen Ton: es klingelt über [CallRinger] (alter Kanal „calls_incoming“ wird entfernt). */
+    const val CHANNEL_INCOMING = "calls_ringing"
+    private const val CHANNEL_INCOMING_OLD = "calls_incoming"
     const val CHANNEL_ONGOING = "calls_ongoing"
     const val ID_INCOMING = 4801
     const val ID_ONGOING = 4802
 
     fun channels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
+        runCatching { nm.deleteNotificationChannel(CHANNEL_INCOMING_OLD) }
         nm.createNotificationChannel(NotificationChannel(CHANNEL_INCOMING, "Eingehende App-Anrufe", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Klingelt, wenn dich jemand aus der Familie über die App anruft"
-            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 800, 600, 800, 600)
+            description = "Anrufbildschirm, wenn dich jemand aus der Familie über die App anruft (Klingelton und Vibration wie beim Telefon)"
+            setSound(null, null)
+            enableVibration(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
         nm.createNotificationChannel(NotificationChannel(CHANNEL_ONGOING, "Laufende App-Anrufe", NotificationManager.IMPORTANCE_LOW).apply {
@@ -38,8 +37,11 @@ object CallNotifier {
         })
     }
 
-    fun showIncoming(context: Context, callId: String, name: String, avatar: Bitmap?) {
+    private var last: Triple<String, String, Bitmap?>? = null
+
+    fun showIncoming(context: Context, callId: String, name: String, avatar: Bitmap?, openScreen: Boolean = true) {
         channels(context)
+        last = Triple(callId, name, avatar)
         val person = Person.Builder().setName(name).setImportant(true).apply { avatar?.let { setIcon(IconCompat.createWithBitmap(it)) } }.build()
         val show = PendingIntent.getActivity(context, 1, CallActivity.showIntent(context, callId), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val answer = PendingIntent.getActivity(context, 2, CallActivity.answerIntent(context, callId), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -65,11 +67,42 @@ object CallNotifier {
                     .setCategory(NotificationCompat.CATEGORY_CALL).setFullScreenIntent(show, true).setContentIntent(show)
                     .addAction(0, "Ablehnen", decline).addAction(0, "Annehmen", answer).setTimeoutAfter(Calls.RING_TIMEOUT_MS).build()
             }
-        n.flags = n.flags or Notification.FLAG_INSISTENT
         runCatching { context.getSystemService(NotificationManager::class.java).notify(ID_INCOMING, n) }
+        // Anrufbildschirm direkt öffnen, wo Android das erlaubt (App offen oder „Über anderen Apps einblenden“).
+        // Sonst übernimmt das die Vollbild-Benachrichtigung (gesperrtes Handy) bzw. die Klingel-Benachrichtigung.
+        if (openScreen && canOpenDirectly(context)) runCatching { context.startActivity(CallActivity.showIntent(context, callId)) }
+    }
+
+    /** Darf die App den Anrufbildschirm aus dem Hintergrund öffnen? */
+    fun canOpenDirectly(context: Context): Boolean {
+        val st = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }
+        return st.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND || android.provider.Settings.canDrawOverlays(context)
+    }
+
+    /** Vollbild-Anrufe erlaubt? (Android 14+ kann das pro App abschalten.) */
+    fun canFullScreen(context: Context): Boolean =
+        android.os.Build.VERSION.SDK_INT < 34 || context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+
+    fun fullScreenSettings(context: Context): Intent =
+        if (android.os.Build.VERSION.SDK_INT >= 34) Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + context.packageName))
+        else Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+    fun overlaySettings(context: Context): Intent =
+        Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + context.packageName))
+
+    /** Anrufbildschirm verlassen, es klingelt aber noch: Benachrichtigung wieder zeigen (ohne den Bildschirm erneut zu öffnen). */
+    fun restoreIncoming(context: Context, callId: String) {
+        val l = last ?: return
+        if (l.first == callId) showIncoming(context, callId, l.second, l.third, openScreen = false)
+    }
+
+    /** Nur die Benachrichtigung ausblenden (Anrufbildschirm ist sichtbar). */
+    fun hideIncoming(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(ID_INCOMING)
     }
 
     fun cancelIncoming(context: Context) {
+        last = null
         context.getSystemService(NotificationManager::class.java).cancel(ID_INCOMING)
     }
 }

@@ -114,6 +114,20 @@ class SyncService(
                 }
             }
             val oldJson = existing?.takeIf { !it[Records.deleted] }?.recordData()
+            if (spec.type == RecordTypes.CYCLE_SETTINGS) {
+                // Freigabe geändert: alle Zyklus-Datensätze neu ausliefern, damit sie bei Entzug von den Geräten verschwinden.
+                val before = oldJson?.let { runCatching { FamilyJson.decodeFromString<CycleSettingsData>(it) }.getOrNull() }
+                val after = data?.let { FamilyJson.decodeFromJsonElement<CycleSettingsData>(it) }
+                if (before?.sharedWith != after?.sharedWith || before?.shareDetails != after?.shareDetails) {
+                    Records.selectAll().where {
+                        (Records.familyId eq caller.familyId) and (Records.ownerId eq caller.memberId) and
+                            (Records.type inList listOf(RecordTypes.CYCLE_PERIOD, RecordTypes.CYCLE_DAY))
+                    }.map { it[Records.id] }.forEach { rid ->
+                        val s2 = seq.incrementAndGet()
+                        Records.update({ Records.id eq rid }) { it[Records.seq] = s2 }
+                    }
+                }
+            }
             PushResult(change.id, accepted = true, seq = next) to (oldJson to data?.toString())
         }
     }
@@ -615,11 +629,60 @@ class SyncService(
                 return FamilyJson.encodeToJsonElement(c.copy(text = c.text.trim().take(500), at = if (existing == null) now else decodeStored<PhotoCommentData>(existing)!!.at))
             }
 
+            RecordTypes.CYCLE_PERIOD, RecordTypes.CYCLE_DAY, RecordTypes.CYCLE_SETTINGS -> {
+                // Periodenkalender: nur die Besitzerin schreibt – auch Eltern nicht. Feste IDs verhindern Doppelte.
+                requireLevel(level, PermissionLevel.WRITE)
+                if (!isOwner) throw forbidden()
+                if (data == null) return null
+                return when (type) {
+                    RecordTypes.CYCLE_PERIOD -> {
+                        val p = FamilyJson.decodeFromJsonElement<CyclePeriodData>(data)
+                        val start = Cycles.parse(p.start) ?: throw badRequest("bad_date", "Ungültiges Datum.")
+                        if (id != CyclePeriodData.idFor(caller.memberId, start.toString())) throw badRequest("bad_id", "Ungültige ID.")
+                        FamilyJson.encodeToJsonElement(p.copy(start = start.toString(), days = p.days.coerceIn(1, 15), source = p.source?.take(20)))
+                    }
+                    RecordTypes.CYCLE_DAY -> {
+                        val d = FamilyJson.decodeFromJsonElement<CycleDayData>(data)
+                        val date = Cycles.parse(d.date) ?: throw badRequest("bad_date", "Ungültiges Datum.")
+                        if (id != CycleDayData.idFor(caller.memberId, date.toString())) throw badRequest("bad_id", "Ungültige ID.")
+                        FamilyJson.encodeToJsonElement(d.copy(
+                            date = date.toString(), flow = d.flow.coerceIn(0, 4),
+                            symptoms = d.symptoms.map { it.take(30) }.distinct().take(30), moods = d.moods.map { it.take(30) }.distinct().take(20),
+                            temperature = d.temperature?.takeIf { it in 30.0..45.0 }, weight = d.weight?.takeIf { it in 1.0..400.0 },
+                            note = d.note?.trim()?.take(1000)?.takeIf { it.isNotEmpty() },
+                        ))
+                    }
+                    else -> {
+                        if (id != CycleSettingsData.idFor(caller.memberId)) throw badRequest("bad_id", "Ungültige ID.")
+                        val st = FamilyJson.decodeFromJsonElement<CycleSettingsData>(data)
+                        val family = Members.selectAll().where { Members.familyId eq caller.familyId }.map { it[Members.id] }.toSet()
+                        FamilyJson.encodeToJsonElement(st.copy(
+                            cycleLength = st.cycleLength.coerceIn(Cycles.PLAUSIBLE), periodLength = st.periodLength.coerceIn(1, 15),
+                            lutealLength = st.lutealLength.coerceIn(8, 20),
+                            sharedWith = st.sharedWith.filter { it in family && it != caller.memberId }.distinct(),
+                        ))
+                    }
+                }
+            }
+
             else -> {
                 requireLevel(level, PermissionLevel.WRITE)
                 return data
             }
         }
+    }
+
+    /** Freigaben des Periodenkalenders je Besitzerin (Partner-Modus). */
+    private fun cycleShares(familyId: String): Map<String, CycleSettingsData> = db.tx {
+        Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq RecordTypes.CYCLE_SETTINGS) and (Records.deleted eq false) }
+            .mapNotNull { r -> r.recordData()?.let { d -> runCatching { r[Records.ownerId] to FamilyJson.decodeFromString<CycleSettingsData>(d) }.getOrNull() } }.toMap()
+    }
+
+    /** Darf [memberId] den Zyklus-Datensatz sehen? Besitzerin immer, sonst nur mit Freigabe (Tagebuch nur mit „Details teilen“). */
+    private fun cycleVisible(type: String, ownerId: String, memberId: String, shares: Map<String, CycleSettingsData>): Boolean {
+        if (ownerId == memberId) return true
+        val s = shares[ownerId] ?: return false
+        return memberId in s.sharedWith && (type != RecordTypes.CYCLE_DAY || s.shareDetails)
     }
 
     /** Album sichtbar für den Aufrufer? (Eltern sehen alle Alben.) */
@@ -714,7 +777,8 @@ class SyncService(
                     .mapNotNull { r -> r.recordData()?.let { r[Records.id] to (r[Records.ownerId] to FamilyJson.decodeFromString<AlbumData>(it)) } }.toMap()
             }
         }
-        val records = page.mapNotNull { row -> filterFor(caller, perms, row, { names[it] }, { chats[it] }, { albums[it] }) }
+        val shares by lazy { cycleShares(caller.familyId) }
+        val records = page.mapNotNull { row -> filterFor(caller, perms, row, { names[it] }, { chats[it] }, { albums[it] }, { shares }) }
         // Der Zeiger rückt auch über herausgefilterte Datensätze hinweg vor.
         val latest = page.lastOrNull()?.get(Records.seq) ?: since.coerceAtLeast(0)
         return PullResponse(records, latest, hasMore)
@@ -725,6 +789,7 @@ class SyncService(
         caller: Caller, perms: Map<Module, PermissionLevel>, row: ResultRow,
         nameOf: (String) -> String?, chatMembersOf: (String) -> List<String>?,
         albumOf: (String) -> Pair<String, AlbumData>? = { null },
+        cycleShares: () -> Map<String, CycleSettingsData> = { emptyMap() },
     ): RecordDto? {
         val base = RecordDto(
             id = row[Records.id],
@@ -737,6 +802,20 @@ class SyncService(
             updatedBy = row[Records.updatedBy],
         )
         if (base.deleted) return base.copy(data = null)
+
+        // Periodenkalender: privat – auch Eltern sehen fremde Daten nur mit Freigabe (Partner-Modus).
+        if (base.type in RecordTypes.CYCLE) {
+            if (!cycleVisible(base.type, base.ownerId, caller.memberId, cycleShares())) return base.copy(data = null, deleted = true)
+            if (base.type == RecordTypes.CYCLE_SETTINGS && base.ownerId != caller.memberId && base.data != null) {
+                // Freigegebene sehen nur, was sie für die Vorhersage brauchen.
+                val st = FamilyJson.decodeFromJsonElement<CycleSettingsData>(base.data!!)
+                return base.copy(data = FamilyJson.encodeToJsonElement(CycleSettingsData(
+                    cycleLength = st.cycleLength, periodLength = st.periodLength, lutealLength = st.lutealLength,
+                    autoAverage = st.autoAverage, showFertility = st.showFertility, remindPeriodDaysBefore = null,
+                    sharedWith = st.sharedWith, shareDetails = st.shareDetails,
+                )))
+            }
+        }
 
         // Private Chats sehen nur ihre Mitglieder – auch Eltern nicht. Nicht-Mitglieder bekommen einen Löschhinweis.
         val chatId = when (base.type) {

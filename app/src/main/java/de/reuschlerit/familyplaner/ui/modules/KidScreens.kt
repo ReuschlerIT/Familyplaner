@@ -71,15 +71,8 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
     val changes by vm.timetableChanges.collectAsStateWithLifecycle()
     val myId = me?.member?.id
     var locations by remember { mutableStateOf<List<MemberLocation>>(emptyList()) }
-    var sosMessage by remember { mutableStateOf<String?>(null) }
     var reward by remember { mutableStateOf(false) }
-    val emergency by vm.emergency.collectAsStateWithLifecycle()
     val statuses by vm.statuses.collectAsStateWithLifecycle()
-    val alarmPin by vm.alarmPin.collectAsStateWithLifecycle()
-    val finding by SosAlarm.finding.collectAsStateWithLifecycle()
-    var callPopup by remember { mutableStateOf(false) }
-    var pinDialog by remember { mutableStateOf(false) }
-    val alarmOn by SosAlarm.active.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Für den Notruf per langem SOS-Druck: Anruf-Erlaubnis einmal vorab erfragen, nicht erst im Ernstfall.
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -168,42 +161,61 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                 // Kindgerechte Einkaufsliste mit Bildern (Kinder können dort nur abhaken)
                 BigButton("🛒", "Einkaufsliste", Modifier.fillMaxWidth()) { nav.navigate("shopping") }
             }
-            item {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    KidSosButton(
-                        Modifier.size(170.dp),
-                        onTap = { sosMessage = "SOS wird gesendet …"; mapVm.sendSos { sosMessage = it } },
-                        onHold = {
-                            sosMessage = "Alarm! SOS wird gesendet …"
-                            SosAlarm.start(context)
-                            mapVm.sendSos { sosMessage = it }
-                            callPopup = true
-                        },
-                        onStopRequest = {
-                            val p = alarmPin.firstOrNull()?.data
-                            // Nach mehr als 5 Sekunden SOS-Alarm nur mit PIN beenden (Suchton immer ohne)
-                            if (p != null && !SosAlarm.finding.value && System.currentTimeMillis() - SosAlarm.startedAt > 5_000) pinDialog = true
-                            else SosAlarm.stop(context)
-                        },
-                    )
-                    if (alarmOn && !finding) TextButton(onClick = { callPopup = true }) { Text("📞 Jemanden anrufen", fontSize = 18.sp) }
-                    Text(
-                        if (alarmOn) "Alarm läuft – zum Beenden kurz drücken" + (if (alarmPin.isNotEmpty() && !finding) " (nach 5 Sekunden mit PIN)" else "")
-                        else "Kurz drücken: Eltern benachrichtigen\n1 Sekunde halten: lauter Alarm",
-                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
-                        color = if (alarmOn) Color(0xFFC62828) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = if (alarmOn) FontWeight.Bold else null,
-                    )
-                    sosMessage?.let { Text(it, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)) }
-                }
-            }
+            item { SosPanel(vm, mapVm, Modifier.fillMaxWidth()) }
             item { Spacer(Modifier.height(30.dp)) }
         }
         if (reward) RewardOverlay { reward = false }
-        if (callPopup) SosCallPopup(parents, emergency.firstOrNull { it.data.memberId == myId }?.data?.contacts.orEmpty()) { callPopup = false }
-        val pinData = alarmPin.firstOrNull()?.data
-        if (pinDialog && pinData != null) AlarmPinDialog(pinData, onUnlocked = { pinDialog = false; SosAlarm.stop(context) }, onDismiss = { pinDialog = false })
     }
+}
+
+/**
+ * SOS-Knopf samt Hinweisen, Anruf-Auswahl und PIN-Abfrage – auf der Kinder-Startseite und im SOS-Widget.
+ * Kurz drücken: Eltern benachrichtigen. 1 Sekunde halten: lauter Alarm + Anruf-Auswahl.
+ */
+@Composable
+fun SosPanel(vm: ModulesViewModel, mapVm: MapViewModel, modifier: Modifier = Modifier, buttonSize: androidx.compose.ui.unit.Dp = 170.dp) {
+    val me by vm.me.collectAsStateWithLifecycle()
+    val members by vm.members.collectAsStateWithLifecycle()
+    val emergency by vm.emergency.collectAsStateWithLifecycle()
+    val alarmPin by vm.alarmPin.collectAsStateWithLifecycle()
+    val finding by SosAlarm.finding.collectAsStateWithLifecycle()
+    val alarmOn by SosAlarm.active.collectAsStateWithLifecycle()
+    var sosMessage by remember { mutableStateOf<String?>(null) }
+    var callPopup by remember { mutableStateOf(false) }
+    var pinDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val myId = me?.member?.id
+    val parents = members.filter { it.role == Role.PARENT }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        KidSosButton(
+            Modifier.size(buttonSize),
+            onTap = { sosMessage = "SOS wird gesendet …"; mapVm.sendSos { sosMessage = it } },
+            onHold = {
+                sosMessage = "Alarm! SOS wird gesendet …"
+                SosAlarm.start(context)
+                mapVm.sendSos { sosMessage = it }
+                callPopup = true
+            },
+            onStopRequest = {
+                val p = alarmPin.firstOrNull()?.data
+                // Nach mehr als 5 Sekunden SOS-Alarm nur mit PIN beenden (Suchton immer ohne)
+                if (p != null && !SosAlarm.finding.value && System.currentTimeMillis() - SosAlarm.startedAt > 5_000) pinDialog = true
+                else SosAlarm.stop(context)
+            },
+        )
+        if (alarmOn && !finding) TextButton(onClick = { callPopup = true }) { Text("📞 Jemanden anrufen", fontSize = 18.sp) }
+        Text(
+            if (alarmOn) "Alarm läuft – zum Beenden kurz drücken" + (if (alarmPin.isNotEmpty() && !finding) " (nach 5 Sekunden mit PIN)" else "")
+            else "Kurz drücken: Eltern benachrichtigen\n1 Sekunde halten: lauter Alarm",
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+            color = if (alarmOn) Color(0xFFC62828) else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (alarmOn) FontWeight.Bold else null,
+        )
+        sosMessage?.let { Text(it, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)) }
+    }
+    if (callPopup) SosCallPopup(parents, emergency.firstOrNull { it.data.memberId == myId }?.data?.contacts.orEmpty()) { callPopup = false }
+    val pinData = alarmPin.firstOrNull()?.data
+    if (pinDialog && pinData != null) AlarmPinDialog(pinData, onUnlocked = { pinDialog = false; SosAlarm.stop(context) }, onDismiss = { pinDialog = false })
 }
 
 private fun placePhrase(zone: String): String = when (zone.lowercase()) {

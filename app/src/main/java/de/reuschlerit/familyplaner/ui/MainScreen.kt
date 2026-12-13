@@ -126,6 +126,8 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("gallery", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery" })) { de.reuschlerit.familyplaner.ui.phase3.GalleryScreen(nav) }
             composable("gallery/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery/{id}" })) { e -> de.reuschlerit.familyplaner.ui.phase3.AlbumScreen(nav, e.arguments?.getString("id")!!) }
             composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }
+            composable("cycle", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/cycle" })) { de.reuschlerit.familyplaner.cycle.CycleScreen(nav) }
+            composable("cycle-settings") { de.reuschlerit.familyplaner.cycle.CycleSettingsScreen(nav) }
             composable("calendar") { CalendarScreen(vm, nav) }
             composable(
                 "event/{id}?title={title}&start={start}&allDay={allDay}",

@@ -72,6 +72,26 @@ class CallActivity : ComponentActivity() {
         }
     }
 
+    // Solange der Anrufbildschirm zu sehen ist, verdeckt kein Klingel-Banner die Knöpfe.
+    override fun onResume() {
+        super.onResume()
+        if (calls.state.value.phase == CallManager.Phase.INCOMING) CallNotifier.hideIncoming(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        val st = calls.state.value
+        if (st.phase == CallManager.Phase.INCOMING && !isFinishing) st.callId?.let { CallNotifier.restoreIncoming(this, it) }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        // Lautstärketasten beim Klingeln: wie beim Telefon nur den Klingelton stummschalten
+        if ((keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP) && calls.state.value.phase == CallManager.Phase.INCOMING) {
+            calls.silenceRinging(); return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
@@ -131,7 +151,7 @@ private fun CallUi(
         Column(Modifier.fillMaxWidth().padding(top = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             MemberAvatar(st.peer, 140.dp)
             Spacer(Modifier.height(20.dp))
-            Text(st.peer?.name ?: "Familie", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Text(st.peer?.name ?: st.peerName ?: "Familie", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(status, color = Color.White.copy(alpha = 0.85f), fontSize = 20.sp)
         }

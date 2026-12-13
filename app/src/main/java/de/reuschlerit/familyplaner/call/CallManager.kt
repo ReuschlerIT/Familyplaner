@@ -41,6 +41,8 @@ class CallManager @Inject constructor(
         val muted: Boolean = false,
         val speaker: Boolean = false,
         val message: String? = null,
+        /** Name des Anrufers, falls er (noch) nicht in der Mitgliederliste ist. */
+        val peerName: String? = null,
     )
 
     private val _state = MutableStateFlow(State())
@@ -110,8 +112,9 @@ class CallManager @Inject constructor(
             scope.launch { runCatching { api.callSignal(callId, CallSignal("decline")) } }
             return
         }
+        _state.value = State(Phase.INCOMING, callId, peerName = fromName)
+        CallRinger.start(context)
         CallNotifier.showIncoming(context, callId, fromName ?: "Familie", avatar)
-        _state.value = State(Phase.INCOMING, callId)
         watchJob?.cancel()
         watchJob = scope.launch {
             _state.value = _state.value.copy(peer = member(fromId))
@@ -128,6 +131,7 @@ class CallManager @Inject constructor(
     fun accept(callId: String) {
         if (_state.value.callId == callId && _state.value.phase in setOf(Phase.CONNECTING, Phase.ACTIVE)) return
         watchJob?.cancel()
+        CallRinger.stop()
         CallNotifier.cancelIncoming(context)
         _state.value = _state.value.copy(phase = Phase.CONNECTING, callId = callId)
         job?.cancel()
@@ -155,6 +159,7 @@ class CallManager @Inject constructor(
     }
 
     fun decline(callId: String) {
+        CallRinger.stop()
         CallNotifier.cancelIncoming(context)
         scope.launch { runCatching { api.callSignal(callId, CallSignal("decline")) } }
         if (_state.value.callId == callId) end(null)
@@ -167,6 +172,9 @@ class CallManager @Inject constructor(
     }
 
     // ---------------- Bedienung ----------------
+
+    /** Klingeln stummschalten (Lautstärketaste), der Anruf klingelt still weiter. */
+    fun silenceRinging() = CallRinger.stop()
 
     fun toggleMute() {
         val m = !_state.value.muted
@@ -309,6 +317,7 @@ class CallManager @Inject constructor(
     private fun end(message: String?) {
         if (_state.value.phase == Phase.ENDED || _state.value.phase == Phase.IDLE) return
         stopRingback()
+        CallRinger.stop()
         disconnectJob?.cancel()
         watchJob?.cancel()
         val j = job; job = null

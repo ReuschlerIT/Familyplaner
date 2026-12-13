@@ -28,6 +28,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- Optional: Anrufbildschirm auch bei entsperrtem Handy sofort zeigen (Nutzer erlaubt es in den Einstellungen) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- UnifiedPush-Verteiler (z. B. ntfy) finden -->
@@ -152,6 +154,19 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_meal" />
         </receiver>
+
+        <!-- SOS-Knopf als Widget (öffnet den SOS-Bildschirm direkt) -->
+        <receiver android:name=".sos.SosWidgetReceiver" android:exported="true" android:label="Familyplaner: SOS">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sos" />
+        </receiver>
+        <activity
+            android:name=".sos.SosActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:taskAffinity="de.reuschlerit.familyplaner.sos"
+            android:theme="@style/Theme.Familyplaner" />
 
         <receiver android:name=".widgets.CountdownWidgetReceiver" android:exported="true" android:label="Familyplaner: Countdowns">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

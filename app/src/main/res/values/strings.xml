@@ -6,4 +6,5 @@
     <string name="widget_desc_timetable">Stundenplan von heute</string>
     <string name="widget_desc_meal">Heute gibt es …</string>
     <string name="widget_desc_countdown">Wie lange noch bis Ferien, Urlaub, Geburtstag …</string>
+    <string name="widget_desc_sos">Großer SOS-Knopf – Hilfe holen, ohne die App zu öffnen</string>
 </resources>

@@ -65,6 +65,7 @@ object ModuleCatalog {
         AppModule("trips", "Urlaub", Icons.Default.Luggage, 0xFF2563EB, "trips", Module.TRIPS, TRAVEL, "Reisen, Packlisten"),
         AppModule("weather", "Urlaubswetter", Icons.Default.WbSunny, 0xFFEAB308, "weather-places", Module.WEATHER, TRAVEL, "Wetter an anderen Orten"),
 
+        AppModule("cycle", "Periodenkalender", Icons.Default.WaterDrop, 0xFFE91E63, "cycle", Module.CYCLE, HEALTH, "Zyklus, Vorhersage – privat"),
         AppModule("medication", "Medikamente", Icons.Default.Medication, 0xFFDC2626, "medication", Module.MEDICATION, HEALTH, "Einnahme, Arzttermine"),
         AppModule("emergency", "Notfall-Infos", Icons.Default.LocalHospital, 0xFFB91C1C, "emergency", Module.EMERGENCY, HEALTH, "Allergien, Ärzte – offline"),
 

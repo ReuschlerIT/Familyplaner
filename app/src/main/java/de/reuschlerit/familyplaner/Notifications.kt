@@ -74,6 +74,7 @@ object Notifications {
             },
         )
         nm.createNotificationChannel(NotificationChannel(CHANNEL_SYSTEM, "System und Tests", NotificationManager.IMPORTANCE_DEFAULT))
+        de.reuschlerit.familyplaner.cycle.CycleReminders.channel(context)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_LOCATION_SERVICE, "Standort teilen (dauerhaft)", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Pflicht-Hinweis von Android, solange der Standort mit der Familie geteilt wird."

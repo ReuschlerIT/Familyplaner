@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.5.0"
+    const val VERSION_NAME = "0.6.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -27,6 +27,8 @@ enum class Module {
     HOME, CALENDAR, TASKS, MAP, CHAT, PINBOARD, SHOPPING, MEALS, TIMETABLE, ALLOWANCE,
     WISHLIST, WEATHER, HOUSEHOLD_BOOK, CARDS, HOLIDAYS, TRIPS, EMERGENCY, RIDES,
     BIRTHDAYS, GALLERY, MEDICATION, COUNTDOWNS,
+    /** Periodenkalender – jede sieht nur ihre eigenen Daten (außer bei Freigabe). */
+    CYCLE,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */
@@ -72,7 +74,9 @@ object Permissions {
         )
         val base = when (template) {
             PermissionTemplate.CHILD_UNDER_10 -> young
-            PermissionTemplate.CHILD_10_PLUS, PermissionTemplate.TEEN -> older
+            PermissionTemplate.CHILD_10_PLUS -> older
+            // Jugendliche: eigener (privater) Periodenkalender
+            PermissionTemplate.TEEN -> older + (Module.CYCLE to write)
         }
         return Module.entries.associateWith { module ->
             if (module in PARENT_ONLY) PermissionLevel.NONE else base[module] ?: PermissionLevel.NONE

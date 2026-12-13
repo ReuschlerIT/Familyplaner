@@ -260,6 +260,15 @@ fun NotificationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, memb
                         Unit
                     }
                     StatusRow(battery, "Akku-Optimierung", if (battery) "Ausgenommen" else "Kann Benachrichtigungen verzögern", if (battery) null else "Ausnehmen", batteryAction)
+                    // App-Anrufe: Anrufbildschirm statt nur Benachrichtigung
+                    val fullScreen = remember(tick) { de.reuschlerit.familyplaner.call.CallNotifier.canFullScreen(context) }
+                    val overlay = remember(tick) { Settings.canDrawOverlays(context) }
+                    StatusRow(fullScreen, "Anrufbildschirm bei gesperrtem Handy", if (fullScreen) "Erlaubt" else "Aus – Anrufe erscheinen nur als Benachrichtigung", if (fullScreen) null else "Erlauben") {
+                        runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallNotifier.fullScreenSettings(context)) }
+                    }
+                    StatusRow(overlay, "Anrufbildschirm bei entsperrtem Handy", if (overlay) "Erlaubt" else "„Über anderen Apps einblenden“ erlauben, sonst nur Banner", if (overlay) null else "Erlauben") {
+                        runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallNotifier.overlaySettings(context)) }
+                    }
                     ManufacturerHint()
                     Button(onClick = { mapVm.sendTest { message = it } }, modifier = Modifier.padding(top = 6.dp)) { Text("Test-Benachrichtigung senden") }
                 }

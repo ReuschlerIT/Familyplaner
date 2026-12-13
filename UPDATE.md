@@ -1,3 +1,64 @@
+# Update: Version 0.6.0
+
+Datum: 13. Dezember 2026 · Anrufbildschirm, SOS-Widget, Periodenkalender
+
+## Deutsch
+
+### Neu in der App
+- **Anrufe mit Anrufbildschirm, Klingelton und Vibration:**
+  - Ein App-Anruf öffnet jetzt einen Anrufbildschirm mit Annehmen und Ablehnen, auch bei gesperrtem Handy. Vorher kam nur eine Benachrichtigung.
+  - Das Handy klingelt mit dem eingestellten Klingelton und vibriert, bis angenommen, abgelehnt oder aufgelegt wird. Die Lautstärketaste macht es leise.
+  - Wie bei normalen Anrufen: lautlos = kein Ton, Vibration = nur vibrieren.
+  - Zwei neue Zeilen im Selbsttest (*Mehr → Benachrichtigungen*): „Anrufbildschirm bei gesperrtem Handy“ und „… bei entsperrtem Handy“ (Erlaubnis *Über anderen Apps einblenden*). Antippen öffnet die passende Einstellung.
+  - Der Name des Anrufers erscheint auch, wenn das Mitglied gerade erst beigetreten ist.
+- **SOS-Widget** für den Startbildschirm: roter SOS-Knopf (1 × 1). Antippen öffnet sofort den Notfall-Bildschirm mit dem gleichen SOS-Knopf wie in der App (kurz drücken: Eltern benachrichtigen, 1 Sekunde halten: lauter Alarm). Das Kind muss die App nicht erst öffnen.
+- **Periodenkalender** (*Mehr → Periodenkalender*):
+  - Heute-Ansicht mit Tagen bis zur Periode, Zyklustag, fruchtbaren Tagen und Eisprung; Knopf „Periode hat begonnen“ bzw. „endet heute“.
+  - Monatskalender mit Periode, erwarteter Periode, fruchtbaren Tagen und Eisprung; Tage einzeln als Periodentag markieren.
+  - Tagebuch: Blutung, Symptome, Stimmung, Temperatur, Gewicht, Intimität, Tests, Pille, Wasser, Schlaf, Notiz.
+  - Analyse: mittlere Zyklus- und Periodenlänge, alle Zyklen als Punktleiste, Temperaturkurve, häufigste Symptome.
+  - Erinnerungen vor der Periode, an fruchtbare Tage und an die Pille, standardmäßig diskret formuliert.
+  - **Import** aus der App „Periodenkalender“ (Sicherungsdatei `.pc`), aus CSV/Text, Kalenderdateien (`.ics`) und JSON, mit Vorschau und ohne Doppelte. **Export** als CSV.
+  - **Privat:** nur die Person selbst sieht ihre Daten (auch Eltern nicht), verschlüsselt auf dem Server. Optional Freigabe an ausgewählte Mitglieder (Partner-Modus) und Sperre mit Fingerabdruck/PIN.
+  - Jugendliche (Vorlage „Teenager“) haben den Bereich automatisch, für andere Kinder schalten Eltern ihn frei.
+
+### Neu auf dem Server
+- Drei neue Datensatz-Typen für den Periodenkalender, verschlüsselt gespeichert.
+- Nur die Besitzerin bzw. der Besitzer darf schreiben. Andere bekommen die Einträge nicht, auch Eltern nicht, außer bei Freigabe. Wird eine Freigabe zurückgenommen, löschen die betroffenen Handys die Daten.
+- **Server muss aktualisiert werden** (`sudo familyplaner-update`), sonst lehnt er die neuen Einträge ab.
+
+### Getestet
+- Alle automatischen Tests bestanden (`:shared:test :server:test`, App-Tests), darunter neu: Vorhersage, Verspätung, Import (.pc, CSV, ICS, JSON), Datenschutz und Zurücknehmen der Freigabe auf dem Server.
+- Import mit einer echten Periodenkalender-Sicherung geprüft: Werte stimmen mit der Original-App überein.
+- Im Android-Emulator: Periodenkalender (Import, Heute, Kalender, Analyse), Anruf im Vordergrund und bei gesperrtem Handy (Bildschirm wacht auf, Klingelton und Vibration laufen, enden beim Auflegen und Ablehnen), SOS-Widget (hinzufügen, antippen, SOS gesendet).
+- **Nicht auf einem echten Handy geprüft.** Besonders Samsung kann bei Vollbild-Anrufen eigene Einstellungen haben.
+
+### Bekannte Einschränkungen
+- Bei entsperrtem Handy erscheint ohne die Erlaubnis „Über anderen Apps einblenden“ nur ein Banner (Android-Vorgabe).
+- Die Zyklus-Vorhersage ist eine Schätzung und kein Verhütungsmittel.
+
+## English
+
+Version 0.6.0 (13 December 2026):
+- **Incoming calls with a call screen, ringtone and vibration:** an app call now opens a full call screen with answer/decline, even on the lock screen (before: only a notification). It rings with the phone’s ringtone and vibrates until answered, declined or hung up; volume keys silence it. Silent mode means no sound, as with normal calls. Two new rows in *More → Notifications → Self-test* show whether the needed permissions (full-screen notifications, display over other apps) are granted.
+- **SOS widget:** a red SOS button on the home screen (1 × 1). Tapping it opens the emergency screen with the same SOS button as in the app, so a child doesn’t have to open the app first.
+- **Period calendar** (*More → Period calendar*): today view with days until the next period, cycle day, fertile window and ovulation; month calendar; daily log (flow, symptoms, mood, temperature, weight, intimacy, tests, pill, water, sleep, notes); analysis with averages, all cycles and a temperature chart; discreet reminders. **Import** from the “Period Calendar” app backup (`.pc`), CSV/text, `.ics` and JSON with a preview; **export** as CSV.
+- **Private by design:** only the owner sees their data (parents too can’t), stored encrypted on the server. Optional sharing with chosen members (partner mode) and fingerprint/PIN lock. Teens get the module automatically; parents can enable it for other children.
+- **Server update required** (`sudo familyplaner-update`): new record types.
+- Tested with automated tests, a real backup file and in the Android emulator; not yet on a real phone.
+
+## Français
+
+Version 0.6.0 (13 décembre 2026) :
+- **Appels avec écran d’appel, sonnerie et vibration :** un appel dans l’app ouvre maintenant un écran d’appel avec Répondre/Refuser, même téléphone verrouillé (avant : seulement une notification). Le téléphone sonne avec sa sonnerie et vibre jusqu’à la réponse, au refus ou au raccrochage ; les touches de volume coupent la sonnerie. En mode silencieux, pas de son, comme pour un appel normal. Deux nouvelles lignes dans *Plus → Notifications → Autotest* indiquent si les autorisations nécessaires (notifications plein écran, affichage par-dessus les autres applis) sont accordées.
+- **Widget SOS :** un bouton SOS rouge sur l’écran d’accueil (1 × 1). Un appui ouvre l’écran d’urgence avec le même bouton SOS que dans l’app : l’enfant n’a pas besoin d’ouvrir l’app.
+- **Calendrier des règles** (*Plus → Calendrier des règles*) : vue du jour (jours avant les prochaines règles, jour du cycle, fenêtre fertile, ovulation), calendrier mensuel, journal quotidien (flux, symptômes, humeur, température, poids, rapports, tests, pilule, eau, sommeil, notes), analyse avec moyennes, tous les cycles et courbe de température, rappels discrets. **Import** depuis la sauvegarde de l’app « Period Calendar » (`.pc`), CSV/texte, `.ics` et JSON avec aperçu ; **export** en CSV.
+- **Privé :** seule la personne concernée voit ses données (pas même les parents), chiffrées sur le serveur. Partage optionnel avec des membres choisis (mode partenaire) et verrouillage par empreinte/PIN. Les adolescents ont le module automatiquement ; les parents peuvent l’activer pour les autres enfants.
+- **Mise à jour du serveur nécessaire** (`sudo familyplaner-update`) : nouveaux types de données.
+- Testé avec les tests automatiques, un vrai fichier de sauvegarde et dans l’émulateur Android ; pas encore sur un vrai téléphone.
+
+---
+
 # Update: Version 0.5.0
 
 Datum: 11. Dezember 2026 · Etappe 5b der Worklist (Module Phase 3)

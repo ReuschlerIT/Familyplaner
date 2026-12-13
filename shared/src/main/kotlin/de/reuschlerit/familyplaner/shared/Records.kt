@@ -52,9 +52,16 @@ object RecordTypes {
     const val ROUTINE = "routine"
     const val MEMBER_STATUS = "member_status"
     const val ALARM_PIN = "alarm_pin"
+    // Periodenkalender (nur Besitzerin und freigegebene Mitglieder)
+    const val CYCLE_PERIOD = "cycle_period"
+    const val CYCLE_DAY = "cycle_day"
+    const val CYCLE_SETTINGS = "cycle_settings"
+
+    /** Zyklusdaten: privat, auch Eltern sehen sie nur mit Freigabe. */
+    val CYCLE: Set<String> by lazy { setOf(CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
 
     /** Werden auf dem Server verschlüsselt gespeichert (Codes, Finanzen, Gesundheit – Abschnitt 13). */
-    val ENCRYPTED: Set<String> by lazy { setOf(CODE, BOOK_ENTRY, STANDING_ORDER, BUDGET, MEDICATION, MED_INTAKE, APPOINTMENT, EMERGENCY_INFO) }
+    val ENCRYPTED: Set<String> by lazy { setOf(CODE, BOOK_ENTRY, STANDING_ORDER, BUDGET, MEDICATION, MED_INTAKE, APPOINTMENT, EMERGENCY_INFO, CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
 
     data class Spec<T>(val type: String, val module: Module, val serializer: KSerializer<T>)
 
@@ -100,6 +107,9 @@ object RecordTypes {
         Spec(ROUTINE, Module.TASKS, RoutineData.serializer()),
         Spec(MEMBER_STATUS, Module.MAP, MemberStatusData.serializer()),
         Spec(ALARM_PIN, Module.HOME, AlarmPinData.serializer()),
+        Spec(CYCLE_PERIOD, Module.CYCLE, CyclePeriodData.serializer()),
+        Spec(CYCLE_DAY, Module.CYCLE, CycleDayData.serializer()),
+        Spec(CYCLE_SETTINGS, Module.CYCLE, CycleSettingsData.serializer()),
     ).associateBy { it.type }
 
     fun moduleOf(type: String): Module? = all[type]?.module

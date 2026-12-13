@@ -1,6 +1,6 @@
 # Familyplaner – Anleitung
 
-Stand: Version 0.5.0 (11. Dezember 2026)
+Stand: Version 0.6.0 (13. Dezember 2026)
 
 Der Familyplaner besteht aus zwei Teilen:
 
@@ -373,7 +373,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Heute** | Termine, Aufgaben, Essen, Fahrten, Geburtstage, Wetter und Countdowns auf einen Blick. |
 | **Kalender** | Familientermine, auch wiederkehrend. Ferien, Feiertage, Reisen, Arzttermine und Fahrten erscheinen automatisch. Import aus dem Handy-Kalender über *Mehr → Kalender importieren*. |
 | **Aufgaben** | Mit Bild, Punkten und Erledigt-Haken. Kinder bekommen eine Belohnungs-Animation. |
-| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). |
+| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). Ein Anruf öffnet einen Anrufbildschirm zum Annehmen, klingelt und vibriert (siehe 4.3). |
 | **Karte** | Wo ist wer? Standort teilen, Verlauf, **Sicherheitszonen** (z. B. Meldung „Lena ist in der Schule angekommen“; Ort per Adresssuche oder Tippen auf die Karte). Startet in **3D**; unten rechts umschalten zwischen **2D/3D** und **Satellit/Karte**. Zoomen mit zwei Fingern. |
 | **Wo ist …?** | Zeigt, wo die Eltern sind. Haben sie einen Schnell-Status gesetzt (z. B. „ist auf dem Heimweg“), steht dieser dort. |
 | **SOS** | Großer Knopf. **Kurz drücken:** schickt allen Eltern sofort eine Meldung mit Standort. **1 Sekunde halten** (der Kreis um den Knopf füllt sich): Meldung und ein sehr lauter Sirenenton, auch bei lautlosem Handy. Dazu öffnet sich ein Fenster mit großen Bildern der Eltern (und den Notfallkontakten): Antippen ruft direkt an. Das Fenster schließt ein Tipp daneben, die Zurück-Taste oder „Schließen“; „Jemanden anrufen“ öffnet es wieder. Der Ton hört erst auf, wenn man noch einmal kurz auf SOS drückt. Läuft er schon länger als 5 Sekunden, ist dafür die 4-stellige **Alarm-PIN** nötig, die Eltern unter *Mehr → SOS-Alarm-PIN* festlegen. Die App fragt einmal nach der Erlaubnis zum Telefonieren. |
@@ -386,8 +386,47 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Taschengeld** | Automatische Gutschrift, Aufgaben-Bonus, Sparziele. |
 | **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
 | **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
+| **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.3). |
 
-### 4.3 Neu in Version 0.5.0
+### 4.3 Neu in Version 0.6.0
+
+**Anrufe: Anrufbildschirm, Klingelton und Vibration**
+
+- Ein App-Anruf öffnet jetzt einen **Anrufbildschirm** mit großem Bild, Name und den Knöpfen **Ablehnen** und **Annehmen**, auch bei gesperrtem Handy.
+- Das Handy **klingelt mit dem eingestellten Klingelton und vibriert**, bis angenommen, abgelehnt oder aufgelegt wird (höchstens etwa 50 Sekunden). Die Lautstärketaste schaltet das Klingeln stumm.
+- Wie bei einem normalen Anruf gilt: Steht das Handy auf **lautlos**, klingelt es nicht. Bei **Vibration** vibriert es nur.
+- Damit der Bildschirm immer erscheint, braucht die App zwei Erlaubnisse. Der Stand steht unter **Mehr → Benachrichtigungen → Selbsttest**:
+  - **„Anrufbildschirm bei gesperrtem Handy“** (Android 14 und neuer: *Vollbild-Benachrichtigungen*). Antippen öffnet die Einstellung.
+  - **„Anrufbildschirm bei entsperrtem Handy“** (*Über anderen Apps einblenden*). Ohne diese Erlaubnis zeigt Android bei entsperrtem Handy nur ein Banner oben mit Annehmen/Ablehnen. Das ist eine Vorgabe von Android.
+- Auch hier gilt: ntfy und Akku-Optimierung wie in 2.2 und 2.3 einrichten, sonst kommt der Anruf zu spät an.
+
+**SOS-Widget**
+
+- Neues Widget **„Familyplaner: SOS“** (1 × 1, vergrößerbar): ein roter SOS-Knopf auf dem Startbildschirm. Hinzufügen wie in 4.5 beschrieben.
+- Antippen öffnet sofort den Notfall-Bildschirm mit dem **gleichen SOS-Knopf** wie in der App: kurz drücken benachrichtigt die Eltern, 1 Sekunde halten startet zusätzlich den lauten Alarm und das Anruffenster.
+- Das Widget sendet absichtlich nicht schon beim ersten Antippen. So löst es in der Hosentasche keinen Fehlalarm aus.
+
+**Periodenkalender** (*Mehr → Periodenkalender*)
+
+- **Heute:** Tage bis zur nächsten Periode, Zyklustag, fruchtbare Tage und Eisprung, die Wahrscheinlichkeit schwanger zu werden, Knopf **„Periode hat begonnen“** bzw. **„Periode endet heute“**.
+- **Kalender:** Monatsansicht mit Periode (rot), erwarteter Periode (hellrot), fruchtbaren Tagen (gelb, 🌱) und Eisprung (orange). Tag antippen → Schalter **Periodentag** oder **Bearbeiten**.
+- **Tagebuch** pro Tag: Blutung, Symptome, Stimmung, Temperatur, Gewicht, Ausfluss, Intimität (mit/ohne Schutz), Eisprung- und Schwangerschaftstest, Pille, Wasser, Schlaf und Notiz.
+- **Analyse:** mittlere Zyklus- und Periodenlänge, kürzester und längster Zyklus, alle Zyklen als Punktleiste, Temperaturkurve, häufigste Symptome.
+- **Vorhersage:** Durchschnitt der letzten 6 Zyklen. Eisprung 14 Tage vor der nächsten Periode, fruchtbar 5 Tage davor bis 1 Tag danach. Die Werte lassen sich in den Einstellungen auch fest vorgeben.
+- **Erinnerungen** (Zahnrad oben rechts): vor der Periode, zu Beginn der fruchtbaren Tage, tägliche Pille. Standardmäßig **diskret** („Erinnerung aus deinem Kalender“), ohne Hinweis auf den Inhalt.
+- **Import** (Zahnrad → *Daten → Importieren*):
+  - Sicherung der App **„Periodenkalender“** (Datei `.pc`, in der App unter *Sichern & Wiederherstellen* erstellen und z. B. per WhatsApp oder in den Download-Ordner schicken). Perioden, Notizen und Temperatur werden übernommen, Schwangerschafts-Einträge übersprungen.
+  - **CSV- oder Textdateien** mit Datumsangaben (z. B. Export aus Clue, Flo oder einer Tabelle), **Kalenderdateien (.ics)** und **JSON**.
+  - Vor dem Übernehmen zeigt eine Vorschau, was gefunden wurde. Bereits vorhandene Perioden werden nicht doppelt angelegt.
+- **Export** als CSV-Datei und **Alles löschen**.
+- **Datenschutz:**
+  - Die Einträge sieht **nur die Person selbst**, auch Eltern nicht. Der Server speichert sie verschlüsselt.
+  - Optional **Partner-Freigabe**: ausgewählte Mitglieder sehen Vorhersage und Kalender, auf Wunsch auch das Tagebuch. Die Freigabe kann jederzeit zurückgenommen werden; die Daten verschwinden dann von deren Handys.
+  - Optional **Sperre** mit Fingerabdruck oder Handy-PIN. Mit Sperre sind in diesem Bereich auch Screenshots und die Vorschau im App-Wechsler gesperrt.
+- **Wer bekommt den Bereich?** Jugendliche (Vorlage „Teenager“) haben ihn automatisch. Für andere Kinder schalten Eltern ihn unter *Mehr → Familienmitglieder* → Schild-Symbol → **Periodenkalender** frei (siehe 3.4). Eltern haben ihn immer.
+- Die Vorhersage ist eine Schätzung und **kein Verhütungsmittel**.
+
+### 4.4 Neu in Version 0.5.0
 
 **Haushaltsbuch** (nur Eltern, *Mehr → Haushaltsbuch*)
 
@@ -438,17 +477,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - Ferien, Weihnachten, Reisen und Geburtstage erscheinen automatisch, eigene kommen mit **+** dazu.
 - Die nächsten Countdowns erscheinen auf „Heute“. Für Kinder heißt es „Noch 12 × schlafen“.
 
-### 4.4 Widgets für den Startbildschirm
+### 4.5 Widgets für den Startbildschirm
 
-Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gibt fünf Widgets:
+Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gibt sechs Widgets:
 
 - **Heute:** Termine, Essen und Wetter.
 - **Einkaufsliste:** direkt abhaken.
 - **Stundenplan**
 - **Essen heute**
 - **Countdowns**
+- **SOS:** roter Notfall-Knopf, öffnet direkt den SOS-Bildschirm (siehe 4.3).
 
-### 4.5 Standort teilen
+### 4.6 Standort teilen
 
 Unter **Mehr → Standort teilen**:
 
@@ -473,8 +513,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Handy verloren | `familyplaner-admin logout-member <id>` auf dem Server (1.7 bzw. 1.9). Das Gerät verliert sofort den Zugang. |
 | Passwort vergessen (Elternteil) | `familyplaner-admin reset-password <e-mail> <neues-passwort>` (1.7). |
 | Einladung abgelaufen | Unter *Mehr → Mitglied einladen* eine neue erzeugen. |
+| Anruf: nur Banner statt Anrufbildschirm | *Mehr → Benachrichtigungen → Selbsttest*: beide Zeilen „Anrufbildschirm …“ antippen und erlauben (4.3). |
+| Anruf: kein Klingelton | Handy steht auf lautlos oder die Klingeltonlautstärke ist 0. Auf „Ton“ stellen. |
+| Periodenkalender fehlt | Eltern schalten ihn unter *Mehr → Familienmitglieder* → Schild-Symbol frei. Der Server muss auf 0.6.0 aktualisiert sein (1.8). |
+| Periodenkalender-Import findet nichts | Die Sicherung als `.pc`-Datei erstellen, nicht als Screenshot. Bei CSV muss jede Zeile ein Datum enthalten (z. B. `2026-11-22` oder `22.11.2026`). |
 
-### Bekannte Einschränkungen (Version 0.5.0)
+### Bekannte Einschränkungen (Version 0.6.0)
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.

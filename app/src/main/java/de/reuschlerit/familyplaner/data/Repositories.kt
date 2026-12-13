@@ -194,6 +194,19 @@ class SyncRepository @Inject constructor(
         return id
     }
 
+    /** Viele Datensätze auf einmal (z. B. Import) – nur ein Abgleich am Ende. */
+    suspend fun <T> saveMany(type: String, serializer: KSerializer<T>, items: List<Pair<String, T>>, deleteIds: List<String> = emptyList()) {
+        val s = store.session.value ?: return
+        val now = System.currentTimeMillis()
+        deleteIds.forEach { id -> db.records().get(id)?.let { e -> db.records().upsert(e.copy(deleted = true, dirty = true, updatedAt = now)) } }
+        items.forEach { (id, data) ->
+            val existing = db.records().get(id)
+            db.records().upsert(RecordEntity(id, type, existing?.ownerId ?: s.memberId, FamilyJson.encodeToString(serializer, data), false,
+                existing?.seq ?: 0, now, s.memberId, true))
+        }
+        syncSoon()
+    }
+
     suspend fun delete(id: String) {
         val e = db.records().get(id) ?: return
         db.records().upsert(e.copy(deleted = true, dirty = true, updatedAt = System.currentTimeMillis()))
@@ -244,18 +257,21 @@ class SyncRepository @Inject constructor(
         val firstSync = since == 0L
         var changedEvents = false
         var changedRoutines = false
+        var changedCycle = false
         do {
             val page = api.pull(since)
             page.records.forEach { r ->
                 val isNew = apply(r)
                 if (r.type == RecordTypes.EVENT) changedEvents = true
                 if (r.type == RecordTypes.ROUTINE) changedRoutines = true
+                if (r.type in RecordTypes.CYCLE) changedCycle = true
             }
             since = page.latestSeq
             store.lastSeq = since
         } while (page.hasMore)
         if (changedEvents || firstSync) rescheduleReminders()
         if (changedRoutines || firstSync) rescheduleRoutines()
+        if (changedCycle || firstSync) rescheduleCycle()
     }
 
     /** Übernimmt einen Datensatz. Liefert true, wenn er auf diesem Gerät neu ist. */
@@ -309,7 +325,9 @@ class SyncRepository @Inject constructor(
                 if (callId.isNotEmpty() && System.currentTimeMillis() - n.createdAt < Calls.RING_TIMEOUT_MS) {
                     val actor = n.actorId?.let { members[it] }
                     val avatar = actor?.avatarMediaId?.let { loadAvatar(it) }
-                    calls.incoming(callId, n.actorId, actor?.name, avatar)
+                    // Neues Mitglied noch nicht im Gerät? Dann den Namen aus dem Titel („📞 Oma ruft an“) nehmen.
+                    val name = actor?.name ?: n.title.removePrefix("📞").removeSuffix("ruft an").trim().ifEmpty { null }
+                    calls.incoming(callId, n.actorId, name, avatar)
                     if (foreground) runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallActivity.showIntent(context, callId)) }
                 }
                 runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
@@ -357,6 +375,14 @@ class SyncRepository @Inject constructor(
             e.data?.let { runCatching { e.id to FamilyJson.decodeFromString(RoutineData.serializer(), it) }.getOrNull() }
         }.filter { me in it.second.memberIds }
         de.reuschlerit.familyplaner.automation.RoutineScheduler.reschedule(context, mine)
+    }
+
+    /** Erinnerungen des eigenen Periodenkalenders neu planen. */
+    suspend fun rescheduleCycle() {
+        val me = store.session.value?.memberId ?: return
+        val periods = items(RecordTypes.CYCLE_PERIOD, CyclePeriodData.serializer()).filter { it.ownerId == me }.map { it.data }
+        val settings = items(RecordTypes.CYCLE_SETTINGS, CycleSettingsData.serializer()).firstOrNull { it.ownerId == me }?.data
+        de.reuschlerit.familyplaner.cycle.CycleReminders.reschedule(context, periods, settings)
     }
 
     private suspend fun rescheduleReminders() {
