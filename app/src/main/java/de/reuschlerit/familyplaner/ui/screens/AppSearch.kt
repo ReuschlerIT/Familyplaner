@@ -97,7 +97,8 @@ object AppSearch {
                 add(SearchEntry("Sicherheitszonen", "Ankunft und Verlassen melden", Icons.Default.Shield, 0xFF0F766E, "zones", "zone schule zuhause ankunft"))
                 add(SearchEntry("Mein Profil", "Name, Foto, Passwort", Icons.Default.Person, 0xFF2563EB, "profile", "profil foto passwort name telefonnummer"))
                 add(SearchEntry("Design", "Hell oder dunkel, Farbe, Schriftgröße, Hintergrund", Icons.Default.Palette, 0xFFDB2777, "design", "design dunkel hell farbe schrift hintergrund wetter kacheln"))
-                add(SearchEntry("Kacheln anordnen", "Reihenfolge und Farben der Kacheln", Icons.Default.Dashboard, 0xFF334155, "tiles-edit", "kacheln sortieren reihenfolge"))
+                val locked = !parent && vm.homeLayouts.value.any { it.data.memberId == vm.myId && it.data.locked }
+                if (!locked) add(SearchEntry("Kacheln anordnen", "Reihenfolge und Farben der Kacheln", Icons.Default.Dashboard, 0xFF334155, "tiles-edit", "kacheln sortieren reihenfolge"))
             }
         }
         return (mods + extra).distinctBy { it.title }

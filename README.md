@@ -22,6 +22,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Chat** mit Fotos, Sprachnachrichten und **App-Anrufen** über WLAN oder mobile Daten, ohne Telefonnummer, mit Anrufbildschirm und Klingelton.
 - **Anrufe** als eigene Kachel; Kinder und Gäste rufen nur nach Freigabe durch einen Elternteil an.
 - **Suche** unter „Mehr“: Bereiche, Spiele und Einstellungen per Stichwort finden.
+- **Startseite „Heute“ für Kinder** von den Eltern einrichten: Kacheln und Karten auswählen und anordnen.
 - **Mitglieder endgültig löschen** auf dem Server (`familyplaner-admin remove-member <id>`); Chats und Medien bleiben.
 - **Karte**: Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf.
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm), auch als **Widget** auf dem Startbildschirm.

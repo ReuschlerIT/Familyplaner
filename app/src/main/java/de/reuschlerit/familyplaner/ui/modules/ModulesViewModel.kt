@@ -45,6 +45,7 @@ class ModulesViewModel @Inject constructor(
     val speaker: Speaker,
 ) : ViewModel() {
     val me: StateFlow<MeResponse?> = account.me
+    val homeLayouts = sync.observe(RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val members: StateFlow<List<MemberDto>> = account.members.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private fun <T> flow(type: String, ser: KSerializer<T>) = sync.observe(type, ser).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

@@ -131,6 +131,13 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
     val openShopping = shopping.count { !it.data.checked }
 
     val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
+    // Von den Eltern festgelegte „Heute“-Ansicht (nur für Kinder und Gäste)
+    val layouts by vm.homeLayouts.collectAsStateWithLifecycle()
+    val layout = if (vm.isParent) null else layouts.firstOrNull { it.data.memberId == me?.member?.id }?.data
+    val ownTiles = layout == null || (!layout.locked && design.tileOrder.isNotEmpty())
+    val tileOrder = if (ownTiles) design.tileOrder else layout!!.order
+    val hiddenTiles = if (ownTiles) design.hiddenTiles else layout!!.hidden.toSet()
+    val hiddenWidgets = layout?.hiddenWidgets.orEmpty()
     val chats by vm.chats.collectAsStateWithLifecycle()
     val unread by vm.unreadNotifications.collectAsStateWithLifecycle()
     val chatUnread = chats.sumOf { it.unread }
@@ -202,10 +209,10 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
                     ?.let { w -> { de.reuschlerit.familyplaner.ui.home.HeaderWeather(w, design) } },
             )
         }
-        item { de.reuschlerit.familyplaner.ui.automation.QuickStatusRow(vm, members, me?.member) }
+        if ("status" !in hiddenWidgets) item { de.reuschlerit.familyplaner.ui.automation.QuickStatusRow(vm, members, me?.member) }
         // Kinder sehen ihr Level direkt auf der Startseite (Eltern über die Kachel „Level & Sticker“).
-        if (me?.member?.role == Role.CHILD) item { de.reuschlerit.familyplaner.level.LevelHomeCard(nav) }
-        if (design.showWeather && (design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.TILE || weather == null)) item {
+        if (me?.member?.role == Role.CHILD && "level" !in hiddenWidgets) item { de.reuschlerit.familyplaner.level.LevelHomeCard(nav) }
+        if ("weather" !in hiddenWidgets && design.showWeather && (design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.TILE || weather == null)) item {
             de.reuschlerit.familyplaner.ui.home.WeatherSkyCard(
                 weather, design,
                 onSetPlace = if (weather == null && weatherError != null && vm.isParent) ({ nav.navigate("family") }) else null,
@@ -223,13 +230,15 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
         }
         item {
             val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
-            val mods = catalog.arrange(catalog.visible({ vm.canSee(it) }, vm.isParent), design.tileOrder, design.groupTiles)
-                .filter { it.key !in design.hiddenTiles }
+            // Bei einer Eltern-Vorgabe gilt genau deren Reihenfolge (nicht nach Thema gruppiert).
+            val grouped = design.groupTiles && ownTiles
+            val mods = catalog.arrange(catalog.visible({ vm.canSee(it) }, vm.isParent), tileOrder, grouped)
+                .filter { it.key !in hiddenTiles }
             de.reuschlerit.familyplaner.ui.home.ModuleSections(
                 mods, design.tiles, subtitles, mapOf("chat" to chatUnread),
-                grouped = design.groupTiles, wide = design.wideTiles, detail = design.detailTiles, content = content,
+                grouped = grouped, wide = design.wideTiles, detail = design.detailTiles, content = content,
             ) { m -> if (m.tab) nav.navigateTab(m.route) else nav.navigate(m.route) }
-            TextButton(onClick = { nav.navigate("tiles-edit") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            if (layout?.locked != true) TextButton(onClick = { nav.navigate("tiles-edit") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Icon(Icons.Default.Dashboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Kacheln anpassen")
             }
         }

@@ -188,4 +188,23 @@ class GameServerTest {
         c.services.purge.runPending()
         assertNotNull(c.services.purge.request(papa))
     }
+
+    @Test
+    fun homeLayoutOnlyByParents() = withFamily { c ->
+        val lena = c.lena.memberId
+        val id = HomeLayoutData.idFor(lena)
+        val layout = HomeLayoutData(lena, order = listOf("tasks", "calendar", "kid:tasks"), hidden = listOf("chat", " "), hiddenWidgets = listOf("weather"))
+        // Kind darf seine Startseite nicht selbst festlegen
+        assertFalse(c.push(c.lena.accessToken, RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer(), layout, id).accepted)
+        // Falsche ID wird abgelehnt
+        assertFalse(c.push(c.papa.accessToken, RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer(), layout, java.util.UUID.randomUUID().toString()).accepted)
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer(), layout, id).accepted)
+        // Das Kind bekommt die Vorgabe beim Abgleich (leere Einträge entfernt)
+        val got = c.visible(c.lena.accessToken, RecordTypes.HOME_LAYOUT).single()
+        val l = FamilyJson.decodeFromJsonElement(HomeLayoutData.serializer(), got.data!!)
+        assertEquals(listOf("chat"), l.hidden)
+        assertEquals(listOf("tasks", "calendar"), HomeLayouts.kidCards(l).take(0) + l.order.take(2))
+        assertEquals("tasks", HomeLayouts.kidCards(l).first())
+        assertTrue(l.locked)
+    }
 }

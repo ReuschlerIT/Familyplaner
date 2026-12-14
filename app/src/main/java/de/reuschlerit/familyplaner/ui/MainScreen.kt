@@ -137,6 +137,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("stickers/{member}") { e -> de.reuschlerit.familyplaner.level.StickerAlbumScreen(nav, e.arguments?.getString("member")) }
             composable("calls", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/calls" })) { CallsScreen(vm, nav) }
             composable("search") { AppSearchScreen(vm, nav) }
+            composable("home-layout/{id}") { e -> HomeLayoutScreen(vm, nav, e.arguments?.getString("id")!!) }
             composable("cycle", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/cycle" })) { de.reuschlerit.familyplaner.cycle.CycleScreen(nav) }
             composable("cycle-settings") { de.reuschlerit.familyplaner.cycle.CycleSettingsScreen(nav) }
             composable("calendar") { CalendarScreen(vm, nav) }

@@ -39,6 +39,15 @@ class FamilyViewModel @Inject constructor(
             MemberStatusData(me, emoji, text, now, hours?.let { now + it * 3_600_000L }), MemberStatusData.idFor(me))
     }
 
+    /** „Heute“-Ansichten der Kinder, festgelegt von den Eltern. */
+    val homeLayouts = sync.observe(RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun saveHomeLayout(l: HomeLayoutData) = viewModelScope.launch {
+        sync.save(RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer(), l, HomeLayoutData.idFor(l.memberId))
+    }
+
+    fun resetHomeLayout(memberId: String) = viewModelScope.launch { sync.delete(HomeLayoutData.idFor(memberId)) }
+
     val alarmPin = sync.observe(RecordTypes.ALARM_PIN, AlarmPinData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** SOS-Alarm-PIN festlegen (nur Eltern); gespeichert wird nur ein Hash. */

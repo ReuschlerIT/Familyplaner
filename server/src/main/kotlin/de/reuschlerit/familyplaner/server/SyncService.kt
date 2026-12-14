@@ -512,6 +512,15 @@ class SyncService(
 
             RecordTypes.XP_ENTRY -> throw forbidden("Punkte vergibt nur der Server.")
 
+            RecordTypes.HOME_LAYOUT -> {
+                // „Heute“-Ansicht eines Kindes: nur Eltern legen sie fest.
+                if (!caller.isParent) throw forbidden("Die Startseite legen Mama oder Papa fest.")
+                val l = data?.let { FamilyJson.decodeFromJsonElement<HomeLayoutData>(it) } ?: return null
+                if (id != HomeLayoutData.idFor(l.memberId)) throw badRequest("bad_id", "Ungültige ID für die Startseite.")
+                fun clean(x: List<String>) = x.map { it.trim().take(40) }.filter { it.isNotEmpty() }.distinct().take(100)
+                return FamilyJson.encodeToJsonElement(l.copy(order = clean(l.order), hidden = clean(l.hidden), hiddenWidgets = clean(l.hiddenWidgets)))
+            }
+
             RecordTypes.GAME -> {
                 // Familienspiele: jeder mit Schreibrecht startet ein Spiel; ziehen darf nur, wer an der Reihe ist.
                 // Ersteller und Eltern dürfen zusätzlich überspringen, Spieler ändern, beenden und löschen.

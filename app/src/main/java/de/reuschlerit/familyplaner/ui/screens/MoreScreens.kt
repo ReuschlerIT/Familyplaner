@@ -339,6 +339,11 @@ fun PermissionsScreen(vm: FamilyViewModel, nav: NavHostController, memberId: Str
                         }, label = { Text(label) })
                     }
                 }
+                if (member != null && member.role != Role.PARENT) {
+                    OutlinedButton(onClick = { nav.navigate("home-layout/$memberId") }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Icon(Icons.Default.Dashboard, null); Spacer(Modifier.width(8.dp)); Text("Startseite „Heute“ einrichten")
+                    }
+                }
                 if (member != null && member.role == Role.CHILD) {
                     var kid by remember(member.kidMode) { mutableStateOf(member.kidMode) }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {

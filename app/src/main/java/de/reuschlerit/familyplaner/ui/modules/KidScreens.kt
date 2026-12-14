@@ -85,6 +85,9 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
     val myRides = rides.filter { !it.data.weekly && !it.data.cancelled && myId in it.data.childIds && it.data.at.toLocalDateTime().toLocalDate() == today }.sortedBy { it.data.at }
     val lessons = timetables.firstOrNull { it.data.memberId == myId }?.data?.let { Timetables.lessonsOn(it, changes.map { c -> c.data }, today) }.orEmpty()
     val parents = members.filter { it.role == Role.PARENT }
+    // Von den Eltern festgelegte Reihenfolge und Auswahl der Karten (SOS bleibt immer)
+    val layouts by vm.homeLayouts.collectAsStateWithLifecycle()
+    val layout = layouts.firstOrNull { it.data.memberId == myId }?.data
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -95,77 +98,104 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                     SpeakButton("Hallo ${me?.member?.name ?: ""}! Heute ist ${today.format(dayFmt)}.", vm, 52.dp)
                 }
             }
-            item { de.reuschlerit.familyplaner.level.LevelHomeCard(nav) }
-            item {
-                Button(onClick = { nav.navigate("stickers") }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
-                    Text("📒  Mein Stickeralbum", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-            if (vm.canSee(Module.MEALS)) item { TodayMealCard(vm, onClick = { nav.navigate("meals") }, big = true) }
-            item { de.reuschlerit.familyplaner.ui.phase3.CountdownHomeCard(nav, big = true) }
-            if (vm.canSee(Module.TASKS)) item {
-                val open = myTasks.count { it.data.doneAt == null }
-                KidTile("Meine Aufgaben", if (open == 0) "Alles erledigt. Super!" else "Du hast noch $open Aufgaben: " + myTasks.filter { it.data.doneAt == null }.joinToString(", ") { it.data.title },
-                    vm, Color(0xFFFFF3E0)) {
-                    if (myTasks.isEmpty()) Text("Heute nichts zu tun 🎉", fontSize = 20.sp)
-                    myTasks.forEach { t -> KidTaskRow(t) { vm.toggleTask(t); if (t.data.doneAt == null) { reward = true; vm.speak("Super gemacht!") } } }
-                }
-            }
-            if (vm.canSee(Module.RIDES) && myRides.isNotEmpty()) item {
-                val text = myRides.joinToString(". ") { r ->
-                    val who = vm.member(r.data.driverId)?.name ?: "Noch niemand"
-                    "$who ${if (r.data.direction == RideDirection.BACK) "holt dich" else "fährt dich"} um ${r.data.at.toLocalDateTime().format(timeFmt)} Uhr" +
-                        if (r.data.direction == RideDirection.BACK) " ab" else " zu ${r.data.destination}"
-                }
-                KidTile("Wer holt mich ab?", text, vm, Color(0xFFE3F2FD), onClick = { nav.navigate("rides") }) {
-                    myRides.forEach { r ->
-                        val driver = vm.member(r.data.driverId)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                            if (driver != null) MemberAvatar(driver, 56.dp) else Text("❓", fontSize = 40.sp)
-                            Column(Modifier.padding(start = 12.dp)) {
-                                Text(r.data.at.toLocalDateTime().format(timeFmt) + " Uhr", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                                Text((driver?.name ?: "Noch offen") + " · " + r.data.destination, fontSize = 18.sp)
+            HomeLayouts.kidCards(layout).forEach { card ->
+                when (card) {
+                    "level" -> {
+                    item { de.reuschlerit.familyplaner.level.LevelHomeCard(nav) }
+                    }
+                    "stickers" -> {
+                    item {
+                        Button(onClick = { nav.navigate("stickers") }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                            Text("📒  Mein Stickeralbum", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    }
+                    "meal" -> {
+                    if (vm.canSee(Module.MEALS)) item { TodayMealCard(vm, onClick = { nav.navigate("meals") }, big = true) }
+                    }
+                    "countdown" -> {
+                    item { de.reuschlerit.familyplaner.ui.phase3.CountdownHomeCard(nav, big = true) }
+                    }
+                    "tasks" -> {
+                    if (vm.canSee(Module.TASKS)) item {
+                        val open = myTasks.count { it.data.doneAt == null }
+                        KidTile("Meine Aufgaben", if (open == 0) "Alles erledigt. Super!" else "Du hast noch $open Aufgaben: " + myTasks.filter { it.data.doneAt == null }.joinToString(", ") { it.data.title },
+                            vm, Color(0xFFFFF3E0)) {
+                            if (myTasks.isEmpty()) Text("Heute nichts zu tun 🎉", fontSize = 20.sp)
+                            myTasks.forEach { t -> KidTaskRow(t) { vm.toggleTask(t); if (t.data.doneAt == null) { reward = true; vm.speak("Super gemacht!") } } }
+                        }
+                    }
+                    }
+                    "rides" -> {
+                    if (vm.canSee(Module.RIDES) && myRides.isNotEmpty()) item {
+                        val text = myRides.joinToString(". ") { r ->
+                            val who = vm.member(r.data.driverId)?.name ?: "Noch niemand"
+                            "$who ${if (r.data.direction == RideDirection.BACK) "holt dich" else "fährt dich"} um ${r.data.at.toLocalDateTime().format(timeFmt)} Uhr" +
+                                if (r.data.direction == RideDirection.BACK) " ab" else " zu ${r.data.destination}"
+                        }
+                        KidTile("Wer holt mich ab?", text, vm, Color(0xFFE3F2FD), onClick = { nav.navigate("rides") }) {
+                            myRides.forEach { r ->
+                                val driver = vm.member(r.data.driverId)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                                    if (driver != null) MemberAvatar(driver, 56.dp) else Text("❓", fontSize = 40.sp)
+                                    Column(Modifier.padding(start = 12.dp)) {
+                                        Text(r.data.at.toLocalDateTime().format(timeFmt) + " Uhr", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                                        Text((driver?.name ?: "Noch offen") + " · " + r.data.destination, fontSize = 18.sp)
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
-            if (vm.canSee(Module.MAP) && parents.isNotEmpty()) item {
-                val lines = parents.map { p ->
-                    val loc = locations.firstOrNull { it.memberId == p.id }
-                    val st = statuses.map { it.data }.firstOrNull { it.memberId == p.id && it.isCurrent() }
-                    p to when {
-                        st != null -> "${st.text} ${st.emoji}"
-                        loc == null -> "weiß ich gerade nicht"
-                        loc.zoneName != null -> "ist ${placePhrase(loc.zoneName!!)}"
-                        else -> "ist unterwegs"
                     }
-                }
-                KidTile("Wo ist …?", lines.joinToString(". ") { (p, t) -> "${p.name} $t" }, vm, Color(0xFFE8F5E9), onClick = { nav.navigate("map") }) {
-                    lines.forEach { (p, t) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                            MemberAvatar(p, 52.dp)
-                            Text("${p.name} $t", fontSize = 20.sp, modifier = Modifier.padding(start = 12.dp))
+                    "where" -> {
+                    if (vm.canSee(Module.MAP) && parents.isNotEmpty()) item {
+                        val lines = parents.map { p ->
+                            val loc = locations.firstOrNull { it.memberId == p.id }
+                            val st = statuses.map { it.data }.firstOrNull { it.memberId == p.id && it.isCurrent() }
+                            p to when {
+                                st != null -> "${st.text} ${st.emoji}"
+                                loc == null -> "weiß ich gerade nicht"
+                                loc.zoneName != null -> "ist ${placePhrase(loc.zoneName!!)}"
+                                else -> "ist unterwegs"
+                            }
+                        }
+                        KidTile("Wo ist …?", lines.joinToString(". ") { (p, t) -> "${p.name} $t" }, vm, Color(0xFFE8F5E9), onClick = { nav.navigate("map") }) {
+                            lines.forEach { (p, t) ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                                    MemberAvatar(p, 52.dp)
+                                    Text("${p.name} $t", fontSize = 20.sp, modifier = Modifier.padding(start = 12.dp))
+                                }
+                            }
                         }
                     }
+                    }
+                    "school" -> {
+                    if (vm.canSee(Module.TIMETABLE) && lessons.isNotEmpty() && LocalTime.now().hour < 15) item {
+                        KidTile("Schule heute", "Heute hast du: " + lessons.filter { it.change?.cancelled != true }.joinToString(", ") { it.change?.substitute ?: it.lesson.subject }, vm, Color(0xFFEDE7F6),
+                            onClick = { nav.navigate("timetable") }) {
+                            lessons.forEach { LessonRow(it, big = true); Spacer(Modifier.height(4.dp)) }
+                        }
+                    }
+                    }
+                    "buttons" -> {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (vm.canSee(Module.CHAT)) BigButton("💬", "Chat", Modifier.weight(1f)) { nav.navigate("chat") }
+                            if (vm.canSee(Module.WISHLIST)) BigButton("🎁", "Wünsche", Modifier.weight(1f)) { nav.navigate("wishlist") }
+                            if (vm.canSee(Module.ALLOWANCE)) BigButton("🐷", "Geld", Modifier.weight(1f)) { nav.navigate("allowance") }
+                        }
+                    }
+                    }
+                    "shopping" -> {
+                    if (vm.canSee(Module.SHOPPING)) item {
+                        // Kindgerechte Einkaufsliste mit Bildern (Kinder können dort nur abhaken)
+                        BigButton("🛒", "Einkaufsliste", Modifier.fillMaxWidth()) { nav.navigate("shopping") }
+                    }
+                    }
+                    "calls" -> if (vm.canSee(Module.CALLS)) item {
+                        BigButton("📞", "Anrufen", Modifier.fillMaxWidth()) { nav.navigate("calls") }
+                    }
                 }
-            }
-            if (vm.canSee(Module.TIMETABLE) && lessons.isNotEmpty() && LocalTime.now().hour < 15) item {
-                KidTile("Schule heute", "Heute hast du: " + lessons.filter { it.change?.cancelled != true }.joinToString(", ") { it.change?.substitute ?: it.lesson.subject }, vm, Color(0xFFEDE7F6),
-                    onClick = { nav.navigate("timetable") }) {
-                    lessons.forEach { LessonRow(it, big = true); Spacer(Modifier.height(4.dp)) }
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (vm.canSee(Module.CHAT)) BigButton("💬", "Chat", Modifier.weight(1f)) { nav.navigate("chat") }
-                    if (vm.canSee(Module.WISHLIST)) BigButton("🎁", "Wünsche", Modifier.weight(1f)) { nav.navigate("wishlist") }
-                    if (vm.canSee(Module.ALLOWANCE)) BigButton("🐷", "Geld", Modifier.weight(1f)) { nav.navigate("allowance") }
-                }
-            }
-            if (vm.canSee(Module.SHOPPING)) item {
-                // Kindgerechte Einkaufsliste mit Bildern (Kinder können dort nur abhaken)
-                BigButton("🛒", "Einkaufsliste", Modifier.fillMaxWidth()) { nav.navigate("shopping") }
             }
             item { SosPanel(vm, mapVm, Modifier.fillMaxWidth()) }
             item { Spacer(Modifier.height(30.dp)) }

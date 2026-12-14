@@ -1,6 +1,6 @@
 # Familyplaner – Anleitung
 
-Stand: Version 0.8.0 (14. Dezember 2026)
+Stand: Version 0.8.1 (14. Dezember 2026)
 
 Der Familyplaner besteht aus zwei Teilen:
 
@@ -392,7 +392,25 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0
+### 4.3 Neu in Version 0.8.0 und 0.8.1
+
+**Startseite „Heute“ für Kinder einrichten (0.8.1)**
+
+- Eltern legen fest, was ein Kind (oder ein Gast) auf „Heute“ sieht: *Mehr → Familienmitglieder → Schild-Symbol (Rechte) beim Kind → **Startseite „Heute“ einrichten***.
+- **Oben auf der Seite:** Status-Leiste, Level-Karte und Wetter einzeln ein- oder ausschalten.
+- **Kacheln:** jede Kachel ein- oder ausschalten und mit den Pfeilen ▲ ▼ in die gewünschte Reihenfolge bringen. Zur Auswahl stehen nur Bereiche, die unter *Rechte* freigegeben sind. Bei einer Vorgabe werden die Kacheln nicht nach Thema gruppiert, sondern genau in dieser Reihenfolge gezeigt.
+- **Kinder-Modus:** die großen Karten (Level, Stickeralbum, Essen, Countdowns, Aufgaben, Wer holt mich ab?, Wo ist …?, Schule heute, Chat/Wünsche/Geld, Einkaufsliste, Anrufen) ein- oder ausschalten und anordnen. Der **SOS-Knopf bleibt immer** sichtbar.
+- **„Nur Eltern dürfen ändern“** (Standard): Beim Kind verschwindet der Knopf „Kacheln anpassen“. Ausgeschaltet darf das Kind die Kacheln selbst anordnen; bis es das tut, gilt die Vorgabe.
+- **Speichern** oben rechts oder unten. Das Handy des Kindes übernimmt die Vorgabe beim nächsten Abgleich (spätestens beim Öffnen der App). **Zurücksetzen** entfernt die Vorgabe.
+- Nur Eltern können eine Vorgabe speichern; der Server lehnt es vom Kinder-Handy ab.
+
+**Anrufe Eltern → Kind verbessert (0.8.1)**
+
+- Problem: Beim Kind blieb ein angenommener Anruf auf „Verbinden …“ hängen und brach ab, zwischen Eltern-Handys klappte es.
+- Ursache: Die App wartete nur 5 Sekunden darauf, ihre Verbindungswege zu sammeln. Langsamere Handys (z. B. Moto e13) haben den Umweg über den Anrufdienst (TURN) bis dahin oft noch nicht. Ohne diesen Weg kommt keine Verbindung zustande, wenn sich die Handys nicht direkt erreichen.
+- Jetzt wartet die App bis zu 15 Sekunden und geht sofort weiter, sobald der TURN-Weg gefunden ist. Dadurch kann das Annehmen ein paar Sekunden länger dauern.
+- **Beide Handys** (Eltern und Kind) müssen auf 0.8.1 sein.
+
 
 **Zwei neue Spiele für zwei** (*Mehr → Familienspiele*)
 
@@ -622,12 +640,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Familienspiele fehlen | Server auf 0.7.0 aktualisieren (1.8). Bei Kindern prüfen, ob Eltern *Familienspiele* unter *Mehr → Familienmitglieder* → Schild-Symbol ausgeschaltet haben. |
 | Spielzug wird zurückgesetzt | Jemand anderes hat in der Zwischenzeit gespielt oder du bist nicht mehr dran. Liste aktualisieren und erneut ziehen. |
 | Keine XP oder kein Level sichtbar | Server auf 0.8.0 aktualisieren (1.8). Spiele zählen erst, wenn alle mindestens einmal gezogen haben; aus Spielen gibt es höchstens 200 XP pro Tag. |
+| Anruf hängt nach dem Annehmen bei „Verbinden …“ und bricht ab | Beide Handys auf 0.8.1 aktualisieren (4.3). Klappt es weiterhin nicht: Ist der Anrufdienst (TURN) eingerichtet und erreichbar? Siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). |
+| Kind sieht andere Kacheln als eingestellt | Das Kinder-Handy übernimmt die Vorgabe beim Abgleich: App beim Kind schließen und neu öffnen. Ist „Nur Eltern dürfen ändern“ aus, gilt die eigene Anordnung des Kindes. |
 | Kind kann nicht anrufen („nicht freigegeben“) | Elternteil: *Mehr → Familienmitglieder → Name → Rechte → Anrufe* auf *Lesen* oder *Schreiben*, speichern. Danach App beim Kind kurz neu öffnen. |
 | `remove-member` meldet „Der Server hat den Auftrag noch nicht erledigt“ | Der Server läuft nicht oder ist noch beim Start. Er löscht beim nächsten Start automatisch; mit `familyplaner-admin members` prüfen, ob die Person verschwunden ist. |
 | Sticker fehlen nach dem Update | Bereits erledigte Aufgaben schreibt der Server beim ersten Start einmalig gut. App kurz schließen und wieder öffnen, damit sie abgleicht. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.0)
+### Bekannte Einschränkungen (Version 0.8.1)
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.

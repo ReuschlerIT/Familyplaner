@@ -56,6 +56,9 @@ class CallManager @Inject constructor(
     private var audioTrack: AudioTrack? = null
     private var ringback: ToneGenerator? = null
     private var gathering: CompletableDeferred<Unit>? = null
+    @Volatile private var relayFound = false
+    @Volatile private var expectRelay = false
+    private val TAG = "FpCall"
     private var disconnectJob: Job? = null
 
     private val factory: PeerConnectionFactory by lazy {
@@ -207,6 +210,8 @@ class CallManager @Inject constructor(
     }
 
     private fun createPeer(servers: List<IceServerDto>): PeerConnection {
+        relayFound = false
+        expectRelay = servers.any { s -> s.urls.any { it.startsWith("turn") } }
         val ice = servers.map { s ->
             PeerConnection.IceServer.builder(s.urls).apply {
                 s.username?.let { setUsername(it) }
@@ -221,6 +226,7 @@ class CallManager @Inject constructor(
         val peer = factory.createPeerConnection(config, object : PeerConnection.Observer {
             override fun onIceGatheringChange(s: PeerConnection.IceGatheringState) { if (s == PeerConnection.IceGatheringState.COMPLETE) gathering?.complete(Unit) }
             override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) {
+                android.util.Log.i(TAG, "ICE-Verbindung: $s")
                 when (s) {
                     PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED -> {
                         disconnectJob?.cancel()
@@ -238,7 +244,14 @@ class CallManager @Inject constructor(
             }
             override fun onSignalingChange(s: PeerConnection.SignalingState) {}
             override fun onIceConnectionReceivingChange(b: Boolean) {}
-            override fun onIceCandidate(c: IceCandidate) {}
+            override fun onIceCandidate(c: IceCandidate) {
+                // Ohne „Trickle ICE“ zählt nur, was beim Absenden gesammelt ist: Umweg über TURN abwarten.
+                val sdp = c.sdp ?: return
+                when {
+                    " typ relay" in sdp -> { relayFound = true; android.util.Log.i(TAG, "ICE: TURN-Weg gefunden") }
+                    " typ srflx" in sdp -> android.util.Log.i(TAG, "ICE: öffentliche Adresse gefunden")
+                }
+            }
             override fun onIceCandidatesRemoved(c: Array<out IceCandidate>) {}
             override fun onAddStream(s: MediaStream) {}
             override fun onRemoveStream(s: MediaStream) {}
@@ -263,8 +276,22 @@ class CallManager @Inject constructor(
         end(msg)
     }
 
+    /**
+     * Wartet, bis die Verbindungswege gesammelt sind. Langsame Handys (z. B. Moto e13) brauchen für den
+     * TURN-Weg länger als 5 s; ohne ihn klappt der Anruf nicht, wenn die Handys sich nicht direkt erreichen.
+     * Darum: bis zu 15 s warten, aber sofort weiter, sobald alles gesammelt ist oder (kurz nach) der TURN-Weg da ist.
+     */
     private suspend fun awaitGathering(peer: PeerConnection): String {
-        withTimeoutOrNull(5_000) { gathering?.await() }
+        val started = System.currentTimeMillis()
+        withTimeoutOrNull(15_000) {
+            while (gathering?.isCompleted != true) {
+                if (relayFound && System.currentTimeMillis() - started > 1_500) break
+                if (!expectRelay && System.currentTimeMillis() - started > 5_000) break
+                delay(100)
+            }
+        }
+        val sdp = peer.localDescription?.description
+        android.util.Log.i(TAG, "ICE gesammelt nach ${System.currentTimeMillis() - started} ms, TURN-Weg: $relayFound, Kandidaten: ${sdp?.lines()?.count { it.startsWith("a=candidate") }}")
         return peer.localDescription?.description ?: throw IllegalStateException("Keine Verbindungsdaten")
     }
 

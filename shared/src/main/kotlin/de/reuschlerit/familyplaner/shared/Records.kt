@@ -60,6 +60,7 @@ object RecordTypes {
     const val GAME = "game"
     // Level & Sticker: XP-Einträge schreibt nur der Server
     const val XP_ENTRY = "xp_entry"
+    const val HOME_LAYOUT = "home_layout"
 
     /** Zyklusdaten: privat, auch Eltern sehen sie nur mit Freigabe. */
     val CYCLE: Set<String> by lazy { setOf(CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
@@ -116,6 +117,7 @@ object RecordTypes {
         Spec(CYCLE_SETTINGS, Module.CYCLE, CycleSettingsData.serializer()),
         Spec(GAME, Module.GAMES, GameData.serializer()),
         Spec(XP_ENTRY, Module.HOME, XpEntryData.serializer()),
+        Spec(HOME_LAYOUT, Module.HOME, HomeLayoutData.serializer()),
     ).associateBy { it.type }
 
     fun moduleOf(type: String): Module? = all[type]?.module

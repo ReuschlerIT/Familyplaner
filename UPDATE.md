@@ -1,3 +1,37 @@
+# Update: Version 0.8.1
+
+Datum: 14. Dezember 2026 · Startseite „Heute“ für Kinder, Anrufe Eltern → Kind
+
+## Deutsch
+
+### Neu in der App
+- **Startseite „Heute“ für Kinder einrichten:** Eltern legen unter *Mehr → Familienmitglieder → Rechte → Startseite „Heute“ einrichten* fest, was ein Kind sieht: Status-Leiste, Level-Karte und Wetter; Kacheln ein-/ausschalten und anordnen; im Kinder-Modus die großen Karten ein-/ausschalten und anordnen (SOS bleibt immer). Auf Wunsch darf das Kind nichts selbst ändern.
+- **Anrufe Eltern → Kind:** Angenommene Anrufe blieben auf langsameren Handys bei „Verbinden …“ hängen. Die App wartet jetzt bis zu 15 Sekunden auf den Weg über den Anrufdienst (TURN) und geht sofort weiter, sobald er gefunden ist.
+
+### Neu auf dem Server
+- Neuer Datensatz-Typ für die Startseiten-Vorgabe; nur Eltern dürfen ihn schreiben.
+- **Server aktualisieren** (`sudo familyplaner-update`) und **alle Handys auf 0.8.1** bringen.
+
+### Getestet
+- Alle automatischen Tests bestanden, neu: Startseiten-Vorgabe nur durch Eltern, falsche ID abgelehnt, Kind erhält die Vorgabe beim Abgleich.
+- Im Android-Emulator: Editor „Heute“ für ein Kind (Kachel nach oben verschoben, Wetter ausgeschaltet, gespeichert und beim Server angekommen).
+
+## English
+
+Version 0.8.1 (14 December 2026):
+- Parents can set up a child’s **“Today” home screen**: show or hide the status bar, level card and weather, choose and order tiles, and choose and order the big cards in kid mode (SOS always stays). Optionally the child cannot change it.
+- **Calls parent → child:** accepted calls could hang at “Connecting …” on slower phones. The app now waits up to 15 seconds for the TURN relay path.
+- **Server update required** (`sudo familyplaner-update`); update all phones to 0.8.1.
+
+## Français
+
+Version 0.8.1 (14 décembre 2026) :
+- Les parents peuvent configurer l’écran **« Aujourd’hui »** d’un enfant : afficher ou masquer la barre d’état, la carte de niveau et la météo, choisir et ordonner les tuiles, et choisir et ordonner les grandes cartes du mode enfant (le bouton SOS reste toujours). L’enfant peut être empêché de le modifier.
+- **Appels parent → enfant :** sur les téléphones plus lents, un appel accepté pouvait rester sur « Connexion … ». L’application attend maintenant jusqu’à 15 secondes le relais TURN.
+- **Mise à jour du serveur nécessaire** (`sudo familyplaner-update`) ; mettre tous les téléphones en 0.8.1.
+
+---
+
 # Update: Version 0.8.0
 
 Datum: 14. Dezember 2026 · Tic-Tac-Toe, Vier in einer Reihe, Level & Sticker, Anrufe-Kachel, Suche, Mitglieder löschen
