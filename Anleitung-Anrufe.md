@@ -43,9 +43,23 @@ Das Skript:
 - installiert coturn;
 - erzeugt ein geheimes Schlüsselwort, das nur Server und coturn kennen. Die Handys bekommen daraus Zugangsdaten, die 12 Stunden gelten;
 - trägt TURN in `/etc/familyplaner/familyplaner.env` ein und startet den Familyplaner neu;
-- sperrt Weiterleitungen ins eigene Netz (Schutz vor Missbrauch).
+- sperrt Weiterleitungen ins eigene Netz (Schutz vor Missbrauch), außer in die Netze aus `FP_TURN_HOME_NET` (siehe unten).
 
 Falls der Server die öffentliche IP nicht selbst auflösen kann, gebt sie mit an: `FP_TURN_PUBLIC_IP=203.0.113.10`. Ändert sich eure öffentliche IP, das Skript einfach erneut ausführen.
+
+### Eigenes WLAN freigeben (Kind über mobile Daten ↔ Eltern im WLAN)
+
+Steht der TURN-Dienst bei euch zu Hause, muss er die Sprache eines Handys im Mobilfunknetz an ein Handy in eurem WLAN weitergeben. Das sperrt die Grundeinstellung (siehe oben). Dann klingelt es, nach dem Annehmen bleibt es bei „Verbinden …“. Gebt deshalb das WLAN-Netz der Familien-Handys frei, zum Beispiel:
+
+```bash
+cd /opt/familyplaner-src/deploy/native
+sudo FP_TURN_HOST=turn.example.de FP_TURN_HOME_NET=192.168.10.0/24 ./turn.sh
+```
+
+- Mehrere Netze mit Komma trennen. Erlaubt sind `a.b.c.0/24`, einzelne Adressen oder Bereiche wie `192.168.10.10-192.168.10.50`.
+- Die Angabe wird in `/etc/familyplaner/familyplaner.env` gemerkt; bei späteren Aufrufen von `turn.sh` bleibt sie erhalten.
+- Liegen Server und WLAN in verschiedenen Netzen (VLANs), muss die Firewall dem Server erlauben, UDP an das WLAN-Netz zu senden (Quelle: Server, Ziel: WLAN-Netz, Protokoll UDP).
+- Prüfen, ob die Sperre zugeschlagen hat: `journalctl -u coturn --since "-1h" | grep -i "forbidden\|403"`. Steht dort etwas zu einer Adresse aus eurem WLAN, fehlt die Freigabe.
 
 ## 3. OPNsense / Pfsense: Ports weiterleiten
 
@@ -90,6 +104,9 @@ Für sofortiges Klingeln gilt dasselbe wie bei „Handy suchen“:
 |---|---|
 | „Keine Verbindung möglich. Ist der Anrufdienst (TURN) …“ | TURN fehlt oder Ports nicht weitergeleitet. Auf dem Familyplaner-Server: `systemctl status coturn`, `grep TURN /etc/familyplaner/familyplaner.env`. |
 | Klingelt erst viel später | Push (ntfy) oder Akku-Optimierung, siehe *Einstellungen → Benachrichtigungen → Selbsttest*. |
+| Kind über mobile Daten, Eltern im WLAN: klingelt, bleibt dann bei „Verbinden …“ | WLAN-Netz nicht freigegeben, siehe *Eigenes WLAN freigeben* (Abschnitt 2). |
+| „Der Anrufdienst (TURN) ist auf dem Server nicht eingerichtet …“ | `turn.sh` wurde noch nicht ausgeführt oder `FP_TURN_*` fehlt in `/etc/familyplaner/familyplaner.env`. |
+| „Der Anrufdienst (TURN) ist nicht erreichbar …“ | Portweiterleitung 3478/49160–49200 oder NAT-Reflexion fehlt, oder der TURN-Name zeigt auf eine falsche Adresse. |
 | Im eigenen WLAN geht's, unterwegs nicht | NAT-Reflexion nicht aktiv oder `turn.example.de` zeigt intern auf eine private Adresse. |
 | Man hört sich nur in eine Richtung | Portbereich 49160–49200 (UDP) fehlt in der Weiterleitung. |
 

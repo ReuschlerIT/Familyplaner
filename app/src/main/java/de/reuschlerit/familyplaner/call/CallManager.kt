@@ -48,7 +48,17 @@ class CallManager @Inject constructor(
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * Alles, was die WebRTC-Verbindung anfasst, läuft nacheinander auf diesem einen Thread.
+     * Vorher lief es parallel auf mehreren Threads, und die Verbindung wurde teils direkt aus einer
+     * WebRTC-Rückmeldung heraus geschlossen – das ließ die App beim Auflegen oder Scheitern abstürzen.
+     */
+    private val rtcThreadName = "fp-call"
+    private val rtc = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, rtcThreadName) }.asCoroutineDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + rtc)
+    private val onRtc: Boolean get() = Thread.currentThread().name == rtcThreadName
+    /** Zählt Verbindungen hoch; Rückmeldungen einer alten (geschlossenen) Verbindung werden ignoriert. */
+    @Volatile private var generation = 0
     private var job: Job? = null
     private var watchJob: Job? = null
     private var pc: PeerConnection? = null
@@ -181,8 +191,8 @@ class CallManager @Inject constructor(
 
     fun toggleMute() {
         val m = !_state.value.muted
-        audioTrack?.setEnabled(!m)
         _state.value = _state.value.copy(muted = m)
+        scope.launch { runCatching { audioTrack?.setEnabled(!m) } }
     }
 
     fun toggleSpeaker() {
@@ -212,6 +222,7 @@ class CallManager @Inject constructor(
     private fun createPeer(servers: List<IceServerDto>): PeerConnection {
         relayFound = false
         expectRelay = servers.any { s -> s.urls.any { it.startsWith("turn") } }
+        android.util.Log.i(TAG, "ICE-Server: " + servers.flatMap { it.urls }.joinToString().ifEmpty { "keine" })
         val ice = servers.map { s ->
             PeerConnection.IceServer.builder(s.urls).apply {
                 s.username?.let { setUsername(it) }
@@ -223,10 +234,15 @@ class CallManager @Inject constructor(
             continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_ONCE
         }
         gathering = CompletableDeferred()
+        val gen = ++generation
         val peer = factory.createPeerConnection(config, object : PeerConnection.Observer {
             override fun onIceGatheringChange(s: PeerConnection.IceGatheringState) { if (s == PeerConnection.IceGatheringState.COMPLETE) gathering?.complete(Unit) }
             override fun onIceConnectionChange(s: PeerConnection.IceConnectionState) {
                 android.util.Log.i(TAG, "ICE-Verbindung: $s")
+                // Nie direkt hier reagieren (WebRTC-Thread), sondern auf dem eigenen Thread – und nur für die aktuelle Verbindung.
+                scope.launch { if (gen == generation && pc != null) iceChanged(s) }
+            }
+            private fun iceChanged(s: PeerConnection.IceConnectionState) {
                 when (s) {
                     PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED -> {
                         disconnectJob?.cancel()
@@ -238,7 +254,13 @@ class CallManager @Inject constructor(
                         disconnectJob?.cancel()
                         disconnectJob = scope.launch { delay(10_000); hangupWith("Verbindung abgebrochen.") }
                     }
-                    PeerConnection.IceConnectionState.FAILED -> hangupWith("Keine Verbindung möglich. Ist der Anrufdienst (TURN) auf dem Server eingerichtet?")
+                    PeerConnection.IceConnectionState.FAILED -> hangupWith(
+                        when {
+                            !expectRelay -> "Keine Verbindung möglich. Der Anrufdienst (TURN) ist auf dem Server nicht eingerichtet – ohne ihn klappen Anrufe nur im selben WLAN."
+                            !relayFound -> "Keine Verbindung möglich. Der Anrufdienst (TURN) ist nicht erreichbar – Portweiterleitung am Router prüfen."
+                            else -> "Keine Verbindung möglich. Bitte noch einmal versuchen."
+                        },
+                    )
                     else -> Unit
                 }
             }
@@ -290,12 +312,23 @@ class CallManager @Inject constructor(
                 delay(100)
             }
         }
+        if (pc !== peer) throw CancellationException("Anruf beendet")
         val sdp = peer.localDescription?.description
         android.util.Log.i(TAG, "ICE gesammelt nach ${System.currentTimeMillis() - started} ms, TURN-Weg: $relayFound, Kandidaten: ${sdp?.lines()?.count { it.startsWith("a=candidate") }}")
         return peer.localDescription?.description ?: throw IllegalStateException("Keine Verbindungsdaten")
     }
 
-    private suspend fun PeerConnection.createSdp(offer: Boolean): SessionDescription = suspendCancellableCoroutine { cont ->
+    private suspend fun PeerConnection.createSdp(offer: Boolean): SessionDescription {
+        if (pc !== this) throw CancellationException("Anruf beendet")
+        return createSdpRaw(offer)
+    }
+
+    private suspend fun PeerConnection.setSdp(local: Boolean, d: SessionDescription) {
+        if (pc !== this) throw CancellationException("Anruf beendet")
+        setSdpRaw(local, d)
+    }
+
+    private suspend fun PeerConnection.createSdpRaw(offer: Boolean): SessionDescription = suspendCancellableCoroutine { cont ->
         val obs = object : SdpObserver {
             override fun onCreateSuccess(d: SessionDescription) { if (cont.isActive) cont.resume(d) }
             override fun onCreateFailure(e: String?) { if (cont.isActive) cont.resumeWithException(IllegalStateException(e)) }
@@ -306,7 +339,7 @@ class CallManager @Inject constructor(
         if (offer) createOffer(obs, c) else createAnswer(obs, c)
     }
 
-    private suspend fun PeerConnection.setSdp(local: Boolean, d: SessionDescription): Unit = suspendCancellableCoroutine { cont ->
+    private suspend fun PeerConnection.setSdpRaw(local: Boolean, d: SessionDescription): Unit = suspendCancellableCoroutine { cont ->
         val obs = object : SdpObserver {
             override fun onCreateSuccess(d: SessionDescription) {}
             override fun onCreateFailure(e: String?) {}
@@ -342,15 +375,20 @@ class CallManager @Inject constructor(
     }
 
     private fun end(message: String?) {
+        if (!onRtc) { scope.launch { end(message) }; return }
         if (_state.value.phase == Phase.ENDED || _state.value.phase == Phase.IDLE) return
+        generation++
         stopRingback()
         CallRinger.stop()
         disconnectJob?.cancel()
         watchJob?.cancel()
         val j = job; job = null
-        runCatching { pc?.close(); pc?.dispose() }; pc = null
-        runCatching { audioTrack?.dispose() }; audioTrack = null
-        runCatching { audioSource?.dispose() }; audioSource = null
+        val oldPc = pc; val oldTrack = audioTrack; val oldSource = audioSource
+        pc = null; audioTrack = null; audioSource = null
+        runCatching { oldPc?.close() }
+        runCatching { oldPc?.dispose() }
+        runCatching { oldTrack?.dispose() }
+        runCatching { oldSource?.dispose() }
         val am = context.getSystemService(AudioManager::class.java)
         runCatching { if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); am.mode = AudioManager.MODE_NORMAL }
         CallNotifier.cancelIncoming(context)

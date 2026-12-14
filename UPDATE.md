@@ -1,3 +1,36 @@
+# Update: Version 0.8.2
+
+Datum: 14. Dezember 2026 · Anrufe: Absturz behoben, Kind über mobile Daten
+
+## Deutsch
+
+### Neu in der App
+- **Absturz behoben:** Die App beendete sich beim Auflegen oder Scheitern eines Anrufs hart. Die Verbindung wird jetzt geordnet geschlossen.
+- **Genauere Meldung**, wenn ein Anruf nicht zustande kommt: Anrufdienst (TURN) nicht eingerichtet, nicht erreichbar oder unbekannt.
+
+### Neu auf dem Server
+- `turn.sh` kennt `FP_TURN_HOME_NET`: Das eigene WLAN-Netz wird für den TURN-Dienst freigegeben. Nötig, damit ein Handy über mobile Daten ein Handy im eigenen WLAN erreicht. Beispiel: `sudo FP_TURN_HOST=turn.example.de FP_TURN_HOME_NET=192.168.10.0/24 ./turn.sh`.
+- Danach Server aktualisieren (`sudo familyplaner-update`) und alle Handys auf 0.8.2 bringen.
+
+### Getestet
+- Alle automatischen Tests bestanden. Ursache des Absturzes aus dem Absturzprotokoll des Eltern-Handys ermittelt.
+
+## English
+
+Version 0.8.2 (14 December 2026):
+- Fixed a crash when a call ended or failed.
+- Clearer message when a call cannot connect (TURN missing, unreachable or unknown).
+- `turn.sh` supports `FP_TURN_HOME_NET` to allow relaying into the home Wi-Fi, needed when one phone is on mobile data and the other on the home Wi-Fi.
+
+## Français
+
+Version 0.8.2 (14 décembre 2026) :
+- Correction d’un plantage à la fin ou à l’échec d’un appel.
+- Message plus précis quand un appel ne peut pas s’établir (TURN absent, injoignable ou inconnu).
+- `turn.sh` accepte `FP_TURN_HOME_NET` pour autoriser le relais vers le Wi-Fi de la maison, nécessaire quand un téléphone est en données mobiles et l’autre sur le Wi-Fi.
+
+---
+
 # Update: Version 0.8.1
 
 Datum: 14. Dezember 2026 · Startseite „Heute“ für Kinder, Anrufe Eltern → Kind

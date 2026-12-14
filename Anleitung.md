@@ -1,6 +1,6 @@
 # Familyplaner – Anleitung
 
-Stand: Version 0.8.1 (14. Dezember 2026)
+Stand: Version 0.8.2 (14. Dezember 2026)
 
 Der Familyplaner besteht aus zwei Teilen:
 
@@ -392,7 +392,14 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 und 0.8.1
+### 4.3 Neu in Version 0.8.0 bis 0.8.2
+
+**Anrufe: Absturz behoben, Kind über mobile Daten (0.8.2)**
+
+- Die App stürzte beim Beenden oder Scheitern eines Anrufs ab. Behoben: Die Verbindung wird jetzt geordnet auf einem einzigen Ablauf geschlossen.
+- Klappt ein Anruf nicht, sagt die App jetzt genauer, woran es liegt: Anrufdienst (TURN) nicht eingerichtet, nicht erreichbar oder unbekannt.
+- **Kind über mobile Daten, Eltern im WLAN:** Steht der TURN-Dienst bei euch zu Hause, muss das WLAN-Netz der Handys einmal freigegeben werden (`FP_TURN_HOME_NET`), sonst bleibt der Anruf bei „Verbinden …“. Siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md), Abschnitt *Eigenes WLAN freigeben*.
+
 
 **Startseite „Heute“ für Kinder einrichten (0.8.1)**
 
@@ -640,14 +647,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Familienspiele fehlen | Server auf 0.7.0 aktualisieren (1.8). Bei Kindern prüfen, ob Eltern *Familienspiele* unter *Mehr → Familienmitglieder* → Schild-Symbol ausgeschaltet haben. |
 | Spielzug wird zurückgesetzt | Jemand anderes hat in der Zwischenzeit gespielt oder du bist nicht mehr dran. Liste aktualisieren und erneut ziehen. |
 | Keine XP oder kein Level sichtbar | Server auf 0.8.0 aktualisieren (1.8). Spiele zählen erst, wenn alle mindestens einmal gezogen haben; aus Spielen gibt es höchstens 200 XP pro Tag. |
-| Anruf hängt nach dem Annehmen bei „Verbinden …“ und bricht ab | Beide Handys auf 0.8.1 aktualisieren (4.3). Klappt es weiterhin nicht: Ist der Anrufdienst (TURN) eingerichtet und erreichbar? Siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). |
+| Anruf hängt nach dem Annehmen bei „Verbinden …“ und bricht ab | Beide Handys auf 0.8.2 aktualisieren (4.3). Ist ein Handy nur über mobile Daten verbunden: eigenes WLAN-Netz im TURN-Dienst freigeben (`FP_TURN_HOME_NET`). Klappt es weiterhin nicht: Ist der Anrufdienst (TURN) eingerichtet und erreichbar? Siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). |
 | Kind sieht andere Kacheln als eingestellt | Das Kinder-Handy übernimmt die Vorgabe beim Abgleich: App beim Kind schließen und neu öffnen. Ist „Nur Eltern dürfen ändern“ aus, gilt die eigene Anordnung des Kindes. |
 | Kind kann nicht anrufen („nicht freigegeben“) | Elternteil: *Mehr → Familienmitglieder → Name → Rechte → Anrufe* auf *Lesen* oder *Schreiben*, speichern. Danach App beim Kind kurz neu öffnen. |
 | `remove-member` meldet „Der Server hat den Auftrag noch nicht erledigt“ | Der Server läuft nicht oder ist noch beim Start. Er löscht beim nächsten Start automatisch; mit `familyplaner-admin members` prüfen, ob die Person verschwunden ist. |
 | Sticker fehlen nach dem Update | Bereits erledigte Aufgaben schreibt der Server beim ersten Start einmalig gut. App kurz schließen und wieder öffnen, damit sie abgleicht. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.1)
+### Bekannte Einschränkungen (Version 0.8.2)
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.
