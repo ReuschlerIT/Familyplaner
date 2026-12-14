@@ -98,6 +98,7 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                     SpeakButton("Hallo ${me?.member?.name ?: ""}! Heute ist ${today.format(dayFmt)}.", vm, 52.dp)
                 }
             }
+            item { de.reuschlerit.familyplaner.ui.components.PushMissingBanner() }
             HomeLayouts.kidCards(layout).forEach { card ->
                 when (card) {
                     "level" -> {

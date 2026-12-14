@@ -7,6 +7,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.*
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
@@ -206,5 +207,18 @@ class GameServerTest {
         assertEquals(listOf("tasks", "calendar"), HomeLayouts.kidCards(l).take(0) + l.order.take(2))
         assertEquals("tasks", HomeLayouts.kidCards(l).first())
         assertTrue(l.locked)
+    }
+
+    @Test
+    fun pushStatusForParents() = withFamily { c ->
+        // Kinder sehen den Push-Status nicht
+        assertEquals(HttpStatusCode.Forbidden, c.client.get("$base/members/push-status") { bearerAuth(c.lena.accessToken) }.status)
+        val before = c.client.get("$base/members/push-status") { bearerAuth(c.papa.accessToken) }.body<PushStatusDto>()
+        assertEquals(false, before.ready[c.lena.memberId])
+        // Lenas Handy meldet eine Push-Adresse (ntfy eingerichtet)
+        c.client.put("$base/devices/me/push") { contentType(ContentType.Application.Json); bearerAuth(c.lena.accessToken); setBody(PushEndpointRequest("https://ntfy.example.de/upTEST")) }
+        val after = c.client.get("$base/members/push-status") { bearerAuth(c.papa.accessToken) }.body<PushStatusDto>()
+        assertEquals(true, after.ready[c.lena.memberId])
+        assertEquals(false, after.ready[c.mama.memberId])
     }
 }

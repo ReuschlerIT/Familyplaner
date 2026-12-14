@@ -180,6 +180,10 @@ data class DeviceDto(
 @Serializable
 data class PermissionsDto(val memberId: String, val levels: Map<Module, PermissionLevel>)
 
+/** Für Eltern: Hat das Mitglied mindestens ein Gerät, das per Push geweckt werden kann (ntfy eingerichtet)? */
+@Serializable
+data class PushStatusDto(val ready: Map<String, Boolean>)
+
 @Serializable
 data class ApplyTemplateRequest(val template: PermissionTemplate)
 

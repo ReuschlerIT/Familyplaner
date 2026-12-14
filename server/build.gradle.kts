@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "de.reuschlerit.familyplaner"
-version = "0.8.2"
+version = "0.8.4"
 
 kotlin {
     jvmToolchain(17)

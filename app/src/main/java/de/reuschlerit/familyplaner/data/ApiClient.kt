@@ -68,6 +68,7 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
 
     suspend fun me(): MeResponse = authed(HttpMethod.Get, "/me")
     suspend fun members(): List<MemberDto> = authed(HttpMethod.Get, "/members")
+    suspend fun pushStatus(): PushStatusDto = authed(HttpMethod.Get, "/members/push-status")
     suspend fun updateMember(id: String, req: UpdateMemberRequest): MemberDto = authedBody(HttpMethod.Patch, "/members/$id", req)
     suspend fun removeMember(id: String): Unit = authed(HttpMethod.Delete, "/members/$id")
     suspend fun updateFamily(req: UpdateFamilyRequest): FamilyDto = authedBody(HttpMethod.Patch, "/family", req)

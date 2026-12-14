@@ -30,8 +30,13 @@ object CallRinger {
         stopNow()
         val app = context.applicationContext
         val am = app.getSystemService(AudioManager::class.java)
-        val mode = am.ringerMode
-        if (mode == AudioManager.RINGER_MODE_NORMAL && am.getStreamVolume(AudioManager.STREAM_RING) > 0) {
+        // „Bitte nicht stören“ an, Familyplaner-Anrufe aber als Ausnahme erlaubt: Der Klingelton-Kanal ist dann
+        // vom System stummgeschaltet, deshalb über den Wecker-Kanal klingeln (den lässt „Bitte nicht stören“ meist durch).
+        val dndBypass = CallNotifier.bypassesDnd(app)
+        val mode = if (dndBypass) AudioManager.RINGER_MODE_NORMAL else am.ringerMode
+        val usage = if (dndBypass) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_RINGTONE
+        val volumeOk = if (dndBypass) am.getStreamVolume(AudioManager.STREAM_ALARM) > 0 else am.getStreamVolume(AudioManager.STREAM_RING) > 0
+        if (mode == AudioManager.RINGER_MODE_NORMAL && volumeOk) {
             player = runCatching {
                 val uri = RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_RINGTONE)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -39,7 +44,7 @@ object CallRinger {
                 MediaPlayer().apply {
                     setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                            .setUsage(usage)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build(),
                     )
@@ -56,7 +61,7 @@ object CallRinger {
             if (v != null && v.hasVibrator()) {
                 val effect = VibrationEffect.createWaveform(longArrayOf(0, 900, 700), 1)
                 runCatching {
-                    if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_RINGTONE))
+                    if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, VibrationAttributes.createForUsage(if (dndBypass) VibrationAttributes.USAGE_ALARM else VibrationAttributes.USAGE_RINGTONE))
                     else @Suppress("DEPRECATION") v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build())
                 }
                 vibrator = v

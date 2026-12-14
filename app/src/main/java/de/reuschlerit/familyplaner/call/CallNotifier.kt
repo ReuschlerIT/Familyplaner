@@ -22,6 +22,30 @@ object CallNotifier {
     const val ID_INCOMING = 4801
     const val ID_ONGOING = 4802
 
+    /** „Bitte nicht stören“ ist an und der Anruf-Kanal darf es nicht übergehen: Anrufe bleiben stumm und unsichtbar. */
+    fun blockedByDnd(context: Context): Boolean {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.currentInterruptionFilter <= NotificationManager.INTERRUPTION_FILTER_ALL) return false
+        return nm.getNotificationChannel(CHANNEL_INCOMING)?.canBypassDnd() != true
+    }
+
+    /** „Bitte nicht stören“ ist an, Familyplaner-Anrufe sind aber als Ausnahme erlaubt. */
+    fun bypassesDnd(context: Context): Boolean {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        return nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL &&
+            nm.getNotificationChannel(CHANNEL_INCOMING)?.canBypassDnd() == true
+    }
+
+    /** Öffnet die Einstellung des Anruf-Kanals; dort lässt sich „Bitte nicht stören ignorieren“ einschalten. */
+    fun openDndException(context: Context) {
+        channels(context)
+        val i = android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL_INCOMING)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(i) }
+    }
+
     fun channels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         runCatching { nm.deleteNotificationChannel(CHANNEL_INCOMING_OLD) }

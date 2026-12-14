@@ -154,6 +154,9 @@ fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {
     val members by vm.members.collectAsStateWithLifecycle()
     var remove by remember { mutableStateOf<MemberDto?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Eltern sehen, auf wessen Handy ntfy fehlt (dann klingeln Anrufe nur bei offener App).
+    var push by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    LaunchedEffect(vm.isParent) { if (vm.isParent) push = runCatching { vm.api.pushStatus().ready }.getOrDefault(emptyMap()) }
     SubScaffold("Familienmitglieder", nav, fab = {
         if (vm.isParent) ExtendedFloatingActionButton(onClick = { nav.navigate("invite") }, icon = { Icon(Icons.Default.PersonAdd, null) }, text = { Text("Einladen") })
     }) { pad ->
@@ -163,7 +166,16 @@ fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {
                 ListItem(
                     leadingContent = { MemberAvatar(m, 44.dp) },
                     headlineContent = { Text(m.name + if (m.id == vm.myId) " (du)" else "") },
-                    supportingContent = { Text(m.role.label()) },
+                    supportingContent = {
+                        Column {
+                            Text(m.role.label())
+                            if (push[m.id] == false) Text(
+                                "⚠ Kein Push (ntfy fehlt) – Anrufe und Meldungen kommen nur bei offener App an",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    },
                     trailingContent = {
                         if (vm.isParent && m.id != vm.myId) Row {
                             IconButton(onClick = { nav.navigate("profile?member=${m.id}") }) { Icon(Icons.Default.AddAPhoto, "Profilbild") }

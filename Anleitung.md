@@ -1,6 +1,6 @@
 # Familyplaner – Anleitung
 
-Stand: Version 0.8.2 (14. Dezember 2026)
+Stand: Version 0.8.4 (14. Dezember 2026)
 
 Der Familyplaner besteht aus zwei Teilen:
 
@@ -392,7 +392,21 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.2
+### 4.3 Neu in Version 0.8.0 bis 0.8.4
+
+**Anrufe trotz „Bitte nicht stören“ (0.8.4)**
+
+- Ist auf einem Handy **„Bitte nicht stören“** an, bleiben App-Anrufe stumm, und der Anrufbildschirm geht nicht auf.
+- „Heute“ zeigt dann die rote Karte **„Bitte nicht stören“ ist an**. Der Knopf **Ausnahme erlauben** öffnet die Einstellung „Eingehende App-Anrufe“; dort **„Bitte nicht stören ignorieren“** einschalten.
+- Mit dieser Ausnahme klingelt der Familyplaner bei „Bitte nicht stören“ über die Wecker-Lautstärke. Die Wecker-Lautstärke darf also nicht auf null stehen.
+
+
+**Warnung, wenn ntfy fehlt (0.8.3)**
+
+- Ohne die App **ntfy** weckt nichts den Familyplaner: Anrufe klingeln dann nur, wenn die App gerade offen ist, und Meldungen kommen verspätet.
+- Fehlt ntfy auf einem Handy, zeigt „Heute“ dort oben eine rote Karte **„Anrufe kommen nicht an“** mit dem Knopf **ntfy installieren**. Nach der Installation ntfy einmal öffnen und zum Familyplaner zurückkehren; die App meldet sich dann selbst an und die Karte verschwindet.
+- Eltern sehen unter *Mehr → Familienmitglieder* bei jedem Mitglied ohne Push den Hinweis **„⚠ Kein Push (ntfy fehlt)“**.
+
 
 **Anrufe: Absturz behoben, Kind über mobile Daten (0.8.2)**
 
@@ -648,13 +662,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Spielzug wird zurückgesetzt | Jemand anderes hat in der Zwischenzeit gespielt oder du bist nicht mehr dran. Liste aktualisieren und erneut ziehen. |
 | Keine XP oder kein Level sichtbar | Server auf 0.8.0 aktualisieren (1.8). Spiele zählen erst, wenn alle mindestens einmal gezogen haben; aus Spielen gibt es höchstens 200 XP pro Tag. |
 | Anruf hängt nach dem Annehmen bei „Verbinden …“ und bricht ab | Beide Handys auf 0.8.2 aktualisieren (4.3). Ist ein Handy nur über mobile Daten verbunden: eigenes WLAN-Netz im TURN-Dienst freigeben (`FP_TURN_HOME_NET`). Klappt es weiterhin nicht: Ist der Anrufdienst (TURN) eingerichtet und erreichbar? Siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). |
+| Kind wird nicht angerufen, solange die App geschlossen ist | Auf dem Kinder-Handy fehlt ntfy (rote Karte auf „Heute“, Hinweis in der Mitgliederliste): ntfy installieren, einmal öffnen, Familyplaner öffnen. Oder „Bitte nicht stören“ ist an: Ausnahme erlauben (4.3). |
 | Kind sieht andere Kacheln als eingestellt | Das Kinder-Handy übernimmt die Vorgabe beim Abgleich: App beim Kind schließen und neu öffnen. Ist „Nur Eltern dürfen ändern“ aus, gilt die eigene Anordnung des Kindes. |
 | Kind kann nicht anrufen („nicht freigegeben“) | Elternteil: *Mehr → Familienmitglieder → Name → Rechte → Anrufe* auf *Lesen* oder *Schreiben*, speichern. Danach App beim Kind kurz neu öffnen. |
 | `remove-member` meldet „Der Server hat den Auftrag noch nicht erledigt“ | Der Server läuft nicht oder ist noch beim Start. Er löscht beim nächsten Start automatisch; mit `familyplaner-admin members` prüfen, ob die Person verschwunden ist. |
 | Sticker fehlen nach dem Update | Bereits erledigte Aufgaben schreibt der Server beim ersten Start einmalig gut. App kurz schließen und wieder öffnen, damit sie abgleicht. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.2)
+### Bekannte Einschränkungen (Version 0.8.4)
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.

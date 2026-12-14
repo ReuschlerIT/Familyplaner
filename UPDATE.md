@@ -1,3 +1,60 @@
+# Update: Version 0.8.4
+
+Datum: 14. Dezember 2026 · Anrufe trotz „Bitte nicht stören“
+
+## Deutsch
+
+### Neu in der App
+- **Rote Karte auf „Heute“**, wenn „Bitte nicht stören“ an ist und App-Anrufe nicht als Ausnahme erlaubt sind. Der Knopf „Ausnahme erlauben“ führt direkt zur passenden Einstellung.
+- Mit erlaubter Ausnahme klingelt der Anruf bei „Bitte nicht stören“ über die Wecker-Lautstärke, weil das System den normalen Klingelton dann stummschaltet.
+
+### Getestet
+- App-Tests bestanden. Auf dem Kinder-Handy geprüft: „Bitte nicht stören“ war aktiv und hat Klingelton und Anrufbildschirm unterdrückt.
+
+## English
+
+Version 0.8.4 (14 December 2026):
+- A red card on “Today” warns when Do Not Disturb is on and app calls are not allowed as an exception, with a button to the right setting.
+- With the exception allowed, calls ring through the alarm volume while Do Not Disturb is on.
+
+## Français
+
+Version 0.8.4 (14 décembre 2026) :
+- Une carte rouge sur « Aujourd’hui » avertit quand « Ne pas déranger » est actif et que les appels de l’application ne sont pas autorisés en exception, avec un bouton vers le bon réglage.
+- Avec l’exception autorisée, l’appel sonne au volume de l’alarme pendant « Ne pas déranger ».
+
+---
+
+# Update: Version 0.8.3
+
+Datum: 14. Dezember 2026 · Warnung, wenn ntfy fehlt
+
+## Deutsch
+
+### Neu in der App
+- **Rote Karte auf „Heute“**, wenn auf dem Handy die App ntfy fehlt: Ohne ntfy klingeln Anrufe nur bei offener App. Mit Knopf „ntfy installieren“; ist ntfy da, meldet sich der Familyplaner selbst an.
+- **Eltern** sehen in der Mitgliederliste, auf wessen Handy Push fehlt.
+
+### Neu auf dem Server
+- Neue Abfrage für Eltern: welche Mitglieder ein Gerät mit Push haben. Server aktualisieren (`sudo familyplaner-update`).
+
+### Getestet
+- Alle automatischen Tests bestanden, neu: Push-Status nur für Eltern, Wechsel nach Anmeldung der Push-Adresse.
+
+## English
+
+Version 0.8.3 (14 December 2026):
+- A red card on “Today” warns when the ntfy app is missing (calls only ring while the app is open), with an “Install ntfy” button.
+- Parents see in the member list whose phone has no push.
+
+## Français
+
+Version 0.8.3 (14 décembre 2026) :
+- Une carte rouge sur « Aujourd’hui » avertit quand l’application ntfy manque (les appels ne sonnent que si l’application est ouverte), avec un bouton « Installer ntfy ».
+- Les parents voient dans la liste des membres quel téléphone n’a pas de push.
+
+---
+
 # Update: Version 0.8.2
 
 Datum: 14. Dezember 2026 · Anrufe: Absturz behoben, Kind über mobile Daten

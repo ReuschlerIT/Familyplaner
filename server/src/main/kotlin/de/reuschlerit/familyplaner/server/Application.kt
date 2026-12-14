@@ -195,6 +195,7 @@ fun Application.familyplanerModule(services: Services) {
                 patch("/family") { call.respond(services.family.updateFamily(call.caller(), call.receive())) }
 
                 get("/members") { call.respond(services.family.members(call.caller())) }
+                get("/members/push-status") { call.respond(services.family.pushStatus(call.caller())) }
                 patch("/members/{id}") {
                     call.respond(services.family.updateMember(call.caller(), call.parameters["id"]!!, call.receive()))
                 }

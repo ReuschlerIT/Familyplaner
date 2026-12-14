@@ -280,6 +280,18 @@ class FamilyService(
         }
     }
 
+    /** Für Eltern: Welche Mitglieder haben ein Gerät mit Push-Adresse? Ohne Push klingeln Anrufe nur bei offener App. */
+    fun pushStatus(caller: Caller): PushStatusDto {
+        requireParent(caller)
+        return db.tx {
+            val ids = Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.map { it[Members.id] }
+            val withPush = if (ids.isEmpty()) emptySet() else Devices.selectAll()
+                .where { (Devices.memberId inList ids) and (Devices.revoked eq false) and Devices.pushEndpoint.isNotNull() }
+                .map { it[Devices.memberId] }.toSet()
+            PushStatusDto(ids.associateWith { it in withPush })
+        }
+    }
+
     fun members(caller: Caller): List<MemberDto> = db.tx {
         Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }
             .orderBy(Members.createdAt)
