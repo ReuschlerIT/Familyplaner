@@ -36,7 +36,7 @@ class NotificationRules(
 
     private inline fun <reified T> decode(s: String?): T? = s?.let { runCatching { FamilyJson.decodeFromString<T>(it) }.getOrNull() }
 
-    private fun name(familyId: String, memberId: String?) = memberId?.let { family.memberNames(familyId)[it] } ?: "Jemand"
+    private fun name(familyId: String, memberId: String?) = if (memberId == Board.CPU) "der Computer" else memberId?.let { family.memberNames(familyId)[it] } ?: "Jemand"
 
     private fun preview(m: ChatMessageData): String = when {
         m.poll != null -> "📊 ${m.poll!!.question}"

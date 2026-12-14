@@ -13,12 +13,13 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.KSerializer
 import kotlin.test.*
+import org.jetbrains.exposed.sql.selectAll
 
 /** Familienspiele: reihum ziehen, nur wer dran ist; Kinder dürfen mitspielen. */
 class GameServerTest {
     private val base = ApiInfo.BASE_PATH
 
-    private class Ctx(val client: HttpClient, val papa: TokenResponse, val mama: TokenResponse, val lena: TokenResponse)
+    private class Ctx(val client: HttpClient, val papa: TokenResponse, val mama: TokenResponse, val lena: TokenResponse, val services: Services)
 
     private fun withFamily(block: suspend ApplicationTestBuilder.(Ctx) -> Unit) {
         val services = Services(ServerConfig.forTest())
@@ -33,7 +34,7 @@ class GameServerTest {
                     val inv = client.postJson("$base/invites", InviteCreateRequest(role, 60), papa.accessToken).body<InviteDto>()
                     return client.postJson("$base/auth/join", JoinRequest(inv.code!!, name, "#B45309", "x")).body<JoinResponse>().tokens!!
                 }
-                block(Ctx(client, papa, join("Mama", Role.PARENT), join("Lena", Role.CHILD)))
+                block(Ctx(client, papa, join("Mama", Role.PARENT), join("Lena", Role.CHILD), services))
             }
         } finally {
             services.close()
@@ -83,5 +84,108 @@ class GameServerTest {
         suspend fun delete(token: String) = c.client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.GAME, deleted = true))), token).body<PushResponse>().results.single()
         assertFalse(delete(c.lena.accessToken).accepted)
         assertTrue(delete(c.mama.accessToken).accepted)
+    }
+
+    @Test
+    fun boardGamesAndXp() = withFamily { c ->
+        val lena = c.lena.memberId; val mama = c.mama.memberId
+        val id = java.util.UUID.randomUUID().toString()
+        var g = Games.new(GameKind.TICTACTOE, listOf(lena, mama), GameLevel.EASY, 1, lena)
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
+        // Lena: 0, 1, 2 – Mama: 3, 4
+        for (cell in listOf(0, 3, 1, 4)) {
+            val who = if (g.current == lena) c.lena else c.mama
+            g = Board.play(g, cell, null)!!
+            assertTrue(c.push(who.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted, "Zug $cell")
+        }
+        // Mogeln: zwei Steine auf einmal oder Sieg ohne Reihe geht nicht
+        val cheat = g.copy(moves = g.moves + 1, finished = true, scores = mapOf(lena to 0, mama to 1))
+        assertFalse(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), cheat, id).accepted)
+        g = Board.play(g, 2, null)!!
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
+        assertTrue(g.finished)
+
+        val xp = c.visible(c.papa.accessToken, RecordTypes.XP_ENTRY).map { FamilyJson.decodeFromJsonElement(XpEntryData.serializer(), it.data!!) }
+        assertEquals(30, xp.single { it.memberId == lena }.xp)
+        assertEquals(10, xp.single { it.memberId == mama }.xp)
+        // XP darf kein Handy selbst schreiben
+        assertFalse(c.push(c.lena.accessToken, RecordTypes.XP_ENTRY, XpEntryData.serializer(), XpEntryData(lena, 999, "x", XpKind.BONUS), "xp-fake").accepted)
+        assertFalse(c.push(c.papa.accessToken, RecordTypes.XP_ENTRY, XpEntryData.serializer(), XpEntryData(lena, 999, "x", XpKind.BONUS), "xp-fake").accepted)
+
+        // Aufgabe erledigt: 10 + 2 × 5 = 20 XP → Lena erreicht Level 2 und bekommt Bescheid
+        val taskId = java.util.UUID.randomUUID().toString()
+        val task = TaskData("Zimmer aufräumen", assigneeId = lena, points = 2)
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.TASK, TaskData.serializer(), task, taskId).accepted)
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.TASK, TaskData.serializer(), task.copy(doneAt = 1L, doneBy = lena), taskId).accepted)
+        val mine = c.visible(c.lena.accessToken, RecordTypes.XP_ENTRY).map { FamilyJson.decodeFromJsonElement(XpEntryData.serializer(), it.data!!) }.filter { it.memberId == lena }
+        assertEquals(50, mine.sumOf { it.xp })
+        assertEquals(2, Levels.of(50).level)
+        val n = c.client.get("$base/notifications") { bearerAuth(c.lena.accessToken) }.body<NotificationList>()
+        assertTrue(n.items.any { it.kind == NotificationKind.LEVEL_UP })
+        // Wieder geöffnet: XP der Aufgabe verschwinden
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.TASK, TaskData.serializer(), task, taskId).accepted)
+        assertEquals(30, c.visible(c.lena.accessToken, RecordTypes.XP_ENTRY).map { FamilyJson.decodeFromJsonElement(XpEntryData.serializer(), it.data!!) }.filter { it.memberId == lena }.sumOf { it.xp })
+
+        // Gegen den Computer
+        val cpuId = java.util.UUID.randomUUID().toString()
+        var cg = Games.new(GameKind.CONNECT4, listOf(lena, Board.CPU), GameLevel.HARD, 1, lena)
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), cg, cpuId).accepted)
+        val mid = Board.dropCell(cg.board!!, 3)!!
+        val after = Board.place(cg.kind, cg.board!!, mid, 0)
+        cg = Board.play(cg, mid, Board.cpuMove(cg.kind, after, 1, GameLevel.HARD))!!
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), cg, cpuId).accepted)
+        assertEquals(0, cg.turn)
+    }
+
+    @Test
+    fun callPermissionAndPurge() = withFamily { c ->
+        val lena = c.lena.memberId; val papa = c.papa.memberId
+        // Anrufen: Kind erst nach Freigabe, Eltern immer
+        assertEquals(403, c.client.postJson("$base/calls", StartCallRequest(papa), c.lena.accessToken).status.value)
+        assertEquals(200, c.client.postJson("$base/calls", StartCallRequest(lena), c.papa.accessToken).status.value)
+        val perms = c.client.get("$base/members/$lena/permissions") { bearerAuth(c.papa.accessToken) }.body<PermissionsDto>()
+        assertEquals(PermissionLevel.NONE, perms.levels[Module.CALLS])
+        c.client.put("$base/members/$lena/permissions") {
+            contentType(ContentType.Application.Json); bearerAuth(c.papa.accessToken)
+            setBody(PermissionsDto(lena, perms.levels + (Module.CALLS to PermissionLevel.WRITE)))
+        }
+        assertEquals(200, c.client.postJson("$base/calls", StartCallRequest(papa), c.lena.accessToken).status.value)
+
+        // Lena hat Daten: Wunsch, XP aus Aufgabe, Chat mit Nachricht
+        val wishId = java.util.UUID.randomUUID().toString()
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.WISH, WishData.serializer(), WishData(lena, "Fahrrad"), wishId).accepted)
+        val taskId = java.util.UUID.randomUUID().toString()
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.TASK, TaskData.serializer(), TaskData("Müll", assigneeId = lena, doneAt = 1L, doneBy = lena), taskId).accepted)
+        val chatId = java.util.UUID.randomUUID().toString()
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.CHAT, ChatData.serializer(), ChatData(memberIds = listOf(lena, papa), direct = true), chatId).accepted)
+        val msgId = java.util.UUID.randomUUID().toString()
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.CHAT_MESSAGE, ChatMessageData.serializer(), ChatMessageData(chatId, "Hallo Papa"), msgId).accepted)
+        assertTrue(c.visible(c.papa.accessToken, RecordTypes.XP_ENTRY).isNotEmpty())
+        val before = c.pull(c.papa.accessToken).latestSeq
+
+        // Letzter Elternteil? Nein (Mama ist da) – Papa ließe sich löschen, wir löschen aber Lena
+        assertNull(c.services.purge.request(lena))
+        // Sofort gesperrt
+        assertEquals(401, c.client.get("$base/me") { bearerAuth(c.lena.accessToken) }.status.value)
+        val res = c.services.purge.runPending()
+        assertEquals(1, res.size)
+        assertFalse(c.services.purge.exists(lena))
+
+        // Handys bekommen die Löschungen beim Abgleich; Inhalte sind weg
+        val changes = c.pull(c.papa.accessToken, before).records
+        assertTrue(changes.any { it.id == wishId && it.deleted && it.data == null })
+        assertTrue(changes.any { it.type == RecordTypes.XP_ENTRY && it.deleted })
+        assertTrue(c.visible(c.papa.accessToken, RecordTypes.WISH).isEmpty())
+        assertTrue(c.visible(c.papa.accessToken, RecordTypes.XP_ENTRY).none { FamilyJson.decodeFromJsonElement(XpEntryData.serializer(), it.data!!).memberId == lena })
+        // Chat und Nachricht bleiben, die Aufgabe (gehört Papa) auch
+        assertTrue(c.visible(c.papa.accessToken, RecordTypes.CHAT_MESSAGE).any { it.id == msgId })
+        assertTrue(c.visible(c.papa.accessToken, RecordTypes.TASK).any { it.id == taskId })
+        // Mitglied ist aus der Familie verschwunden
+        assertTrue(c.client.get("$base/members") { bearerAuth(c.papa.accessToken) }.body<List<MemberDto>>().none { it.id == lena })
+        assertEquals(0L, c.services.db.tx { Devices.selectAll().where { Devices.memberId eq lena }.count() })
+        // Letzten Elternteil nicht löschbar
+        assertNull(c.services.purge.request(c.mama.memberId))
+        c.services.purge.runPending()
+        assertNotNull(c.services.purge.request(papa))
     }
 }

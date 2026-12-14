@@ -71,8 +71,9 @@ Dann *Übernehmen*.
 ## 4. Testen
 
 1. Neue App-Version auf beiden Handys installieren.
-2. Beim ersten Anruf die **Mikrofon-Erlaubnis** erteilen.
+2. Beim ersten Anruf die **Mikrofon-Erlaubnis** erteilen. Kinder und Gäste dürfen erst anrufen, wenn ein Elternteil es unter *Rechte → Anrufe* freigibt.
 3. Ein Handy ins WLAN, das andere nur ins Mobilfunknetz (WLAN aus), dann anrufen:
+   - über die Kachel **Anrufe** (Familienmitglied antippen),
    - aus einem Chat über das Hörer-Symbol oben rechts,
    - oder beim Kind: SOS lange drücken, dann im Fenster beim Elternteil auf **App** tippen.
 4. Auf dem angerufenen Handy klingelt es mit dem normalen Klingelton. Dort *Annehmen* oder *Ablehnen*.

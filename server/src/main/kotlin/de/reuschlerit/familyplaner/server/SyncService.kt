@@ -510,6 +510,8 @@ class SyncService(
                 return FamilyJson.encodeToJsonElement(c.copy(title = c.title.trim().take(80), value = c.value.take(2000), sharedWith = c.sharedWith.distinct() - caller.memberId))
             }
 
+            RecordTypes.XP_ENTRY -> throw forbidden("Punkte vergibt nur der Server.")
+
             RecordTypes.GAME -> {
                 // Familienspiele: jeder mit Schreibrecht startet ein Spiel; ziehen darf nur, wer an der Reihe ist.
                 // Ersteller und Eltern dürfen zusätzlich überspringen, Spieler ändern, beenden und löschen.
@@ -524,7 +526,7 @@ class SyncService(
                 if (old != null && caller.memberId !in old.players && !caller.isParent) throw forbidden("Du spielst hier nicht mit.")
                 if (old == null || old.players != new.players) {
                     val active = Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.map { it[Members.id] }.toSet()
-                    if (new.players.any { it !in active }) throw badRequest("bad_players", "Mitspieler gehören nicht zur Familie.")
+                    if (new.players.any { it !in active && it != Board.CPU }) throw badRequest("bad_players", "Mitspieler gehören nicht zur Familie.")
                 }
                 Games.validate(old, new, caller.memberId, admin)?.let { code ->
                     throw when (code) {
@@ -758,6 +760,43 @@ class SyncService(
         }
         if (next > 0 && notify) onChanged(familyId, next, "")
         return next
+    }
+
+    /**
+     * Löscht alle Datensätze eines Mitglieds endgültig (Inhalt weg, Gelöscht-Markierung bleibt,
+     * damit die Handys sie beim Abgleich entfernen). Gehört ein Datensatz dem Mitglied oder
+     * steht es als „memberId“ darin, wird er gelöscht – außer Typen aus [keep] (Chat, Medien).
+     */
+    fun purgeMember(familyId: String, memberId: String, keep: Set<String>): Int {
+        var last = 0L
+        val count = db.tx {
+            var n = 0
+            Records.selectAll().where { Records.familyId eq familyId }.toList().forEach { row ->
+                if (row[Records.type] in keep) return@forEach
+                val json = runCatching { row.recordData() }.getOrNull()
+                val owned = row[Records.ownerId] == memberId || json?.let {
+                    runCatching {
+                        (FamilyJson.parseToJsonElement(it) as? kotlinx.serialization.json.JsonObject)
+                            ?.get("memberId")?.let { v -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content } == memberId
+                    }.getOrDefault(false)
+                } == true
+                if (!owned) return@forEach
+                val id = row[Records.id]
+                if (!row[Records.deleted]) {
+                    val s = seq.incrementAndGet()
+                    Records.update({ Records.id eq id }) {
+                        it[data] = null; it[deleted] = true; it[Records.seq] = s; it[updatedAt] = clock.now()
+                    }
+                    last = s; n++
+                } else if (row[Records.data] != null) {
+                    Records.update({ Records.id eq id }) { it[data] = null }
+                    n++
+                }
+            }
+            n
+        }
+        if (last > 0) onChanged(familyId, last, "")
+        return count
     }
 
     /** Einmalig beim Start: ältere, noch unverschlüsselte sensible Datensätze verschlüsseln. */

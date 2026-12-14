@@ -1,3 +1,63 @@
+# Update: Version 0.8.0
+
+Datum: 14. Dezember 2026 · Tic-Tac-Toe, Vier in einer Reihe, Level & Sticker, Anrufe-Kachel, Suche, Mitglieder löschen
+
+## Deutsch
+
+### Neu in der App
+- **Tic-Tac-Toe** und **Vier in einer Reihe** (*Mehr → Familienspiele*): zu zweit gegen ein Familienmitglied (jede Person auf dem eigenen Handy, mit Benachrichtigung, wenn man dran ist) oder gegen den **Computer** in drei Stärken. 1 bis 9 Runden, gemalte ✕ und ◯, fallende Steine, hervorgehobene Gewinnreihe.
+- **Level & Sticker** (neue Kachel; Kinder sehen ihre Level-Karte auf der Startseite):
+  - XP für erledigte Aufgaben (10 XP + 5 je ⭐) und Spiele (Sieg 30 XP, mitgespielt 10 XP, gegen den Computer 10–25 XP, Familieninsel 25 XP je Zeitalter). Aus Spielen höchstens 200 XP pro Tag.
+  - Level 1 bis 100 mit Fortschrittsbalken und Benachrichtigung beim Aufstieg.
+  - Familien-Rangliste: gesamt, diese Woche oder nach Siegen; kleine Rangliste auch über den Familienspielen.
+  - **Stickeralbum:** je Level eine Seite mit 10 Stickern, 1000 Sticker in 20 Themen und 5 Ausgaben (Klassik, Silber, Gold, Regenbogen, Diamant). Neue Sticker springen mit Konfetti herein. Im Kinder-Modus großer Knopf „Mein Stickeralbum“.
+- **Anrufe** als eigene Kachel: Familienmitglied antippen und per App anrufen. Eltern immer; Kinder und Gäste nur, wenn ein Elternteil unter *Rechte → Anrufe* freigibt (gilt auch für den Hörer im Chat).
+- **Suche** unter *Mehr*: „In der App suchen …“ findet Bereiche, einzelne Spiele und Einstellungen, auch über andere Wörter (z. B. *Zyklus* → Periodenkalender).
+- Chatnachrichten gelöschter Mitglieder erscheinen als „Ehemaliges Mitglied“.
+
+### Neu auf dem Server
+- Der Server vergibt die XP (neuer Datensatz-Typ, den kein Handy schreiben darf), meldet Level-Aufstiege und schreibt bereits erledigte Aufgaben beim ersten Start einmalig gut.
+- Tic-Tac-Toe und Vier in einer Reihe: Jeder Zug wird nachgespielt und nur angenommen, wenn er regelgerecht ist.
+- Neues Recht **Anrufe**: Der Server lehnt Anrufe von Kindern und Gästen ohne Freigabe ab.
+- Neuer Verwaltungsbefehl **`familyplaner-admin remove-member <id>`**: sperrt das Mitglied sofort und löscht es danach endgültig mit allen eigenen Daten (Geräte, Rechte, Standorte, Benachrichtigungen, XP, Periodenkalender …). Chats und Medien bleiben. Fragt vorher nach („ja“). Der letzte Elternteil ist geschützt.
+- Das Verwaltungsprogramm führt keine Startaufgaben des Servers mehr aus.
+- **Server muss aktualisiert werden** (`sudo familyplaner-update`), sonst lehnt er die neuen Spiele ab und es gibt keine XP.
+
+### Getestet
+- Alle automatischen Tests bestanden (`:shared:test :server:test`, App-Tests), neu: Spielregeln, Computer-Gegner (der schwere Tic-Tac-Toe-Computer verliert nie), Level-Kurve, 1000 verschiedene Sticker, XP-Vergabe, Mogel-Schutz und Level-Benachrichtigung auf dem Server.
+- Im Android-Emulator: beide neuen Spiele gegen den Computer (Animationen, Sieg, nächste Runde mit Computer-Eröffnung), Level-Seite mit Rangliste und Verlauf, Stickeralbum mit Feier für neue Sticker, Alben anderer Mitglieder, Ausgaben Silber, Gold und Diamant.
+- Neu getestet: Anruf-Freigabe (Kind ohne Freigabe abgelehnt, mit Freigabe erlaubt) und Löschen eines Mitglieds (Daten weg, Chat bleibt, Abmeldung, letzter Elternteil geschützt) als Server-Test; im Emulator Anrufe-Kachel, Suche („periode“, „spiele“) und `remove-member` am Demo-Server.
+
+### Bekannte Einschränkungen
+- Bei Quiz und Strichmännchen berechnet das Handy die Punkte; Siege dort sind weniger streng geprüft als bei den Brettspielen.
+- Handys mit App-Version 0.7.0 können die neuen Spiele nicht anzeigen. Bitte alle Handys aktualisieren.
+
+## English
+
+Version 0.8.0 (14 December 2026):
+- **Tic-tac-toe** and **Four in a row** (*More → Family games*): two players, each on their own phone with a notification when it is their turn, or against the **computer** at three strengths. 1 to 9 rounds, animated marks, falling discs and a highlighted winning line.
+- **Levels & stickers:** XP for completed tasks (10 XP + 5 per ⭐) and games (win 30 XP, taking part 10 XP, vs. computer 10–25 XP, family island 25 XP per age; at most 200 game XP per day). Levels 1–100 with a progress bar and a notification on level-up, a family leaderboard (overall, this week, wins) and a **sticker album** with 10 stickers per level, 1000 in total, in 20 themes and 5 editions. New stickers are celebrated with an animation. Children see their level card on the home screen.
+- XP is granted only by the server; tasks completed before the update are credited once. Every board-game move is checked by the server.
+- **Calls** get their own tile. Parents can always call; children and guests only after a parent enables *Permissions → Calls*.
+- **Search** under *More* finds areas, single games and settings by keyword.
+- New admin command **`familyplaner-admin remove-member <id>`** permanently deletes a member and all of their data; chats and media are kept. It asks for confirmation; the last parent cannot be deleted.
+- **Server update required** (`sudo familyplaner-update`).
+- Tested with automated tests and in the Android emulator.
+
+## Français
+
+Version 0.8.0 (14 décembre 2026) :
+- **Morpion** et **Quatre en ligne** (*Plus → Jeux en famille*) : à deux, chacun sur son téléphone avec une notification quand c’est son tour, ou contre l’**ordinateur** en trois niveaux. 1 à 9 manches, symboles dessinés, jetons qui tombent, ligne gagnante mise en évidence.
+- **Niveaux et autocollants :** des XP pour les tâches terminées (10 XP + 5 par ⭐) et les jeux (victoire 30 XP, participation 10 XP, contre l’ordinateur 10 à 25 XP, île familiale 25 XP par époque ; au plus 200 XP de jeux par jour). Niveaux 1 à 100 avec barre de progression et notification, classement familial (total, cette semaine, victoires) et **album d’autocollants** : 10 par niveau, 1000 au total, 20 thèmes et 5 éditions. Les nouveaux autocollants arrivent avec une animation. Les enfants voient leur niveau sur l’écran d’accueil.
+- Seul le serveur attribue les XP ; les tâches déjà terminées avant la mise à jour sont comptées une fois. Chaque coup des jeux de plateau est vérifié par le serveur.
+- **Appels** dans une tuile dédiée. Les parents peuvent toujours appeler ; les enfants et les invités seulement après autorisation d’un parent (*Droits → Appels*).
+- **Recherche** dans *Plus* : trouver les rubriques, les jeux et les réglages par mot-clé.
+- Nouvelle commande d’administration **`familyplaner-admin remove-member <id>`** : supprime définitivement un membre et toutes ses données ; les discussions et les médias sont conservés. Confirmation demandée ; le dernier parent ne peut pas être supprimé.
+- **Mise à jour du serveur nécessaire** (`sudo familyplaner-update`).
+- Testé avec les tests automatiques et dans l’émulateur Android.
+
+---
+
 # Update: Version 0.7.0
 
 Datum: 13. Dezember 2026 · Eigener Hintergrund, Wetter-Ansichten, Periodenkalender-Tagesmenü, Familienspiele

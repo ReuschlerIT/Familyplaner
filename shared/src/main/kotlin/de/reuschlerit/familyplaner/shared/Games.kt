@@ -15,6 +15,8 @@ enum class GameKind(val title: String, val emoji: String, val description: Strin
     QUIZ("Familien-Quiz", "❓", "Reihum Fragen beantworten – wer weiß am meisten?"),
     WORDS("Strichmännchen", "✏️", "Buchstaben raten, bevor das Strichmännchen fertig ist."),
     ISLAND("Familieninsel", "🏝️", "Gemeinsam eine Insel aufbauen: sammeln, basteln, bauen, Tiere halten. Ohne Gewinner."),
+    TICTACTOE("Tic-Tac-Toe", "⭕", "Zu zweit auf 3 × 3 Feldern: Wer zuerst drei in einer Reihe hat, gewinnt die Runde."),
+    CONNECT4("Vier in einer Reihe", "🔴", "Steine in Spalten fallen lassen: Wer zuerst vier verbindet, gewinnt die Runde."),
 }
 
 @Serializable
@@ -42,6 +44,8 @@ data class GameData(
     val quiz: QuizState? = null,
     val words: WordsState? = null,
     val island: IslandState? = null,
+    /** Tic-Tac-Toe und Vier in einer Reihe. */
+    val board: BoardState? = null,
 ) {
     val current: String? get() = players.getOrNull(turn)
     fun score(member: String) = scores[member] ?: 0
@@ -51,10 +55,11 @@ object Games {
     const val MAX_PLAYERS = 8
 
     fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt()): GameData {
-        val p = players.distinct().take(MAX_PLAYERS)
+        val p = players.distinct().take(if (Board.isBoard(kind)) 2 else MAX_PLAYERS)
         return GameData(
             kind = kind, title = kind.title, level = level, players = p,
             rounds = if (kind == GameKind.ISLAND) 0 else rounds.coerceIn(1, 20),
+            board = if (Board.isBoard(kind)) Board.create(kind) else null,
             scores = p.associateWith { 0 }, createdBy = createdBy,
             quiz = if (kind == GameKind.QUIZ) QuizState() else null,
             words = if (kind == GameKind.WORDS) WordsState() else null,
@@ -92,10 +97,17 @@ object Games {
         if (new.turn !in new.players.indices) return "bad_turn"
         if (new.scores.keys.any { it !in new.players }) return "bad_scores"
         if (new.title.length > 60) return "bad_title"
+        val humans = new.players.filter { it != Board.CPU }
+        if (humans.isEmpty()) return "bad_players"
+        if (Board.isBoard(new.kind)) {
+            if (new.players.size != 2) return "bad_players"
+            if (new.board == null) return "bad_board"
+        } else if (Board.CPU in new.players) return "bad_players"
         if (old == null) {
             if (caller !in new.players && !admin) return "not_player"
             if (new.moves != 0 || new.finished) return "bad_start"
             if (new.scores.values.any { it != 0 }) return "bad_start"
+            if (Board.isBoard(new.kind) && (new.board != Board.create(new.kind) || new.players[0] == Board.CPU)) return "bad_start"
             return null
         }
         if (old.kind != new.kind) return "bad_kind"
@@ -103,6 +115,7 @@ object Games {
         if (old.finished && !admin) return "finished"
         if (old.players != new.players && !admin) return "not_admin"
         if (caller != old.current && !admin) return "not_your_turn"
+        if (Board.isBoard(new.kind)) return Board.check(old, new, caller, admin)
         return null
     }
 }

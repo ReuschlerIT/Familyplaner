@@ -262,7 +262,7 @@ fun ChatScreen(vm: FamilyViewModel, nav: NavHostController, chatId: String) {
                 actions = {
                     // App-Anruf (über WLAN/mobile Daten, ohne Telefonnummer)
                     var callMenu by remember { mutableStateOf(false) }
-                    val callable = (chat?.memberIds ?: emptyList()).filter { it != vm.myId }.mapNotNull { vm.member(it) }
+                    val callable = if (!vm.canCall()) emptyList() else (chat?.memberIds ?: emptyList()).filter { it != vm.myId }.mapNotNull { vm.member(it) }
                     if (callable.isNotEmpty()) {
                         IconButton(onClick = {
                             if (callable.size == 1) de.reuschlerit.familyplaner.call.CallActivity.call(context, callable.first().id) else callMenu = true
@@ -521,6 +521,9 @@ private fun MessageBubble(
                     .combinedClickable(onClick = {}, onLongClick = onLongPress)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
+                if (showSender && !own && sender == null) {
+                    Text("Ehemaliges Mitglied", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                }
                 if (showSender && !own && sender != null) {
                     Text(sender.name, color = de.reuschlerit.familyplaner.ui.theme.parseColor(sender.color), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 }

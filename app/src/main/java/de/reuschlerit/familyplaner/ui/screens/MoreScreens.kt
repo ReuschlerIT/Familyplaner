@@ -92,6 +92,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             }
             HorizontalDivider()
         }
+        item { AppSearchBar { nav.navigate("search") } }
         item {
             val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
             val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
@@ -305,6 +306,7 @@ private fun Module.label() = when (this) {
     Module.HOUSEHOLD_BOOK -> "Haushaltsbuch"; Module.CARDS -> "Karten & Codes"; Module.HOLIDAYS -> "Ferienplaner"; Module.TRIPS -> "Urlaubsplaner"
     Module.EMERGENCY -> "Notfall-Infos"; Module.RIDES -> "Fahrdienst"; Module.BIRTHDAYS -> "Geburtstage"; Module.GALLERY -> "Galerie"
     Module.MEDICATION -> "Medikamente"; Module.COUNTDOWNS -> "Countdowns"; Module.CYCLE -> "Periodenkalender (privat)"; Module.GAMES -> "Familienspiele"
+    Module.CALLS -> "Anrufe (App-Anruf; Lesen oder Schreiben = darf anrufen)"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

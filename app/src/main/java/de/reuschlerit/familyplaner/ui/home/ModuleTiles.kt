@@ -54,12 +54,14 @@ object ModuleCatalog {
         AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
 
         AppModule("chat", "Chat", Icons.Default.Forum, 0xFF6D4BD8, "chat", Module.CHAT, FAMILY, "Nachrichten", tab = true),
+        AppModule("calls", "Anrufe", Icons.Default.Call, 0xFF16A34A, "calls", Module.CALLS, FAMILY, "App-Anruf an die Familie"),
         AppModule("pinboard", "Pinnwand", Icons.Default.PushPin, 0xFFD97706, "pinboard", Module.PINBOARD, FAMILY, "Zettel für alle"),
         AppModule("map", "Karte", Icons.Default.Map, 0xFF15803D, "map", Module.MAP, FAMILY, "Wo ist wer?", tab = true),
         AppModule("gallery", "Galerie", Icons.Default.PhotoLibrary, 0xFFDB2777, "gallery", Module.GALLERY, FAMILY, "Alben, Fotos, Videos"),
         AppModule("birthdays", "Geburtstage", Icons.Default.Cake, 0xFFBE185D, "birthdays", Module.BIRTHDAYS, FAMILY, "mit Geschenkideen"),
         AppModule("wishlist", "Wunschzettel", Icons.Default.CardGiftcard, 0xFF9333EA, "wishlist", Module.WISHLIST, FAMILY, "Wünsche aller"),
-        AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FAMILY, "Quiz, Strichmännchen, Insel"),
+        AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FAMILY, "Quiz, Vier in einer Reihe, Insel …"),
+        AppModule("level", "Level & Sticker", Icons.Default.EmojiEvents, 0xFFF59E0B, "level", Module.HOME, FAMILY, "Rangliste, Stickeralbum"),
         AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FAMILY, "Worauf wir uns freuen"),
 
         AppModule("holidays", "Ferien & Betreuung", Icons.Default.BeachAccess, 0xFF0891B2, "holidays", Module.HOLIDAYS, TRAVEL, "Schulferien, wer betreut"),

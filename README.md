@@ -20,11 +20,15 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Einkaufsliste**: nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**. Kinder dürfen dort nur abhaken.
 - **Essensplan** mit Rezepten, Kochmodus, Essenswünschen der Kinder und Rezeptvorschlägen zum Importieren.
 - **Chat** mit Fotos, Sprachnachrichten und **App-Anrufen** über WLAN oder mobile Daten, ohne Telefonnummer, mit Anrufbildschirm und Klingelton.
+- **Anrufe** als eigene Kachel; Kinder und Gäste rufen nur nach Freigabe durch einen Elternteil an.
+- **Suche** unter „Mehr“: Bereiche, Spiele und Einstellungen per Stichwort finden.
+- **Mitglieder endgültig löschen** auf dem Server (`familyplaner-admin remove-member <id>`); Chats und Medien bleiben.
 - **Karte**: Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf.
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm), auch als **Widget** auf dem Startbildschirm.
 - **Handy suchen**: lässt ein Familienhandy laut klingeln, auch wenn es lautlos ist.
 - **Periodenkalender**: Vorhersage, fruchtbare Tage, Tagebuch, Analyse und Import aus anderen Apps. Nur für die Person selbst sichtbar, optional für den Partner freigegeben. Tag antippen: Periodenbeginn, Notiz, Periode bearbeiten.
-- **Familienspiele**: Familien-Quiz, Strichmännchen und die Familieninsel (gemeinsam bauen, basteln, Bauernhof, ohne Verlierer). Alle spielen abwechselnd, mit Schwierigkeitsstufen, Punkten und Animationen.
+- **Familienspiele**: Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe (auch gegen den Computer) und die Familieninsel (gemeinsam bauen, basteln, Bauernhof, ohne Verlierer). Alle spielen abwechselnd, mit Schwierigkeitsstufen, Punkten und Animationen.
+- **Level & Sticker**: XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern (10 je Level).
 - **Eigener Hintergrund**: Farbe, Verlauf, eigenes Bild oder das aktuelle Wetter als realistischer Himmel. Wetter auf der Startseite als Kachel oder neben der Begrüßung, für heute, 3 Tage oder die Woche, mit oder ohne Animation.
 - Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Widgets.
 - **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.

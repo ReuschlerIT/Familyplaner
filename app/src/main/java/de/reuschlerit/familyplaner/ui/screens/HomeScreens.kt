@@ -203,6 +203,8 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
             )
         }
         item { de.reuschlerit.familyplaner.ui.automation.QuickStatusRow(vm, members, me?.member) }
+        // Kinder sehen ihr Level direkt auf der Startseite (Eltern über die Kachel „Level & Sticker“).
+        if (me?.member?.role == Role.CHILD) item { de.reuschlerit.familyplaner.level.LevelHomeCard(nav) }
         if (design.showWeather && (design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.TILE || weather == null)) item {
             de.reuschlerit.familyplaner.ui.home.WeatherSkyCard(
                 weather, design,

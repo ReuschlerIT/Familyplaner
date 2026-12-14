@@ -26,7 +26,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
 
 /** Alle Dienste des Servers an einem Ort. */
-class Services(val config: ServerConfig, val clock: AppClock = AppClock()) {
+/** [admin] = Verwaltungsprogramm: keine Startaufgaben, die Abgleich-Nummern vergeben (das macht nur der Server). */
+class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val admin: Boolean = false) {
     init { DataCipher.init(config.dataKey) }
     val db = Db(config)
     val tokens = Tokens(config, clock)
@@ -41,6 +42,8 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock()) {
     val notifications = NotificationService(db, family, clock, push, ws)
     val locations = LocationService(db, family, sync, notifications, clock, config.locationRetentionDays)
     val modules = ModulesService(db, family, sync, notifications, clock)
+    val xp = XpService(db, family, sync, notifications, clock)
+    val purge = MemberPurge(db, sync, clock)
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
     var recipes = RecipeService(media, family, clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)
@@ -59,6 +62,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock()) {
             runCatching { locations.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung fehlgeschlagen", it) }
             runCatching { modules.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Modul-Prüfung fehlgeschlagen", it) }
             runCatching { phase3.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Phase-3-Prüfung fehlgeschlagen", it) }
+            runCatching { purge.runPending() }
         }
     }
 
@@ -67,8 +71,13 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock()) {
             rules.onChange(caller, type, id, old, new, deleted)
             modules.onChange(caller, type, id, old, new, deleted)
             phase3.onChange(caller, type, id, old, new, deleted)
+            xp.onChange(caller, type, id, old, new, deleted)
         }
-        runCatching { sync.sealExisting() }.onSuccess { if (it > 0) org.slf4j.LoggerFactory.getLogger("Crypto").info("$it sensible Datensätze nachträglich verschlüsselt") }
+        if (!admin) {
+            runCatching { xp.backfill() }.onSuccess { if (it > 0) org.slf4j.LoggerFactory.getLogger("Xp").info("$it erledigte Aufgaben nachträglich mit XP gutgeschrieben") }
+            runCatching { sync.sealExisting() }.onSuccess { if (it > 0) org.slf4j.LoggerFactory.getLogger("Crypto").info("$it sensible Datensätze nachträglich verschlüsselt") }
+            runCatching { purge.runPending() }
+        }
         family.onJoinRequest = { familyId, memberId, name -> rules.joinRequest(familyId, memberId, name) }
         sync.onChanged = { familyId, seq, sourceDevice ->
             ws.notifyChanged(familyId, seq, sourceDevice)

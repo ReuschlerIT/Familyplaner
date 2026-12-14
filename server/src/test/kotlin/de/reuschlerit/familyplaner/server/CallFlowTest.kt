@@ -35,6 +35,12 @@ class CallFlowTest {
                 val inv = client.postJson("$base/invites", InviteCreateRequest(Role.CHILD, 60), papa.accessToken).body<InviteDto>()
                 val lena = client.post("$base/auth/join") { contentType(ContentType.Application.Json); setBody(JoinRequest(inv.code!!, "Lena", "#B45309", "x")) }.body<JoinResponse>().tokens!!
 
+                // Anrufen ist für Kinder erst nach Freigabe erlaubt (0.8.0)
+                val perms = client.get("$base/members/${lena.memberId}/permissions") { bearerAuth(papa.accessToken) }.body<PermissionsDto>()
+                client.put("$base/members/${lena.memberId}/permissions") {
+                    contentType(ContentType.Application.Json); bearerAuth(papa.accessToken)
+                    setBody(PermissionsDto(lena.memberId, perms.levels + (Module.CALLS to PermissionLevel.WRITE)))
+                }
                 // Lena ruft Papa an
                 val start = client.postJson("$base/calls", StartCallRequest(papa.memberId), lena.accessToken).body<CallStart>()
                 assertEquals(2, start.iceServers.size)

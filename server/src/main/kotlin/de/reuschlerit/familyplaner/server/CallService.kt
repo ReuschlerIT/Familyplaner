@@ -50,6 +50,8 @@ class CallService(
     fun start(caller: Caller, to: String): CallStart {
         cleanup()
         if (to == caller.memberId) throw badRequest("self", "Du kannst dich nicht selbst anrufen.")
+        if (!caller.isParent && family.permissionsOf(caller.memberId, caller.role)[Module.CALLS] == PermissionLevel.NONE)
+            throw forbidden("Anrufen ist für dich noch nicht freigegeben. Frag Mama oder Papa.")
         family.activeMembers(caller.familyId).firstOrNull { it.first == to } ?: throw notFound("Dieses Familienmitglied gibt es nicht.")
         val busy = calls.values.any { it.state != "ENDED" && (it.from == to || it.to == to) }
         val call = Call(UUID.randomUUID().toString(), caller.familyId, caller.memberId, to, clock.now())

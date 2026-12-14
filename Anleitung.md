@@ -1,6 +1,6 @@
 # Familyplaner – Anleitung
 
-Stand: Version 0.7.0 (13. Dezember 2026)
+Stand: Version 0.8.0 (14. Dezember 2026)
 
 Der Familyplaner besteht aus zwei Teilen:
 
@@ -159,6 +159,7 @@ Alle Befehle im Ordner `deploy` ausführen:
 | Mitglieder auflisten | `sudo docker compose exec server familyplaner-admin members` |
 | Elternteil hat das Passwort vergessen | `sudo docker compose exec server familyplaner-admin reset-password <e-mail> <neues-passwort>` (mindestens 10 Zeichen) |
 | Alle Geräte eines Mitglieds abmelden, z. B. bei verlorenem Handy | `sudo docker compose exec server familyplaner-admin logout-member <mitglieds-id>` (die ID zeigt `members`) |
+| Mitglied **endgültig löschen** (Konto und alle eigenen Daten; Chats und Medien bleiben) | `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id>`, dann `ja` eingeben (siehe 4.3) |
 | Einrichtungs-Code erneut anzeigen, solange noch keine Familie angelegt ist | `sudo docker compose exec server familyplaner-admin setup-code` |
 
 ### 1.8 Server aktualisieren
@@ -233,7 +234,7 @@ Das Skript trägt außerdem `127.0.0.1 <deine-domain>` in `/etc/hosts` ein. Dami
 | Protokoll ansehen | `sudo journalctl -u familyplaner -f` |
 | Neu starten (z. B. nach Änderung der Einstellungen) | `sudo systemctl restart familyplaner` |
 | Einrichtungs-Code erneut anzeigen | `sudo journalctl -u familyplaner \| grep Einrichtungs-Code` oder `sudo familyplaner-admin setup-code` |
-| Verwaltung (wie in 1.7) | `sudo familyplaner-admin members`, `… reset-password <e-mail> <passwort>`, `… logout-member <id>` |
+| Verwaltung (wie in 1.7) | `sudo familyplaner-admin members`, `… reset-password <e-mail> <passwort>`, `… logout-member <id>`, `… remove-member <id>` (endgültig löschen, siehe 4.3) |
 
 **Sicherung ohne Docker**
 
@@ -373,7 +374,8 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Heute** | Termine, Aufgaben, Essen, Fahrten, Geburtstage, Wetter und Countdowns auf einen Blick. |
 | **Kalender** | Familientermine, auch wiederkehrend. Ferien, Feiertage, Reisen, Arzttermine und Fahrten erscheinen automatisch. Import aus dem Handy-Kalender über *Mehr → Kalender importieren*. |
 | **Aufgaben** | Mit Bild, Punkten und Erledigt-Haken. Kinder bekommen eine Belohnungs-Animation. |
-| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). Ein Anruf öffnet einen Anrufbildschirm zum Annehmen, klingelt und vibriert (siehe 4.4). |
+| **Anrufe** | Eigene Kachel: Familienmitglied antippen und per App anrufen (WLAN oder mobile Daten). Kinder und Gäste nur, wenn ein Elternteil es freigibt (siehe 4.3). |
+| **Chat** | Familien- und Einzelchats mit Fotos, Sprachnachrichten und Dateien. **App-Anruf** über das Hörer-Symbol oben rechts: telefonieren über WLAN oder mobile Daten, ohne Telefonnummer (Einrichtung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). Ein Anruf öffnet einen Anrufbildschirm zum Annehmen, klingelt und vibriert (siehe 4.5). |
 | **Karte** | Wo ist wer? Standort teilen, Verlauf, **Sicherheitszonen** (z. B. Meldung „Lena ist in der Schule angekommen“; Ort per Adresssuche oder Tippen auf die Karte). Startet in **3D**; unten rechts umschalten zwischen **2D/3D** und **Satellit/Karte**. Zoomen mit zwei Fingern. |
 | **Wo ist …?** | Zeigt, wo die Eltern sind. Haben sie einen Schnell-Status gesetzt (z. B. „ist auf dem Heimweg“), steht dieser dort. |
 | **SOS** | Großer Knopf. **Kurz drücken:** schickt allen Eltern sofort eine Meldung mit Standort. **1 Sekunde halten** (der Kreis um den Knopf füllt sich): Meldung und ein sehr lauter Sirenenton, auch bei lautlosem Handy. Dazu öffnet sich ein Fenster mit großen Bildern der Eltern (und den Notfallkontakten): Antippen ruft direkt an. Das Fenster schließt ein Tipp daneben, die Zurück-Taste oder „Schließen“; „Jemanden anrufen“ öffnet es wieder. Der Ton hört erst auf, wenn man noch einmal kurz auf SOS drückt. Läuft er schon länger als 5 Sekunden, ist dafür die 4-stellige **Alarm-PIN** nötig, die Eltern unter *Mehr → SOS-Alarm-PIN* festlegen. Die App fragt einmal nach der Erlaubnis zum Telefonieren. |
@@ -386,10 +388,69 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Taschengeld** | Automatische Gutschrift, Aufgaben-Bonus, Sparziele. |
 | **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
 | **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
-| **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.4). Tag im Kalender antippen für Periodenbeginn, Notiz und Bearbeiten (4.3). |
-| **Familienspiele** | Familien-Quiz, Strichmännchen und die Familieninsel: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3). |
+| **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.5). Tag im Kalender antippen für Periodenbeginn, Notiz und Bearbeiten (4.4). |
+| **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
+| **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.7.0
+### 4.3 Neu in Version 0.8.0
+
+**Zwei neue Spiele für zwei** (*Mehr → Familienspiele*)
+
+- **Tic-Tac-Toe:** 3 × 3 Felder, abwechselnd ✕ und ◯. Wer zuerst drei in einer Reihe hat (waagrecht, senkrecht, schräg), gewinnt die Runde.
+- **Vier in einer Reihe:** 7 Spalten, 6 Reihen. Spalte antippen, der Stein fällt nach unten. Wer zuerst vier in einer Reihe hat, gewinnt die Runde.
+- Beim Start wählt man den Gegner: ein Familienmitglied (jede Person spielt auf dem eigenen Handy, wer dran ist, bekommt eine Benachrichtigung) oder den **Computer** 🤖.
+- Gegen den Computer bestimmt die **Schwierigkeit**, wie gut er spielt: *Leicht* (locker, gut zum Üben), *Mittel* (gewinnt, wenn er kann, und wehrt ab), *Schwer* (rechnet voraus, bei Tic-Tac-Toe unschlagbar).
+- 1 bis 9 Runden. Jede Runde beginnt die andere Person. Wer die nächste Runde beginnt, tippt auf **„Runde … starten“**.
+- Der Server prüft jeden Zug. Mogeln (zwei Steine, falsches Feld, falscher Punktestand) wird abgelehnt.
+
+**Anrufe als eigene Kachel**
+
+- Neue Kachel **Anrufe** (Bereich *Familie*): Liste der Familienmitglieder, grünen Hörer antippen, schon klingelt es beim anderen Handy (App-Anruf über WLAN oder mobile Daten, siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md)). Der Hörer oben im Chat funktioniert weiterhin.
+- **Eltern** dürfen immer anrufen.
+- **Kinder und Gäste** brauchen eine Freigabe: *Mehr → Familienmitglieder → Name → Rechte*, Zeile **„Anrufe“** auf *Lesen* oder *Schreiben* stellen und speichern. Ohne Freigabe zeigt die Kachel „Anrufen ist für dich noch nicht freigegeben“, und der Server lehnt den Anruf ab.
+- Eltern können Kinder auch ohne Freigabe anrufen; das Kind kann den Anruf annehmen.
+- Achtung: Vor 0.8.0 konnten Kinder aus dem Chat ohne Freigabe anrufen. Nach dem Update geht das erst nach der Freigabe. Eine Vorlage (*unter 10*, *ab 10*, *Teenager*) schaltet Anrufe aus; danach die Freigabe bei Bedarf wieder setzen.
+
+**Suche unter „Mehr“**
+
+- Oben unter *Mehr* steht das Feld **„In der App suchen …“**. Einfach ein Wort eingeben, zum Beispiel *Periode*, *Spiele*, *Anruf*, *Taschengeld*, *Ruhezeit* oder *Vier gewinnt*.
+- Gefunden werden alle Bereiche, die einzelnen Spiele und die Einstellungen (Benachrichtigungen, Design, Standort, Mitglieder …). Antippen öffnet den Bereich.
+- Die Suche kennt auch andere Wörter für dasselbe (z. B. *Zyklus* oder *Menstruation* → Periodenkalender, *telefonieren* → Anrufe). Sie zeigt nur, was die Person auch öffnen darf.
+
+**Mitglied endgültig löschen (Server)**
+
+- Bisher setzte *Entfernen* ein Mitglied nur auf „entfernt“, die Daten blieben auf dem Server. Neu ist der Verwaltungsbefehl **`remove-member`**, der das Mitglied wirklich löscht.
+- Ohne Docker auf dem Server:
+  ```
+  sudo familyplaner-admin members
+  sudo familyplaner-admin remove-member <mitglieds-id>
+  ```
+  Mit Docker: `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id>`.
+- Der Befehl zeigt den Namen und fragt nach. Erst nach Eingabe von **`ja`** wird gelöscht (für Skripte: `--ja` anhängen). Groß- und Kleinschreibung des Befehls ist egal.
+- **Gelöscht werden:** die Mitglieds-ID mit Name, E-Mail und Passwort, alle Geräte, Rechte, Standorte und Standortverlauf, Zonen-Ereignisse, Benachrichtigungen und deren Einstellungen sowie alle Datensätze, die der Person gehören oder ihr zugeordnet sind (z. B. XP, Periodenkalender, Taschengeldkonto, Wünsche, Notfall-Infos, eigene Termine).
+- **Erhalten bleiben:** Chats und Chatnachrichten (sie erscheinen als „Ehemaliges Mitglied“) sowie Medien (Fotos, Videos, Dateien, Alben). Aufgaben, Termine und Spiele, die anderen gehören, bleiben ebenfalls; dort steht dann kein Name mehr.
+- Die Person ist sofort abgemeldet. Das eigentliche Löschen erledigt der laufende Server innerhalb einer Minute; die Handys entfernen die Daten beim nächsten Abgleich. Läuft der Server gerade nicht, löscht er beim nächsten Start.
+- Der letzte Elternteil einer Familie lässt sich nicht löschen.
+- **Nicht rückgängig zu machen.** Vorher ggf. eine Sicherung anlegen (1.5).
+
+**Level & Sticker** (Kachel *Level & Sticker*; Kinder sehen ihre Level-Karte direkt auf der Startseite)
+
+- Für erledigte **Aufgaben** und **Spiele** gibt es Erfahrungspunkte (**XP**):
+  - Aufgabe erledigt: 10 XP plus 5 XP je ⭐ der Aufgabe. Wird die Aufgabe wieder geöffnet, verschwinden die XP.
+  - Spiel gewonnen: 30 XP (Mittel +5, Schwer +10). Mitgespielt: 10 XP. Geteilter erster Platz: 20 XP.
+  - Gegen den Computer: Sieg 10 / 15 / 25 XP (Leicht / Mittel / Schwer), unentschieden 5 XP, verloren 3 XP.
+  - Familieninsel: Jedes neue Zeitalter bringt allen Mitspielern 25 XP.
+  - Aus Spielen gibt es höchstens 200 XP pro Tag. Ein Spiel zählt nur, wenn alle mindestens einmal gezogen haben.
+- Die XP vergibt nur der Server; am Handy lassen sie sich nicht verändern. Aufgaben, die schon vor dem Update erledigt waren, werden beim ersten Start des neuen Servers einmalig gutgeschrieben.
+- **Level 1 bis 100.** Level 1 braucht 50 XP, jedes weitere 10 XP mehr (Level 2: 60 XP … Level 100: 1040 XP). Die Level-Karte zeigt Level, XP und „Noch … XP bis Level …“. Beim Aufstieg kommt eine Benachrichtigung.
+- **Familien-Rangliste:** sortiert nach XP *Gesamt*, *Diese Woche* oder nach *Siegen*. Antippen zeigt Level und zuletzt bekommene XP einer Person. Eine kleine Rangliste steht auch oben bei den Familienspielen.
+- **Stickeralbum** (*Level & Sticker → Mein Stickeralbum*, im Kinder-Modus großer Knopf auf der Startseite):
+  - Je Level eine Albumseite mit **10 Stickern**, insgesamt 100 Seiten und **1000 Sticker**. Während man ein Level sammelt, kommt etwa alle 10 % ein Sticker dazu; mit dem Aufstieg ist die Seite voll.
+  - 20 Themen (Bauernhof, Wald, Meer, Weltall, Dinos, Dschungel, Süßes, Obst & Gemüse, Sport, Musik, Fahrzeuge, Wetter, Märchen, Krabbeltiere, Eis & Schnee, Haustiere, Abenteuer, Spielzeug, Blumen, Feste) in fünf Ausgaben: *Klassik* (Level 1–20), *Silber* (21–40), *Gold* (41–60), *Regenbogen* (61–80) und *Diamant* (81–100).
+  - Neue Sticker werden beim Öffnen des Albums gefeiert: Sie springen nacheinander herein, dann **„Ins Album kleben“**.
+  - Mit den Namen oben lassen sich auch die Alben der anderen ansehen.
+
+### 4.4 Neu in Version 0.7.0
 
 **Hintergrund der App** (*Mehr → Design → Hintergrund*)
 
@@ -429,7 +490,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - Wer ein Spiel gestartet hat und Eltern können über **⋮** jemanden **überspringen**, das Spiel **beenden** oder **löschen**.
 - Kinder dürfen standardmäßig mitspielen. Eltern können das unter *Mehr → Familienmitglieder* → Schild-Symbol → **Familienspiele** ändern.
 
-### 4.4 Neu in Version 0.6.0
+### 4.5 Neu in Version 0.6.0
 
 **Anrufe: Anrufbildschirm, Klingelton und Vibration**
 
@@ -443,7 +504,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 
 **SOS-Widget**
 
-- Neues Widget **„Familyplaner: SOS“** (1 × 1, vergrößerbar): ein roter SOS-Knopf auf dem Startbildschirm. Hinzufügen wie in 4.6 beschrieben.
+- Neues Widget **„Familyplaner: SOS“** (1 × 1, vergrößerbar): ein roter SOS-Knopf auf dem Startbildschirm. Hinzufügen wie in 4.7 beschrieben.
 - Antippen öffnet sofort den Notfall-Bildschirm mit dem **gleichen SOS-Knopf** wie in der App: kurz drücken benachrichtigt die Eltern, 1 Sekunde halten startet zusätzlich den lauten Alarm und das Anruffenster.
 - Das Widget sendet absichtlich nicht schon beim ersten Antippen. So löst es in der Hosentasche keinen Fehlalarm aus.
 
@@ -467,7 +528,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Wer bekommt den Bereich?** Jugendliche (Vorlage „Teenager“) haben ihn automatisch. Für andere Kinder schalten Eltern ihn unter *Mehr → Familienmitglieder* → Schild-Symbol → **Periodenkalender** frei (siehe 3.4). Eltern haben ihn immer.
 - Die Vorhersage ist eine Schätzung und **kein Verhütungsmittel**.
 
-### 4.5 Neu in Version 0.5.0
+### 4.6 Neu in Version 0.5.0
 
 **Haushaltsbuch** (nur Eltern, *Mehr → Haushaltsbuch*)
 
@@ -518,7 +579,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - Ferien, Weihnachten, Reisen und Geburtstage erscheinen automatisch, eigene kommen mit **+** dazu.
 - Die nächsten Countdowns erscheinen auf „Heute“. Für Kinder heißt es „Noch 12 × schlafen“.
 
-### 4.6 Widgets für den Startbildschirm
+### 4.7 Widgets für den Startbildschirm
 
 Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gibt sechs Widgets:
 
@@ -527,9 +588,9 @@ Lange auf den Startbildschirm tippen → **Widgets** → **Familyplaner**. Es gi
 - **Stundenplan**
 - **Essen heute**
 - **Countdowns**
-- **SOS:** roter Notfall-Knopf, öffnet direkt den SOS-Bildschirm (siehe 4.4).
+- **SOS:** roter Notfall-Knopf, öffnet direkt den SOS-Bildschirm (siehe 4.5).
 
-### 4.7 Standort teilen
+### 4.8 Standort teilen
 
 Unter **Mehr → Standort teilen**:
 
@@ -554,18 +615,24 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Handy verloren | `familyplaner-admin logout-member <id>` auf dem Server (1.7 bzw. 1.9). Das Gerät verliert sofort den Zugang. |
 | Passwort vergessen (Elternteil) | `familyplaner-admin reset-password <e-mail> <neues-passwort>` (1.7). |
 | Einladung abgelaufen | Unter *Mehr → Mitglied einladen* eine neue erzeugen. |
-| Anruf: nur Banner statt Anrufbildschirm | *Mehr → Benachrichtigungen → Selbsttest*: beide Zeilen „Anrufbildschirm …“ antippen und erlauben (4.4). |
+| Anruf: nur Banner statt Anrufbildschirm | *Mehr → Benachrichtigungen → Selbsttest*: beide Zeilen „Anrufbildschirm …“ antippen und erlauben (4.5). |
 | Anruf: kein Klingelton | Handy steht auf lautlos oder die Klingeltonlautstärke ist 0. Auf „Ton“ stellen. |
 | Periodenkalender fehlt | Eltern schalten ihn unter *Mehr → Familienmitglieder* → Schild-Symbol frei. Der Server muss mindestens auf 0.6.0 aktualisiert sein (1.8). |
 | Periodenkalender-Import findet nichts | Die Sicherung als `.pc`-Datei erstellen, nicht als Screenshot. Bei CSV muss jede Zeile ein Datum enthalten (z. B. `2026-11-22` oder `22.11.2026`). |
 | Familienspiele fehlen | Server auf 0.7.0 aktualisieren (1.8). Bei Kindern prüfen, ob Eltern *Familienspiele* unter *Mehr → Familienmitglieder* → Schild-Symbol ausgeschaltet haben. |
 | Spielzug wird zurückgesetzt | Jemand anderes hat in der Zwischenzeit gespielt oder du bist nicht mehr dran. Liste aktualisieren und erneut ziehen. |
+| Keine XP oder kein Level sichtbar | Server auf 0.8.0 aktualisieren (1.8). Spiele zählen erst, wenn alle mindestens einmal gezogen haben; aus Spielen gibt es höchstens 200 XP pro Tag. |
+| Kind kann nicht anrufen („nicht freigegeben“) | Elternteil: *Mehr → Familienmitglieder → Name → Rechte → Anrufe* auf *Lesen* oder *Schreiben*, speichern. Danach App beim Kind kurz neu öffnen. |
+| `remove-member` meldet „Der Server hat den Auftrag noch nicht erledigt“ | Der Server läuft nicht oder ist noch beim Start. Er löscht beim nächsten Start automatisch; mit `familyplaner-admin members` prüfen, ob die Person verschwunden ist. |
+| Sticker fehlen nach dem Update | Bereits erledigte Aufgaben schreibt der Server beim ersten Start einmalig gut. App kurz schließen und wieder öffnen, damit sie abgleicht. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.7.0)
+### Bekannte Einschränkungen (Version 0.8.0)
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.
 - Das Countdown-Widget zeigt immer „Noch N Tage“, nicht die Kinder-Form.
 - Es gibt nur eine App für Android, keine für iPhone.
 - Der Wetter-Hintergrund berechnet Sonnenauf- und -untergang für Mitteldeutschland, nicht exakt für den Wohnort.
+- Bei Quiz und Strichmännchen rechnet das Handy die Punkte aus; der Server prüft nur, wer dran ist. Siege dort sind deshalb nicht so streng geprüft wie bei Tic-Tac-Toe und Vier in einer Reihe.
+- Welche Sticker schon gefeiert wurden, merkt sich jedes Handy selbst. Auf einem neuen Handy erscheint die Feier für die letzten Sticker noch einmal.

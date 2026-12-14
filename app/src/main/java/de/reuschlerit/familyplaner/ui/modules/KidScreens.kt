@@ -95,6 +95,12 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                     SpeakButton("Hallo ${me?.member?.name ?: ""}! Heute ist ${today.format(dayFmt)}.", vm, 52.dp)
                 }
             }
+            item { de.reuschlerit.familyplaner.level.LevelHomeCard(nav) }
+            item {
+                Button(onClick = { nav.navigate("stickers") }, modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                    Text("📒  Mein Stickeralbum", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             if (vm.canSee(Module.MEALS)) item { TodayMealCard(vm, onClick = { nav.navigate("meals") }, big = true) }
             item { de.reuschlerit.familyplaner.ui.phase3.CountdownHomeCard(nav, big = true) }
             if (vm.canSee(Module.TASKS)) item {

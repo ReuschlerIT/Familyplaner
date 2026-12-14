@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.7.0"
+    const val VERSION_NAME = "0.8.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -31,6 +31,8 @@ enum class Module {
     CYCLE,
     /** Familienspiele (Quiz, Strichmännchen, Familieninsel). */
     GAMES,
+    /** App-Anrufe (0.8.0): Eltern immer, Kinder und Gäste nur nach Freigabe. */
+    CALLS,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */

@@ -49,6 +49,7 @@ enum class NotificationKind(
     GALLERY("Galerie", "Neue Fotos im Album", true, true),
     GAME_TURN("Familienspiele", "Ich bin im Spiel an der Reihe", true, true),
     GAME_OVER("Familienspiele", "Spiel beendet", true, true),
+    LEVEL_UP("Level & Sticker", "Neues Level und neue Sticker", true, true),
     CARE_GAP("Ferienplaner", "Ferien ohne Betreuung in 4 Wochen", true, false, parentsOnly = true),
     TEST("System", "Test-Benachrichtigung", true, true, mandatory = true);
 
