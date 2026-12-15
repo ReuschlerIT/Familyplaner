@@ -58,7 +58,8 @@ fun AppBackground(design: DesignSettings, weather: WeatherResponse?, content: @C
                 val darkSky = currentSky(weather) in setOf(Sky.NIGHT_CLEAR, Sky.NIGHT_CLOUDY, Sky.STORM, Sky.RAIN, Sky.CLOUDY)
                 if (darkSky != dark) maxOf(design.bgDim, 0.55f) else design.bgDim
             }
-            else -> if (dark) 0.7f else 0f
+            // Helle Farbe im dunklen Design abdunkeln; ist die Farbe selbst schon dunkel, bleibt sie, wie gewählt.
+            else -> if (dark && !design.colorBackgroundIsDark) 0.7f else 0f
         }
         if (dim > 0f) Box(Modifier.fillMaxSize().background(base.copy(alpha = dim)))
         CompositionLocalProvider(LocalBackgroundActive provides true) { content() }

@@ -178,6 +178,7 @@ fi
 say "Familyplaner-Server starten"
 install -m 644 "$HERE/familyplaner.service" /etc/systemd/system/familyplaner.service
 install -m 755 "$HERE/familyplaner-admin" /usr/local/bin/familyplaner-admin
+install -m 755 "$HERE/apk.sh" /usr/local/bin/familyplaner-apk
 install -m 755 "$HERE/familyplaner-update" /usr/local/bin/familyplaner-update
 systemctl daemon-reload
 systemctl enable familyplaner >/dev/null

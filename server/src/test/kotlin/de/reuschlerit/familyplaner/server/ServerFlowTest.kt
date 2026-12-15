@@ -9,6 +9,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
@@ -87,9 +88,14 @@ class ServerFlowTest {
         val t = client.postJson("$base/auth/login", LoginRequest("PAPA@example.org", "geheim-passwort-123", "Tablet")).body<TokenResponse>()
         val t2 = client.postJson("$base/auth/refresh", RefreshRequest(t.refreshToken)).body<TokenResponse>()
         assertNotEquals(t.refreshToken, t2.refreshToken)
-        // Altes Erneuerungs-Token ist nach der Rotation ungültig.
+        // Antwort verloren gegangen: Das unmittelbar vorherige Token wird noch einmal angenommen …
+        val t3 = client.postJson("$base/auth/refresh", RefreshRequest(t.refreshToken)).body<TokenResponse>()
+        // … das dabei übersprungene Token t2 ist danach ungültig.
+        assertEquals(HttpStatusCode.Unauthorized, client.postJson("$base/auth/refresh", RefreshRequest(t2.refreshToken)).status)
+        // Nach einer normalen Erneuerung mit t3 gilt das ganz alte Token t nicht mehr.
+        val t4 = client.postJson("$base/auth/refresh", RefreshRequest(t3.refreshToken)).body<TokenResponse>()
         assertEquals(HttpStatusCode.Unauthorized, client.postJson("$base/auth/refresh", RefreshRequest(t.refreshToken)).status)
-        val me = client.get("$base/me") { bearerAuth(t2.accessToken) }.body<MeResponse>()
+        val me = client.get("$base/me") { bearerAuth(t4.accessToken) }.body<MeResponse>()
         assertEquals("Papa", me.member.name)
         assertEquals(PermissionLevel.WRITE, me.permissions[Module.HOUSEHOLD_BOOK])
     }
@@ -252,5 +258,44 @@ class ServerFlowTest {
         client.delete("$base/members/${child.memberId}") { bearerAuth(parent.accessToken) }
         assertEquals(HttpStatusCode.Unauthorized, client.get("$base/me") { bearerAuth(child.accessToken) }.status)
         assertEquals(HttpStatusCode.Unauthorized, client.postJson("$base/auth/refresh", RefreshRequest(child.refreshToken)).status)
+    }
+
+    @Test
+    fun secondDeviceForExistingMember() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = true)
+        val inv = client.post("$base/invites") {
+            contentType(ContentType.Application.Json); bearerAuth(parent.accessToken)
+            setBody(InviteCreateRequest(Role.CHILD, 30, forMemberId = parent.memberId))
+        }.body<InviteDto>()
+        assertEquals(Role.PARENT, inv.role)
+        // Ohne Namen, ohne Bestätigung: dasselbe Mitglied, neues Gerät
+        val res = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "Tablet")).body<JoinResponse>()
+        assertEquals(JoinStatus.APPROVED, res.status)
+        val t = res.tokens!!
+        assertEquals(parent.memberId, t.memberId)
+        assertNotEquals(parent.deviceId, t.deviceId)
+        assertEquals(1, client.get("$base/members") { bearerAuth(t.accessToken) }.body<List<MemberDto>>().size)
+        // Beide Geräte bleiben gültig
+        assertEquals(HttpStatusCode.OK, client.get("$base/me") { bearerAuth(parent.accessToken) }.status)
+        // Code gilt nur einmal
+        assertFalse(client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "X")).status.isSuccess())
+    }
+
+    @Test
+    fun appUpdateFromServer() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        // Ohne hinterlegte APK: kein Update
+        assertEquals(HttpStatusCode.NoContent, client.get("$base/app/update") { bearerAuth(parent.accessToken) }.status)
+        val dir = java.io.File(services.config.dataDir, "apk").apply { mkdirs() }
+        java.io.File(dir, "app.apk").writeBytes(ByteArray(1234) { 1 })
+        java.io.File(dir, "info.json").writeText("""{"versionName":"9.9.9","versionCode":99,"notes":"Neu"}""")
+        val info = client.get("$base/app/update") { bearerAuth(parent.accessToken) }.body<AppUpdateInfo>()
+        assertEquals(99, info.versionCode)
+        assertEquals(1234L, info.size)
+        val apk = client.get("$base/app/update/apk") { bearerAuth(parent.accessToken) }
+        assertEquals(HttpStatusCode.OK, apk.status)
+        assertEquals(1234, apk.body<ByteArray>().size)
+        // Ohne Anmeldung gibt es nichts
+        assertEquals(HttpStatusCode.Unauthorized, client.get("$base/app/update/apk").status)
     }
 }

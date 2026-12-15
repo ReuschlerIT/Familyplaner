@@ -1,3 +1,46 @@
+# Update: Version 0.8.5
+
+Datum: 15. Dezember 2026 · Dauerhaft angemeldet, Infoscreen, Updates über den Server
+
+## Deutsch
+
+### Neu in der App
+- **Bleibt angemeldet:** Ein Netzabbruch beim Erneuern der Anmeldung meldet die App nicht mehr ab. Sie meldet nur noch ab, wenn der Server das Gerät gesperrt hat. Dadurch aktualisieren auch die Handys der Familie Status und Standort weiter. Bereits abgemeldete Handys einmal neu anmelden.
+- **Zweites Gerät für dasselbe Konto:** *Angemeldete Geräte → Weiteres Gerät für mich* zeigt Code und QR-Code; auf dem neuen Gerät beitreten und den Namen leer lassen. Auch für andere Familienmitglieder.
+- **Infoscreen:** Ein Tablet an der Wand zeigt Uhr, Wetter, Termine, Aufgaben, Essensplan, Einkaufsliste, Wer ist wo und Pinnwand groß an. Eltern legen im „Heute“-Editor des Tablet-Mitglieds fest, was erscheint.
+- **App-Update über den eigenen Server:** Hinweis per Benachrichtigung, Download und Installation direkt in der App.
+- „Mehr“: Einträge ab „Werkzeuge“ überlagern sich nicht mehr. Dunkle Hintergrundfarben schalten automatisch auf helle Schrift.
+- Strichmännchen: lange Wörter brechen um, das eigene Wort ist beim Eingeben lesbar. Chat scrollt bei neuen Nachrichten mit.
+
+### Neu auf dem Server
+- Der vorherige Anmelde-Schlüssel eines Geräts gilt einmal weiter, falls die Antwort unterwegs verloren ging.
+- Einladungen für ein weiteres Gerät eines bestehenden Mitglieds.
+- `sudo familyplaner-apk <Datei.apk> <Version> <versionCode> ["Hinweis"]` stellt ein App-Update bereit.
+- Datenbank-Erweiterung (V4) läuft beim Start automatisch. Server aktualisieren (`sudo familyplaner-update`).
+
+### Getestet
+- Alle automatischen Tests bestanden, neu: erneute Annahme des vorherigen Anmelde-Schlüssels, zweites Gerät für ein bestehendes Mitglied, App-Update-Abfrage und Download.
+
+## English
+
+Version 0.8.5 (15 December 2026):
+- The app stays signed in: a network drop while renewing the login no longer signs it out, so family phones keep updating status and location. Phones that were signed out need to sign in once more.
+- A second device for the same account via code or QR code under “Signed-in devices”.
+- Info screen for a wall tablet (clock, weather, events, tasks, meal plan, shopping list, who is where, pinboard); parents choose what it shows.
+- App updates from your own server, with a notification and in-app download (`sudo familyplaner-apk`).
+- Fixes for overlapping entries in “More”, readability on dark background colours, long words in Hangman, the hidden word when entering it, and chat auto-scroll.
+
+## Français
+
+Version 0.8.5 (15 décembre 2026) :
+- L’application reste connectée : une coupure réseau pendant le renouvellement de la connexion ne la déconnecte plus, les téléphones de la famille continuent donc à mettre à jour statut et position. Les téléphones déjà déconnectés doivent se reconnecter une fois.
+- Un deuxième appareil pour le même compte, par code ou QR code sous « Appareils connectés ».
+- Écran d’information pour une tablette murale (heure, météo, rendez-vous, tâches, menus, liste de courses, qui est où, tableau d’affichage) ; les parents choisissent ce qui s’affiche.
+- Mises à jour de l’application depuis votre propre serveur, avec notification et téléchargement dans l’application (`sudo familyplaner-apk`).
+- Corrections : entrées superposées dans « Plus », lisibilité sur fond de couleur sombre, mots longs au pendu, mot visible lors de la saisie, défilement automatique du chat.
+
+---
+
 # Update: Version 0.8.4
 
 Datum: 14. Dezember 2026 · Anrufe trotz „Bitte nicht stören“

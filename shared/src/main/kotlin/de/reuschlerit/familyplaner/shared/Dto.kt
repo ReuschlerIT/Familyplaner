@@ -144,6 +144,8 @@ data class InviteCreateRequest(
     val role: Role,
     val validityMinutes: Int,
     val prefillName: String? = null,
+    /** „Weiteres Gerät“: meldet ein zusätzliches Gerät für dieses bestehende Mitglied an. */
+    val forMemberId: String? = null,
 )
 
 @Serializable
@@ -156,6 +158,7 @@ data class InviteDto(
     /** Nur direkt nach dem Erzeugen gesetzt – der Server speichert lediglich einen Hash. */
     val code: String? = null,
     val joinUri: String? = null,
+    val forMemberId: String? = null,
 )
 
 @Serializable
@@ -257,3 +260,12 @@ data class ImageImportRequest(val id: String)
 
 @Serializable
 data class ImageImportResponse(val media: MediaDto, val credit: String)
+
+/** App-Update, das der eigene Server anbietet (siehe `familyplaner-apk`). */
+@Serializable
+data class AppUpdateInfo(
+    val versionName: String,
+    val versionCode: Int,
+    val notes: String = "",
+    val size: Long = 0,
+)

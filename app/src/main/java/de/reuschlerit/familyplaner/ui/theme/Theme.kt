@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -300,10 +301,21 @@ private fun shapes(c: CornerStyle) = Shapes(
 /** Ist das App-Design gerade dunkel? (für Statusleiste und Symbole) */
 @Composable
 fun isAppDark(s: DesignSettings = DesignStore.settings.collectAsState().value): Boolean = when (s.mode) {
-    ThemeMode.LIGHT -> false
+    // Dunkle Hintergrundfarbe oder dunkler Verlauf: automatisch dunkles Design (helle Schrift, dunkle Kacheln),
+    // sonst wäre dunkle Schrift auf dunklem Grund nicht lesbar.
+    ThemeMode.LIGHT -> s.colorBackgroundIsDark
     ThemeMode.DARK -> true
-    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.SYSTEM -> isSystemInDarkTheme() || s.colorBackgroundIsDark
 }
+
+/** Farbe/Verlauf als Hintergrund ist überwiegend dunkel (mittlere Helligkeit unter 40 %). */
+val DesignSettings.colorBackgroundIsDark: Boolean get() = when (background) {
+    BackgroundMode.COLOR -> luminance(bgColor) < 0.4f
+    BackgroundMode.GRADIENT -> (luminance(bgColor) + luminance(bgColor2)) / 2f < 0.4f
+    else -> false
+}
+
+private fun luminance(argb: Long): Float = androidx.compose.ui.graphics.Color(argb).luminance()
 
 /** Ist ein eigener Hintergrund aktiv? Dann sind Seitenflächen durchsichtig. */
 val DesignSettings.hasBackground: Boolean get() = background != BackgroundMode.NONE && !(background == BackgroundMode.IMAGE && bgImage == null)

@@ -19,6 +19,7 @@ class FamilyViewModel @Inject constructor(
     private val sync: SyncRepository,
     val api: ApiClient,
     val calendarImporter: CalendarImporter,
+    val updater: de.reuschlerit.familyplaner.update.AppUpdater,
 ) : ViewModel() {
     val me: StateFlow<MeResponse?> = account.me
     val members: StateFlow<List<MemberDto>> = account.members.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -75,6 +76,7 @@ class FamilyViewModel @Inject constructor(
     }
 
     fun refresh() {
+        viewModelScope.launch { updater.check() }
         viewModelScope.launch {
             runCatching { account.refresh() }
             sync.sync()

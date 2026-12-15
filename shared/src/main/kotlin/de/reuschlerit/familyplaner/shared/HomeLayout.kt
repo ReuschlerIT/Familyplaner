@@ -16,6 +16,8 @@ data class HomeLayoutData(
     val hidden: List<String> = emptyList(),
     val hiddenWidgets: List<String> = emptyList(),
     val locked: Boolean = true,
+    /** Gerät(e) dieses Mitglieds zeigen statt der App den Infoscreen (Wand-Tablet), siehe [HomeLayouts.INFO_CARDS]. */
+    val infoscreen: Boolean = false,
 ) {
     companion object {
         fun idFor(memberId: String): String = UUID.nameUUIDFromBytes("home_layout:$memberId".toByteArray()).toString()
@@ -46,6 +48,29 @@ object HomeLayouts {
     )
 
     const val KID_PREFIX = "kid:"
+
+    /** Karten des Infoscreens (Wand-Tablet), Reihenfolge = Standard. In order/hidden mit [INFO_PREFIX]. */
+    val INFO_CARDS: List<Pair<String, String>> = listOf(
+        "clock" to "Uhr und Datum",
+        "weather" to "Wetter",
+        "today" to "Termine heute",
+        "week" to "Nächste 7 Tage",
+        "tasks" to "Offene Aufgaben",
+        "meals" to "Essensplan heute und morgen",
+        "shopping" to "Einkaufsliste",
+        "members" to "Wer ist wo (Status)",
+        "pins" to "Pinnwand",
+    )
+
+    const val INFO_PREFIX = "info:"
+
+    /** Infoscreen-Karten in der festgelegten Reihenfolge, ohne ausgeblendete. */
+    fun infoCards(l: HomeLayoutData?): List<String> {
+        val all = INFO_CARDS.map { it.first }
+        if (l == null) return all
+        val ordered = l.order.filter { it.startsWith(INFO_PREFIX) }.map { it.removePrefix(INFO_PREFIX) }.filter { it in all }
+        return (ordered + (all - ordered.toSet())).filter { INFO_PREFIX + it !in l.hidden }
+    }
 
     /** Kinder-Modus-Karten in der festgelegten Reihenfolge, ohne ausgeblendete. */
     fun kidCards(l: HomeLayoutData?): List<String> {

@@ -31,6 +31,8 @@
     <!-- Optional: Anrufbildschirm auch bei entsperrtem Handy sofort zeigen (Nutzer erlaubt es in den Einstellungen) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- App-Update über den eigenen Server installieren (Android fragt einmalig nach der Erlaubnis) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- UnifiedPush-Verteiler (z. B. ntfy) finden -->
     <queries>

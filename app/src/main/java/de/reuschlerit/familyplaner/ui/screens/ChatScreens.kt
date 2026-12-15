@@ -202,6 +202,19 @@ fun ChatScreen(vm: FamilyViewModel, nav: NavHostController, chatId: String) {
         onDispose { vm.setOpenChat(null) }
     }
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) vm.markRead(chatId) }
+    // Automatisch mitscrollen: Neue Nachricht (eigene immer, fremde wenn man ohnehin unten ist) → ganz nach unten.
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val newestId = messages.maxByOrNull { vm.messageTime(it) }?.id
+    var lastNewest by remember(chatId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(newestId) {
+        if (newestId == null) return@LaunchedEffect
+        val first = lastNewest == null
+        lastNewest = newestId
+        val mine = messages.firstOrNull { it.id == newestId }?.ownerId == vm.myId
+        if (first || mine || listState.firstVisibleItemIndex <= 3) {
+            if (first) listState.scrollToItem(0) else listState.animateScrollToItem(0)
+        }
+    }
 
     fun toast(msg: String) { scope.launch { snackbar.showSnackbar(msg) } }
 
@@ -298,7 +311,7 @@ fun ChatScreen(vm: FamilyViewModel, nav: NavHostController, chatId: String) {
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().background(ChatBackground).imePadding()) {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, contentPadding = PaddingValues(8.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, reverseLayout = true, contentPadding = PaddingValues(8.dp)) {
                 items(rows, key = { r -> when (r) { is Row_.Day -> "d" + r.date; is Row_.Msg -> r.item.id } }) { r ->
                     when (r) {
                         is Row_.Day -> DaySeparator(r.date)

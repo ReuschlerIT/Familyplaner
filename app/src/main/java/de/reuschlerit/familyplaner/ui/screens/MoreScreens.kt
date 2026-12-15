@@ -53,7 +53,8 @@ private fun menuColor(title: String): Long = when (title) {
 /** Einstellungs-Zeile: exakt derselbe Baustein und Einzug wie die Modul-Zeilen darüber. */
 @Composable
 private fun MenuRow(icon: ImageVector, title: String, subtitle: String? = null, badge: Int = 0, onClick: () -> Unit) {
-    Box(Modifier.padding(horizontal = 16.dp)) {
+    // Gleicher Abstand wie bei den Bereichs-Zeilen darüber, damit jede Zeile als eigene Kachel erkennbar ist.
+    Box(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
         de.reuschlerit.familyplaner.ui.home.IconRow(icon, androidx.compose.ui.graphics.Color(menuColor(title)), title, subtitle, badge, onClick)
     }
 }
@@ -93,6 +94,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             HorizontalDivider()
         }
         item { AppSearchBar { nav.navigate("search") } }
+        item { de.reuschlerit.familyplaner.update.AppUpdateCard(vm.updater, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         item {
             val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
             val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
@@ -401,9 +403,28 @@ fun DevicesScreen(vm: FamilyViewModel, nav: NavHostController) {
     var error by remember { mutableStateOf<String?>(null) }
     suspend fun load() { runCatching { devices = vm.api.devices() }.onFailure { error = it.message } }
     LaunchedEffect(Unit) { load() }
+    var link by remember { mutableStateOf<InviteDto?>(null) }
+    val members by vm.members.collectAsStateWithLifecycle()
+    var pickFor by remember { mutableStateOf(false) }
+    fun createLink(memberId: String) = scope.launch {
+        runCatching { vm.api.createInvite(InviteCreateRequest(Role.PARENT, 30, forMemberId = memberId)) }
+            .onSuccess { link = it }.onFailure { error = it.message }
+    }
     SubScaffold("Angemeldete Geräte", nav) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize()) {
             item { ErrorText(error) }
+            if (vm.isParent) item {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Mit demselben Konto auf einem weiteren Handy oder Tablet anmelden: Code erzeugen und auf dem neuen Gerät unter „Mit Einladung beitreten“ scannen oder eingeben.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { vm.myId?.let { createLink(it) } }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Weiteres Gerät für mich") }
+                        OutlinedButton(onClick = { pickFor = true }) { Text("Für …") }
+                    }
+                }
+            }
             items(devices, key = { it.id }) { d ->
                 ListItem(
                     leadingContent = { MemberAvatar(vm.member(d.memberId), 40.dp) },
@@ -417,6 +438,38 @@ fun DevicesScreen(vm: FamilyViewModel, nav: NavHostController) {
                 )
             }
         }
+    }
+    if (pickFor) AlertDialog(
+        onDismissRequest = { pickFor = false },
+        title = { Text("Weiteres Gerät für …") },
+        text = {
+            Column {
+                members.forEach { m ->
+                    ListItem(
+                        leadingContent = { MemberAvatar(m, 36.dp) },
+                        headlineContent = { Text(m.name) },
+                        modifier = Modifier.clickable { pickFor = false; createLink(m.id) },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { pickFor = false }) { Text("Abbrechen") } },
+    )
+    link?.let { inv ->
+        AlertDialog(
+            onDismissRequest = { link = null; scope.launch { load() } },
+            title = { Text("Weiteres Gerät für ${inv.prefillName ?: ""}") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Auf dem neuen Gerät: Familyplaner öffnen → „Mit Einladung beitreten“ → QR-Code scannen. Gilt 30 Minuten und nur einmal.",
+                        style = MaterialTheme.typography.bodySmall)
+                    Text(inv.code ?: "", fontFamily = FontFamily.Monospace, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                    inv.joinUri?.let { QrCode(it, 200.dp) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { link = null; scope.launch { load() } }) { Text("Fertig") } },
+            dismissButton = { TextButton(onClick = { scope.launch { runCatching { vm.api.revokeInvite(inv.id) }; link = null } }) { Text("Widerrufen") } },
+        )
     }
 }
 

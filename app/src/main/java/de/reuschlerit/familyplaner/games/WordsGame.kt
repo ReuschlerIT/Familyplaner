@@ -99,10 +99,12 @@ fun WordsGame(ctx: GameCtx) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WordTiles(st: WordsState, showAll: Boolean) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        val size = if (st.word.length > 11) 24.dp else 30.dp
+    // Lange Wörter brechen in die nächste Zeile um, statt über den Bildschirmrand hinauszulaufen.
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        val size = if (st.word.length > 11) 26.dp else 30.dp
         st.word.forEach { c ->
             val open = c in st.guessed || showAll
             val flip by animateFloatAsState(if (open) 0f else 180f, tween(500), label = "flip")
@@ -132,7 +134,7 @@ private fun OwnWordDialog(onDismiss: () -> Unit, onOk: (String, String) -> Unit)
                 Text("Die anderen raten dein Wort. Du bekommst 15 Punkte, wenn es niemand errät.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(word, { word = it.take(20) }, label = { Text("Wort (3–20 Buchstaben)") }, singleLine = true, isError = word.isNotEmpty() && !ok,
                     supportingText = { if (word.isNotEmpty() && !ok) Text("Nur Buchstaben, keine Leer- oder Sonderzeichen.") },
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.padding(top = 8.dp))
+                    modifier = Modifier.padding(top = 8.dp))
                 OutlinedTextField(hint, { hint = it.take(40) }, label = { Text("Tipp (optional, z. B. „Tier“)") }, singleLine = true)
             }
         },

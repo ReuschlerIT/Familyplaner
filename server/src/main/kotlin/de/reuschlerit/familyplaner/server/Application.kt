@@ -45,6 +45,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val xp = XpService(db, family, sync, notifications, clock)
     val purge = MemberPurge(db, sync, clock)
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
+    val updates = UpdateService(config.dataDir)
     var recipes = RecipeService(media, family, clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)
     val phase3 by lazy { Phase3Service(db, family, sync, notifications, holidays, clock) }
@@ -196,6 +197,16 @@ fun Application.familyplanerModule(services: Services) {
 
                 get("/members") { call.respond(services.family.members(call.caller())) }
                 get("/members/push-status") { call.respond(services.family.pushStatus(call.caller())) }
+                // App-Update über den eigenen Server
+                get("/app/update") {
+                    val info = services.updates.info() ?: return@get call.respond(HttpStatusCode.NoContent)
+                    call.respond(info)
+                }
+                get("/app/update/apk") {
+                    if (services.updates.info() == null) return@get call.respond(HttpStatusCode.NotFound)
+                    call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"Familyplaner.apk\"")
+                    call.respond(io.ktor.server.http.content.LocalFileContent(services.updates.apkFile, ContentType.parse("application/vnd.android.package-archive")))
+                }
                 patch("/members/{id}") {
                     call.respond(services.family.updateMember(call.caller(), call.parameters["id"]!!, call.receive()))
                 }

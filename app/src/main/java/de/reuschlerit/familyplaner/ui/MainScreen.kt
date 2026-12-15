@@ -64,6 +64,18 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     LaunchedEffect(Unit) { vm.refreshNotifications() }
     de.reuschlerit.familyplaner.sos.FindingOverlay()
 
+    // Infoscreen (Wand-Tablet): von den Eltern für dieses Mitglied eingeschaltet → große Übersicht statt der App.
+    // Lange auf die Uhr drücken öffnet die normale App für 10 Minuten.
+    val layouts by vm.homeLayouts.collectAsStateWithLifecycle()
+    val myLayout = layouts.firstOrNull { it.data.memberId == me?.member?.id }?.data
+    var leftInfoUntil by remember { mutableLongStateOf(0L) }
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(leftInfoUntil) { while (leftInfoUntil > System.currentTimeMillis()) { kotlinx.coroutines.delay(30_000); tick = System.currentTimeMillis() } ; tick = System.currentTimeMillis() }
+    if (myLayout?.infoscreen == true && tick >= leftInfoUntil) {
+        de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(vm, myLayout, onLeave = { leftInfoUntil = System.currentTimeMillis() + 10 * 60_000L; tick = System.currentTimeMillis() })
+        return
+    }
+
     val visibleTabs = tabs.filter { me == null || vm.canSee(it.module) }
     val showBar = current == null || current in visibleTabs.map { it.route } || current == "more"
 

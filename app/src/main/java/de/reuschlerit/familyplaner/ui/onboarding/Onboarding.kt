@@ -192,13 +192,14 @@ private fun JoinForm(vm: OnboardingViewModel, link: JoinLink?, onLink: (JoinLink
             textStyle = MaterialTheme.typography.titleLarge,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
         )
-        OutlinedTextField(name, { name = it.take(40) }, label = { Text("Dein Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it.take(40) }, label = { Text("Dein Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            supportingText = { Text("Bei „Weiteres Gerät“ (eigenes Konto auf einem zweiten Gerät) leer lassen.") })
         Text("Deine Farbe")
         ColorPicker(color) { color = it }
         ErrorText(vm.error)
         Button(
             onClick = { vm.join(server, code, name.trim(), color) },
-            enabled = !vm.busy && server.isNotBlank() && name.isNotBlank(),
+            enabled = !vm.busy && server.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { if (vm.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Beitreten") }
     }

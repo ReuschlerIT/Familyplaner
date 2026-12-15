@@ -59,7 +59,9 @@ class SessionStore @Inject constructor(@ApplicationContext context: Context) {
             .putString("family", t.familyId)
             .putString("device", t.deviceId)
             .remove("pending_server").remove("pending_poll").remove("pending_name")
-            .apply()
+            // Sofort schreiben (commit statt apply): Wird die App direkt danach beendet, wäre sonst
+            // noch das alte, inzwischen ungültige Erneuerungs-Token gespeichert.
+            .commit()
         _session.value = load()
         _pending.value = null
     }

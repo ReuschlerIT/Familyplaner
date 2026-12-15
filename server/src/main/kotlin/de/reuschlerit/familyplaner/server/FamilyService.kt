@@ -84,11 +84,20 @@ class FamilyService(
         newDeviceWithTokens(row[Members.id], row[Members.familyId], Role.valueOf(row[Members.role]), req.deviceName, clock.now())
     }
 
-    /** Neues Token-Paar; das alte Erneuerungs-Token wird ungültig (Rotation). */
+    /**
+     * Neues Token-Paar; das alte Erneuerungs-Token wird ungültig (Rotation).
+     * Ausnahme: Das unmittelbar vorherige Token wird noch angenommen. Ging die Antwort der letzten Erneuerung
+     * unterwegs verloren (Funkloch, App im Hintergrund beendet), hätte das Handy sonst nur noch das alte Token
+     * und wäre am nächsten Morgen abgemeldet.
+     */
     fun refresh(refreshToken: String): TokenResponse = db.tx {
         val now = clock.now()
-        val device = Devices.selectAll().where { Devices.refreshHash eq Crypto.sha256(refreshToken) }.singleOrNull()
+        val hash = Crypto.sha256(refreshToken)
+        val device = Devices.selectAll().where { Devices.refreshHash eq hash }.singleOrNull()
+            ?: Devices.selectAll().where { Devices.prevRefreshHash eq hash }.singleOrNull()
             ?: throw ApiException(HttpStatusCode.Unauthorized, "bad_refresh", "Sitzung abgelaufen. Bitte neu verbinden.")
+        // Mit dem aktuellen Token erneuert: dieses wird zum „vorherigen“. Mit dem vorherigen: es bleibt das vorherige.
+        val prev = if (device[Devices.refreshHash] == hash) hash else device[Devices.prevRefreshHash]
         if (device[Devices.revoked] || (device[Devices.refreshExpires] ?: 0) < now) {
             throw ApiException(HttpStatusCode.Unauthorized, "bad_refresh", "Sitzung abgelaufen. Bitte neu verbinden.")
         }
@@ -96,7 +105,7 @@ class FamilyService(
         if (member[Members.status] != MemberStatus.ACTIVE.name) {
             throw ApiException(HttpStatusCode.Unauthorized, "member_inactive", "Dieses Mitglied ist nicht mehr aktiv.")
         }
-        issueTokens(device[Devices.id], member[Members.id], member[Members.familyId], Role.valueOf(member[Members.role]), now)
+        issueTokens(device[Devices.id], member[Members.id], member[Members.familyId], Role.valueOf(member[Members.role]), now, prev)
     }
 
     /** Prüft bei jeder Anfrage, ob Gerät und Mitglied noch gültig sind. */
@@ -121,6 +130,13 @@ class FamilyService(
         requireParent(caller)
         val minutes = req.validityMinutes
         if (minutes !in 5..(7 * 24 * 60)) throw badRequest("bad_validity", "Gültigkeit muss zwischen 5 Minuten und 7 Tagen liegen.")
+        // „Weiteres Gerät“: nur für aktive Mitglieder der eigenen Familie; die Rolle kommt vom Mitglied.
+        val target = req.forMemberId?.let { mid ->
+            db.tx { Members.selectAll().where { (Members.id eq mid) and (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.singleOrNull() }
+                ?: throw notFound()
+        }
+        val role = target?.let { Role.valueOf(it[Members.role]) } ?: req.role
+        val prefill = target?.get(Members.name) ?: req.prefillName?.trim()?.takeIf { n -> n.isNotEmpty() }
         val code = Crypto.inviteCode()
         val now = clock.now()
         val id = uuid()
@@ -129,8 +145,9 @@ class FamilyService(
                 it[Invites.id] = id
                 it[familyId] = caller.familyId
                 it[codeHash] = Crypto.sha256(code)
-                it[role] = req.role.name
-                it[prefillName] = req.prefillName?.trim()?.takeIf { n -> n.isNotEmpty() }
+                it[Invites.role] = role.name
+                it[prefillName] = prefill
+                it[forMember] = target?.get(Members.id)
                 it[expiresAt] = now + minutes * 60_000L
                 it[createdBy] = caller.memberId
                 it[revoked] = false
@@ -139,8 +156,9 @@ class FamilyService(
         }
         return InviteDto(
             id = id,
-            role = req.role,
-            prefillName = req.prefillName,
+            role = role,
+            prefillName = prefill,
+            forMemberId = target?.get(Members.id),
             expiresAt = now + minutes * 60_000L,
             createdBy = caller.memberId,
             code = InviteCodes.format(code),
@@ -156,7 +174,7 @@ class FamilyService(
                 (Invites.familyId eq caller.familyId) and Invites.usedAt.isNull() and
                     (Invites.revoked eq false) and (Invites.expiresAt greater now)
             }.map {
-                InviteDto(it[Invites.id], Role.valueOf(it[Invites.role]), it[Invites.prefillName], it[Invites.expiresAt], it[Invites.createdBy])
+                InviteDto(it[Invites.id], Role.valueOf(it[Invites.role]), it[Invites.prefillName], it[Invites.expiresAt], it[Invites.createdBy], forMemberId = it[Invites.forMember])
             }
         }
     }
@@ -171,7 +189,6 @@ class FamilyService(
 
     fun join(req: JoinRequest): JoinResponse = db.tx {
         if (!InviteCodes.isWellFormed(req.code)) throw invalidInvite()
-        validateName(req.name)
         val now = clock.now()
         val invite = Invites.selectAll().where { Invites.codeHash eq Crypto.sha256(InviteCodes.normalize(req.code)) }.singleOrNull()
             ?: throw invalidInvite()
@@ -179,6 +196,15 @@ class FamilyService(
         if (invite[Invites.expiresAt] < now) {
             throw ApiException(HttpStatusCode.Gone, "invite_expired", "Diese Einladung ist abgelaufen. Bitte eine neue anfordern.")
         }
+        // „Weiteres Gerät“ für ein bestehendes Mitglied: kein neues Mitglied, keine Bestätigung nötig
+        // (ein angemeldetes Gerät dieses Mitglieds bzw. ein Elternteil hat den Code erzeugt).
+        invite[Invites.forMember]?.let { mid ->
+            val member = Members.selectAll().where { Members.id eq mid }.singleOrNull()
+            if (member == null || member[Members.status] != MemberStatus.ACTIVE.name) throw invalidInvite()
+            Invites.update({ Invites.id eq invite[Invites.id] }) { it[usedAt] = now; it[usedBy] = mid }
+            return@tx JoinResponse(JoinStatus.APPROVED, tokens = newDeviceWithTokens(mid, member[Members.familyId], Role.valueOf(member[Members.role]), req.deviceName, now))
+        }
+        validateName(req.name)
         val familyId = invite[Invites.familyId]
         val family = Families.selectAll().where { Families.id eq familyId }.single()
         val role = Role.valueOf(invite[Invites.role])
@@ -514,10 +540,11 @@ class FamilyService(
         return issueTokens(deviceId, memberId, familyId, role, now)
     }
 
-    private fun issueTokens(deviceId: String, memberId: String, familyId: String, role: Role, now: Long): TokenResponse {
+    private fun issueTokens(deviceId: String, memberId: String, familyId: String, role: Role, now: Long, prevHash: String? = null): TokenResponse {
         val refresh = Crypto.randomToken()
         Devices.update({ Devices.id eq deviceId }) {
             it[refreshHash] = Crypto.sha256(refresh)
+            it[prevRefreshHash] = prevHash
             it[refreshExpires] = now + config.refreshTokenDays * 86_400_000L
             it[lastSeen] = now
         }

@@ -2,4 +2,6 @@
 <!-- Dateien aus dem Chat, die mit anderen Apps geöffnet werden (nur Cache) -->
 <paths>
     <cache-path name="files" path="files/" />
+    <!-- Heruntergeladenes App-Update -->
+    <cache-path name="updates" path="updates/" />
 </paths>

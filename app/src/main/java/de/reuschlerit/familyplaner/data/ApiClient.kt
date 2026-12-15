@@ -170,6 +170,32 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         if (!res.status.isSuccess()) throw ApiError("thumb", "Vorschaubild konnte nicht gespeichert werden.")
     }
 
+    /** App-Update, das der eigene Server anbietet (null = keins hinterlegt). */
+    suspend fun appUpdate(): AppUpdateInfo? {
+        val res = rawAuthed(HttpMethod.Get, "/app/update", null)
+        if (res.status == HttpStatusCode.NoContent) return null
+        return parse(res)
+    }
+
+    /** Update-APK in eine Datei laden; [progress] bekommt 0..1. */
+    suspend fun downloadAppUpdate(target: java.io.File, total: Long, progress: (Float) -> Unit) {
+        val res = rawAuthed(HttpMethod.Get, "/app/update/apk", null)
+        if (!res.status.isSuccess()) throw ApiError("download", "Update konnte nicht geladen werden (${res.status.value}).")
+        val channel = res.bodyAsChannel()
+        var done = 0L
+        target.outputStream().use { out ->
+            val buf = ByteArray(64 * 1024)
+            while (!channel.isClosedForRead) {
+                val n = channel.readAvailable(buf, 0, buf.size)
+                if (n > 0) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { out.write(buf, 0, n) }
+                    done += n
+                    if (total > 0) progress((done.toFloat() / total).coerceIn(0f, 1f))
+                }
+            }
+        }
+    }
+
     /** Datei direkt in eine Datei schreiben (große Videos). */
     suspend fun downloadMediaTo(id: String, target: java.io.File) {
         val res = rawAuthed(HttpMethod.Get, "/media/$id", null)
@@ -238,7 +264,7 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
             this.method = method
             bearerAuth(s.accessToken)
             // Fotos und Videos (bis 100 MB) brauchen länger als normale Anfragen
-            if (path.startsWith("/media")) timeout { requestTimeoutMillis = 15 * 60_000L; socketTimeoutMillis = 120_000L }
+            if (path.startsWith("/media") || path.startsWith("/app/update/apk")) timeout { requestTimeoutMillis = 30 * 60_000L; socketTimeoutMillis = 120_000L }
             // Bildsuche und Rezept-Import warten auf fremde Seiten (z. B. Openverse) – länger Zeit geben
             if (path.startsWith("/images") || path.startsWith("/recipes/import") || path.startsWith("/recipes/suggest") || path.contains("/events?")) timeout { requestTimeoutMillis = 75_000L; socketTimeoutMillis = 75_000L }
             if (body != null) setBody(body)
@@ -255,11 +281,18 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         if (res.status == HttpStatusCode.Unauthorized) {
             res = send(ensureFresh(force = true), method, path, body)
             if (res.status == HttpStatusCode.Unauthorized) {
-                store.clear()
-                throw ApiError("session_invalid", "Sitzung ungültig. Bitte neu verbinden.", 401)
+                // Nur abmelden, wenn unser Server das eindeutig sagt – nicht bei einer 401 von einem Proxy o. Ä.
+                val code = runCatching { res.body<ErrorResponse>().code }.getOrNull()
+                if (code in LOGOUT_CODES) store.clear()
+                throw ApiError(code ?: "session_invalid", "Sitzung ungültig. Bitte neu verbinden.", 401)
             }
         }
         return res
+    }
+
+    private companion object {
+        /** Antworten des eigenen Servers, nach denen die Anmeldung wirklich ungültig ist. */
+        val LOGOUT_CODES = setOf("bad_refresh", "session_invalid", "member_inactive")
     }
 
     private suspend fun ensureFresh(force: Boolean): Session = refreshMutex.withLock {
@@ -271,10 +304,12 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
             throw ApiError("offline", "Server nicht erreichbar")
         }
         if (res.status == HttpStatusCode.Unauthorized) {
-            // Gerät wurde abgemeldet oder Mitglied entfernt.
-            store.clear()
-            throw ApiError("session_invalid", "Sitzung abgelaufen. Bitte neu verbinden.", 401)
+            // Gerät wurde abgemeldet oder Mitglied entfernt – aber nur, wenn unser Server es eindeutig sagt.
+            val code = runCatching { res.body<ErrorResponse>().code }.getOrNull()
+            if (code in LOGOUT_CODES) store.clear()
+            throw ApiError(code ?: "session_invalid", "Sitzung abgelaufen. Bitte neu verbinden.", 401)
         }
+        if (!res.status.isSuccess()) throw ApiError("offline", "Server nicht erreichbar")
         val tokens = parse<TokenResponse>(res)
         store.save(s.serverUrl, tokens)
         store.session.value!!

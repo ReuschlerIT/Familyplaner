@@ -392,7 +392,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.4
+### 4.3 Neu in Version 0.8.0 bis 0.8.5
+
+**Dauerhaft angemeldet, Infoscreen, Updates über den Server (0.8.5)**
+
+- **Keine tägliche Neuanmeldung mehr.** Bisher konnte ein kurzer Netzabbruch beim Erneuern der Anmeldung dazu führen, dass die App am nächsten Morgen abgemeldet war. Davon waren auch die Handys der Familienmitglieder betroffen; deshalb standen alle auf „zuhause“ und haben Status und Standort nicht mehr aktualisiert. Ab 0.8.5 meldet die App nur noch ab, wenn der Server das Gerät wirklich gesperrt hat. **Wer abgemeldet wurde, muss sich nach dem Update einmal neu anmelden** (Einladung oder E-Mail-Anmeldung).
+- **Zweites Gerät für dasselbe Konto:** *Mehr → Angemeldete Geräte → Weiteres Gerät für mich* zeigt einen Code und einen QR-Code (30 Minuten gültig). Auf dem neuen Gerät „Mit Einladung beitreten“ wählen, den Code eingeben, **Namen leer lassen**. Beide Geräte sind dann dasselbe Mitglied. Mit **Für …** geht das auch für ein anderes Familienmitglied, z. B. ein zweites Tablet des Kindes.
+- **Infoscreen für ein Tablet an der Wand:** Das Tablet als eigenes Mitglied einladen (z. B. Name „Infoscreen“, Rolle Gast) und unter *Mehr → Familienmitglieder → Infoscreen → Rechte* festlegen, welche Bereiche es sehen darf. Dann unter *Startseite „Heute“ einrichten* den Schalter **Als Infoscreen anzeigen** einschalten und die Karten auswählen und anordnen: Uhr, Wetter, Termine heute, nächste 7 Tage, offene Aufgaben, Essensplan, Einkaufsliste, Wer ist wo, Pinnwand. Das Tablet zeigt die Übersicht groß an, gleicht alle 2 Minuten ab und lässt den Bildschirm an. Lange auf die Uhr drücken öffnet die normale App für 10 Minuten.
+- **App-Update über den eigenen Server:** Auf dem Server die neue APK ablegen: `sudo familyplaner-apk /pfad/Familyplaner.apk 0.8.5 13 "Was ist neu"`. Die Handys melden dann „Neue Familyplaner-Version“ und zeigen auf „Heute“ und unter „Mehr“ den Knopf **Herunterladen und installieren**. Beim ersten Mal fragt Android, ob der Familyplaner Apps installieren darf. Die APK muss mit demselben Schlüssel signiert sein wie die installierte App.
+- **Mehr:** Die Einträge ab „Werkzeuge“ liegen nicht mehr übereinander.
+- **Dunkle Hintergrundfarbe:** Ist als Hintergrund eine dunkle Farbe oder ein dunkler Verlauf eingestellt, schaltet die App automatisch auf helle Schrift und dunkle Kacheln.
+- **Strichmännchen:** Lange Wörter brechen in eine neue Zeile um, und beim Ausdenken eines eigenen Worts ist das Wort lesbar statt als Punkte.
+- **Chat:** Springt bei neuen Nachrichten nach unten, wenn man schon unten war oder selbst geschrieben hat.
 
 **Anrufe trotz „Bitte nicht stören“ (0.8.4)**
 
@@ -667,9 +678,16 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Kind kann nicht anrufen („nicht freigegeben“) | Elternteil: *Mehr → Familienmitglieder → Name → Rechte → Anrufe* auf *Lesen* oder *Schreiben*, speichern. Danach App beim Kind kurz neu öffnen. |
 | `remove-member` meldet „Der Server hat den Auftrag noch nicht erledigt“ | Der Server läuft nicht oder ist noch beim Start. Er löscht beim nächsten Start automatisch; mit `familyplaner-admin members` prüfen, ob die Person verschwunden ist. |
 | Sticker fehlen nach dem Update | Bereits erledigte Aufgaben schreibt der Server beim ersten Start einmalig gut. App kurz schließen und wieder öffnen, damit sie abgleicht. |
+| App muss sich jeden Tag neu anmelden, Familie steht auf „zuhause“ | App und Server auf 0.8.5 aktualisieren (Server: `sudo familyplaner-update`). Abgemeldete Handys einmal neu anmelden. |
+| Update-Hinweis erscheint nicht | Auf dem Server prüfen, ob `familyplaner-apk` mit einem **höheren** versionCode aufgerufen wurde. Die App fragt beim Öffnen nach. |
+| Update lässt sich nicht installieren („App nicht installiert“) | Die neue APK ist mit einem anderen Schlüssel signiert als die installierte App. Mit demselben Schlüssel bauen. |
+| Infoscreen zeigt eine Karte nicht | Unter *Rechte* des Infoscreen-Mitglieds den Bereich (z. B. Kalender) mindestens auf *Lesen* stellen. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.4)
+### Bekannte Einschränkungen (Version 0.8.5)
+
+- Das App-Update installiert sich nicht von selbst: Android verlangt, dass jemand auf dem Gerät „Installieren“ bestätigt.
+- Der Infoscreen ist kein gesperrter Kiosk: Mit langem Druck auf die Uhr kommt man 10 Minuten in die normale App, mit den Rechten des Infoscreen-Mitglieds.
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.
