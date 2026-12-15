@@ -20,6 +20,8 @@ deploy/updates/
 *.log
 *.apk
 *.aab
+# Ausnahme: die App, die `familyplaner-update` auf dem Server als Update bereitstellt (siehe deploy/apk/ins-repo.sh)
+!deploy/apk/Familyplaner.apk
 
 # Firewall-/Router-Sicherungen (enthalten Geheimnisse) – niemals hochladen
 config-*.xml

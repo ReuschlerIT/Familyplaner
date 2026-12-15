@@ -18,6 +18,23 @@ install -m 755 "$HERE/apk.sh" /usr/local/bin/familyplaner-apk
 install -m 755 "$HERE/familyplaner-update" /usr/local/bin/familyplaner-update
 systemctl daemon-reload
 
+# App-Update aus dem Repository bereitstellen (deploy/apk), wenn sie neuer ist als die bisher bereitgestellte
+APK_DIR="$HERE/../apk"
+if [ -f "$APK_DIR/Familyplaner.apk" ] && [ -f "$APK_DIR/info.json" ]; then
+  read -r A_NAME A_CODE < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["versionName"], d["versionCode"])' "$APK_DIR/info.json")
+  A_NOTES=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("notes",""))' "$APK_DIR/info.json")
+  DATA_DIR=$(grep -E '^FP_DATA_DIR=' /etc/familyplaner/familyplaner.env 2>/dev/null | cut -d= -f2- || true)
+  CUR=0
+  [ -n "$DATA_DIR" ] && [ -f "$DATA_DIR/apk/info.json" ] && \
+    CUR=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versionCode"])' "$DATA_DIR/apk/info.json" 2>/dev/null || echo 0)
+  if [ "$A_CODE" -gt "$CUR" ]; then
+    echo "== App $A_NAME für die Handys bereitstellen =="
+    bash "$HERE/apk.sh" "$APK_DIR/Familyplaner.apk" "$A_NAME" "$A_CODE" "$A_NOTES"
+  else
+    echo "== App $A_NAME ist bereits bereitgestellt =="
+  fi
+fi
+
 echo "== Server neu starten =="
 systemctl restart familyplaner
 for _ in $(seq 1 40); do

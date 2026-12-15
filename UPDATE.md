@@ -15,7 +15,7 @@ Datum: 15. Dezember 2026 · Dauerhaft angemeldet, Infoscreen, Updates über den 
 ### Neu auf dem Server
 - Der vorherige Anmelde-Schlüssel eines Geräts gilt einmal weiter, falls die Antwort unterwegs verloren ging.
 - Einladungen für ein weiteres Gerät eines bestehenden Mitglieds.
-- `sudo familyplaner-apk <Datei.apk> <Version> <versionCode> ["Hinweis"]` stellt ein App-Update bereit.
+- `sudo familyplaner-update` stellt die App aus dem Repository (`deploy/apk`) automatisch als Update bereit. Von Hand: `sudo familyplaner-apk <Datei.apk> <Version> <versionCode> ["Hinweis"]`.
 - Datenbank-Erweiterung (V4) läuft beim Start automatisch. Server aktualisieren (`sudo familyplaner-update`).
 
 ### Getestet
@@ -27,7 +27,7 @@ Version 0.8.5 (15 December 2026):
 - The app stays signed in: a network drop while renewing the login no longer signs it out, so family phones keep updating status and location. Phones that were signed out need to sign in once more.
 - A second device for the same account via code or QR code under “Signed-in devices”.
 - Info screen for a wall tablet (clock, weather, events, tasks, meal plan, shopping list, who is where, pinboard); parents choose what it shows.
-- App updates from your own server, with a notification and in-app download (`sudo familyplaner-apk`).
+- App updates from your own server, with a notification and in-app download; `sudo familyplaner-update` publishes the app from the repository automatically.
 - Fixes for overlapping entries in “More”, readability on dark background colours, long words in Hangman, the hidden word when entering it, and chat auto-scroll.
 
 ## Français
@@ -36,7 +36,7 @@ Version 0.8.5 (15 décembre 2026) :
 - L’application reste connectée : une coupure réseau pendant le renouvellement de la connexion ne la déconnecte plus, les téléphones de la famille continuent donc à mettre à jour statut et position. Les téléphones déjà déconnectés doivent se reconnecter une fois.
 - Un deuxième appareil pour le même compte, par code ou QR code sous « Appareils connectés ».
 - Écran d’information pour une tablette murale (heure, météo, rendez-vous, tâches, menus, liste de courses, qui est où, tableau d’affichage) ; les parents choisissent ce qui s’affiche.
-- Mises à jour de l’application depuis votre propre serveur, avec notification et téléchargement dans l’application (`sudo familyplaner-apk`).
+- Mises à jour de l’application depuis votre propre serveur, avec notification et téléchargement dans l’application ; `sudo familyplaner-update` publie automatiquement l’application du dépôt.
 - Corrections : entrées superposées dans « Plus », lisibilité sur fond de couleur sombre, mots longs au pendu, mot visible lors de la saisie, défilement automatique du chat.
 
 ---
