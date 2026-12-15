@@ -92,11 +92,26 @@ class AppUpdater @Inject constructor(
 
     fun install() {
         if (!file.exists()) return
+        // Infoscreen als verwaltetes Gerät: ohne Rückfrage installieren (danach startet die App von selbst neu)
+        if (de.reuschlerit.familyplaner.kiosk.Kiosk.isDeviceOwner(context)) { runCatching { installSilently() }; return }
         if (!canInstall()) { openInstallPermission(); return }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(i) }
+    }
+
+    private fun installSilently() {
+        val installer = context.packageManager.packageInstaller
+        val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            .apply { setAppPackageName(context.packageName) }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { s ->
+            s.openWrite("Familyplaner", 0, file.length()).use { out -> file.inputStream().use { it.copyTo(out) }; s.fsync(out) }
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            val done = PendingIntent.getBroadcast(context, 4901, Intent("de.reuschlerit.familyplaner.UPDATE_DONE").setPackage(context.packageName), flags)
+            s.commit(done.intentSender)
+        }
     }
 
     private fun notify(info: AppUpdateInfo) {

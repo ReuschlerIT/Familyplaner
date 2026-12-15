@@ -73,7 +73,7 @@ fun CallsScreen(vm: FamilyViewModel, nav: NavHostController) {
                             MemberAvatar(m, 48.dp)
                             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                                 Text(m.name, style = MaterialTheme.typography.titleMedium)
-                                Text(when (m.role) { Role.PARENT -> "Elternteil"; Role.CHILD -> "Kind"; Role.GUEST -> "Gast" },
+                                Text(when (m.role) { Role.PARENT -> "Elternteil"; Role.CHILD -> "Kind"; Role.GUEST -> "Gast"; Role.DEVICE -> "Infoscreen" },
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             FilledIconButton(onClick = { CallActivity.call(context, m.id) },

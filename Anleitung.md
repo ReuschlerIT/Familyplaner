@@ -392,13 +392,27 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.5
+### 4.3 Neu in Version 0.8.0 bis 0.8.6
+
+**Infoscreen als eigenes Gerät mit Kioskmodus (0.8.6)**
+
+- Ein Infoscreen ist jetzt ein **eigenes Gerät**, kein Elternteil, Kind oder Gast. Er taucht nicht in Mitgliederlisten, Chats, Spielen, Ranglisten oder auf der Karte auf, darf nichts ändern, teilt keinen Standort und bekommt keine Benachrichtigungen.
+- **Einrichten:** *Mehr → Infoscreens → Infoscreen hinzufügen*, Namen eingeben (z. B. „Flur“). Auf dem Tablet den Familyplaner installieren, „Mit Einladung beitreten“ wählen, Serveradresse eingeben und den QR-Code scannen. Einen Namen muss dort niemand eintippen, eine Beitrittsbestätigung ist nicht nötig.
+- **Alles stellen die Eltern ein:** Antippen eines Infoscreens öffnet seine Einstellungen. Karten und Reihenfolge, Höchstzahl der Einträge, Überschrift, Uhr mit Sekunden, Hell/Dunkel/Nachts dunkel, Akzentfarbe, Ecken, Schriftgröße, Kartenbreite, Deckkraft und Farbe der Karten, Hintergrund (Farbe, Verlauf, eigenes Foto, Wetterhimmel mit oder ohne Bewegung), Abdeckung, Tage der Wettervorhersage und Nachtruhe mit Abdunkeln. Mit **Vorschau** siehst du das Ergebnis vorher auf deinem Handy. Das Tablet übernimmt die Änderungen spätestens nach 2 Minuten.
+- **Kioskmodus:** Das Tablet zeigt nur den Infoscreen, ohne Menüs und Einstellungen, blendet Status- und Navigationsleiste aus und lässt den Bildschirm an. Beim ersten Start fragt Android „App anheften?“: mit „OK“ bestätigen. Beim Drücken der Home-Taste einmal „Familyplaner“ und „Immer“ wählen, dann startet das Tablet auch nach einem Neustart direkt im Infoscreen.
+- **Ganz gesperrt (empfohlen für die Wand):** Das Tablet einmalig als verwaltetes Gerät einrichten. Das geht nur auf einem frisch zurückgesetzten Tablet **ohne Google-Konto**: Familyplaner installieren, USB-Debugging einschalten und am PC ausführen:
+  `adb shell dpm set-device-owner de.reuschlerit.familyplaner.debug/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver`
+  Danach lässt sich der Infoscreen nicht mehr verlassen, es gibt keinen Sperrbildschirm, am Ladegerät bleibt der Bildschirm an, und App-Updates installieren sich von selbst.
+- **Beenden:** Unter *Mehr → Infoscreens* den Infoscreen entfernen. Sobald sich das Tablet meldet, hebt es den Kioskmodus auf und gibt auch die Geräteverwaltung ab; danach ist es wieder ein normales Tablet.
+- Ein Infoscreen aus 0.8.5 (Gast mit Schalter „Als Infoscreen anzeigen“) wird nicht übernommen: Gast entfernen und den Infoscreen neu hinzufügen.
+- **Erst alle Handys auf 0.8.6 aktualisieren**, dann Infoscreens hinzufügen. Ältere Apps bekommen Infoscreens vom Server nicht angezeigt.
+
 
 **Dauerhaft angemeldet, Infoscreen, Updates über den Server (0.8.5)**
 
 - **Keine tägliche Neuanmeldung mehr.** Bisher konnte ein kurzer Netzabbruch beim Erneuern der Anmeldung dazu führen, dass die App am nächsten Morgen abgemeldet war. Davon waren auch die Handys der Familienmitglieder betroffen; deshalb standen alle auf „zuhause“ und haben Status und Standort nicht mehr aktualisiert. Ab 0.8.5 meldet die App nur noch ab, wenn der Server das Gerät wirklich gesperrt hat. **Wer abgemeldet wurde, muss sich nach dem Update einmal neu anmelden** (Einladung oder E-Mail-Anmeldung).
 - **Zweites Gerät für dasselbe Konto:** *Mehr → Angemeldete Geräte → Weiteres Gerät für mich* zeigt einen Code und einen QR-Code (30 Minuten gültig). Auf dem neuen Gerät „Mit Einladung beitreten“ wählen, den Code eingeben, **Namen leer lassen**. Beide Geräte sind dann dasselbe Mitglied. Mit **Für …** geht das auch für ein anderes Familienmitglied, z. B. ein zweites Tablet des Kindes.
-- **Infoscreen für ein Tablet an der Wand:** Das Tablet als eigenes Mitglied einladen (z. B. Name „Infoscreen“, Rolle Gast) und unter *Mehr → Familienmitglieder → Infoscreen → Rechte* festlegen, welche Bereiche es sehen darf. Dann unter *Startseite „Heute“ einrichten* den Schalter **Als Infoscreen anzeigen** einschalten und die Karten auswählen und anordnen: Uhr, Wetter, Termine heute, nächste 7 Tage, offene Aufgaben, Essensplan, Einkaufsliste, Wer ist wo, Pinnwand. Das Tablet zeigt die Übersicht groß an, gleicht alle 2 Minuten ab und lässt den Bildschirm an. Lange auf die Uhr drücken öffnet die normale App für 10 Minuten.
+- **Infoscreen für ein Tablet an der Wand** (ab 0.8.6 als eigenes Gerät, siehe oben).
 - **App-Update über den eigenen Server:** `sudo familyplaner-update` stellt die App, die im Repository unter `deploy/apk` liegt, automatisch bereit, sobald sie neuer ist als die bisherige. Von Hand geht es mit `sudo familyplaner-apk /pfad/Familyplaner.apk 0.8.5 13 "Was ist neu"`. Die Handys melden dann „Neue Familyplaner-Version“ und zeigen auf „Heute“ und unter „Mehr“ den Knopf **Herunterladen und installieren**. Beim ersten Mal fragt Android, ob der Familyplaner Apps installieren darf. Die APK muss mit demselben Schlüssel signiert sein wie die installierte App.
 - **Mehr:** Die Einträge ab „Werkzeuge“ liegen nicht mehr übereinander.
 - **Dunkle Hintergrundfarbe:** Ist als Hintergrund eine dunkle Farbe oder ein dunkler Verlauf eingestellt, schaltet die App automatisch auf helle Schrift und dunkle Kacheln.
@@ -681,13 +695,17 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | App muss sich jeden Tag neu anmelden, Familie steht auf „zuhause“ | App und Server auf 0.8.5 aktualisieren (Server: `sudo familyplaner-update`). Abgemeldete Handys einmal neu anmelden. |
 | Update-Hinweis erscheint nicht | Auf dem Server prüfen, ob `familyplaner-apk` mit einem **höheren** versionCode aufgerufen wurde. Die App fragt beim Öffnen nach. |
 | Update lässt sich nicht installieren („App nicht installiert“) | Die neue APK ist mit einem anderen Schlüssel signiert als die installierte App. Mit demselben Schlüssel bauen. |
-| Infoscreen zeigt eine Karte nicht | Unter *Rechte* des Infoscreen-Mitglieds den Bereich (z. B. Kalender) mindestens auf *Lesen* stellen. |
+| Infoscreen zeigt eine Karte nicht | Unter *Mehr → Infoscreens → Name* prüfen, ob die Karte angehakt ist, und speichern. Das Tablet übernimmt es spätestens nach 2 Minuten. |
+| Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben. Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
+| `dpm set-device-owner` meldet einen Fehler | Auf dem Tablet ist noch ein Konto angemeldet oder es wurde schon eingerichtet. Tablet zurücksetzen, ohne Google-Konto einrichten, dann erneut. |
+| Infoscreen fehlt in der Liste anderer Eltern | Deren App ist älter als 0.8.6. App aktualisieren. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.5)
+### Bekannte Einschränkungen (Version 0.8.6)
 
-- Das App-Update installiert sich nicht von selbst: Android verlangt, dass jemand auf dem Gerät „Installieren“ bestätigt.
-- Der Infoscreen ist kein gesperrter Kiosk: Mit langem Druck auf die Uhr kommt man 10 Minuten in die normale App, mit den Rechten des Infoscreen-Mitglieds.
+- Das App-Update installiert sich nur auf Infoscreens, die als verwaltetes Gerät eingerichtet sind, von selbst. Sonst verlangt Android, dass jemand auf dem Gerät „Installieren“ bestätigt.
+- Ohne verwaltetes Gerät lässt sich das Anheften am Tablet mit einer Tastenkombination aufheben.
+- Ein Infoscreen kann die Standorte der Familie über den Server abfragen (er braucht das Recht für „Wer ist wo“), zeigt aber nur den Status an.
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.

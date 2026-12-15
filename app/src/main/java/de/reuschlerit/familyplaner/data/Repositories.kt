@@ -56,9 +56,18 @@ class AccountRepository @Inject constructor(
     private val _me = MutableStateFlow<MeResponse?>(null)
     val me: StateFlow<MeResponse?> = _me.asStateFlow()
 
-    val members: Flow<List<MemberDto>> = db.members().observeAll().map { list ->
-        list.map { MemberDto(it.id, it.name, Role.valueOf(it.role), it.color, it.avatarMediaId, it.birthday, MemberStatus.ACTIVE, it.kidMode, it.phone) }
+    private val allMembers: Flow<List<MemberDto>> = db.members().observeAll().map { list ->
+        list.mapNotNull { e ->
+            val role = runCatching { Role.valueOf(e.role) }.getOrNull() ?: return@mapNotNull null
+            MemberDto(e.id, e.name, role, e.color, e.avatarMediaId, e.birthday, MemberStatus.ACTIVE, e.kidMode, e.phone)
+        }
     }
+
+    /** Familienmitglieder (ohne Infoscreens). */
+    val members: Flow<List<MemberDto>> = allMembers.map { l -> l.filter { it.role != Role.DEVICE } }
+
+    /** Infoscreen-Geräte der Familie (verwalten nur Eltern). */
+    val infoscreens: Flow<List<MemberDto>> = allMembers.map { l -> l.filter { it.role == Role.DEVICE } }
 
     suspend fun checkServer(url: String): HealthResponse = api.health(ServerUrl.normalize(url))
 

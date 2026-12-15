@@ -51,6 +51,10 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 val pending by account.pendingJoin.collectAsStateWithLifecycle()
                 val intent by incomingIntent.collectAsStateWithLifecycle()
                 val joinLink = intent?.dataString?.let { JoinLink.parse(it) }
+                // Abgemeldet (z. B. Infoscreen von den Eltern entfernt): Kioskmodus aufheben
+                androidx.compose.runtime.LaunchedEffect(session == null) {
+                    if (session == null) de.reuschlerit.familyplaner.kiosk.Kiosk.leave(this@MainActivity)
+                }
                 when {
                     session != null -> MainScreen(deepLink = intent?.takeIf { joinLink == null }, onDeepLinkHandled = { incomingIntent.value = null })
                     pending != null -> WaitingForApprovalScreen(pending!!.name)

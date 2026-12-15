@@ -298,4 +298,31 @@ class ServerFlowTest {
         // Ohne Anmeldung gibt es nichts
         assertEquals(HttpStatusCode.Unauthorized, client.get("$base/app/update/apk").status)
     }
+
+    @Test
+    fun infoscreenIsOwnDeviceType() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = true)
+        val inv = client.postJson("$base/invites", InviteCreateRequest(Role.DEVICE, 60, prefillName = "Flur"), parent.accessToken).body<InviteDto>()
+        // Kein Name nötig, keine Bestätigung, Name vom Elternteil
+        val res = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "Tablet")).body<JoinResponse>()
+        assertEquals(JoinStatus.APPROVED, res.status)
+        val dev = res.tokens!!
+        val me = client.get("$base/me") { bearerAuth(dev.accessToken) }.body<MeResponse>()
+        assertEquals(Role.DEVICE, me.member.role)
+        assertEquals("Flur", me.member.name)
+        assertEquals(PermissionLevel.READ, me.permissions[Module.CALENDAR])
+        assertEquals(PermissionLevel.NONE, me.permissions[Module.CHAT])
+        // Alte Apps (ohne Versionsangabe) bekommen den Infoscreen nicht in der Mitgliederliste, neue schon
+        assertEquals(1, client.get("$base/members") { bearerAuth(parent.accessToken) }.body<List<MemberDto>>().size)
+        val withNew = client.get("$base/members") { bearerAuth(parent.accessToken); header("X-Fp-App", "14") }.body<List<MemberDto>>()
+        assertEquals(listOf(Role.PARENT, Role.DEVICE), withNew.map { it.role })
+        // Darf nichts ändern
+        val denied = client.postJson("$base/sync/push", PushRequest(listOf(eventChange(UUID.randomUUID().toString(), EventData("X", 1, 2)))), dev.accessToken).body<PushResponse>()
+        assertFalse(denied.results.single().accepted)
+        // Teilt keinen Standort
+        val loc = client.postJson("$base/location", LocationReport(listOf(LocationPoint(50.0, 8.0, 10f, 80, false, 1_000L))), dev.accessToken).body<LocationReportResponse>()
+        assertFalse(loc.sharing)
+        // Keine Beitrittsanfrage entstanden
+        assertTrue(client.get("$base/join-requests") { bearerAuth(parent.accessToken) }.body<List<JoinRequestDto>>().isEmpty())
+    }
 }

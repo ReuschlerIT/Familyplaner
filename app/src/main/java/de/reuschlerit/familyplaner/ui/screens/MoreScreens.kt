@@ -121,6 +121,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             item { MenuRow(Icons.Default.HowToReg, "Beitrittsanfragen", badge = requests.size) { nav.navigate("requests") } }
         }
         item { MenuRow(Icons.Default.Devices, "Angemeldete Geräte") { nav.navigate("devices") } }
+        if (vm.isParent) item { MenuRow(Icons.Default.Tv, "Infoscreens", "Tablet an der Wand: Termine, Aufgaben, Wetter für alle") { nav.navigate("infoscreens") } }
         item { MenuSection("Benachrichtigungen & Standort") }
         item { MenuRow(Icons.Default.Notifications, "Benachrichtigungen", "Was, wann, Ruhezeit, Selbsttest") { nav.navigate("notification-settings") } }
         item { MenuRow(Icons.Default.LocationOn, "Standort teilen", "Freigabe, Berechtigungen, Offline-Karte") { nav.navigate("location-settings") } }
@@ -149,7 +150,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
 
 // ====================== Mitglieder ======================
 
-private fun Role.label() = when (this) { Role.PARENT -> "Elternteil"; Role.CHILD -> "Kind"; Role.GUEST -> "Gast" }
+private fun Role.label() = when (this) { Role.PARENT -> "Elternteil"; Role.CHILD -> "Kind"; Role.GUEST -> "Gast"; Role.DEVICE -> "Infoscreen" }
 
 @Composable
 fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {

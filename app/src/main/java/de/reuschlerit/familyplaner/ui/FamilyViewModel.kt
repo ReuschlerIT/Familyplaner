@@ -23,6 +23,7 @@ class FamilyViewModel @Inject constructor(
 ) : ViewModel() {
     val me: StateFlow<MeResponse?> = account.me
     val members: StateFlow<List<MemberDto>> = account.members.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val infoscreens: StateFlow<List<MemberDto>> = account.infoscreens.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val syncStatus: StateFlow<String?> = sync.status
 
     val events = sync.observe(RecordTypes.EVENT, EventData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

@@ -23,7 +23,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Anrufe** als eigene Kachel; Kinder und Gäste rufen nur nach Freigabe durch einen Elternteil an.
 - **Suche** unter „Mehr“: Bereiche, Spiele und Einstellungen per Stichwort finden.
 - **Startseite „Heute“ für Kinder** von den Eltern einrichten: Kacheln und Karten auswählen und anordnen.
-- **Infoscreen** für ein Tablet an der Wand: Termine, Aufgaben, Essensplan, Wetter und mehr groß für alle; die Eltern legen fest, was erscheint.
+- **Infoscreen** als eigenes Gerät für ein Tablet an der Wand: Termine, Aufgaben, Essensplan, Wetter und mehr groß für alle, im Kioskmodus ohne Einstellungen; Eltern legen Karten, Design, Hintergrund und Nachtruhe in ihrer App fest.
 - **App-Updates über den eigenen Server**: `familyplaner-update` stellt die App aus dem Repository bereit, die Handys melden das Update und installieren es direkt in der App.
 - **Mehrere Geräte pro Person**: weiteres Gerät per Code oder QR-Code verbinden; die Anmeldung bleibt dauerhaft bestehen.
 - **Mitglieder endgültig löschen** auf dem Server (`familyplaner-admin remove-member <id>`); Chats und Medien bleiben.

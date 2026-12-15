@@ -1,3 +1,38 @@
+# Update: Version 0.8.6
+
+Datum: 15. Dezember 2026 · Infoscreen als eigenes Gerät mit Kioskmodus
+
+## Deutsch
+
+### Neu in der App
+- **Infoscreen als eigenes Gerät:** kein Elternteil, Kind oder Gast. Er erscheint nicht in Mitgliederlisten, Chats, Spielen oder auf der Karte, darf nichts ändern, teilt keinen Standort und bekommt keine Benachrichtigungen.
+- **Mehr → Infoscreens** (nur Eltern): hinzufügen, per QR-Code verbinden, neu verbinden, entfernen.
+- **Alle Einstellungen in der Eltern-App:** Karten und Reihenfolge, Design (Hell/Dunkel/nachts dunkel, Akzentfarbe, Ecken, Schriftgröße, Kartenbreite, Kartenfarbe und Deckkraft), Hintergrund (Farbe, Verlauf, Foto, Wetterhimmel), Wettervorhersage, Nachtruhe, mit Vorschau.
+- **Kioskmodus:** Das Tablet zeigt nur den Infoscreen, ohne Einstellungen, angeheftet, ohne Leisten, Bildschirm an. Als verwaltetes Gerät eingerichtet komplett gesperrt, mit stillen App-Updates.
+
+### Neu auf dem Server
+- Neue Rolle für Infoscreens mit festen Leserechten, ohne Beitrittsbestätigung, ohne Benachrichtigungen und Standort.
+- Apps vor 0.8.6 bekommen Infoscreens nicht in der Mitgliederliste. Server aktualisieren (`sudo familyplaner-update`), danach alle Handys auf 0.8.6.
+
+### Getestet
+- Alle automatischen Tests bestanden, neu: Infoscreen-Beitritt ohne Namen und Bestätigung, Leserechte, keine Änderungen, kein Standort, Mitgliederliste je nach App-Version, Nachtruhe und Grenzwerte der Einstellungen.
+
+## English
+
+Version 0.8.6 (15 December 2026):
+- The info screen is now its own device type (not a parent, child or guest): hidden from member lists, chats, games and the map, read-only, no location, no notifications.
+- Parents add, connect and remove info screens under “More → Info screens” and set everything there (cards, design, colours, background, weather, night mode) with a preview.
+- Kiosk mode: the tablet shows only the info screen, pinned, without settings or system bars. As a managed device it is fully locked and installs app updates silently.
+
+## Français
+
+Version 0.8.6 (15 décembre 2026) :
+- L’écran d’information est désormais un appareil à part entière (ni parent, ni enfant, ni invité) : absent des listes de membres, des discussions, des jeux et de la carte, en lecture seule, sans position ni notifications.
+- Les parents ajoutent, connectent et retirent les écrans d’information sous « Plus → Écrans d’information » et y règlent tout (cartes, design, couleurs, fond, météo, mode nuit), avec aperçu.
+- Mode kiosque : la tablette n’affiche que l’écran d’information, épinglé, sans réglages ni barres système. En appareil géré, elle est entièrement verrouillée et installe les mises à jour automatiquement.
+
+---
+
 # Update: Version 0.8.5
 
 Datum: 15. Dezember 2026 · Dauerhaft angemeldet, Infoscreen, Updates über den Server

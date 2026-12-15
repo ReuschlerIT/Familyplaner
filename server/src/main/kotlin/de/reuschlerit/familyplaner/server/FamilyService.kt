@@ -204,20 +204,23 @@ class FamilyService(
             Invites.update({ Invites.id eq invite[Invites.id] }) { it[usedAt] = now; it[usedBy] = mid }
             return@tx JoinResponse(JoinStatus.APPROVED, tokens = newDeviceWithTokens(mid, member[Members.familyId], Role.valueOf(member[Members.role]), req.deviceName, now))
         }
-        validateName(req.name)
         val familyId = invite[Invites.familyId]
         val family = Families.selectAll().where { Families.id eq familyId }.single()
         val role = Role.valueOf(invite[Invites.role])
+        // Infoscreen: Name legt das Elternteil beim Einrichten fest, auf dem Tablet muss niemand etwas eintippen
+        val joinName = if (role == Role.DEVICE) invite[Invites.prefillName]?.takeIf { it.isNotBlank() } ?: req.name.ifBlank { "Infoscreen" } else req.name
+        validateName(joinName)
         val needsApproval = family[Families.requireApproval]
-        val status = if (needsApproval) MemberStatus.PENDING else MemberStatus.ACTIVE
-        val memberId = insertMember(familyId, req.name, role, req.color, status, now)
+        // Infoscreens richten Eltern selbst ein – keine zusätzliche Bestätigung nötig
+        val status = if (needsApproval && role != Role.DEVICE) MemberStatus.PENDING else MemberStatus.ACTIVE
+        val memberId = insertMember(familyId, joinName, role, req.color, status, now)
 
         // Einladung ist ab jetzt verbraucht – auch wenn die Bestätigung noch aussteht.
         Invites.update({ Invites.id eq invite[Invites.id] }) {
             it[usedAt] = now
             it[usedBy] = memberId
         }
-        if (needsApproval) {
+        if (status == MemberStatus.PENDING) {
             val pollToken = Crypto.randomToken()
             Devices.insert {
                 it[id] = uuid()
@@ -228,7 +231,7 @@ class FamilyService(
                 it[revoked] = false
                 it[createdAt] = now
             }
-            onJoinRequest(familyId, memberId, req.name.trim())
+            onJoinRequest(familyId, memberId, joinName.trim())
             JoinResponse(JoinStatus.PENDING, pollToken = pollToken)
         } else {
             JoinResponse(JoinStatus.APPROVED, tokens = newDeviceWithTokens(memberId, familyId, role, req.deviceName, now))
@@ -318,10 +321,12 @@ class FamilyService(
         }
     }
 
-    fun members(caller: Caller): List<MemberDto> = db.tx {
+    /** [includeDevices]: Infoscreens mitliefern (nur an Apps ab 0.8.6, ältere kennen die Rolle nicht). */
+    fun members(caller: Caller, includeDevices: Boolean = true): List<MemberDto> = db.tx {
         Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }
             .orderBy(Members.createdAt)
             .map { it.toMemberDto() }
+            .filter { includeDevices || it.role != Role.DEVICE }
     }
 
     /** Namen der Mitglieder, z. B. für „Termin von Papa“. */
@@ -497,6 +502,7 @@ class FamilyService(
         Role.PARENT -> Permissions.parent()
         Role.CHILD -> Permissions.template(PermissionTemplate.CHILD_UNDER_10)
         Role.GUEST -> Permissions.guest()
+        Role.DEVICE -> Permissions.device()
     }
 
     private fun insertMember(familyId: String, memberName: String, role: Role, memberColor: String, memberStatus: MemberStatus, now: Long): String {

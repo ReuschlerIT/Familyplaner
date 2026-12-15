@@ -40,8 +40,6 @@ fun HomeLayoutScreen(vm: FamilyViewModel, nav: NavHostController, memberId: Stri
     var widgets by remember { mutableStateOf<List<LayoutRow>?>(null) }
     var tiles by remember { mutableStateOf<List<LayoutRow>?>(null) }
     var kid by remember { mutableStateOf<List<LayoutRow>?>(null) }
-    var infoRows by remember { mutableStateOf<List<LayoutRow>?>(null) }
-    var infoscreen by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(true) }
     var info by remember { mutableStateOf<String?>(null) }
 
@@ -60,23 +58,17 @@ fun HomeLayoutScreen(vm: FamilyViewModel, nav: NavHostController, memberId: Stri
             val ord = HomeLayouts.kidCards(saved?.copy(hidden = emptyList()))
             ord.map { k -> LayoutRow(k, all.first { it.first == k }.second, visible = HomeLayouts.KID_PREFIX + k !in hidden) }
         }
-        infoRows = HomeLayouts.INFO_CARDS.let { all ->
-            HomeLayouts.infoCards(saved?.copy(hidden = emptyList())).map { k -> LayoutRow(k, all.first { it.first == k }.second, visible = HomeLayouts.INFO_PREFIX + k !in hidden) }
-        }
-        infoscreen = saved?.infoscreen ?: false
         locked = saved?.locked ?: true
     }
 
     fun save() {
-        val t = tiles ?: return; val k = kid ?: return; val w = widgets ?: return; val inf = infoRows ?: return
+        val t = tiles ?: return; val k = kid ?: return; val w = widgets ?: return
         vm.saveHomeLayout(HomeLayoutData(
             memberId = memberId,
-            order = t.map { it.key } + k.map { HomeLayouts.KID_PREFIX + it.key } + inf.map { HomeLayouts.INFO_PREFIX + it.key },
-            hidden = t.filter { !it.visible }.map { it.key } + k.filter { !it.visible }.map { HomeLayouts.KID_PREFIX + it.key } +
-                inf.filter { !it.visible }.map { HomeLayouts.INFO_PREFIX + it.key },
+            order = t.map { it.key } + k.map { HomeLayouts.KID_PREFIX + it.key },
+            hidden = t.filter { !it.visible }.map { it.key } + k.filter { !it.visible }.map { HomeLayouts.KID_PREFIX + it.key },
             hiddenWidgets = w.filter { !it.visible }.map { it.key },
             locked = locked,
-            infoscreen = infoscreen,
         ))
         info = "Gespeichert ✓ – ${member?.name ?: "Das Kind"} sieht es beim nächsten Abgleich."
     }
@@ -136,30 +128,11 @@ fun HomeLayoutScreen(vm: FamilyViewModel, nav: NavHostController, memberId: Stri
                         onToggle = { kid = list.toMutableList().also { it[i] = r.copy(visible = !r.visible) } })
                 }
             }
-            infoRows?.let { list ->
-                item {
-                    SectionTitle("Infoscreen (Tablet an der Wand)")
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Als Infoscreen anzeigen", fontWeight = FontWeight.SemiBold)
-                            Text("Die Geräte von ${member?.name ?: "diesem Mitglied"} zeigen statt der App eine große Übersicht für alle, " +
-                                "der Bildschirm bleibt an. Gezeigt wird nur, was unter „Rechte“ freigegeben ist.",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(infoscreen, { infoscreen = it })
-                    }
-                }
-                if (infoscreen) itemsIndexed(list, key = { _, r -> "i" + r.key }) { i, r ->
-                    LayoutRowItem(r, canMove = true, first = i == 0, last = i == list.lastIndex,
-                        onUp = { infoRows = list.move(i, -1) }, onDown = { infoRows = list.move(i, 1) },
-                        onToggle = { infoRows = list.toMutableList().also { it[i] = r.copy(visible = !r.visible) } })
-                }
-            }
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { save() }, enabled = tiles != null, modifier = Modifier.weight(1f)) { Text("Speichern") }
                     if (saved != null) OutlinedButton(onClick = {
-                        vm.resetHomeLayout(memberId); tiles = null; widgets = null; kid = null; infoRows = null
+                        vm.resetHomeLayout(memberId); tiles = null; widgets = null; kid = null
                         info = "Vorgabe entfernt – ${member?.name ?: "das Kind"} sieht wieder die Standard-Ansicht."
                     }, modifier = Modifier.weight(1f)) { Text("Zurücksetzen") }
                 }

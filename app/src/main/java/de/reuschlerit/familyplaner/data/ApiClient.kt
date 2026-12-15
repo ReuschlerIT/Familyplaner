@@ -46,6 +46,8 @@ object ServerUrl {
 class ApiClient @Inject constructor(private val store: SessionStore) {
     val http = HttpClient(OkHttp) {
         expectSuccess = false
+        // App-Version mitschicken: der Server liefert neue Inhalte (z. B. Infoscreens) nur an Apps, die sie kennen
+        install(io.ktor.client.plugins.DefaultRequest) { headers.append("X-Fp-App", de.reuschlerit.familyplaner.BuildConfig.VERSION_CODE.toString()) }
         install(ContentNegotiation) { json(FamilyJson) }
         install(WebSockets)
         install(HttpTimeout) {

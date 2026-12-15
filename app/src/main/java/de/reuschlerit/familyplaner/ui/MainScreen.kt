@@ -25,6 +25,7 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import de.reuschlerit.familyplaner.ui.components.LocalMediaUrl
 import de.reuschlerit.familyplaner.shared.Module
+import de.reuschlerit.familyplaner.shared.Role
 import de.reuschlerit.familyplaner.ui.screens.*
 import de.reuschlerit.familyplaner.ui.map.*
 import de.reuschlerit.familyplaner.ui.modules.*
@@ -64,15 +65,18 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     LaunchedEffect(Unit) { vm.refreshNotifications() }
     de.reuschlerit.familyplaner.sos.FindingOverlay()
 
-    // Infoscreen (Wand-Tablet): von den Eltern für dieses Mitglied eingeschaltet → große Übersicht statt der App.
-    // Lange auf die Uhr drücken öffnet die normale App für 10 Minuten.
+    // Infoscreen-Gerät (Wand-Tablet): nur die Übersicht im Kioskmodus, keine Navigation und keine Einstellungen.
+    // Alles Weitere legen die Eltern unter Mehr → Infoscreens fest.
     val layouts by vm.homeLayouts.collectAsStateWithLifecycle()
-    val myLayout = layouts.firstOrNull { it.data.memberId == me?.member?.id }?.data
-    var leftInfoUntil by remember { mutableLongStateOf(0L) }
-    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(leftInfoUntil) { while (leftInfoUntil > System.currentTimeMillis()) { kotlinx.coroutines.delay(30_000); tick = System.currentTimeMillis() } ; tick = System.currentTimeMillis() }
-    if (myLayout?.infoscreen == true && tick >= leftInfoUntil) {
-        de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(vm, myLayout, onLeave = { leftInfoUntil = System.currentTimeMillis() + 10 * 60_000L; tick = System.currentTimeMillis() })
+    val isInfoscreen = me?.member?.role == Role.DEVICE
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    LaunchedEffect(isInfoscreen, me != null) {
+        if (me == null || activity == null) return@LaunchedEffect
+        if (isInfoscreen) de.reuschlerit.familyplaner.kiosk.Kiosk.enter(activity) else de.reuschlerit.familyplaner.kiosk.Kiosk.leave(activity)
+    }
+    if (isInfoscreen) {
+        de.reuschlerit.familyplaner.kiosk.ImmersiveMode()
+        de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(vm, layouts.firstOrNull { it.data.memberId == me?.member?.id }?.data)
         return
     }
 
@@ -150,6 +154,8 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("calls", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/calls" })) { CallsScreen(vm, nav) }
             composable("search") { AppSearchScreen(vm, nav) }
             composable("home-layout/{id}") { e -> HomeLayoutScreen(vm, nav, e.arguments?.getString("id")!!) }
+            composable("infoscreens") { de.reuschlerit.familyplaner.ui.infoscreen.InfoscreensScreen(vm, nav) }
+            composable("infoscreen/{id}") { e -> de.reuschlerit.familyplaner.ui.infoscreen.InfoscreenSettingsScreen(vm, nav, e.arguments?.getString("id")!!) }
             composable("cycle", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/cycle" })) { de.reuschlerit.familyplaner.cycle.CycleScreen(nav) }
             composable("cycle-settings") { de.reuschlerit.familyplaner.cycle.CycleSettingsScreen(nav) }
             composable("calendar") { CalendarScreen(vm, nav) }

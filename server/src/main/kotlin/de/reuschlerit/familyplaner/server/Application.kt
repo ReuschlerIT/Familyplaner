@@ -195,7 +195,11 @@ fun Application.familyplanerModule(services: Services) {
                 get("/family") { call.respond(services.family.family(call.caller())) }
                 patch("/family") { call.respond(services.family.updateFamily(call.caller(), call.receive())) }
 
-                get("/members") { call.respond(services.family.members(call.caller())) }
+                get("/members") {
+                    // Apps vor 0.8.6 (versionCode 14) kennen Infoscreens nicht und würden an der Liste scheitern
+                    val app = call.request.headers["X-Fp-App"]?.toIntOrNull() ?: 0
+                    call.respond(services.family.members(call.caller(), includeDevices = app >= 14))
+                }
                 get("/members/push-status") { call.respond(services.family.pushStatus(call.caller())) }
                 // App-Update über den eigenen Server
                 get("/app/update") {

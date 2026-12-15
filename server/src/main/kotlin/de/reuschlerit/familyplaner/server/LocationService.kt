@@ -42,7 +42,7 @@ class LocationService(
 
     fun settings(caller: Caller): List<LocationSettingsDto> =
         family.activeMembers(caller.familyId)
-            .filter { (id, _) -> caller.isParent || id == caller.memberId }
+            .filter { (id, role) -> (caller.isParent || id == caller.memberId) && role != Role.DEVICE }
             .map { settingsRow(it.first) }
 
     fun updateSettings(caller: Caller, memberId: String, req: UpdateLocationSettings): LocationSettingsDto {
@@ -77,7 +77,7 @@ class LocationService(
 
     fun report(caller: Caller, req: LocationReport): LocationReportResponse {
         if (req.points.size > 500) throw badRequest("too_many", "Höchstens 500 Punkte pro Meldung.")
-        if (!isSharing(caller.memberId)) return LocationReportResponse(0, sharing = false)
+        if (caller.role == Role.DEVICE || !isSharing(caller.memberId)) return LocationReportResponse(0, sharing = false)
         val now = clock.now()
         val valid = req.points.filter {
             it.lat in -90.0..90.0 && it.lon in -180.0..180.0 && it.at <= now + 5 * 60_000 && it.at > now - retentionDays * 86_400_000L
@@ -291,7 +291,7 @@ class LocationService(
         db.tx { Families.selectAll().map { it[Families.id] } }.forEach { familyId ->
             val tz = zoneId(familyId)
             val local = Instant.ofEpochMilli(now).atZone(tz)
-            val children = family.activeMembers(familyId).filter { it.second != Role.PARENT }.map { it.first }
+            val children = family.activeMembers(familyId).filter { it.second != Role.PARENT && it.second != Role.DEVICE }.map { it.first }
             val names = family.memberNames(familyId)
 
             // Funkstille: keine Meldung seit 30 Minuten (nur wenn das Kind zuletzt innerhalb von 24 Std. gemeldet hat).

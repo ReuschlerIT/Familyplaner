@@ -324,8 +324,11 @@ val DesignSettings.hasBackground: Boolean get() = background != BackgroundMode.N
 val LocalDesign = staticCompositionLocalOf { DesignSettings() }
 
 @Composable
-fun FamilyplanerTheme(content: @Composable () -> Unit) {
-    val s by DesignStore.settings.collectAsState()
+fun FamilyplanerTheme(override: DesignSettings? = null, content: @Composable () -> Unit) {
+    val stored by DesignStore.settings.collectAsState()
+    // override: festes Design (z. B. vom Elternteil für den Infoscreen festgelegt) statt der eigenen Einstellungen
+    val outerScale = if (override != null) LocalDesign.current.fontScale else 1f
+    val s = override ?: stored
     val dark = isAppDark(s)
     val context = LocalContext.current
     val scheme = when {
@@ -341,7 +344,7 @@ fun FamilyplanerTheme(content: @Composable () -> Unit) {
     }
     val density = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, density.fontScale * s.fontScale),
+        LocalDensity provides Density(density.density, density.fontScale / outerScale * s.fontScale),
         LocalDesign provides s,
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography(), shapes = shapes(s.corners), content = content)

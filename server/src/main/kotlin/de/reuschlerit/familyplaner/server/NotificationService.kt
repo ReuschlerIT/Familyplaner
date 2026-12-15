@@ -50,6 +50,8 @@ class NotificationService(
         db.tx {
             recipients.distinctBy { it.memberId }.forEach { r ->
                 if (r.memberId == actorId && kind != NotificationKind.TEST) return@forEach
+                // Infoscreens zeigen keine Benachrichtigungen an
+                if (r.role == Role.DEVICE) return@forEach
                 val prefs = prefsOf(r.memberId)
                 if (!prefs.enabled(kind, r.role)) return@forEach
                 if (!kind.mandatory && (prefs.pausedUntil ?: 0) > now) return@forEach

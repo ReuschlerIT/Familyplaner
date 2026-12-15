@@ -518,7 +518,7 @@ class SyncService(
                 val l = data?.let { FamilyJson.decodeFromJsonElement<HomeLayoutData>(it) } ?: return null
                 if (id != HomeLayoutData.idFor(l.memberId)) throw badRequest("bad_id", "Ungültige ID für die Startseite.")
                 fun clean(x: List<String>) = x.map { it.trim().take(40) }.filter { it.isNotEmpty() }.distinct().take(100)
-                return FamilyJson.encodeToJsonElement(l.copy(order = clean(l.order), hidden = clean(l.hidden), hiddenWidgets = clean(l.hiddenWidgets)))
+                return FamilyJson.encodeToJsonElement(l.copy(order = clean(l.order), hidden = clean(l.hidden), hiddenWidgets = clean(l.hiddenWidgets), info = l.info.sanitized()))
             }
 
             RecordTypes.GAME -> {

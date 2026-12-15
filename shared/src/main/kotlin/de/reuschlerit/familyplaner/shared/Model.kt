@@ -5,12 +5,13 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.8.5"
+    const val VERSION_NAME = "0.8.6"
     const val BASE_PATH = "/api/v1"
 }
 
 @Serializable
-enum class Role { PARENT, CHILD, GUEST }
+/** [DEVICE] = eigenständiges Gerät (Infoscreen an der Wand), kein Familienmitglied: nur lesen, taucht in Listen nicht auf. */
+enum class Role { PARENT, CHILD, GUEST, DEVICE }
 
 @Serializable
 enum class MemberStatus { ACTIVE, PENDING, REMOVED }
@@ -89,6 +90,15 @@ object Permissions {
     }
 
     fun parent(): Map<Module, PermissionLevel> = Module.entries.associateWith { PermissionLevel.WRITE }
+
+    /** Infoscreen: sieht nur, was er anzeigen kann, und darf nichts ändern. */
+    fun device(): Map<Module, PermissionLevel> = Module.entries.associateWith { module ->
+        when (module) {
+            Module.HOME, Module.CALENDAR, Module.TASKS, Module.SHOPPING, Module.MEALS, Module.PINBOARD,
+            Module.WEATHER, Module.HOLIDAYS, Module.MAP -> PermissionLevel.READ
+            else -> PermissionLevel.NONE
+        }
+    }
 
     fun guest(): Map<Module, PermissionLevel> = Module.entries.associateWith { module ->
         when (module) {

@@ -16,8 +16,10 @@ data class HomeLayoutData(
     val hidden: List<String> = emptyList(),
     val hiddenWidgets: List<String> = emptyList(),
     val locked: Boolean = true,
-    /** Gerät(e) dieses Mitglieds zeigen statt der App den Infoscreen (Wand-Tablet), siehe [HomeLayouts.INFO_CARDS]. */
+    /** Veraltet (0.8.5): Infoscreens sind seit 0.8.6 eigene Geräte mit der Rolle DEVICE. */
     val infoscreen: Boolean = false,
+    /** Aussehen eines Infoscreen-Geräts (Rolle DEVICE); legen nur die Eltern fest, das Tablet selbst hat keine Einstellungen. */
+    val info: InfoscreenConfig = InfoscreenConfig(),
 ) {
     companion object {
         fun idFor(memberId: String): String = UUID.nameUUIDFromBytes("home_layout:$memberId".toByteArray()).toString()
@@ -78,5 +80,59 @@ object HomeLayouts {
         if (l == null) return all
         val ordered = l.order.filter { it.startsWith(KID_PREFIX) }.map { it.removePrefix(KID_PREFIX) }.filter { it in all }
         return (ordered + (all - ordered.toSet())).filter { KID_PREFIX + it !in l.hidden }
+    }
+}
+
+/**
+ * Aussehen des Infoscreens (Wand-Tablet). Werte wie in den App-Einstellungen „Design“:
+ * [theme] LIGHT, DARK oder NIGHT (nachts dunkel), [accent] Name einer Akzentfarbe, [corners] ROUND/SOFT/SHARP,
+ * [background] NONE, COLOR, GRADIENT, IMAGE (Foto [bgImageMediaId]) oder WEATHER (Himmel zum aktuellen Wetter).
+ */
+@Serializable
+data class InfoscreenConfig(
+    val theme: String = "LIGHT",
+    val accent: String = "GREEN",
+    val corners: String = "ROUND",
+    val background: String = "WEATHER",
+    val bgColor: Long = 0xFFDCEBFF,
+    val bgColor2: Long = 0xFFFCE4EC,
+    val bgImageMediaId: String? = null,
+    /** Abdeckung über Bild und Wetterhimmel (0 = keine). */
+    val bgDim: Float = 0.35f,
+    val weatherStyle: String = "REAL",
+    val animateWeather: Boolean = true,
+    /** Tage in der Wettervorhersage (0 = nur aktuelles Wetter). */
+    val forecastDays: Int = 4,
+    /** Schriftgröße (1 = normal). */
+    val textScale: Float = 1.2f,
+    /** Mindestbreite einer Karte in dp: kleiner = mehr Spalten. */
+    val cardWidth: Int = 340,
+    /** Deckkraft der Karten (0,5 = halb durchsichtig, 1 = voll). */
+    val cardAlpha: Float = 0.92f,
+    /** Eigene Kartenfarbe (ARGB) oder null = passend zum Design. */
+    val cardColor: Long? = null,
+    /** Überschrift neben der Uhr (leer = Familienname). */
+    val title: String = "",
+    val showSeconds: Boolean = false,
+    /** Höchstzahl Einträge je Karte. */
+    val maxItems: Int = 10,
+    /** Nachtruhe von/bis (volle Stunde, -1 = aus): Bildschirm wird abgedunkelt. */
+    val nightFrom: Int = -1,
+    val nightTo: Int = -1,
+    val nightDim: Float = 0.7f,
+) {
+    /** Werte in sinnvolle Grenzen bringen (der Server speichert nur bereinigte Einstellungen). */
+    fun sanitized(): InfoscreenConfig = copy(
+        theme = theme.take(10), accent = accent.take(20), corners = corners.take(10), background = background.take(10),
+        bgImageMediaId = bgImageMediaId?.take(40), bgDim = bgDim.coerceIn(0f, 0.9f), weatherStyle = weatherStyle.take(10),
+        forecastDays = forecastDays.coerceIn(0, 7), textScale = textScale.coerceIn(0.7f, 2.2f), cardWidth = cardWidth.coerceIn(220, 700),
+        cardAlpha = cardAlpha.coerceIn(0.3f, 1f), title = title.trim().take(60), maxItems = maxItems.coerceIn(3, 30),
+        nightFrom = nightFrom.coerceIn(-1, 23), nightTo = nightTo.coerceIn(-1, 23), nightDim = nightDim.coerceIn(0f, 0.95f),
+    )
+
+    /** Ist gerade Nachtruhe (Stunde 0..23)? */
+    fun isNight(hour: Int): Boolean {
+        if (nightFrom < 0 || nightTo < 0 || nightFrom == nightTo) return false
+        return if (nightFrom < nightTo) hour in nightFrom until nightTo else hour >= nightFrom || hour < nightTo
     }
 }
