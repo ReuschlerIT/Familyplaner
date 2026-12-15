@@ -229,6 +229,11 @@ class SyncService(
                 val old = decodeStored<ShoppingItemData>(existing)
                 val new = data?.let { FamilyJson.decodeFromJsonElement<ShoppingItemData>(it) }
                 if (old != null && new != null && new.copy(checked = old.checked) == old) return data
+                // READ auf einem Infoscreen (0.8.7): ergänzen und abhaken dürfen, ändern und löschen nicht.
+                if (caller.role == Role.DEVICE && new != null) {
+                    if (old == null) return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(80), checked = false))
+                    if (new.copy(name = old.name, category = old.category, quantity = old.quantity) == old) return data
+                }
                 throw forbidden()
             }
 
@@ -238,6 +243,12 @@ class SyncService(
                 if (level == PermissionLevel.WRITE) return new?.let { FamilyJson.encodeToJsonElement(it) }
                 // READ: Aufgabe abhaken ist erlaubt, wenn sie dem Kind zugewiesen ist und nur der Erledigt-Status sich ändert.
                 if (old != null && new != null && old.assigneeId == caller.memberId && new.copy(doneAt = old.doneAt, doneBy = old.doneBy, proofMediaId = old.proofMediaId) == old) {
+                    return FamilyJson.encodeToJsonElement(new.copy(doneBy = if (new.doneAt != null) caller.memberId else null))
+                }
+                // READ auf einem Infoscreen (0.8.7): Aufgaben abhaken und zurücknehmen, sonst nichts.
+                if (old != null && new != null && caller.role == Role.DEVICE &&
+                    new.copy(doneAt = old.doneAt, doneBy = old.doneBy, proofMediaId = old.proofMediaId, nextCreated = old.nextCreated) == old
+                ) {
                     return FamilyJson.encodeToJsonElement(new.copy(doneBy = if (new.doneAt != null) caller.memberId else null))
                 }
                 throw forbidden()
@@ -382,6 +393,8 @@ class SyncService(
                 if (caller.isParent) return data
                 requireLevel(level, PermissionLevel.WRITE)
                 if (memberId != caller.memberId) throw forbidden()
+                // Ein Infoscreen darf den Stundenplan eines Kindes nur lesen, nicht ändern (0.8.7).
+                if (caller.role == Role.DEVICE && data == null) return decodeStored<TimetableChangeData>(existing)?.let { FamilyJson.encodeToJsonElement(it) }
                 return data
             }
 
@@ -944,6 +957,8 @@ class SyncService(
             if (owner != caller.memberId) return null
         }
 
+        // Ein Infoscreen (0.8.7) darf den Stundenplan aller Kinder lesen, nicht nur den eigenen.
+        if (caller.role == Role.DEVICE && base.type == RecordTypes.TIMETABLE) return base
         val module = runCatching { Module.valueOf(row[Records.module]) }.getOrNull() ?: return null
         if ((perms[module] ?: PermissionLevel.NONE) == PermissionLevel.NONE) return null
 

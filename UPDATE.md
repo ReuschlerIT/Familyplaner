@@ -1,3 +1,64 @@
+# Update: Version 0.8.7
+
+Datum: 16. Dezember 2026 · Infoscreen: Bedienung am Tablet, Bilder, Karte, Anrufe, Stundenplan, Zielgruppe
+
+## Deutsch
+
+### Neu in der App
+- **Infoscreen für ein einzelnes Kind oder die ganze Familie:** Unter *Mehr → Infoscreens* legst du fest, ob ein Screen alles für die Familie zeigt (z. B. im Flur) oder nur ein Familienmitglied (z. B. das Kind im Kinderzimmer). Beim Kind zeigt er dessen Aufgaben und Stundenplan und hebt es auf „Wer ist wo“ hervor.
+- **Am Tablet bedienen:** Aufgaben abhaken, die Einkaufsliste ergänzen und abhaken – jeweils per Antippen, direkt am Infoscreen.
+- **Bilder:** Fotos im Essensplan, Bilder auf der Pinnwand und Profilbilder bei Aufgaben und „Wer ist wo“.
+- **Neue Karten:** Karte mit Standort (echte Karte mit Profilbild-Markern), Anrufe (App-Anruf per Antippen, ohne Telefonnummer), Stundenplan, Geburtstage, Fahrdienst, Countdowns und Fotos aus der Galerie.
+- **Datum fixiert oben in der Mitte**, Uhr links, Überschrift rechts – abschaltbar.
+- **Alle Kategorien wählbar:** Jede Karte lässt sich unter „Karten“ ein- und ausschalten und anordnen.
+- **App-Update über den Server**, auch im Kioskmodus: als verwaltetes Gerät installiert sich die neue Version von selbst.
+
+### Neu auf dem Server
+- Infoscreens bekommen die Rechte Stundenplan, Geburtstage, Fahrdienst, Countdowns, Galerie und Anrufe; sie dürfen Aufgaben abhaken, die Einkaufsliste pflegen und App-Anrufe starten.
+- Ein Infoscreen wird nicht angeklingelt (kein Mikrofon).
+- Server aktualisieren mit `sudo familyplaner-update`; die App steht danach im Repository (`deploy/apk`) bereit.
+
+### Wichtige Änderung: feste Signatur der App
+- Alle Builds (debug **und** release) werden ab jetzt mit **ein und demselben** Schlüssel signiert: `debug.keystore` liegt im Projektstamm, Alias `androiddebugkey`, Kennwort `android`. Überschreibbar über die Umgebungsvariablen `FP_STORE_PASSWORD` und `FP_KEY_PASSWORD`.
+- **Wirkung:** Updates lassen sich ab jetzt ohne Deinstallation installieren – auch über den Server (`familyplaner-update`).
+- **Wichtig für dich:** Wer früher eine APK von einem anderen Rechner installiert hat, muss **einmalig** die App deinstallieren und neu installieren (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Danach passt die Signatur immer.
+- Der Schlüssel ist ein Entwicklungsschlüssel, der ins Repository gehört (wie bisher). Für einen Veröffentlichungs-Schlüssel in einer Store-Version müsstest du ihn ersetzen – dann ist erneut eine einmalige Deinstallation nötig.
+
+### Installation
+- **Über den Server (empfohlen):** `sudo familyplaner-update` auf deinem Server. Danach melden sich alle Geräte von selbst und laden die neue Version.
+- **Direkt per USB/WLAN:** `adb install -r deploy/apk/Familyplaner.apk`
+- **Datei:** `deploy/apk/Familyplaner.apk` (versionName 0.8.7, versionCode 15), Beschreibung in `deploy/apk/info.json`.
+
+### Getestet
+- Alle automatischen Tests bestanden (112 Tests, 0 Fehler), neu: Rechte des Infoscreens (Abhaken, Einkaufsliste, Stundenplan lesen, Termine weiterhin nur lesen).
+- `:app:assembleDebug` und `:server:installDist` bauen fehlerfrei; der Server läuft und meldet über `/api/v1/health` die Version 0.8.7.
+- Live geprüft: Ein als Infoscreen beitretendes Gerät erhält die neuen Leserechte, darf Aufgaben abhaken und die Einkaufsliste ergänzen, darf aber weiterhin keine Termine anlegen.
+- **Auf einem Galaxy S26 Ultra installiert und gestartet** (Version 0.8.7, versionCode 15, kein Absturz).
+
+## English
+
+Version 0.8.7 (16 December 2026):
+- An info screen can now serve the whole family or a single member (e.g. the child's tablet in the bedroom): it then shows that person's tasks and timetable and highlights them under “Who is where”.
+- Interact on the tablet itself: tick off tasks, add to and tick off the shopping list.
+- Images: meal photos, pinboard photos and profile pictures.
+- New cards: map with locations, calls (tap to call over the app), timetable, birthdays, rides, countdowns and gallery photos.
+- Date fixed at the top centre; every card can be switched on and off.
+- App updates from your own server, silently on managed devices.
+- **All builds are now signed with the same key** (the `debug.keystore` in the project root), so updates install without uninstalling. Devices that previously received an APK built on another computer must uninstall and reinstall **once**.
+
+## Français
+
+Version 0.8.7 (16 décembre 2026) :
+- L’écran d’information peut servir toute la famille ou une seule personne (par exemple la tablette de l’enfant) : il affiche alors ses tâches et son emploi du temps et la met en avant.
+- On peut agir depuis la tablette : cocher les tâches, ajouter et cocher la liste de courses.
+- Images : photos des repas, du tableau d’affichage et photos de profil.
+- Nouvelles cartes : carte avec position, appels, emploi du temps, anniversaires, navettes, comptes à rebours et photos.
+- Date fixée en haut au centre ; chaque carte peut être activée ou désactivée.
+- Mises à jour de l’application depuis votre serveur, silencieuses sur les appareils gérés.
+- **Toutes les versions sont désormais signées avec la même clé** (le `debug.keystore` à la racine du projet) : les mises à jour s’installent sans désinstallation. Les appareils ayant reçu une APK construite sur un autre ordinateur doivent se désinstaller et réinstaller **une fois**.
+
+---
+
 # Update: Version 0.8.6
 
 Datum: 15. Dezember 2026 · Infoscreen als eigenes Gerät mit Kioskmodus

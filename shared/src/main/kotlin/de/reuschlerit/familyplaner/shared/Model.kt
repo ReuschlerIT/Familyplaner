@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.8.6"
+    const val VERSION_NAME = "0.8.7"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -91,11 +91,13 @@ object Permissions {
 
     fun parent(): Map<Module, PermissionLevel> = Module.entries.associateWith { PermissionLevel.WRITE }
 
-    /** Infoscreen: sieht nur, was er anzeigen kann, und darf nichts ändern. */
+    /** Infoscreen: sieht nur, was er anzeigen kann. Seit 0.8.7 darf er Aufgaben abhaken,
+     *  die Einkaufsliste pflegen und App-Anrufe starten – das legen die Eltern im Infoscreen fest. */
     fun device(): Map<Module, PermissionLevel> = Module.entries.associateWith { module ->
         when (module) {
             Module.HOME, Module.CALENDAR, Module.TASKS, Module.SHOPPING, Module.MEALS, Module.PINBOARD,
-            Module.WEATHER, Module.HOLIDAYS, Module.MAP -> PermissionLevel.READ
+            Module.WEATHER, Module.HOLIDAYS, Module.MAP, Module.TIMETABLE, Module.BIRTHDAYS,
+            Module.RIDES, Module.COUNTDOWNS, Module.GALLERY, Module.CALLS -> PermissionLevel.READ
             else -> PermissionLevel.NONE
         }
     }

@@ -50,7 +50,8 @@ class CallService(
     fun start(caller: Caller, to: String): CallStart {
         cleanup()
         if (to == caller.memberId) throw badRequest("self", "Du kannst dich nicht selbst anrufen.")
-        if (!caller.isParent && family.permissionsOf(caller.memberId, caller.role)[Module.CALLS] == PermissionLevel.NONE)
+        // Ein Infoscreen (0.8.7) hat das Modul „Anrufe“ zum Lesen; er darf damit anrufen.
+        if (caller.role != Role.DEVICE && !caller.isParent && family.permissionsOf(caller.memberId, caller.role)[Module.CALLS] == PermissionLevel.NONE)
             throw forbidden("Anrufen ist für dich noch nicht freigegeben. Frag Mama oder Papa.")
         family.activeMembers(caller.familyId).firstOrNull { it.first == to } ?: throw notFound("Dieses Familienmitglied gibt es nicht.")
         val busy = calls.values.any { it.state != "ENDED" && (it.from == to || it.to == to) }
@@ -75,7 +76,7 @@ class CallService(
             "offer" -> {
                 if (!isCaller || c.state != "RINGING") throw badRequest("state", "Anruf läuft nicht mehr.")
                 c.offer = s.sdp ?: throw badRequest("sdp", "Angebot fehlt.")
-                if (!c.notified) {
+                if (!c.notified && !isDevice(c.familyId, c.to)) {
                     c.notified = true
                     val name = family.memberNames(c.familyId)[c.from] ?: "Jemand"
                     notifications.emit(c.familyId, listOf(recipient(c, c.to)), NotificationKind.CALL, "📞 $name ruft an",
@@ -115,6 +116,9 @@ class CallService(
     private fun recipient(c: Call, memberId: String) =
         family.activeMembers(c.familyId).first { it.first == memberId }.let { NotificationService.Recipient(it.first, it.second) }
 
+    /** Der angerufene Partner ist ein Infoscreen? Dann klingelt es bei ihm nicht (kein Mikrofon). */
+    private fun isDevice(familyId: String, memberId: String) = family.activeMembers(familyId).firstOrNull { it.first == memberId }?.second == Role.DEVICE
+
     private fun push(c: Call, type: String, sdp: String?) {
         synchronized(c.events) { c.events += CallEvent(c.events.size + 1, type, sdp, clock.now()); c.version.value = c.events.size }
     }
@@ -124,7 +128,7 @@ class CallService(
         val wasRinging = c.state == "RINGING"
         c.state = "ENDED"; c.reason = reason; c.endedAt = clock.now()
         push(c, "ended", null)
-        if (wasRinging && c.notified && (reason == "missed" || reason == "cancelled")) {
+        if (wasRinging && c.notified && (reason == "missed" || reason == "cancelled") && !isDevice(c.familyId, c.to)) {
             val name = family.memberNames(c.familyId)[c.from] ?: "Jemand"
             runCatching {
                 notifications.emit(c.familyId, listOf(recipient(c, c.to)), NotificationKind.MISSED_CALL, "Verpasster Anruf",

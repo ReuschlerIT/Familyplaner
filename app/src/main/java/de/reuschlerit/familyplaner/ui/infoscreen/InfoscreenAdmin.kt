@@ -148,6 +148,7 @@ private data class CardRow(val key: String, val title: String, val visible: Bool
 @Composable
 fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, memberId: String) {
     val screens by vm.infoscreens.collectAsStateWithLifecycle()
+    val members by vm.members.collectAsStateWithLifecycle()
     val layouts by vm.homeLayouts.collectAsStateWithLifecycle()
     val name = screens.firstOrNull { it.id == memberId }?.name ?: "Infoscreen"
     val saved = layouts.firstOrNull { it.data.memberId == memberId }?.data
@@ -196,6 +197,43 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                     OutlinedButton(onClick = { preview = true }) { Icon(Icons.Default.Visibility, null); Spacer(Modifier.width(6.dp)); Text("Vorschau") }
                     Button(onClick = { save() }) { Text("Speichern") }
                 }
+            }
+
+            item {
+                Section("Für wen ist dieser Screen?")
+                val audienceOptions: List<Pair<String, String>> = listOf("" to "Ganze Familie (wie bisher)") +
+                    members.filter { it.role != Role.DEVICE }.map { it.id to it.name }
+                Chips(audienceOptions, cfg.audienceMemberId ?: "", { v -> upd { it.copy(audienceMemberId = v.ifBlank { null }) } })
+                Text(
+                    "„Ganze Familie“ zeigt alles, wie bisher. Wählst du ein Familienmitglied (z. B. das Kind im Kinderzimmer), " +
+                        "zeigt der Screen dessen Aufgaben und Stundenplan und hebt es auf „Wer ist wo“ hervor.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SwitchRow("Dieses Mitglied besonders hervorheben", cfg.highlightMember) { v -> upd { it.copy(highlightMember = v) } }
+            }
+
+            item {
+                Section("Bedienung am Tablet")
+                SwitchRow("Aufgaben abhaken können", cfg.allowTaskToggle) { v -> upd { it.copy(allowTaskToggle = v) } }
+                SwitchRow("Einkaufsliste ergänzen und abhaken", cfg.allowShoppingEdit) { v -> upd { it.copy(allowShoppingEdit = v) } }
+                SwitchRow("Anruffunktion anzeigen", cfg.allowCalls) { v -> upd { it.copy(allowCalls = v) } }
+                SwitchRow("Karte mit Standort anzeigen", cfg.showMap) { v -> upd { it.copy(showMap = v) } }
+                SwitchRow("Stundenplan anzeigen", cfg.showTimetable) { v -> upd { it.copy(showTimetable = v) } }
+                SwitchRow("App-Update am Tablet anbieten", cfg.allowAppUpdate) { v -> upd { it.copy(allowAppUpdate = v) } }
+                Text(
+                    "Für Abhaken, Einkaufsliste und Anrufe braucht das Tablet beim Server die Rechte „Aufgaben“, „Einkaufsliste“ und „Anrufe“. " +
+                        "Ab 0.8.7 bekommt jeder Infoscreen diese Rechte automatisch.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            item {
+                Section("Anzeige")
+                SwitchRow("Datum oben in der Mitte (fixiert)", cfg.dateTopCenter) { v -> upd { it.copy(dateTopCenter = v) } }
+                SwitchRow("Uhr und Datum zeigen", cfg.showClock) { v -> upd { it.copy(showClock = v) } }
+                SwitchRow("Bilder im Essensplan", cfg.mealImages) { v -> upd { it.copy(mealImages = v) } }
+                SwitchRow("Profilbilder bei Aufgaben und „Wer ist wo“", cfg.avatars) { v -> upd { it.copy(avatars = v) } }
+                SwitchRow("Bilder auf der Pinnwand", cfg.pinImages) { v -> upd { it.copy(pinImages = v) } }
             }
 
             item { Section("Karten (Reihenfolge mit den Pfeilen)") }

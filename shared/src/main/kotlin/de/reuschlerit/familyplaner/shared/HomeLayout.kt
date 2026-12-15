@@ -62,6 +62,14 @@ object HomeLayouts {
         "shopping" to "Einkaufsliste",
         "members" to "Wer ist wo (Status)",
         "pins" to "Pinnwand",
+        // Neu in 0.8.7
+        "map" to "Karte mit Standort",
+        "calls" to "Anrufe",
+        "timetable" to "Stundenplan",
+        "birthdays" to "Geburtstage",
+        "rides" to "Fahrdienst",
+        "countdowns" to "Countdowns",
+        "gallery" to "Fotos (Galerie)",
     )
 
     const val INFO_PREFIX = "info:"
@@ -120,6 +128,36 @@ data class InfoscreenConfig(
     val nightFrom: Int = -1,
     val nightTo: Int = -1,
     val nightDim: Float = 0.7f,
+    // ---------- Neu in 0.8.7 ----------
+    /** Datum oben in der Mitte (fixiert) statt neben der Uhr. */
+    val dateTopCenter: Boolean = true,
+    /** Uhr und Datum in der Kopfzeile zeigen (leer = ja, wenn die Karte „Uhr und Datum“ an ist). */
+    val showClock: Boolean = true,
+    /** Bilder im Essensplan anzeigen. */
+    val mealImages: Boolean = true,
+    /** Profilbilder bei Aufgaben und „Wer ist wo“ (sonst nur Initialen). */
+    val avatars: Boolean = true,
+    /** Bilder auf der Pinnwand anzeigen. */
+    val pinImages: Boolean = true,
+    /** Am Infoscreen Aufgaben abhaken können (das Tablet braucht dafür Schreibrecht). */
+    val allowTaskToggle: Boolean = true,
+    /** Am Infoscreen Einkaufsliste ergänzen und abhaken können. */
+    val allowShoppingEdit: Boolean = true,
+    /** Karte mit den Standorten der Familie zeigen. */
+    val showMap: Boolean = true,
+    /** Anruffunktion: Familienmitglieder direkt vom Infoscreen anrufen. */
+    val allowCalls: Boolean = true,
+    /** Stundenplan des Kindes (oder aller Kinder) zeigen. */
+    val showTimetable: Boolean = true,
+    /**
+     * Für wen ist dieser Infoscreen: null = ganze Familie (wie bisher),
+     * memberId = nur dieses Familienmitglied (z. B. das Kind im Kinderzimmer).
+     */
+    val audienceMemberId: String? = null,
+    /** Nur für [audienceMemberId]: dessen Aufgaben, Stundenplan und Termine besonders hervorheben. */
+    val highlightMember: Boolean = true,
+    /** App-Update am Tablet anbieten (Knopf bzw. bei verwaltetem Gerät automatisch). */
+    val allowAppUpdate: Boolean = true,
 ) {
     /** Werte in sinnvolle Grenzen bringen (der Server speichert nur bereinigte Einstellungen). */
     fun sanitized(): InfoscreenConfig = copy(
@@ -128,6 +166,7 @@ data class InfoscreenConfig(
         forecastDays = forecastDays.coerceIn(0, 7), textScale = textScale.coerceIn(0.7f, 2.2f), cardWidth = cardWidth.coerceIn(220, 700),
         cardAlpha = cardAlpha.coerceIn(0.3f, 1f), title = title.trim().take(60), maxItems = maxItems.coerceIn(3, 30),
         nightFrom = nightFrom.coerceIn(-1, 23), nightTo = nightTo.coerceIn(-1, 23), nightDim = nightDim.coerceIn(0f, 0.95f),
+        audienceMemberId = audienceMemberId?.take(40),
     )
 
     /** Ist gerade Nachtruhe (Stunde 0..23)? */

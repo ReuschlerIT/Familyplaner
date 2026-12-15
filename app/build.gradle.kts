@@ -15,20 +15,34 @@ android {
         applicationId = "de.reuschlerit.familyplaner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.8.6"
+        versionCode = 15
+        versionName = "0.8.7"
         // Nur echte Handy-Prozessoren (hält die APK trotz WebRTC/MapLibre kleiner)
         // (-Pfp.allAbis baut zusätzlich x86_64, z. B. für den Emulator)
         ndk { abiFilters += if (project.hasProperty("fp.allAbis")) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
+    }
+
+    // Feste Signatur für alle Builds: so lassen sich Updates ohne Deinstallation installieren.
+    // Der Schlüssel liegt im Projekt (debug.keystore); Kennwörter können per Umgebungs-
+    // variabel oder -Datei überschrieben werden (fp.storePassword / fp.keyPassword).
+    signingConfigs {
+        create("fp") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = System.getenv("FP_STORE_PASSWORD") ?: "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = System.getenv("FP_KEY_PASSWORD") ?: "android"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("fp")
         }
         debug {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("fp")
         }
     }
     compileOptions {

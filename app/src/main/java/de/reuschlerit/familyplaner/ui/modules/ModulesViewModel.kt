@@ -66,6 +66,9 @@ class ModulesViewModel @Inject constructor(
     val emergency = flow(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer())
     val tasks = flow(RecordTypes.TASK, TaskData.serializer())
     val routines = flow(RecordTypes.ROUTINE, RoutineData.serializer())
+    val countdowns = flow(RecordTypes.COUNTDOWN, CountdownData.serializer())
+    val albums = flow(RecordTypes.ALBUM, AlbumData.serializer())
+    val photos = flow(RecordTypes.PHOTO, PhotoData.serializer())
     val statuses = flow(RecordTypes.MEMBER_STATUS, MemberStatusData.serializer())
     val alarmPin = flow(RecordTypes.ALARM_PIN, AlarmPinData.serializer())
 

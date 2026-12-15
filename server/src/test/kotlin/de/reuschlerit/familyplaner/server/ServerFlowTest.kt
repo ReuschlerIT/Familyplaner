@@ -312,6 +312,11 @@ class ServerFlowTest {
         assertEquals("Flur", me.member.name)
         assertEquals(PermissionLevel.READ, me.permissions[Module.CALENDAR])
         assertEquals(PermissionLevel.NONE, me.permissions[Module.CHAT])
+        // Seit 0.8.7 darf ein Infoscreen Stundenplan, Geburtstage, Fahrdienst, Countdowns, Galerie und Anrufe sehen
+        listOf(Module.TIMETABLE, Module.BIRTHDAYS, Module.RIDES, Module.COUNTDOWNS, Module.GALLERY, Module.CALLS).forEach {
+            assertEquals(PermissionLevel.READ, me.permissions[it], "Modul $it")
+        }
+        assertEquals(PermissionLevel.NONE, me.permissions[Module.HOUSEHOLD_BOOK])
         // Alte Apps (ohne Versionsangabe) bekommen den Infoscreen nicht in der Mitgliederliste, neue schon
         assertEquals(1, client.get("$base/members") { bearerAuth(parent.accessToken) }.body<List<MemberDto>>().size)
         val withNew = client.get("$base/members") { bearerAuth(parent.accessToken); header("X-Fp-App", "14") }.body<List<MemberDto>>()
@@ -319,6 +324,19 @@ class ServerFlowTest {
         // Darf nichts ändern
         val denied = client.postJson("$base/sync/push", PushRequest(listOf(eventChange(UUID.randomUUID().toString(), EventData("X", 1, 2)))), dev.accessToken).body<PushResponse>()
         assertFalse(denied.results.single().accepted)
+        // Seit 0.8.7: Aufgaben abhaken und die Einkaufsliste pflegen darf der Infoscreen (Eltern schalten es im Screen fest).
+        val taskId = UUID.randomUUID().toString()
+        val task = TaskData("Müll rausbringen")
+        val taskPush = client.postJson("$base/sync/push", PushRequest(listOf(PushChange(taskId, RecordTypes.TASK, FamilyJson.encodeToJsonElement(task)))), parent.accessToken).body<PushResponse>()
+        assertTrue(taskPush.results.single().accepted)
+        val toggle = client.postJson("$base/sync/push", PushRequest(listOf(PushChange(taskId, RecordTypes.TASK, FamilyJson.encodeToJsonElement(task.copy(doneAt = 5L))))), dev.accessToken).body<PushResponse>()
+        assertTrue(toggle.results.single().accepted)
+        val shoppingId = UUID.randomUUID().toString()
+        val add = client.postJson("$base/sync/push", PushRequest(listOf(PushChange(shoppingId, RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData("Milch"))))), dev.accessToken).body<PushResponse>()
+        assertTrue(add.results.single().accepted)
+        // Termine legt der Infoscreen weiterhin nicht an
+        val evDenied = client.postJson("$base/sync/push", PushRequest(listOf(PushChange(UUID.randomUUID().toString(), RecordTypes.EVENT, FamilyJson.encodeToJsonElement(EventData("Y", 1, 2))))), dev.accessToken).body<PushResponse>()
+        assertFalse(evDenied.results.single().accepted)
         // Teilt keinen Standort
         val loc = client.postJson("$base/location", LocationReport(listOf(LocationPoint(50.0, 8.0, 10f, 80, false, 1_000L))), dev.accessToken).body<LocationReportResponse>()
         assertFalse(loc.sharing)

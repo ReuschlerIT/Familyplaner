@@ -392,7 +392,23 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.6
+### 4.3 Neu in Version 0.8.0 bis 0.8.7
+
+**Infoscreen: Bedienung, Bilder, Karte, Anrufe und Zielgruppe (0.8.7)**
+
+Der Infoscreen kann seit 0.8.7 deutlich mehr. Alle neuen Einstellungen findest du unter *Mehr → Infoscreens → <Name>* und gelten pro Infoscreen.
+
+- **Datum fixiert oben in der Mitte.** Wählst du „Datum oben in der Mitte (fixiert)“, steht Wochentag und Datum immer oben in der Mitte, die Uhr links und die Überschrift rechts. Ohne diese Einstellung erscheint Uhr und Datum wie bisher in der ersten Karte.
+- **Bilder:** „Bilder im Essensplan“ zeigt zu jedem Gericht das Foto (falls eines hinterlegt ist), „Bilder auf der Pinnwand“ zeigt die Fotos der Notizen, „Profilbilder bei Aufgaben und ‚Wer ist wo‘“ zeigt die Profilbilder statt der Initialen.
+- **Am Tablet bedienen:** „Aufgaben abhaken können“ legt neben jeder offenen Aufgabe ein Kreissymbol – tippen genügt, die Aufgabe verschwindet aus der Liste. „Einkaufsliste ergänzen und abhaken“ zeigt unter der Liste ein Eingabefeld: Wort eintippen und „+“ tippen; ein Antippen auf das Kreissymbol hakt den Artikel ab. Beides funktioniert auch ohne Schreibrecht am Server, weil der Server dem Infoscreen diese beiden Rechte seit 0.8.7 automatisch einräumt.
+- **Karte mit Standort:** Die Karte „Wer ist wo (Karte)“ zeigt eine echte Karte (OpenStreetMap über OpenFreeMap) mit einem Profilbild-Marker je Familienmitglied, der sich jede Minute erneuert. Voraussetzung ist das Recht „Karte“ für den Infoscreen, das er automatisch hat.
+- **Anruffunktion:** Die Karte „Anrufe“ listet alle Familienmitglieder mit einem grünen Anrufknopf. Tippen startet den App-Anruf (WebRTC über WLAN oder mobile Daten, ohne Telefonnummer) direkt vom Tablet. Der Infoscreen hat kein Mikrofon und wird nicht angeklingelt – er ruft nur an.
+- **Stundenplan:** Die Karte „Stundenplan heute“ zeigt die Stunden des heutigen Schultags. Bei „Ganze Familie“ werden die Kinder nacheinander gezeigt, bei einem kindbezogenen Screen nur dieses Kind. Ausfälle und Vertretungen werden angezeigt.
+- **Infoscreen für ein einzelnes Kind:** Unter „Für wen ist dieser Screen?“ wählst du „Ganze Familie“ (bisheriges Verhalten, z. B. für den Flur) oder ein Familienmitglied (z. B. für das Kinderzimmer). Beim Kind zeigt der Screen dessen Aufgaben und Stundenplan und hebt es auf „Wer ist wo“ mit einem Stern hervor.
+- **Weitere Karten:** Neben den bisherigen Karten gibt es jetzt „Karte mit Standort“, „Anrufe“, „Stundenplan“, „Geburtstage“ (die nächsten 30 Tage), „Fahrdienst“, „Countdowns“ und „Fotos (Galerie)”. Jede Karte lässt sich unter „Karten“ ein- und ausschalten und mit den Pfeilen anordnen – so kann ein Infoscreen alle Bereiche zeigen, die eine Familie braucht.
+- **App-Update über den Server:** „App-Update am Tablet anbieten“ lässt den Knopf „Neue Version – installieren“ erscheinen. Ist das Tablet als verwaltetes Gerät eingerichtet, lädt und installiert die App von selbst, ganz ohne Bedienung.
+- **Server aktualisieren:** `sudo familyplaner-update` holt Server und App aus GitHub. Danach meldet sich jedes Tablet und jedes Handy von selbst.
+- **Einmalige Deinstallation nötig, wenn die App von einem anderen Rechner kam:** Alle Builds sind ab 0.8.7 fest signiert (`debug.keystore` im Projektstamm). Hat ein Gerät früher eine APK von einem anderen Rechner installiert, meldet Android „Signaturen übereinstimmen nicht“. Dann die App einmal deinstallieren und neu installieren – danach funktionieren alle weiteren Updates ohne Deinstallation.
 
 **Infoscreen als eigenes Gerät mit Kioskmodus (0.8.6)**
 
@@ -696,6 +712,9 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Update-Hinweis erscheint nicht | Auf dem Server prüfen, ob `familyplaner-apk` mit einem **höheren** versionCode aufgerufen wurde. Die App fragt beim Öffnen nach. |
 | Update lässt sich nicht installieren („App nicht installiert“) | Die neue APK ist mit einem anderen Schlüssel signiert als die installierte App. Mit demselben Schlüssel bauen. |
 | Infoscreen zeigt eine Karte nicht | Unter *Mehr → Infoscreens → Name* prüfen, ob die Karte angehakt ist, und speichern. Das Tablet übernimmt es spätestens nach 2 Minuten. |
+| Am Infoscreen lässt sich nichts abhaken | Unter *Mehr → Infoscreens → Name → Bedienung am Tablet* „Aufgaben abhaken können“ bzw. „Einkaufsliste ergänzen und abhaken“ einschalten und speichern. |
+| Infoscreen soll nur ein Kind zeigen | *Mehr → Infoscreens → Name → Für wen ist dieser Screen?* das Kind wählen und speichern. |
+| Infoscreen aktualisiert sich nicht | „App-Update am Tablet anbieten“ einschalten. Ohne verwaltetes Gerät verlangt Android beim ersten Mal die Erlaubnis „Apps installieren“. |
 | Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben. Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
 | `dpm set-device-owner` meldet einen Fehler | Auf dem Tablet ist noch ein Konto angemeldet oder es wurde schon eingerichtet. Tablet zurücksetzen, ohne Google-Konto einrichten, dann erneut. |
 | Infoscreen fehlt in der Liste anderer Eltern | Deren App ist älter als 0.8.6. App aktualisieren. |

@@ -11,9 +11,15 @@ deploy/data/
 server/data/
 *.keystore
 *.jks
+# Ausnahme: der feste Entwicklungsschlüssel für alle App-Builds (damit Updates ohne
+# Deinstallation installieren lassen). Kein Geheimnis – es ist der Android-Debug-Schlüssel.
+!debug.keystore
 
 # Persönliche Notizen (echte Domain, IP-Adressen) – nicht hochladen
 privat/
+# Arbeitsnotizen des Agenten
+Aenderungen.md
+AUTONOM-LOG.md
 # Lokale Test-Daten, Logs und Update-Pakete
 server/testdata/
 deploy/updates/
