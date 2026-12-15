@@ -7,13 +7,8 @@ plugins {
 group = "de.reuschlerit.familyplaner"
 version = "0.8.7"
 
-kotlin {
-    jvmToolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
-    }
-}
-
-// Java-17-Klassen mit dem installierten JDK 21 erzeugen (kein Toolchain-Download nötig).
+// Kein festes jvmToolchain: der Server hat JDK 17, der Entwicklungsrechner JDK 21.
+// Gebaut wird mit dem jeweils installierten JDK, erzeugt werden Java-17-Klassen.
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
