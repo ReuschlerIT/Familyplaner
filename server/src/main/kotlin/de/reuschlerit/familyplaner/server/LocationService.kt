@@ -33,7 +33,8 @@ class LocationService(
 
     private fun settingsRow(memberId: String): LocationSettingsDto = db.tx {
         LocationSettingsTable.selectAll().where { LocationSettingsTable.memberId eq memberId }.singleOrNull()?.let {
-            LocationSettingsDto(memberId, it[LocationSettingsTable.sharing], it[LocationSettingsTable.visibleToChildren], it[LocationSettingsTable.pausedUntil])
+            LocationSettingsDto(memberId, it[LocationSettingsTable.sharing], it[LocationSettingsTable.visibleToChildren], it[LocationSettingsTable.pausedUntil],
+                it[LocationSettingsTable.visibleOnInfoscreen])
         } ?: LocationSettingsDto(memberId, sharing = true, visibleToChildren = false)
     }
 
@@ -54,20 +55,23 @@ class LocationService(
             // Eltern: nur die eigenen Einstellungen.
             !self -> throw forbidden("Jedes Elternteil entscheidet selbst über seinen Standort.")
         }
-        if (req.visibleToChildren != null && target.second != Role.PARENT) throw badRequest("bad_request", "Nur für Eltern.")
+        if ((req.visibleToChildren != null || req.visibleOnInfoscreen != null) && target.second != Role.PARENT) throw badRequest("bad_request", "Nur für Eltern.")
         val old = settingsRow(memberId)
         val new = old.copy(
             sharing = req.sharing ?: old.sharing,
             visibleToChildren = req.visibleToChildren ?: old.visibleToChildren,
             pausedUntil = if (req.clearPause) null else req.pausedUntil ?: old.pausedUntil,
+            visibleOnInfoscreen = req.visibleOnInfoscreen ?: old.visibleOnInfoscreen,
         )
         db.tx {
             val n = LocationSettingsTable.update({ LocationSettingsTable.memberId eq memberId }) {
                 it[sharing] = new.sharing; it[visibleToChildren] = new.visibleToChildren; it[pausedUntil] = new.pausedUntil
+                it[visibleOnInfoscreen] = new.visibleOnInfoscreen
             }
             if (n == 0) LocationSettingsTable.insert {
                 it[LocationSettingsTable.memberId] = memberId; it[sharing] = new.sharing
                 it[visibleToChildren] = new.visibleToChildren; it[pausedUntil] = new.pausedUntil
+                it[visibleOnInfoscreen] = new.visibleOnInfoscreen
             }
         }
         return new
@@ -192,7 +196,9 @@ class LocationService(
     private fun canSee(caller: Caller, memberId: String, role: Role): Boolean {
         if (caller.isParent || memberId == caller.memberId) return true
         if ((family.permissionsOf(caller.memberId, caller.role)[Module.MAP] ?: PermissionLevel.NONE) == PermissionLevel.NONE) return false
-        return role != Role.PARENT || settingsRow(memberId).visibleToChildren
+        if (role != Role.PARENT) return true
+        // Infoscreen: eigener Schalter des Elternteils (Standard an), sonst wie bei Kindern
+        return if (caller.role == Role.DEVICE) settingsRow(memberId).visibleOnInfoscreen else settingsRow(memberId).visibleToChildren
     }
 
     private fun requireMapAccess(caller: Caller) {

@@ -22,6 +22,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.runtime.CompositionLocalProvider
+import de.reuschlerit.familyplaner.shared.InfoGridPacker
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -126,7 +132,16 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             AppBackground(design, weather) {
                 Column(Modifier.fillMaxSize().systemBarsPadding()) {
-                    if ("clock" in HomeLayouts.infoCards(layout)) InfoHeader(vm, cfg, now)
+                    if ("clock" in HomeLayouts.infoCards(layout)) {
+                        // Ohne Fläche dahinter: Schriftfarbe aus dem Design (hell auf dunklem Grund) oder die gewählte Farbe
+                        val headerFg = cfg.headerColor?.let { Color(it) } ?: MaterialTheme.colorScheme.onBackground
+                        CompositionLocalProvider(
+                            LocalContentColor provides headerFg,
+                            LocalTextStyle provides LocalTextStyle.current.copy(
+                                shadow = Shadow(if (headerFg.luminance() > 0.5f) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f), blurRadius = 8f),
+                            ),
+                        ) { InfoHeader(vm, cfg, now) }
+                    }
                     InfoGrid(vm, mvm, layout, cfg, now, preview, onOpen, Modifier.weight(1f))
                 }
             }
@@ -163,7 +178,7 @@ private fun InfoHeader(vm: FamilyViewModel, cfg: InfoscreenConfig, now: Long) {
     val date: @Composable (Alignment.Horizontal) -> Unit = { align ->
         Column(horizontalAlignment = align) {
             Text(today.format(DateTimeFormatter.ofPattern("EEEE", DE)), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-            Text(today.format(DateTimeFormatter.ofPattern("d. MMMM yyyy", DE)), fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(today.format(DateTimeFormatter.ofPattern("d. MMMM yyyy", DE)), fontSize = 22.sp, color = LocalContentColor.current.copy(alpha = 0.85f))
         }
     }
     val titleText: @Composable () -> Unit = {
@@ -231,15 +246,17 @@ private fun InfoGrid(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val cols = cfg.columns.coerceIn(1, 6)
         // 1 dp Reserve gegen Rundung, sonst rutscht die letzte Kachel einer Zeile in die nächste
-        val colW = (maxWidth - 41.dp - gap * (cols - 1)) / cols
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+            // Raster: jede Kachel rastet auf Spalten und Zeilen ein; kleine Kacheln füllen Lücken neben großen.
+            // Kacheln mit „automatischer“ Höhe bekommen so viele Zeilen, wie ihr Inhalt braucht.
+            Layout(
+                modifier = Modifier.fillMaxWidth(),
+                content = {
                 cards.forEach { key ->
                     val o = cfg.card(key)
-                    val w = o.width.coerceIn(1, cols)
-                    val size = Modifier.width(colW * w + gap * (w - 1))
-                        .then(if (o.height > 0) Modifier.height(cfg.rowHeight.dp * o.height + gap * (o.height - 1)) else Modifier)
-                    val fixed = o.height > 0
+                    val size = Modifier.fillMaxSize()
+                    val fixed = true
+                    Box(Modifier.layoutId(key), propagateMinConstraints = true) {
                     when (key) {
                         "weather" -> InfoCard("Wetter${weather?.placeName?.let { " · $it" } ?: ""}", style, size, fixed) {
                             val wd = weather
@@ -363,7 +380,7 @@ private fun InfoGrid(
                             }
                             if (!any) Muted("Heute keine Schule.")
                         }
-                        "map" -> InfoCard("Wo ist wer?", style, size.then(if (fixed) Modifier else Modifier.height(cfg.rowHeight.dp * 2 + gap)), fixed = true, scroll = false) {
+                        "map" -> InfoCard("Wo ist wer?", style, size, fixed = true, scroll = false) {
                             if (preview && !vm.canSee(Module.MAP)) Muted("Karte") else
                                 InfoMap(vm, people, simple = cfg.mapMode == "SIMPLE", showAvatars = o.images, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)))
                         }
@@ -407,6 +424,38 @@ private fun InfoGrid(
                             }
                         }
                     }
+                    }
+                }
+                },
+            ) { measurables, constraints ->
+                val gapPx = gap.roundToPx()
+                val rowPx = cfg.rowHeight.dp.roundToPx()
+                val totalW = constraints.maxWidth
+                val colWpx = (totalW - gapPx * (cols - 1)).toFloat() / cols
+                fun widthOf(w: Int) = (colWpx * w + gapPx * (w - 1)).toInt()
+                fun xOf(col: Int) = (colWpx * col + gapPx * col).toInt()
+                val keys = measurables.map { it.layoutId as String }
+                val sizes = measurables.mapIndexed { i, m ->
+                    val o = cfg.card(keys[i])
+                    val w = o.width.coerceIn(1, cols)
+                    val h = when {
+                        o.height > 0 -> o.height
+                        keys[i] == "map" -> 2
+                        else -> {
+                            val ih = runCatching { m.maxIntrinsicHeight(widthOf(w)) }.getOrDefault(rowPx)
+                            ((ih + gapPx + rowPx + gapPx - 1) / (rowPx + gapPx)).coerceIn(1, 8)
+                        }
+                    }
+                    w to h
+                }
+                val cells = InfoGridPacker.pack(cols, sizes)
+                val rows = InfoGridPacker.rows(cells, sizes)
+                val placeables = measurables.mapIndexed { i, m ->
+                    val (w, h) = sizes[i]
+                    m.measure(Constraints.fixed(widthOf(w), rowPx * h + gapPx * (h - 1)))
+                }
+                layout(totalW, if (rows == 0) 0 else rows * rowPx + (rows - 1) * gapPx) {
+                    placeables.forEachIndexed { i, pl -> pl.place(xOf(cells[i].col), cells[i].row * (rowPx + gapPx)) }
                 }
             }
             if (cards.isEmpty()) Muted("Für diesen Infoscreen ist noch nichts ausgewählt. Ein Elternteil richtet ihn unter Mehr → Infoscreens ein.")

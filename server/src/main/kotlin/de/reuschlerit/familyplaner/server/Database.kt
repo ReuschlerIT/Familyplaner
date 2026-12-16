@@ -113,6 +113,7 @@ object LocationSettingsTable : Table("location_settings") {
     val memberId = varchar("member_id", 36)
     val sharing = bool("sharing")
     val visibleToChildren = bool("visible_to_children")
+    val visibleOnInfoscreen = bool("visible_on_infoscreen").default(true)
     val pausedUntil = long("paused_until").nullable()
     override val primaryKey = PrimaryKey(memberId)
 }

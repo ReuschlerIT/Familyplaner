@@ -1,3 +1,39 @@
+# Update: Version 0.8.9
+
+Datum: 16. Dezember 2026 · Infoscreen-Raster mit gestapelten Kacheln, Farbe für Uhr und Datum, Eltern auf der Infoscreen-Karte
+
+## Deutsch
+
+### Neu in der App
+- **Infoscreen-Raster:** Kacheln rasten auf Spalten und Zeilen ein und sind bündig. Kleine Kacheln stapeln sich neben größeren, z. B. mehrere kleine übereinander rechts neben der Karte. Die Vorschau der Eltern zeigt die Anordnung genauso.
+- **Farbe für Uhr und Datum** am Infoscreen einstellbar (Kachel *Uhr*). Ohne eigene Farbe passt sich die Schrift dem Design an; ein leichter Schatten hält sie auf Fotos lesbar.
+- **Wetter-Hintergrund:** Schrift überall hell, Kacheln dunkel, heller Himmel abgedunkelt (App und Infoscreen).
+- **Standort teilen → Auf Infoscreens zeigen** (für Eltern, standardmäßig an).
+
+### Neu auf dem Server
+- Infoscreens sehen den Standort eines Elternteils, solange dieses „Auf Infoscreens zeigen“ nicht ausschaltet. Bisher galt dafür der Schalter „Kinder dürfen meinen Standort sehen“. Datenbank-Migration V5 (eine neue Spalte, läuft beim Start automatisch).
+
+### Getestet
+- Alle automatischen Tests bestanden, neu: Anordnung im Raster (kleine Kacheln neben großen, Lücken füllen, Breite begrenzen), Infoscreen sieht Elternteil standardmäßig und nach Ausschalten nicht mehr.
+
+## English
+
+Version 0.8.9 (16 December 2026):
+- Info screen tiles snap to a grid; small tiles stack next to larger ones.
+- Clock and date colour on the info screen can be chosen; text stays readable on photos.
+- Weather background now always uses light text and dark tiles.
+- Parents’ locations appear on info screens unless they switch off “Show on info screens”.
+
+## Français
+
+Version 0.8.9 (16 décembre 2026) :
+- Les tuiles de l’écran d’information s’alignent sur une grille ; les petites tuiles s’empilent à côté des grandes.
+- La couleur de l’heure et de la date est réglable ; le texte reste lisible sur les photos.
+- Avec le fond météo, le texte est toujours clair et les tuiles foncées.
+- La position des parents s’affiche sur les écrans d’information, sauf s’ils désactivent « Afficher sur les écrans d’information ».
+
+---
+
 # Update: Version 0.8.8
 
 Datum: 16. Dezember 2026 · Infoscreen-Kacheln, Wetter-Seite mit Regenradar, Design Wetter-Blau, vollständige Sicherung

@@ -122,6 +122,13 @@ fun LocationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, mapVm: M
                         }
                         Switch(mine.visibleToChildren, { mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(visibleToChildren = it)) { e -> message = e } })
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Auf Infoscreens zeigen")
+                            Text("Tablets der Familie mit der Karte oder „Wer ist wo“ zeigen deinen Standort.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(mine.visibleOnInfoscreen, { mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(visibleOnInfoscreen = it)) { e -> message = e } })
+                    }
                     Text("Pausieren", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AssistChip(onClick = { mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(pausedUntil = System.currentTimeMillis() + 3_600_000)) }, label = { Text("1 Std.") })

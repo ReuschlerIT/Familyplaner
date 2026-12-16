@@ -1,5 +1,6 @@
 package de.reuschlerit.familyplaner.ui.infoscreen
 
+import de.reuschlerit.familyplaner.shared.InfoGridPacker
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -378,16 +379,21 @@ private fun TileGrid(rows: List<CardRow>, cfg: InfoscreenConfig, onTap: (String)
         val gap = 6.dp
         val colW = (maxWidth - 1.dp - gap * (cols - 1)) / cols
         val unitH = 44.dp
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
-            rows.forEach { r ->
-                val o = cfg.card(r.key)
-                val w = if (r.key == "clock") cols else o.width.coerceIn(1, cols)
-                val h = if (r.key == "clock") 1 else o.height.coerceAtLeast(0)
+        // Wie am Tablet: sichtbare Kacheln rasten ins Raster ein (Uhr oben über die volle Breite),
+        // ausgeblendete stehen darunter. Kacheln mit automatischer Höhe zeigt die Vorschau eine Zeile hoch.
+        val clock = rows.filter { it.key == "clock" }
+        val shown = rows.filter { it.visible && it.key != "clock" }
+        val hidden = rows.filter { !it.visible && it.key != "clock" }
+        val sizes = shown.map { cfg.card(it.key).let { o -> o.width.coerceIn(1, cols) to o.height.coerceAtLeast(1) } }
+        val cells = InfoGridPacker.pack(cols, sizes)
+        val gridRows = InfoGridPacker.rows(cells, sizes)
+        @Composable
+        fun tile(r: CardRow, w: Int, h: Int, modifier: Modifier) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = if (r.visible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.width(colW * w + gap * (w - 1)).height(if (h == 0) unitH * 1.5f else unitH * h + gap * (h - 1)).clickable { onTap(r.key) },
+                    modifier = modifier.clickable { onTap(r.key) },
                 ) {
                     Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.Center) {
                         Text(r.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
@@ -396,11 +402,26 @@ private fun TileGrid(rows: List<CardRow>, cfg: InfoscreenConfig, onTap: (String)
                             when {
                                 !r.visible -> "ausgeblendet"
                                 r.key == "clock" -> "oben, fest"
-                                else -> "$w × ${if (h == 0) "auto" else h}"
+                                else -> "$w × ${if (cfg.card(r.key).height == 0) "auto" else h}"
                             },
                             fontSize = 11.sp,
                         )
                     }
+                }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            clock.forEach { tile(it, cols, 1, Modifier.fillMaxWidth().height(unitH)) }
+            Box(Modifier.fillMaxWidth().height(if (gridRows == 0) 0.dp else unitH * gridRows + gap * (gridRows - 1))) {
+                shown.forEachIndexed { i, r ->
+                    val (w, h) = sizes[i]
+                    tile(r, w, h, Modifier.offset(x = (colW + gap) * cells[i].col, y = (unitH + gap) * cells[i].row)
+                        .width(colW * w + gap * (w - 1)).height(unitH * h + gap * (h - 1)))
+                }
+            }
+            if (hidden.isNotEmpty()) {
+                Text("Ausgeblendet", style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    hidden.forEach { tile(it, 1, 1, Modifier.width(colW).height(unitH)) }
                 }
             }
         }
@@ -432,6 +453,8 @@ private fun CardDialog(
                         Text(if (cfg.dateCentered) "Datum wieder neben die Uhr" else "Datum oben mittig setzen")
                     }
                     SwitchRow("Uhr mit Sekunden", cfg.showSeconds) { v -> onConfig { it.copy(showSeconds = v) } }
+                    SwitchRow("Eigene Farbe für Uhr und Datum", cfg.headerColor != null) { v -> onConfig { it.copy(headerColor = if (v) 0xFFFFFFFF else null) } }
+                    cfg.headerColor?.let { c -> Palette(c) { v -> onConfig { it.copy(headerColor = v) } } }
                     OutlinedTextField(cfg.title, { t -> onConfig { it.copy(title = t.take(60)) } }, label = { Text("Überschrift rechts (leer = automatisch)") },
                         singleLine = true, modifier = Modifier.fillMaxWidth())
                 } else {

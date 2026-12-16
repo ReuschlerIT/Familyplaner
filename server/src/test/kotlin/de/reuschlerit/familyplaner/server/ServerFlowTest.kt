@@ -363,6 +363,27 @@ class ServerFlowTest {
     }
 
     @Test
+    fun infoscreenSeesParentLocationUnlessDisabled() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val inv = client.postJson("$base/invites", InviteCreateRequest(Role.DEVICE, 60, prefillName = "Flur"), parent.accessToken).body<InviteDto>()
+        val dev = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "Tablet")).body<JoinResponse>().tokens!!
+        val layout = HomeLayoutData(dev.memberId, order = listOf("info:map"), info = InfoscreenConfig(cards = mapOf("map" to InfoCardOptions())))
+        client.postJson("$base/sync/push", PushRequest(listOf(PushChange(HomeLayoutData.idFor(dev.memberId), RecordTypes.HOME_LAYOUT,
+            FamilyJson.encodeToJsonElement(layout)))), parent.accessToken).body<PushResponse>()
+        client.postJson("$base/location", LocationReport(listOf(LocationPoint(50.0, 11.0, 10f, 80, false, services.clock.now()))), parent.accessToken)
+            .body<LocationReportResponse>()
+        // Kinder dürfen den Standort nicht sehen, der Infoscreen schon (Standard)
+        val seen = client.get("$base/location/latest") { bearerAuth(dev.accessToken) }.body<List<MemberLocation>>()
+        assertTrue(seen.any { it.memberId == parent.memberId })
+        // Elternteil schaltet „Auf Infoscreens zeigen“ aus
+        client.put("$base/location/settings/${parent.memberId}") {
+            bearerAuth(parent.accessToken); contentType(ContentType.Application.Json); setBody(UpdateLocationSettings(visibleOnInfoscreen = false))
+        }.body<LocationSettingsDto>()
+        val after = client.get("$base/location/latest") { bearerAuth(dev.accessToken) }.body<List<MemberLocation>>()
+        assertFalse(after.any { it.memberId == parent.memberId })
+    }
+
+    @Test
     fun importedCalendarReachesSecondParent() = withServer { services, client ->
         val papa = setupFamily(services, client, requireApproval = false)
         // Großer Import: 1100 Termine in Paketen zu 400 (wie die App)

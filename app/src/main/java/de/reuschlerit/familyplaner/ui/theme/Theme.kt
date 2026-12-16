@@ -343,6 +343,8 @@ fun isAppDark(s: DesignSettings = DesignStore.settings.collectAsState().value): 
 
 /** Farbe/Verlauf als Hintergrund ist überwiegend dunkel (mittlere Helligkeit unter 40 %). */
 val DesignSettings.colorBackgroundIsDark: Boolean get() = when (background) {
+    // Wetter-Himmel: immer helle Schrift und dunkle Kacheln; ein heller Himmel wird dafür abgedunkelt
+    BackgroundMode.WEATHER -> true
     BackgroundMode.COLOR -> luminance(bgColor) < 0.4f
     BackgroundMode.GRADIENT -> (luminance(bgColor) + luminance(bgColor2)) / 2f < 0.4f
     else -> false

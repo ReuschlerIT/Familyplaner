@@ -164,6 +164,8 @@ data class InfoscreenConfig(
     val forMemberId: String? = null,
     /** Datum oben in der Mitte statt neben der Uhr. */
     val dateCentered: Boolean = false,
+    /** Schriftfarbe von Uhr, Datum und Überschrift (ARGB) oder null = passend zum Design. */
+    val headerColor: Long? = null,
     /** Spalten des Rasters; Kartenbreite und -höhe zählen in Spalten bzw. Zeilen. */
     val columns: Int = 3,
     /** Höhe einer Zeile in dp (für Karten mit fester Höhe). */
@@ -210,3 +212,38 @@ data class InfoCardOptions(
     /** Bedienen erlaubt: Aufgaben abhaken, Einkaufsliste ergänzen und abhaken. */
     val interact: Boolean = false,
 )
+
+
+/**
+ * Raster des Infoscreens: Kacheln werden der Reihe nach an die erste freie Stelle (von oben links) gesetzt.
+ * So stapeln sich kleine Kacheln neben einer hohen Kachel, und alle Kanten liegen auf dem Raster.
+ */
+object InfoGridPacker {
+    data class Cell(val row: Int, val col: Int)
+
+    /** [sizes]: Breite (Spalten) und Höhe (Zeilen, mindestens 1) je Kachel. Ergebnis: linke obere Zelle je Kachel. */
+    fun pack(cols: Int, sizes: List<Pair<Int, Int>>): List<Cell> {
+        val c = cols.coerceAtLeast(1)
+        val used = mutableListOf<BooleanArray>()
+        fun free(r: Int, col: Int) = r >= used.size || !used[r][col]
+        return sizes.map { (w0, h0) ->
+            val w = w0.coerceIn(1, c)
+            val h = h0.coerceAtLeast(1)
+            var r = 0
+            var found: Cell? = null
+            while (found == null) {
+                for (col in 0..c - w) {
+                    if ((r until r + h).all { rr -> (col until col + w).all { cc -> free(rr, cc) } }) { found = Cell(r, col); break }
+                }
+                if (found == null) r++
+            }
+            while (used.size < found.row + h) used += BooleanArray(c)
+            for (rr in found.row until found.row + h) for (cc in found.col until found.col + w) used[rr][cc] = true
+            found
+        }
+    }
+
+    /** Anzahl belegter Zeilen. */
+    fun rows(cells: List<Cell>, sizes: List<Pair<Int, Int>>): Int =
+        cells.indices.maxOfOrNull { cells[it].row + sizes[it].second.coerceAtLeast(1) } ?: 0
+}

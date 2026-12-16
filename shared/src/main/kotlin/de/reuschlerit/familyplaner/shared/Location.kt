@@ -50,6 +50,8 @@ data class LocationSettingsDto(
     /** Nur für Eltern: Dürfen die Kinder meinen Standort sehen? */
     val visibleToChildren: Boolean,
     val pausedUntil: Long? = null,
+    /** Nur für Eltern: Standort auf Infoscreens (Tablets der Familie) zeigen? */
+    val visibleOnInfoscreen: Boolean = true,
 )
 
 @Serializable
@@ -58,6 +60,7 @@ data class UpdateLocationSettings(
     val visibleToChildren: Boolean? = null,
     val pausedUntil: Long? = null,
     val clearPause: Boolean = false,
+    val visibleOnInfoscreen: Boolean? = null,
 )
 
 enum class ZoneEventKind { ENTER, EXIT, NOT_ARRIVED, SILENT, BATTERY_LOW, SOS }

@@ -392,7 +392,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.8
+### 4.3 Neu in Version 0.8.0 bis 0.8.9
 
 **Infoscreen: Kacheln, Karte, Anrufe, Stundenplan, Abhaken (0.8.8)**
 
@@ -412,6 +412,13 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Karte auf alten Tablets:** Die normale Karte braucht OpenGL ES 3. Ältere Tablets (z. B. Galaxy Tab A SM-T560 mit Mali-400-Grafik) bekommen automatisch eine einfache Karte aus fertigen Kartenbildern; sie passt den Ausschnitt an alle Standorte an. Neuere Tablets zeigen weiterhin die normale Karte. Die Kartenbilder kommen standardmäßig von Esri (World Street Map); eine andere Quelle stellt ihr mit `FP_MAP_STREET_TILES` ein.
 - **Rechte:** Was ein Infoscreen sehen darf, ergibt sich automatisch aus seinen Kacheln. Ändern darf er nur Aufgaben abhaken und Einkäufe ergänzen oder abhaken, und das nur, wenn ihr es erlaubt.
 - **Kinder-App:** Auch im Kinder-Modus erscheint auf der Startseite die Karte „Neue Version verfügbar“, sobald der Server eine neue App hat.
+
+**Infoscreen: Raster, Farbe der Uhr, helle Schrift, Eltern auf der Karte (0.8.9)**
+
+- **Kacheln rasten ein:** Alle Kacheln liegen jetzt genau auf Spalten und Zeilen; die Kanten sind bündig. Kleine Kacheln füllen freie Plätze neben einer größeren auf, z. B. drei kleine Kacheln übereinander rechts neben einer Karte, die 2 Spalten breit und 3 Zeilen hoch ist. Kacheln mit automatischer Höhe bekommen so viele Zeilen, wie ihr Inhalt braucht. Die verkleinerte Ansicht unter *Mehr → Infoscreens → Name* zeigt die Anordnung genauso; ausgeblendete Kacheln stehen darunter.
+- **Farbe von Uhr und Datum:** Kachel *Uhr* antippen → *Eigene Farbe für Uhr und Datum*. Ohne eigene Farbe passt sich die Schrift dem Design an (hell auf dunklem Grund). Uhr, Datum und Überschrift haben einen leichten Schatten, damit sie auch auf einem Foto lesbar bleiben.
+- **Wetter-Hintergrund mit heller Schrift:** Ist als Hintergrund *Wetter* gewählt (in der App oder am Infoscreen), ist die Schrift überall hell und die Kacheln sind dunkel. Ein heller Himmel wird dafür abgedunkelt.
+- **Eltern auf der Infoscreen-Karte:** Neuer Schalter *Standort teilen → Auf Infoscreens zeigen* (für Eltern, standardmäßig an). Bisher zeigten Infoscreens Eltern nur, wenn „Kinder dürfen meinen Standort sehen“ an war. Kinder sehen den Standort der Eltern weiterhin nur mit diesem Schalter.
 
 **Kalender-Import, Sicherung, Zonen, Wetter-Seite und Design „Wetter-Blau“ (0.8.8)**
 
@@ -733,13 +740,18 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Abhaken oder „Etwas fehlt“ fehlt am Infoscreen | In der Kachel „Offene Aufgaben“ bzw. „Einkaufsliste“ das Erlauben einschalten und speichern; das Tablet übernimmt es spätestens nach 2 Minuten. |
 | Infoscreen fehlt in der Liste anderer Eltern | Deren App ist älter als 0.8.6. App aktualisieren. |
 | Importierte Termine fehlen bei einem Elternteil | Beide Apps auf 0.8.8 aktualisieren und den Import einmal wiederholen (oder *Importierten Kalender löschen* und neu importieren). |
-| Elternteil fehlt am Infoscreen oder bei Kindern auf der Karte und unter „Wer ist wo“ | Den Standort von Eltern sehen Kinder und Infoscreens nur, wenn das Elternteil in seiner App *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
+| Elternteil fehlt am Infoscreen auf der Karte oder unter „Wer ist wo“ | Server und Apps auf 0.8.9 aktualisieren. Das Elternteil prüft in seiner App *Standort teilen*: „Standort teilen“ und „Auf Infoscreens zeigen“ müssen an sein. |
+| Elternteil fehlt bei Kindern auf der Karte | Kinder sehen Eltern nur, wenn das Elternteil *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
+| Kachel am Infoscreen ist viel höher als ihr Inhalt | Automatische Höhe rundet auf ganze Zeilen auf. *Zeilenhöhe* kleiner stellen oder der Kachel eine feste Höhe geben. |
 | „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
 | Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.8)
+### Bekannte Einschränkungen (Version 0.8.9)
+
+- Kacheln werden der Reihe nach an die erste freie Stelle gesetzt; bleibt eine Lücke, die keine spätere Kachel füllen kann, bleibt sie frei. Abhilfe: Reihenfolge oder Größen ändern.
+- Die Vorschau unter *Infoscreens* zeigt Kacheln mit automatischer Höhe eine Zeile hoch; am Tablet können sie höher sein.
 
 - Das App-Update installiert sich nur auf Infoscreens, die als verwaltetes Gerät eingerichtet sind, von selbst. Sonst verlangt Android, dass jemand auf dem Gerät „Installieren“ bestätigt.
 - Ohne verwaltetes Gerät lässt sich das Anheften am Tablet mit einer Tastenkombination aufheben.
