@@ -1,4 +1,4 @@
-# Update: Version 0.8.7
+# Update: Version 0.8.8
 
 Datum: 16. Dezember 2026 · Infoscreen-Kacheln, Wetter-Seite mit Regenradar, Design Wetter-Blau, vollständige Sicherung
 
@@ -32,7 +32,7 @@ Datum: 16. Dezember 2026 · Infoscreen-Kacheln, Wetter-Seite mit Regenradar, Des
 
 ## English
 
-Version 0.8.7 (16 December 2026):
+Version 0.8.8 (16 December 2026):
 - Info screen tiles are now set up by tapping them in the parent app: show/hide, order, width and height, plus per-tile options (images, ticking off tasks, adding shopping items).
 - An info screen can show the whole family or just one person, e.g. in a child’s room.
 - New tiles: today’s timetable, a map with locations (simple map for old tablets without OpenGL ES 3, e.g. SM-T560), calls (also in pinned kiosk mode) and further sections to open read-only.
@@ -46,7 +46,7 @@ Version 0.8.7 (16 December 2026):
 
 ## Français
 
-Version 0.8.7 (16 décembre 2026) :
+Version 0.8.8 (16 décembre 2026) :
 - Les tuiles de l’écran d’information se règlent en les touchant dans l’application des parents : affichage, ordre, largeur et hauteur, et options par tuile (images, cocher des tâches, compléter la liste de courses).
 - Un écran d’information peut afficher toute la famille ou une seule personne, par exemple dans une chambre d’enfant.
 - Nouvelles tuiles : emploi du temps du jour, carte des positions (carte simple pour les anciennes tablettes sans OpenGL ES 3, p. ex. SM-T560), appels (aussi en mode kiosque épinglé) et autres rubriques consultables.

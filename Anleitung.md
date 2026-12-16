@@ -392,9 +392,9 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.7
+### 4.3 Neu in Version 0.8.0 bis 0.8.8
 
-**Infoscreen: Kacheln, Karte, Anrufe, Stundenplan, Abhaken (0.8.7)**
+**Infoscreen: Kacheln, Karte, Anrufe, Stundenplan, Abhaken (0.8.8)**
 
 - **Kacheln einstellen:** *Mehr → Infoscreens → Name*. Unter **Kacheln** stellst du die Spaltenzahl und die Höhe einer Zeile ein; darunter siehst du die Kacheln verkleinert so angeordnet wie auf dem Tablet. **Tippe auf eine Kachel**, um sie ein- oder auszublenden, nach vorne oder hinten zu schieben, ihre Breite (1 bis alle Spalten) und Höhe (automatisch oder 1–6 Zeilen) zu ändern. Ist eine Kachel höher als ihr Inhalt erlaubt, lässt sie sich am Tablet in sich scrollen. Danach **Speichern**.
 - **Was die Kacheln zusätzlich können** (im selben Dialog):
@@ -413,7 +413,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Rechte:** Was ein Infoscreen sehen darf, ergibt sich automatisch aus seinen Kacheln. Ändern darf er nur Aufgaben abhaken und Einkäufe ergänzen oder abhaken, und das nur, wenn ihr es erlaubt.
 - **Kinder-App:** Auch im Kinder-Modus erscheint auf der Startseite die Karte „Neue Version verfügbar“, sobald der Server eine neue App hat.
 
-**Kalender-Import, Sicherung, Zonen, Wetter-Seite und Design „Wetter-Blau“ (0.8.7)**
+**Kalender-Import, Sicherung, Zonen, Wetter-Seite und Design „Wetter-Blau“ (0.8.8)**
 
 - **Kalender-Import für alle Eltern:** Importierte Termine gehören jetzt automatisch allen Elternteilen (lesen und schreiben), nicht nur der Person, die importiert. Wer später als Elternteil dazukommt, sieht sie ebenfalls. Bereits importierte Termine bekommen die Eltern beim nächsten Import.
 - **Importierten Kalender löschen:** *Mehr → Kalender importieren → Importierten Kalender löschen*. Entfernt alle aus Handy-Kalendern importierten Termine (als Elternteil die aller Eltern), danach lässt sich alles neu importieren. Selbst angelegte Termine bleiben.
@@ -732,14 +732,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Karte auf altem Tablet bleibt grau | Das Tablet erreicht den Kartendienst nicht (Internet/Firewall prüfen). Auf Geräten mit normaler Karte hilft notfalls „Einfache Karte“ in der Kachel „Karte“. |
 | Abhaken oder „Etwas fehlt“ fehlt am Infoscreen | In der Kachel „Offene Aufgaben“ bzw. „Einkaufsliste“ das Erlauben einschalten und speichern; das Tablet übernimmt es spätestens nach 2 Minuten. |
 | Infoscreen fehlt in der Liste anderer Eltern | Deren App ist älter als 0.8.6. App aktualisieren. |
-| Importierte Termine fehlen bei einem Elternteil | Beide Apps auf 0.8.7 aktualisieren und den Import einmal wiederholen (oder *Importierten Kalender löschen* und neu importieren). |
+| Importierte Termine fehlen bei einem Elternteil | Beide Apps auf 0.8.8 aktualisieren und den Import einmal wiederholen (oder *Importierten Kalender löschen* und neu importieren). |
 | Elternteil fehlt am Infoscreen oder bei Kindern auf der Karte und unter „Wer ist wo“ | Den Standort von Eltern sehen Kinder und Infoscreens nur, wenn das Elternteil in seiner App *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
 | „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
 | Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.7)
+### Bekannte Einschränkungen (Version 0.8.8)
 
 - Das App-Update installiert sich nur auf Infoscreens, die als verwaltetes Gerät eingerichtet sind, von selbst. Sonst verlangt Android, dass jemand auf dem Gerät „Installieren“ bestätigt.
 - Ohne verwaltetes Gerät lässt sich das Anheften am Tablet mit einer Tastenkombination aufheben.

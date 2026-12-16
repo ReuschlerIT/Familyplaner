@@ -39,7 +39,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
 import kotlin.math.*
 
-/** Kacheln der einfachen Karte, falls der Server (vor 0.8.7) keine nennt. */
+/** Kacheln der einfachen Karte, falls der Server (vor 0.8.8) keine nennt. */
 internal const val DEFAULT_STREET_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
 internal const val DEFAULT_STREET_ATTRIBUTION = "Karte © Esri, HERE, Garmin, © OpenStreetMap-Mitwirkende"
 

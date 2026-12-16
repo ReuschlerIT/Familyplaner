@@ -68,7 +68,7 @@ object HomeLayouts {
         "apps" to "Weitere Bereiche zum Öffnen",
     )
 
-    /** Seit 0.8.7 neue Karten: erst sichtbar, wenn ein Elternteil sie einschaltet. */
+    /** Seit 0.8.8 neue Karten: erst sichtbar, wenn ein Elternteil sie einschaltet. */
     val INFO_DEFAULT_OFF = setOf("timetable", "map", "calls", "apps")
 
     const val INFO_PREFIX = "info:"
