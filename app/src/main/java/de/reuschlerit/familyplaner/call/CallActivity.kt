@@ -121,6 +121,14 @@ class CallActivity : ComponentActivity() {
         fun answerIntent(context: Context, callId: String) = Intent(context, CallActivity::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_CALL, callId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
+        /**
+         * Anruf vom Infoscreen: im selben Task öffnen. Im angehefteten Zustand (Kioskmodus) blockiert Android
+         * Aktivitäten in einem anderen Task – so bleibt der Anruf möglich und kehrt danach zum Infoscreen zurück.
+         */
+        fun callInTask(activity: android.app.Activity, memberId: String) {
+            activity.startActivity(Intent(activity, CallActivity::class.java).setAction(ACTION_CALL).putExtra(EXTRA_MEMBER, memberId))
+        }
+
         /** App-Anruf an ein Familienmitglied starten. */
         fun call(context: Context, memberId: String) {
             context.startActivity(Intent(context, CallActivity::class.java).setAction(ACTION_CALL).putExtra(EXTRA_MEMBER, memberId)

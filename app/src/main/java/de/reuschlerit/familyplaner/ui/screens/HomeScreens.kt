@@ -218,6 +218,7 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
             de.reuschlerit.familyplaner.ui.home.WeatherSkyCard(
                 weather, design,
                 onSetPlace = if (weather == null && weatherError != null && vm.isParent) ({ nav.navigate("family") }) else null,
+                onOpen = if (vm.canSee(Module.WEATHER)) ({ nav.navigate("weather") }) else null,
             )
         }
         status?.let { item { AssistChip(onClick = { vm.refresh() }, label = { Text(it) }, leadingIcon = { Icon(Icons.Default.CloudOff, null) }) } }

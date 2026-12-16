@@ -53,6 +53,9 @@ class AccountRepository @Inject constructor(
     val session = store.session
     val pendingJoin = store.pendingJoin
 
+    /** Meldet, dass sich die eigenen Rechte geändert haben (danach vollständig neu abgleichen). */
+    val permissionsChanged = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     private val _me = MutableStateFlow<MeResponse?>(null)
     val me: StateFlow<MeResponse?> = _me.asStateFlow()
 
@@ -119,6 +122,16 @@ class AccountRepository @Inject constructor(
     suspend fun refresh() {
         val me = api.me()
         _me.value = me
+        // Rechte geändert (z. B. neuer Bereich freigegeben, Infoscreen-Kacheln geändert): Der Abgleichszeiger steht
+        // schon hinter älteren Einträgen, die vorher ausgefiltert wurden. Darum einmal alles neu laden.
+        val key = me.member.id + ":" + me.member.role + ":" + me.permissions.entries.sortedBy { it.key.name }.joinToString(",") { "${it.key}=${it.value}" }
+        val oldKey = store.permissionsKey
+        store.permissionsKey = key
+        if (oldKey != key && store.lastSeq > 0) {
+            db.records().clearSynced()
+            store.lastSeq = 0
+            permissionsChanged.tryEmit(Unit)
+        }
         val list = api.members()
         db.members().replaceAll(list.mapIndexed { i, m -> MemberEntity(m.id, m.name, m.role.name, m.color, m.avatarMediaId, m.birthday, m.kidMode, i, m.phone) })
     }
@@ -141,6 +154,9 @@ class AccountRepository @Inject constructor(
  * Offline-first-Abgleich: Änderungen werden sofort lokal gespeichert (dirty) und im Hintergrund übertragen.
  * Der WebSocket meldet neue Änderungen anderer Geräte; dann wird per /sync/pull nachgeladen.
  */
+/** Änderungen je Push-Anfrage (Server-Grenze: 500). */
+internal const val PUSH_CHUNK = 400
+
 @Singleton
 class SyncRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -204,6 +220,21 @@ class SyncRepository @Inject constructor(
     }
 
     /** Viele Datensätze auf einmal (z. B. Import) – nur ein Abgleich am Ende. */
+    /** Datensatz als fertiges JSON speichern (Wiederherstellen einer Sicherung). */
+    suspend fun saveRaw(type: String, json: String, id: String, overwrite: Boolean): Boolean {
+        val s = store.session.value ?: return false
+        val existing = db.records().get(id)
+        if (existing != null && !existing.deleted && !overwrite) return false
+        if (existing?.data == json) return false
+        db.records().upsert(
+            RecordEntity(id, type, existing?.ownerId ?: s.memberId, json, false, existing?.seq ?: 0, System.currentTimeMillis(), s.memberId, true),
+        )
+        return true
+    }
+
+    /** Alle vorhandenen Datensätze dieses Geräts (für die Sicherung). */
+    suspend fun allRecords(): List<RecordEntity> = db.records().allActive()
+
     suspend fun <T> saveMany(type: String, serializer: KSerializer<T>, items: List<Pair<String, T>>, deleteIds: List<String> = emptyList()) {
         val s = store.session.value ?: return
         val now = System.currentTimeMillis()
@@ -242,13 +273,18 @@ class SyncRepository @Inject constructor(
     }
 
     private suspend fun pushDirty() {
-        val dirty = db.records().dirty()
-        if (dirty.isEmpty()) return
+        var needFullPull = false
+        // In Paketen senden, bis nichts mehr offen ist: Der Server nimmt höchstens 500 Änderungen je Anfrage an
+        // (z. B. nach einem großen Kalenderimport). Höchstens 50 Runden je Abgleich.
+        val sent = mutableSetOf<String>()
+        for (round in 0 until 50) {
+        val dirty = db.records().dirty().filter { it.id !in sent }.take(PUSH_CHUNK)
+        if (dirty.isEmpty()) break
+        sent += dirty.map { it.id }
         val changes = dirty.map { e ->
             PushChange(e.id, e.type, e.data?.takeIf { !e.deleted }?.let { FamilyJson.parseToJsonElement(it) }, e.deleted)
         }
         val res = api.push(PushRequest(changes))
-        var needFullPull = false
         res.results.forEach { r ->
             val local = dirty.first { it.id == r.id }
             if (r.accepted) {
@@ -257,6 +293,7 @@ class SyncRepository @Inject constructor(
                 // Vom Server abgelehnt (z. B. fehlende Rechte): lokale Änderung verwerfen, Serverstand neu laden.
                 if (local.seq == 0L) db.records().delete(r.id) else { db.records().markSynced(r.id, local.seq); needFullPull = true }
             }
+        }
         }
         if (needFullPull) store.lastSeq = 0
     }

@@ -129,13 +129,19 @@ private fun dayLabel(date: String, index: Int): String = when (index) {
 
 /** Wetter als eigene Kachel – Stil, Zeitraum und Animation laut Design-Einstellungen. */
 @Composable
-fun WeatherSkyCard(weather: WeatherResponse?, design: DesignSettings, onSetPlace: (() -> Unit)?) {
+fun WeatherSkyCard(weather: WeatherResponse?, design: DesignSettings, onSetPlace: (() -> Unit)?, onOpen: (() -> Unit)? = null) {
     if (weather == null && onSetPlace == null) return
     val sky = currentSky(weather)
     val real = design.weatherStyle == WeatherStyle.REAL
     Box(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .then(if (weather == null && onSetPlace != null) Modifier.clickable(onClick = onSetPlace) else Modifier)
+            .then(
+                when {
+                    weather == null && onSetPlace != null -> Modifier.clickable(onClick = onSetPlace)
+                    weather != null && onOpen != null -> Modifier.clickable(onClick = onOpen)
+                    else -> Modifier
+                }
+            )
     ) {
         SkyBackdrop(sky, design.weatherStyle, design.animateWeather, Modifier.matchParentSize())
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = if (real) 0.12f else 0f), Color.Black.copy(alpha = if (real) 0.28f else 0.15f)))))

@@ -43,6 +43,8 @@ class ModulesViewModel @Inject constructor(
     private val account: AccountRepository,
     val api: ApiClient,
     val speaker: Speaker,
+    /** App-Update über den eigenen Server (Karte auch im Kinder-Modus). */
+    val updater: de.reuschlerit.familyplaner.update.AppUpdater,
 ) : ViewModel() {
     val me: StateFlow<MeResponse?> = account.me
     val homeLayouts = sync.observe(RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -82,9 +84,10 @@ class ModulesViewModel @Inject constructor(
 
     fun <T> save(type: String, ser: KSerializer<T>, data: T, id: String? = null, onDone: (String) -> Unit = {}) = viewModelScope.launch {
         onDone(if (id == null) sync.save(type, ser, data) else sync.save(type, ser, data, id))
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Gespeichert ✓")
     }
 
-    fun delete(id: String) = viewModelScope.launch { sync.delete(id) }
+    fun delete(id: String) = viewModelScope.launch { sync.delete(id); de.reuschlerit.familyplaner.ui.components.Feedback.show("Gelöscht") }
 
     suspend fun uploadImage(jpeg: ByteArray): Result<String> = runCatching { api.uploadMedia(jpeg, "image/jpeg").id }
 
@@ -200,5 +203,6 @@ class ModulesViewModel @Inject constructor(
             item.data.copy(doneAt = if (done) System.currentTimeMillis() else null, doneBy = if (done) myId else null, proofMediaId = if (done) proofMediaId ?: item.data.proofMediaId else null),
             item.id,
         )
+        de.reuschlerit.familyplaner.ui.components.Feedback.show(if (done) "Super, erledigt! ✓" else "Wieder offen")
     }
 }

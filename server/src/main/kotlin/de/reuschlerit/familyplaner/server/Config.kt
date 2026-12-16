@@ -31,6 +31,9 @@ data class ServerConfig(
     /** Satellitenansicht (Rasterkacheln). Leer = ausgeschaltet. Nutzungsbedingungen des Anbieters beachten. */
     val mapSatellite: String? = DEFAULT_SATELLITE,
     val mapSatelliteAttribution: String = DEFAULT_SATELLITE_ATTRIBUTION,
+    /** Einfache Straßenkarte als Rasterkacheln für alte Tablets ohne OpenGL ES 3 (Infoscreen). */
+    val mapStreetTiles: String = DEFAULT_STREET_TILES,
+    val mapStreetAttribution: String = DEFAULT_STREET_ATTRIBUTION,
     /** 32 Bytes für die Verschlüsselung sensibler Datensätze (FP_DATA_KEY, Base64). */
     val dataKey: ByteArray = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) },
     /** Quelle für Schulferien und Feiertage (kostenlos, ohne Schlüssel). */
@@ -43,6 +46,8 @@ data class ServerConfig(
     companion object {
         const val DEFAULT_SATELLITE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
         const val DEFAULT_SATELLITE_ATTRIBUTION = "Bilder © Esri, Maxar, Earthstar Geographics"
+        const val DEFAULT_STREET_TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+        const val DEFAULT_STREET_ATTRIBUTION = "Karte © Esri, HERE, Garmin, © OpenStreetMap-Mitwirkende"
 
         fun fromEnv(env: Map<String, String> = System.getenv()): ServerConfig {
             val dataDir = File(env["FP_DATA_DIR"] ?: "./data").absoluteFile
@@ -65,6 +70,8 @@ data class ServerConfig(
                 mapSatellite = (env["FP_MAP_SATELLITE"]?.trim()?.takeUnless { it.equals("standard", true) } ?: DEFAULT_SATELLITE)
                     .takeIf { it.startsWith("https://") },
                 mapSatelliteAttribution = env["FP_MAP_SATELLITE_ATTRIBUTION"] ?: DEFAULT_SATELLITE_ATTRIBUTION,
+                mapStreetTiles = env["FP_MAP_STREET_TILES"]?.trim()?.takeIf { it.startsWith("https://") } ?: DEFAULT_STREET_TILES,
+                mapStreetAttribution = env["FP_MAP_STREET_ATTRIBUTION"] ?: DEFAULT_STREET_ATTRIBUTION,
                 nominatimUrl = (env["FP_NOMINATIM_URL"] ?: "https://nominatim.openstreetmap.org").trimEnd('/'),
                 dataKey = env["FP_DATA_KEY"]?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it.trim()) } ?: loadOrCreateDataKey(dataDir),
                 holidaysUrl = (env["FP_HOLIDAYS_URL"] ?: "https://openholidaysapi.org").trimEnd('/'),

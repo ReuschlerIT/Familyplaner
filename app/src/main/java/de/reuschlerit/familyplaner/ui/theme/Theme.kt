@@ -43,7 +43,10 @@ fun parseColor(hex: String, fallback: Color = FpColors.Primary): Color =
 
 // ====================== Design-Einstellungen ======================
 
-enum class ThemeMode(val label: String) { LIGHT("Hell"), DARK("Dunkel"), SYSTEM("Wie Handy") }
+enum class ThemeMode(val label: String) { LIGHT("Hell"), DARK("Dunkel"), SYSTEM("Wie Handy"), SKY("Wetter-Blau") }
+
+/** Verlauf des Designs „Wetter-Blau“ (wie die Wetter-Seite): tiefes Nachtblau von oben nach unten. */
+val SKY_GRADIENT = listOf(Color(0xFF0B1630), Color(0xFF1B2F6B), Color(0xFF0E1C3F))
 
 /** Akzentfarben: Hauptfarbe hell, Fläche hell, Hauptfarbe dunkel, Fläche dunkel. */
 enum class Accent(val label: String, val light: Long, val lightContainer: Long, val dark: Long, val darkContainer: Long) {
@@ -277,6 +280,35 @@ fun darkScheme(a: Accent): ColorScheme {
     )
 }
 
+/**
+ * „Wetter-Blau“: nachtblauer Verlauf, halbdurchsichtige dunkle Kacheln mit feinem hellem Rand, weiße Schrift –
+ * wie die Wetter-Seite. Dialoge und Leisten bleiben deckend, damit nichts durchscheint.
+ */
+fun skyScheme(a: Accent): ColorScheme = darkScheme(a).copy(
+    primary = Color(a.dark),
+    primaryContainer = Color(0x662E6BD6),
+    onPrimaryContainer = Color.White,
+    secondaryContainer = Color(0x552E6BD6),
+    onSecondaryContainer = Color.White,
+    background = Color(0xFF0E1C3F),
+    onBackground = Color.White,
+    surface = Color(0xFF12224A),
+    onSurface = Color.White,
+    surfaceVariant = Color(0xFF1E3366),
+    onSurfaceVariant = Color(0xFFC9D6F0),
+    outline = Color(0x55FFFFFF),
+    outlineVariant = Color(0x26FFFFFF),
+    inverseSurface = Color(0xFFE8EEFA),
+    inverseOnSurface = Color(0xFF0E1C3F),
+    surfaceBright = Color(0xFF223A72),
+    surfaceDim = Color(0xFF0B1630),
+    surfaceContainerLowest = Color(0x26000000),
+    surfaceContainerLow = Color(0x38000000),
+    surfaceContainer = Color(0x47000000),
+    surfaceContainerHigh = Color(0xFF1A2F5E),
+    surfaceContainerHighest = Color(0xFF213869),
+)
+
 private fun typography(): Typography {
     val t = Typography()
     return t.copy(
@@ -306,6 +338,7 @@ fun isAppDark(s: DesignSettings = DesignStore.settings.collectAsState().value): 
     ThemeMode.LIGHT -> s.colorBackgroundIsDark
     ThemeMode.DARK -> true
     ThemeMode.SYSTEM -> isSystemInDarkTheme() || s.colorBackgroundIsDark
+    ThemeMode.SKY -> true
 }
 
 /** Farbe/Verlauf als Hintergrund ist überwiegend dunkel (mittlere Helligkeit unter 40 %). */
@@ -318,7 +351,8 @@ val DesignSettings.colorBackgroundIsDark: Boolean get() = when (background) {
 private fun luminance(argb: Long): Float = androidx.compose.ui.graphics.Color(argb).luminance()
 
 /** Ist ein eigener Hintergrund aktiv? Dann sind Seitenflächen durchsichtig. */
-val DesignSettings.hasBackground: Boolean get() = background != BackgroundMode.NONE && !(background == BackgroundMode.IMAGE && bgImage == null)
+val DesignSettings.hasBackground: Boolean get() =
+    mode == ThemeMode.SKY || (background != BackgroundMode.NONE && !(background == BackgroundMode.IMAGE && bgImage == null))
 
 /** Aktuelle Design-Einstellungen für Bausteine, die sich danach richten. */
 val LocalDesign = staticCompositionLocalOf { DesignSettings() }
@@ -339,6 +373,7 @@ fun FamilyplanerTheme(override: DesignSettings? = null, content: @Composable () 
             base.copy(primary = d.primary, onPrimary = d.onPrimary, primaryContainer = d.primaryContainer, onPrimaryContainer = d.onPrimaryContainer,
                 secondary = d.primary, secondaryContainer = d.secondaryContainer, onSecondaryContainer = d.onSecondaryContainer, inversePrimary = d.inversePrimary)
         }
+        s.mode == ThemeMode.SKY -> skyScheme(s.accent)
         dark -> darkScheme(s.accent)
         else -> lightScheme(s.accent)
     }

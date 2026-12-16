@@ -31,14 +31,22 @@ import java.time.format.DateTimeFormatter
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun QuickStatusRow(vm: FamilyViewModel, members: List<MemberDto>, me: MemberDto?) {
+fun QuickStatusRow(
+    vm: FamilyViewModel, members: List<MemberDto>, me: MemberDto?,
+    mvm: de.reuschlerit.familyplaner.ui.modules.ModulesViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
+) {
     if (!vm.canSee(Module.MAP) || me == null) return
     val statuses by vm.statuses.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
+    // Standorte (mit Zone) alle 2 Minuten holen: ohne eigenen Status zeigt „Wer ist wo“ die Zone
+    var locations by remember { mutableStateOf<List<de.reuschlerit.familyplaner.shared.MemberLocation>>(emptyList()) }
+    LaunchedEffect(Unit) { var n = 0; while (true) { if (n % 2 == 0) locations = mvm.latestLocations(); delay(60_000); now = System.currentTimeMillis(); n++ } }
     val current = statuses.map { it.data }.filter { it.isCurrent(now) }
     val mine = current.firstOrNull { it.memberId == me.id }
-    val others = current.filter { it.memberId != me.id }.mapNotNull { s -> members.firstOrNull { it.id == s.memberId }?.let { it to s } }
+    val myZone = if (mine == null) de.reuschlerit.familyplaner.shared.WhereIs.effective(me.id, emptyList(), locations, now) else null
+    val others = members.filter { it.id != me.id }.mapNotNull { m ->
+        de.reuschlerit.familyplaner.shared.WhereIs.effective(m.id, current, locations, now)?.let { m to it }
+    }
     var sheet by remember { mutableStateOf(false) }
     val timeFmt = remember { DateTimeFormatter.ofPattern("HH:mm") }
 
@@ -59,6 +67,13 @@ fun QuickStatusRow(vm: FamilyViewModel, members: List<MemberDto>, me: MemberDto?
             // Ein-Tipp-Vorschläge direkt sichtbar
             if (mine == null) MemberStatusData.PRESETS.take(3).forEach { (e, t, h) ->
                 SuggestionChip(onClick = { vm.setStatus(e, t, h) }, label = { Text("$e ${t.removePrefix("ist ")}") })
+            }
+        }
+        myZone?.let { z ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MemberAvatar(me, 22.dp)
+                Text("${z.emoji} Du ${z.text.replaceFirst("ist ", "bist ")}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         others.forEach { (m, s) ->

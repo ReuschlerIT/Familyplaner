@@ -325,4 +325,66 @@ class ServerFlowTest {
         // Keine Beitrittsanfrage entstanden
         assertTrue(client.get("$base/join-requests") { bearerAuth(parent.accessToken) }.body<List<JoinRequestDto>>().isEmpty())
     }
+
+    @Test
+    fun infoscreenRightsFollowCards() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val inv = client.postJson("$base/invites", InviteCreateRequest(Role.DEVICE, 60, prefillName = "Küche"), parent.accessToken).body<InviteDto>()
+        val dev = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "Tablet")).body<JoinResponse>().tokens!!
+        fun push(token: String, vararg c: PushChange) =
+            kotlinx.coroutines.runBlocking { client.postJson("$base/sync/push", PushRequest(c.toList()), token).body<PushResponse>() }
+        val taskId = UUID.randomUUID().toString()
+        val itemId = UUID.randomUUID().toString()
+        push(parent.accessToken,
+            PushChange(taskId, RecordTypes.TASK, FamilyJson.encodeToJsonElement(TaskData("Müll rausbringen", assigneeId = parent.memberId))),
+            PushChange(itemId, RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData("Milch"))))
+        // Ohne Erlaubnis: nur lesen
+        assertFalse(push(dev.accessToken, PushChange(taskId, RecordTypes.TASK, FamilyJson.encodeToJsonElement(TaskData("Müll rausbringen", assigneeId = parent.memberId, doneAt = 5)))).results.single().accepted)
+
+        // Eltern erlauben Abhaken und Ergänzen
+        val layout = HomeLayoutData(dev.memberId, order = listOf("info:tasks", "info:shopping"),
+            info = InfoscreenConfig(cards = mapOf("tasks" to InfoCardOptions(interact = true), "shopping" to InfoCardOptions(interact = true))))
+        assertTrue(push(parent.accessToken, PushChange(HomeLayoutData.idFor(dev.memberId), RecordTypes.HOME_LAYOUT, FamilyJson.encodeToJsonElement(layout))).results.single().accepted)
+        val perms = client.get("$base/me") { bearerAuth(dev.accessToken) }.body<MeResponse>().permissions
+        assertEquals(PermissionLevel.WRITE, perms[Module.TASKS])
+        assertEquals(PermissionLevel.NONE, perms[Module.CALLS])
+
+        // Abhaken geht, Punkte gehören der zugewiesenen Person
+        assertTrue(push(dev.accessToken, PushChange(taskId, RecordTypes.TASK, FamilyJson.encodeToJsonElement(TaskData("Müll rausbringen", assigneeId = parent.memberId, doneAt = 5)))).results.single().accepted)
+        val pulled = client.get("$base/sync/pull?since=0") { bearerAuth(parent.accessToken) }.body<PullResponse>()
+        assertEquals(parent.memberId, FamilyJson.decodeFromJsonElement(TaskData.serializer(), pulled.records.first { it.id == taskId }.data!!).doneBy)
+        // Umbenennen nicht
+        assertFalse(push(dev.accessToken, PushChange(taskId, RecordTypes.TASK, FamilyJson.encodeToJsonElement(TaskData("Anders", assigneeId = parent.memberId)))).results.single().accepted)
+        // Einkaufsliste: ergänzen und abhaken ja, ändern und löschen nein
+        assertTrue(push(dev.accessToken, PushChange(UUID.randomUUID().toString(), RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData("Brot")))).results.single().accepted)
+        assertTrue(push(dev.accessToken, PushChange(itemId, RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData("Milch", checked = true)))).results.single().accepted)
+        assertFalse(push(dev.accessToken, PushChange(itemId, RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData("Bier")))).results.single().accepted)
+        assertFalse(push(dev.accessToken, PushChange(itemId, RecordTypes.SHOPPING_ITEM, null)).results.single().accepted)
+    }
+
+    @Test
+    fun importedCalendarReachesSecondParent() = withServer { services, client ->
+        val papa = setupFamily(services, client, requireApproval = false)
+        // Großer Import: 1100 Termine in Paketen zu 400 (wie die App)
+        val start = 1_800_000_000_000L
+        val changes = (0 until 1100).map { i ->
+            eventChange(UUID.randomUUID().toString(), EventData("Import $i", start + i * 3_600_000L, start + i * 3_600_000L + 1_800_000L,
+                memberIds = listOf(papa.memberId), sourceId = "device:1", externalEventId = "$i", childVisibility = ChildVisibility.HIDDEN))
+        }
+        changes.chunked(400).forEach { chunk ->
+            val res = client.postJson("$base/sync/push", PushRequest(chunk), papa.accessToken).body<PushResponse>()
+            assertTrue(res.results.all { it.accepted })
+        }
+        // Mama kommt danach als Elternteil dazu und lädt alles
+        val inv = invite(client, papa, Role.PARENT)
+        val mama = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "Mama", "#C2185B", "Handy")).body<JoinResponse>().tokens!!
+        var since = 0L
+        val seen = mutableSetOf<String>()
+        do {
+            val page = client.get("$base/sync/pull?since=$since") { bearerAuth(mama.accessToken) }.body<PullResponse>()
+            page.records.filter { it.type == RecordTypes.EVENT && !it.deleted }.forEach { seen += it.id }
+            since = page.latestSeq
+        } while (page.hasMore)
+        assertEquals(1100, seen.size)
+    }
 }

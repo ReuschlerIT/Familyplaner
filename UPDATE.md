@@ -1,3 +1,65 @@
+# Update: Version 0.8.7
+
+Datum: 16. Dezember 2026 · Infoscreen-Kacheln, Wetter-Seite mit Regenradar, Design Wetter-Blau, vollständige Sicherung
+
+## Deutsch
+
+### Neu in der App
+- **Kacheln antippen:** Unter *Mehr → Infoscreens → Name* zeigt ein verkleinertes Raster die Kacheln wie auf dem Tablet. Antippen öffnet die Einstellungen der Kachel: anzeigen, nach vorne/hinten, Breite (Spalten) und Höhe (Zeilen oder automatisch) und was die Kachel kann. Spaltenzahl und Zeilenhöhe gelten für den ganzen Infoscreen.
+- **Für wen?** Ein Infoscreen zeigt die ganze Familie oder nur eine Person (z. B. im Kinderzimmer: nur deren Termine, Aufgaben, Stundenplan, Status und Standort).
+- **Bilder:** Essensplan mit Fotos der Gerichte, Pinnwand mit Bildern, Profilbilder bei Aufgaben, Terminen, „Wer ist wo“, Stundenplan, Karte und Anrufen. Je Kachel abschaltbar.
+- **Am Infoscreen mitmachen (je Kachel erlauben):** Aufgaben abhaken (die Punkte bekommt, wem die Aufgabe gehört), Einkaufsliste ergänzen und abhaken.
+- **Neue Kacheln:** Stundenplan heute, Karte mit Standorten, Anrufen (über die App, auch im angehefteten Kioskmodus) und „Weitere Bereiche“, mit dem sich freigegebene Bereiche wie Kalender, Geburtstage, Galerie oder Notfall am Tablet öffnen lassen (nur ansehen, nach 3 Minuten zurück).
+- **Karte auch auf alten Tablets:** Tablets ohne OpenGL ES 3 (z. B. Galaxy Tab A SM-T560 mit Mali-400) bekommen automatisch eine einfache Karte aus Kartenbildern, neuere die gewohnte Karte. Die einfache Karte lässt sich auch erzwingen.
+- **Uhr fest oben**, Datum auf Knopfdruck oben mittig.
+- **Kinder-App:** zeigt jetzt ebenfalls an, wenn der Server eine neue App-Version hat, und installiert sie.
+- **Wetter als eigener Bereich:** 48-Stunden-Verlauf mit Regenwahrscheinlichkeit, Morgen im Vergleich, Gestern bis 16 Tage, Regenradar, Luftqualität und Pollen, UV, Feuchtigkeit, Wind, Taupunkt, Luftdruck, Sichtweite, Sonne und Mond.
+- **Design „Wetter-Blau“:** die Farben der Wetter-Seite für die ganze App (Verlauf, durchscheinende Kacheln, helle Schrift), auch für Infoscreens.
+- **Vollständige Sicherung:** *Mehr → Sicherung* exportiert alle Einträge (Kalender, Periodenkalender, Aufgaben, Profilbilder, auf Wunsch alle Fotos) als JSON-Datei und spielt sie wieder ein.
+- **Kalender-Import:** Importierte Termine gehören allen Elternteilen (lesen und schreiben). Neu: *Importierten Kalender löschen* für einen sauberen Neuimport.
+- **„Wer ist wo“** zeigt automatisch die Zone (z. B. „ist zu Hause“), in der sich jemand befindet, wenn kein Status gesetzt ist.
+- **Kurze Rückmeldung** unten nach Aktionen wie Status setzen, Speichern oder Abhaken.
+- Nach geänderten Rechten lädt die App einmal alles neu, damit ältere Einträge nicht fehlen. Große Kalender-Importe werden in Teilen hochgeladen.
+
+### Neu auf dem Server
+- Die Rechte eines Infoscreens ergeben sich automatisch aus seinen Kacheln. Ändern darf er nur: Aufgaben abhaken, Einkäufe ergänzen und abhaken (wenn erlaubt).
+- Kartenbilder für die einfache Karte: Standard Esri World Street Map, änderbar mit `FP_MAP_STREET_TILES` und `FP_MAP_STREET_ATTRIBUTION`.
+- `GET /weather/details`: ausführliches Wetter (Open-Meteo Vorhersage und Luftqualität/Pollen), 15 Minuten zwischengespeichert.
+
+### Getestet
+- Alle automatischen Tests bestanden, neu: Rechte aus den Kacheln, neue Kacheln standardmäßig aus, Grenzwerte der Kachelgrößen, Abhaken und Ergänzen am Infoscreen erlaubt, Umbenennen und Löschen verboten, Zonen unter „Wer ist wo“, Auswertung der Wetterdaten, 1100 importierte Termine erreichen ein später hinzugekommenes Elternteil.
+- Im Tablet-Emulator: Infoscreen mit 3 Spalten, Datum mittig, Abhaken mit Rückmeldung, Karte, „Wer ist wo“ mit Zonen, Stundenplan, Pinnwand- und Essensbilder, Anruf aus dem angehefteten Kioskmodus, Wetter-Seite mit Regenradar.
+
+## English
+
+Version 0.8.7 (16 December 2026):
+- Info screen tiles are now set up by tapping them in the parent app: show/hide, order, width and height, plus per-tile options (images, ticking off tasks, adding shopping items).
+- An info screen can show the whole family or just one person, e.g. in a child’s room.
+- New tiles: today’s timetable, a map with locations (simple map for old tablets without OpenGL ES 3, e.g. SM-T560), calls (also in pinned kiosk mode) and further sections to open read-only.
+- Meal photos, pinboard images and profile pictures; clock fixed at the top, date optionally centred.
+- The kids’ app now also offers app updates from your server.
+- New weather section: 48-hour forecast with rain chance, yesterday to 16 days, rain radar, air quality and pollen, UV, humidity, wind, dew point, pressure, visibility, sun and moon.
+- New “Weather blue” design: the weather page’s colours for the whole app.
+- Full backup and restore of all entries (calendar, cycle tracker, profile pictures, optionally all photos) as a JSON file.
+- Imported calendars now belong to all parents; imported events can be deleted for a clean re-import.
+- “Who is where” shows the zone a person is in when no status is set; short confirmation messages after actions.
+
+## Français
+
+Version 0.8.7 (16 décembre 2026) :
+- Les tuiles de l’écran d’information se règlent en les touchant dans l’application des parents : affichage, ordre, largeur et hauteur, et options par tuile (images, cocher des tâches, compléter la liste de courses).
+- Un écran d’information peut afficher toute la famille ou une seule personne, par exemple dans une chambre d’enfant.
+- Nouvelles tuiles : emploi du temps du jour, carte des positions (carte simple pour les anciennes tablettes sans OpenGL ES 3, p. ex. SM-T560), appels (aussi en mode kiosque épinglé) et autres rubriques consultables.
+- Photos des repas, images du tableau d’affichage et photos de profil ; horloge fixe en haut, date centrée au choix.
+- L’application enfant propose désormais aussi les mises à jour depuis votre serveur.
+- Nouvelle rubrique météo : prévisions sur 48 heures avec risque de pluie, d’hier à 16 jours, radar de pluie, qualité de l’air et pollens, UV, humidité, vent, point de rosée, pression, visibilité, soleil et lune.
+- Nouveau thème « Bleu météo » : les couleurs de la page météo pour toute l’application.
+- Sauvegarde et restauration complètes de toutes les entrées (calendrier, suivi du cycle, photos de profil, en option toutes les photos) dans un fichier JSON.
+- Les calendriers importés appartiennent désormais à tous les parents ; les événements importés peuvent être supprimés pour un nouvel import.
+- « Qui est où » affiche la zone où se trouve une personne si aucun statut n’est défini ; brefs messages de confirmation après les actions.
+
+---
+
 # Update: Version 0.8.6
 
 Datum: 15. Dezember 2026 · Infoscreen als eigenes Gerät mit Kioskmodus

@@ -335,7 +335,7 @@ fun Application.familyplanerModule(services: Services) {
                 }
 
                 // ---------- Standort, Karte, SOS (Abschnitt 3.7) ----------
-                get("/map/config") { call.caller(); call.respond(MapConfig(config.mapStyleLight, config.mapStyleDark, config.mapSatellite, config.mapSatelliteAttribution.takeIf { config.mapSatellite != null })) }
+                get("/map/config") { call.caller(); call.respond(MapConfig(config.mapStyleLight, config.mapStyleDark, config.mapSatellite, config.mapSatelliteAttribution.takeIf { config.mapSatellite != null }, config.mapStreetTiles, config.mapStreetAttribution)) }
                 post("/location") {
                     val caller = call.caller()
                     services.rateLimiter.check("loc:" + caller.memberId, 30)
@@ -393,6 +393,18 @@ fun Application.familyplanerModule(services: Services) {
                     val q = call.request.queryParameters
                     val r = services.places.reverse(q["lat"]?.toDoubleOrNull() ?: throw badRequest("bad_point", "lat fehlt"), q["lon"]?.toDoubleOrNull() ?: throw badRequest("bad_point", "lon fehlt"))
                     if (r == null) call.respond(HttpStatusCode.NoContent) else call.respond(r)
+                }
+
+                // Ausführliches Wetter für die Wetter-Seite; ohne lat/lon für den Wohnort der Familie
+                get("/weather/details") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("weather:" + caller.memberId, 30)
+                    val q = call.request.queryParameters
+                    val fam = services.family.family(caller)
+                    val lat = q["lat"]?.toDoubleOrNull() ?: fam.latitude
+                    val lon = q["lon"]?.toDoubleOrNull() ?: fam.longitude
+                    if (lat == null || lon == null) throw ApiException(HttpStatusCode.Conflict, "no_location", "Bitte zuerst den Wohnort unter „Mehr → Familie“ festlegen.")
+                    call.respond(services.weather.details(lat, lon, q["name"]?.take(60) ?: fam.placeName ?: "Zuhause", fam.timezone))
                 }
 
                 get("/weather/at") {

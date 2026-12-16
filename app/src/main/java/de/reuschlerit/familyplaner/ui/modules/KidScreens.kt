@@ -99,6 +99,7 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                 }
             }
             item { de.reuschlerit.familyplaner.ui.components.PushMissingBanner() }
+            item { de.reuschlerit.familyplaner.update.AppUpdateCard(vm.updater) }
             HomeLayouts.kidCards(layout).forEach { card ->
                 when (card) {
                     "level" -> {
@@ -152,11 +153,10 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                     if (vm.canSee(Module.MAP) && parents.isNotEmpty()) item {
                         val lines = parents.map { p ->
                             val loc = locations.firstOrNull { it.memberId == p.id }
-                            val st = statuses.map { it.data }.firstOrNull { it.memberId == p.id && it.isCurrent() }
+                            val st = de.reuschlerit.familyplaner.shared.WhereIs.effective(p.id, statuses.map { it.data }, locations)
                             p to when {
                                 st != null -> "${st.text} ${st.emoji}"
                                 loc == null -> "weiß ich gerade nicht"
-                                loc.zoneName != null -> "ist ${placePhrase(loc.zoneName!!)}"
                                 else -> "ist unterwegs"
                             }
                         }
@@ -255,11 +255,6 @@ fun SosPanel(vm: ModulesViewModel, mapVm: MapViewModel, modifier: Modifier = Mod
     if (pinDialog && pinData != null) AlarmPinDialog(pinData, onUnlocked = { pinDialog = false; SosAlarm.stop(context) }, onDismiss = { pinDialog = false })
 }
 
-private fun placePhrase(zone: String): String = when (zone.lowercase()) {
-    "zuhause", "zu hause", "daheim" -> "zu Hause"
-    "arbeit", "büro" -> "auf Arbeit"
-    else -> "bei: $zone"
-}
 
 @Composable
 private fun BigButton(emoji: String, label: String, modifier: Modifier, onClick: () -> Unit) {

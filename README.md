@@ -23,7 +23,9 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Anrufe** als eigene Kachel; Kinder und Gäste rufen nur nach Freigabe durch einen Elternteil an.
 - **Suche** unter „Mehr“: Bereiche, Spiele und Einstellungen per Stichwort finden.
 - **Startseite „Heute“ für Kinder** von den Eltern einrichten: Kacheln und Karten auswählen und anordnen.
-- **Infoscreen** als eigenes Gerät für ein Tablet an der Wand: Termine, Aufgaben, Essensplan, Wetter und mehr groß für alle, im Kioskmodus ohne Einstellungen; Eltern legen Karten, Design, Hintergrund und Nachtruhe in ihrer App fest.
+- **Infoscreen** als eigenes Gerät für ein Tablet an der Wand: Termine, Aufgaben, Essensplan, Wetter und mehr groß für alle, im Kioskmodus ohne Einstellungen; Eltern legen Kacheln (Größe, Reihenfolge, Abhaken, Einkauf ergänzen, Bilder), Person, Design, Hintergrund und Nachtruhe in ihrer App fest. Mit Karte (auch auf alten Tablets), Anrufen, Stundenplan und weiteren Bereichen.
+- **Wetter** als eigener Bereich: 48 Stunden, bis 16 Tage, Regenradar, Luftqualität und Pollen, UV, Wind, Luftdruck, Sonne und Mond. Dazu das Design **Wetter-Blau** für die ganze App.
+- **Vollständige Sicherung** aller Einträge (Kalender, Periodenkalender, Profilbilder, auf Wunsch Fotos) als JSON-Datei, Wiederherstellung in der App.
 - **App-Updates über den eigenen Server**: `familyplaner-update` stellt die App aus dem Repository bereit, die Handys melden das Update und installieren es direkt in der App.
 - **Mehrere Geräte pro Person**: weiteres Gerät per Code oder QR-Code verbinden; die Anmeldung bleibt dauerhaft bestehen.
 - **Mitglieder endgültig löschen** auf dem Server (`familyplaner-admin remove-member <id>`); Chats und Medien bleiben.
@@ -97,6 +99,7 @@ Der Befehl holt den neuesten Stand, sichert Datenbank und Daten nach `/var/backu
 - **Anrufe von unterwegs** (über mobile Daten): TURN-Server einrichten mit `sudo bash deploy/native/turn.sh`, siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). Im selben WLAN geht es auch ohne.
 - **Sicherung:** `deploy/native/backup.sh /ziel` täglich per Cron (Anleitung 1.9). Die Datei `data-key.txt` unbedingt mitsichern, sonst sind verschlüsselte Daten verloren.
 - **Satellitenbilder** kommen standardmäßig von Esri World Imagery. Bitte deren Nutzungsbedingungen prüfen; abschalten mit `FP_MAP_SATELLITE=aus` (Docker: `MAP_SATELLITE=aus`).
+- **Einfache Karte für alte Tablets** (Infoscreen ohne OpenGL ES 3) nutzt standardmäßig Esri World Street Map. Andere Kachelquelle (https, `{z}/{x}/{y}`) mit `FP_MAP_STREET_TILES` und `FP_MAP_STREET_ATTRIBUTION`.
 
 ## Entwickeln
 
@@ -114,7 +117,7 @@ Im Android-Emulator ist der lokale Server unter `http://10.0.2.2:8080` erreichba
 ## Datenschutz
 
 - Keine Werbung, kein Tracking, keine Analyse-Dienste.
-- Der Server spricht nur mit wenigen freien Diensten: Kartenkacheln (OpenFreeMap), Adresssuche (Nominatim/OpenStreetMap), Wetter, Schulferien (OpenHolidays), Bildersuche (Openverse), Rezeptvorschläge und auf Wunsch Satellitenbilder (Esri). Die Handys laden Karten- und Satellitenkacheln direkt, alles andere läuft über euren Server.
+- Der Server spricht nur mit wenigen freien Diensten: Kartenkacheln (OpenFreeMap), Adresssuche (Nominatim/OpenStreetMap), Wetter, Schulferien (OpenHolidays), Bildersuche (Openverse), Rezeptvorschläge und auf Wunsch Satellitenbilder (Esri). Die einfache Infoscreen-Karte lädt Straßenkarten-Bilder von Esri, das Regenradar lädt Radarbilder direkt von RainViewer. Die Handys laden Karten- und Satellitenkacheln direkt, alles andere läuft über euren Server.
 - Positionen, Chats und Fotos liegen nur auf eurem Server. Sensible Bereiche (Codes, Haushaltsbuch, Gesundheit) werden mit AES-256-GCM verschlüsselt gespeichert.
 
 ## Lizenz

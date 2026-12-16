@@ -20,6 +20,7 @@ class FamilyViewModel @Inject constructor(
     val api: ApiClient,
     val calendarImporter: CalendarImporter,
     val updater: de.reuschlerit.familyplaner.update.AppUpdater,
+    val backup: de.reuschlerit.familyplaner.data.BackupManager,
 ) : ViewModel() {
     val me: StateFlow<MeResponse?> = account.me
     val members: StateFlow<List<MemberDto>> = account.members.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -39,6 +40,7 @@ class FamilyViewModel @Inject constructor(
         val now = System.currentTimeMillis()
         sync.save(RecordTypes.MEMBER_STATUS, MemberStatusData.serializer(),
             MemberStatusData(me, emoji, text, now, hours?.let { now + it * 3_600_000L }), MemberStatusData.idFor(me))
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Status gesetzt: $emoji $text")
     }
 
     /** „Heute“-Ansichten der Kinder, festgelegt von den Eltern. */
@@ -46,6 +48,7 @@ class FamilyViewModel @Inject constructor(
 
     fun saveHomeLayout(l: HomeLayoutData) = viewModelScope.launch {
         sync.save(RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer(), l, HomeLayoutData.idFor(l.memberId))
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Gespeichert ✓")
     }
 
     fun resetHomeLayout(memberId: String) = viewModelScope.launch { sync.delete(HomeLayoutData.idFor(memberId)) }
@@ -58,7 +61,7 @@ class FamilyViewModel @Inject constructor(
         sync.save(RecordTypes.ALARM_PIN, AlarmPinData.serializer(), AlarmPins.create(pin), AlarmPinData.ID)
     }
 
-    fun clearStatus() = viewModelScope.launch { myId?.let { sync.delete(MemberStatusData.idFor(it)) } }
+    fun clearStatus() = viewModelScope.launch { myId?.let { sync.delete(MemberStatusData.idFor(it)); de.reuschlerit.familyplaner.ui.components.Feedback.show("Status gelöscht") } }
 
     private val chatRecords = sync.observe(RecordTypes.CHAT, ChatData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val messages = sync.observe(RecordTypes.CHAT_MESSAGE, ChatMessageData.serializer()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -107,6 +110,7 @@ class FamilyViewModel @Inject constructor(
     fun saveEvent(id: String?, data: EventData) = viewModelScope.launch {
         if (id == null) sync.save(RecordTypes.EVENT, EventData.serializer(), data)
         else sync.save(RecordTypes.EVENT, EventData.serializer(), data, id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Termin gespeichert ✓")
     }
 
     fun observeEvent(id: String) = sync.observeOne(id, EventData.serializer())
@@ -123,6 +127,7 @@ class FamilyViewModel @Inject constructor(
     fun saveTask(id: String?, data: TaskData) = viewModelScope.launch {
         if (id == null) sync.save(RecordTypes.TASK, TaskData.serializer(), data)
         else sync.save(RecordTypes.TASK, TaskData.serializer(), data, id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Aufgabe gespeichert ✓")
     }
 
     fun toggleTask(item: Item<TaskData>) = viewModelScope.launch {
@@ -132,13 +137,17 @@ class FamilyViewModel @Inject constructor(
             item.data.copy(doneAt = if (done) System.currentTimeMillis() else null, doneBy = if (done) myId else null),
             item.id,
         )
+        de.reuschlerit.familyplaner.ui.components.Feedback.show(if (done) "Erledigt ✓ „${item.data.title}“" else "Wieder offen: „${item.data.title}“")
     }
 
     fun canToggleTask(item: Item<TaskData>) = canWrite(Module.TASKS) || (canSee(Module.TASKS) && item.data.assigneeId == myId)
 
     // ---------- Einkaufsliste ----------
     fun addShopping(name: String, category: String? = ShoppingCategories.guess(name)) = viewModelScope.launch {
-        if (name.isNotBlank()) sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(name.trim(), category = category))
+        if (name.isNotBlank()) {
+            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(name.trim(), category = category))
+            de.reuschlerit.familyplaner.ui.components.Feedback.show("„${name.trim()}“ steht auf der Einkaufsliste ✓")
+        }
     }
 
     fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
@@ -147,13 +156,16 @@ class FamilyViewModel @Inject constructor(
 
     fun toggleShopping(item: Item<ShoppingItemData>) = viewModelScope.launch {
         sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(checked = !item.data.checked), item.id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show(if (!item.data.checked) "Abgehakt ✓ „${item.data.name}“" else "Wieder auf der Liste: „${item.data.name}“")
     }
 
     fun clearCheckedShopping() = viewModelScope.launch {
-        shopping.value.filter { it.data.checked }.forEach { sync.delete(it.id) }
+        val done = shopping.value.filter { it.data.checked }
+        done.forEach { sync.delete(it.id) }
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("${done.size} abgehakte Einträge entfernt")
     }
 
-    fun delete(id: String) = viewModelScope.launch { sync.delete(id) }
+    fun delete(id: String) = viewModelScope.launch { sync.delete(id); de.reuschlerit.familyplaner.ui.components.Feedback.show("Gelöscht") }
 
     // ---------- Familie (nur Eltern) ----------
     fun loadJoinRequests() {
@@ -225,11 +237,13 @@ class FamilyViewModel @Inject constructor(
             val mediaId = image?.let { api.uploadMedia(it, "image/jpeg").id }
             sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), PinPostData(text.trim(), mediaId = mediaId, expiresAt = expiresAt))
         }.exceptionOrNull()
+        if (err == null) de.reuschlerit.familyplaner.ui.components.Feedback.show("An die Pinnwand geheftet ✓")
         onDone(err?.message)
     }
 
     fun savePin(item: Item<PinPostData>, data: PinPostData) = viewModelScope.launch {
         sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), data, item.id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Gespeichert ✓")
     }
 
     fun reactPin(item: Item<PinPostData>, emoji: String?) = viewModelScope.launch {
@@ -243,6 +257,7 @@ class FamilyViewModel @Inject constructor(
     // ---------- Notfall-Infos ----------
     fun saveEmergency(data: EmergencyInfoData) = viewModelScope.launch {
         sync.save(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer(), data, EmergencyInfoData.idFor(data.memberId))
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Notfall-Infos gespeichert ✓")
     }
 
     fun canEditEmergency(memberId: String) = isParent || (memberId == myId && canWrite(Module.EMERGENCY))
@@ -360,10 +375,12 @@ class FamilyViewModel @Inject constructor(
     }
 
     fun addShoppingItems(names: List<String>) = viewModelScope.launch {
-        names.filter { it.isNotBlank() }.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(it.trim())) }
+        val list = names.filter { it.isNotBlank() }
+        list.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(it.trim())) }
+        if (list.isNotEmpty()) de.reuschlerit.familyplaner.ui.components.Feedback.show("${list.size} Einträge auf die Einkaufsliste gesetzt ✓")
     }
 
-    fun addPinText(text: String) = viewModelScope.launch { sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), PinPostData(text.trim())) }
+    fun addPinText(text: String) = viewModelScope.launch { sync.save(RecordTypes.PIN_POST, PinPostData.serializer(), PinPostData(text.trim())); de.reuschlerit.familyplaner.ui.components.Feedback.show("An die Pinnwand geheftet ✓") }
 
     fun logout(onDone: () -> Unit) = viewModelScope.launch {
         account.logout()

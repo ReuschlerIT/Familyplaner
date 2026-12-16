@@ -129,6 +129,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
         item { MenuSection("Konto") }
         item { MenuRow(Icons.Default.Person, "Mein Profil") { nav.navigate("profile") } }
         item { MenuRow(Icons.Default.Palette, "Design", "Hell oder dunkel, Farbe, Schriftgröße") { nav.navigate("design") } }
+        item { MenuRow(Icons.Default.Backup, "Sicherung", "Alles als JSON-Datei exportieren und wieder importieren") { nav.navigate("backup") } }
         item { MenuRow(Icons.AutoMirrored.Filled.Logout, "Von diesem Gerät abmelden") { confirmLogout = true } }
         item {
             Text(

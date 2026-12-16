@@ -139,6 +139,52 @@ data class WeatherResponse(
     val fetchedAt: Long,
 )
 
+/** Stündliche Vorhersage (Wetter-Seite). */
+@Serializable
+data class WeatherHour(val at: Long, val temp: Double, val code: Int, val rainProbability: Int, val isDay: Boolean = true)
+
+/** Tag der ausführlichen Vorhersage; der erste Eintrag ist gestern. */
+@Serializable
+data class WeatherDayDetail(
+    val date: String, val code: Int, val minTemp: Double, val maxTemp: Double, val rainProbability: Int,
+    val rainSum: Double = 0.0, val sunrise: Long? = null, val sunset: Long? = null, val uvMax: Double? = null,
+)
+
+/** Ausführliches Wetter für die Wetter-Seite (Open-Meteo, über den eigenen Server). */
+@Serializable
+data class WeatherDetails(
+    val placeName: String,
+    val lat: Double,
+    val lon: Double,
+    val fetchedAt: Long,
+    val temp: Double,
+    val feelsLike: Double? = null,
+    val code: Int,
+    val isDay: Boolean = true,
+    val description: String,
+    val tip: String,
+    val humidity: Int? = null,
+    val dewPoint: Double? = null,
+    /** Luftdruck auf Meereshöhe in hPa und Änderung in den letzten 3 Stunden. */
+    val pressure: Double? = null,
+    val pressureTrend: Double? = null,
+    val windSpeed: Double? = null,
+    val windDirection: Int? = null,
+    val windGust: Double? = null,
+    /** Sichtweite in Metern. */
+    val visibility: Double? = null,
+    val uvIndex: Double? = null,
+    val cloudCover: Int? = null,
+    val hours: List<WeatherHour> = emptyList(),
+    val days: List<WeatherDayDetail> = emptyList(),
+    /** Europäischer Luftqualitätsindex (0–20 sehr gut … über 100 extrem schlecht). */
+    val airQuality: Int? = null,
+    val pm10: Double? = null,
+    val pm25: Double? = null,
+    /** Pollen (Körner/m³), Schlüssel: birch, alder, grass, mugwort, ragweed, olive. Leer außerhalb Europas. */
+    val pollen: Map<String, Double> = emptyMap(),
+)
+
 @Serializable
 data class InviteCreateRequest(
     val role: Role,

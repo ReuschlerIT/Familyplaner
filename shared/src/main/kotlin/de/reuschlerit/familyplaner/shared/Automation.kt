@@ -92,3 +92,28 @@ data class MemberStatusData(
         )
     }
 }
+
+/**
+ * „Wer ist wo“: Ein selbst gesetzter Status hat Vorrang. Ohne ihn zählt die Zone, in der sich die Person
+ * laut letztem Standort befindet (Eltern wie Kinder), solange der Standort nicht älter als [maxAgeMs] ist.
+ */
+object WhereIs {
+    const val ZONE_EMOJI = "📍"
+    private const val SIX_HOURS = 6 * 3_600_000L
+
+    fun zonePhrase(zone: String): String = when (zone.trim().lowercase()) {
+        "zuhause", "zu hause", "daheim", "home" -> "zu Hause"
+        "arbeit", "büro", "buero" -> "auf Arbeit"
+        "schule" -> "in der Schule"
+        "kita", "kindergarten" -> "im Kindergarten"
+        else -> "bei: ${zone.trim()}"
+    }
+
+    fun effective(
+        memberId: String, statuses: List<MemberStatusData>, locations: List<MemberLocation>,
+        now: Long = System.currentTimeMillis(), maxAgeMs: Long = SIX_HOURS,
+    ): MemberStatusData? =
+        statuses.filter { it.memberId == memberId && it.isCurrent(now) }.maxByOrNull { it.setAt }
+            ?: locations.firstOrNull { it.memberId == memberId && it.zoneName != null && now - it.at <= maxAgeMs }
+                ?.let { MemberStatusData(memberId, ZONE_EMOJI, "ist " + zonePhrase(it.zoneName!!), it.at, null) }
+}

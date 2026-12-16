@@ -522,7 +522,8 @@ class FamilyService(
         return memberId
     }
 
-    private fun setPermissionsTx(memberId: String, levels: Map<Module, PermissionLevel>) {
+    /** Innerhalb einer laufenden Transaktion: Rechte setzen (Haushaltsbuch bleibt für Nicht-Eltern immer zu). */
+    internal fun setPermissionsTx(memberId: String, levels: Map<Module, PermissionLevel>) {
         PermissionsTable.deleteWhere { PermissionsTable.memberId eq memberId }
         levels.forEach { (mod, lvl) ->
             PermissionsTable.insert {

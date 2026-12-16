@@ -49,6 +49,11 @@ class SessionStore @Inject constructor(@ApplicationContext context: Context) {
         get() = prefs.getLong("last_seq", 0L)
         set(value) = prefs.edit().putLong("last_seq", value).apply()
 
+    /** Zuletzt bekannte Rechte (Mitglied + Bereiche), um nach Änderungen vollständig neu abzugleichen. */
+    var permissionsKey: String?
+        get() = prefs.getString("perms_key", null)
+        set(value) = prefs.edit().putString("perms_key", value).apply()
+
     fun save(serverUrl: String, t: TokenResponse) {
         prefs.edit()
             .putString("server", serverUrl)

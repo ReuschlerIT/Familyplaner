@@ -62,16 +62,56 @@ object HomeLayouts {
         "shopping" to "Einkaufsliste",
         "members" to "Wer ist wo (Status)",
         "pins" to "Pinnwand",
+        "timetable" to "Stundenplan heute",
+        "map" to "Karte mit Standorten",
+        "calls" to "Anrufen",
+        "apps" to "Weitere Bereiche zum Öffnen",
     )
+
+    /** Seit 0.8.7 neue Karten: erst sichtbar, wenn ein Elternteil sie einschaltet. */
+    val INFO_DEFAULT_OFF = setOf("timetable", "map", "calls", "apps")
 
     const val INFO_PREFIX = "info:"
 
-    /** Infoscreen-Karten in der festgelegten Reihenfolge, ohne ausgeblendete. */
-    fun infoCards(l: HomeLayoutData?): List<String> {
+    /** Alle Infoscreen-Karten in der festgelegten Reihenfolge, mit Sichtbarkeit. */
+    fun infoCardsAll(l: HomeLayoutData?): List<Pair<String, Boolean>> {
         val all = INFO_CARDS.map { it.first }
-        if (l == null) return all
-        val ordered = l.order.filter { it.startsWith(INFO_PREFIX) }.map { it.removePrefix(INFO_PREFIX) }.filter { it in all }
-        return (ordered + (all - ordered.toSet())).filter { INFO_PREFIX + it !in l.hidden }
+        val ordered = l?.order.orEmpty().filter { it.startsWith(INFO_PREFIX) }.map { it.removePrefix(INFO_PREFIX) }.filter { it in all }
+        return (ordered + (all - ordered.toSet())).map { k ->
+            k to (INFO_PREFIX + k !in l?.hidden.orEmpty() && (k in ordered || k !in INFO_DEFAULT_OFF))
+        }
+    }
+
+    /** Sichtbare Infoscreen-Karten in der festgelegten Reihenfolge. */
+    fun infoCards(l: HomeLayoutData?): List<String> = infoCardsAll(l).filter { it.second }.map { it.first }
+
+    /** Bereiche, die sich vom Infoscreen aus öffnen lassen (privat oder heikel: Chat, Periodenkalender, Geld, Codes, Spiele nicht). */
+    val INFO_APPS: List<Module> = listOf(
+        Module.CALENDAR, Module.TASKS, Module.SHOPPING, Module.MEALS, Module.TIMETABLE, Module.PINBOARD, Module.GALLERY,
+        Module.BIRTHDAYS, Module.WISHLIST, Module.COUNTDOWNS, Module.RIDES, Module.HOLIDAYS, Module.TRIPS, Module.WEATHER,
+        Module.EMERGENCY, Module.MEDICATION, Module.ALLOWANCE,
+    )
+
+    /**
+     * Rechte eines Infoscreens passend zu seinen Karten: nur lesen; Aufgaben abhaken und Einkaufsliste ergänzen
+     * nur, wenn das bei der Karte erlaubt ist; Anrufen nur mit Anruf-Karte.
+     */
+    fun devicePermissions(l: HomeLayoutData?): Map<Module, PermissionLevel> {
+        val cards = infoCards(l).toSet()
+        val cfg = l?.info ?: InfoscreenConfig()
+        val out = mutableMapOf<Module, PermissionLevel>()
+        fun read(m: Module) { if (out[m] == null) out[m] = PermissionLevel.READ }
+        read(Module.HOME); read(Module.WEATHER); read(Module.HOLIDAYS)
+        if ("today" in cards || "week" in cards) read(Module.CALENDAR)
+        if ("tasks" in cards) out[Module.TASKS] = if (cfg.card("tasks").interact) PermissionLevel.WRITE else PermissionLevel.READ
+        if ("shopping" in cards) out[Module.SHOPPING] = if (cfg.card("shopping").interact) PermissionLevel.WRITE else PermissionLevel.READ
+        if ("meals" in cards) read(Module.MEALS)
+        if ("pins" in cards) read(Module.PINBOARD)
+        if ("timetable" in cards) read(Module.TIMETABLE)
+        if ("members" in cards || "map" in cards) read(Module.MAP)
+        if ("calls" in cards) out[Module.CALLS] = PermissionLevel.WRITE
+        if ("apps" in cards) cfg.apps.mapNotNull { n -> Module.entries.firstOrNull { it.name == n } }.filter { it in INFO_APPS }.forEach { read(it) }
+        return Module.entries.associateWith { out[it] ?: PermissionLevel.NONE }
     }
 
     /** Kinder-Modus-Karten in der festgelegten Reihenfolge, ohne ausgeblendete. */
@@ -85,7 +125,7 @@ object HomeLayouts {
 
 /**
  * Aussehen des Infoscreens (Wand-Tablet). Werte wie in den App-Einstellungen „Design“:
- * [theme] LIGHT, DARK oder NIGHT (nachts dunkel), [accent] Name einer Akzentfarbe, [corners] ROUND/SOFT/SHARP,
+ * [theme] LIGHT, DARK, NIGHT (nachts dunkel) oder SKY (Wetter-Blau), [accent] Name einer Akzentfarbe, [corners] ROUND/SOFT/SHARP,
  * [background] NONE, COLOR, GRADIENT, IMAGE (Foto [bgImageMediaId]) oder WEATHER (Himmel zum aktuellen Wetter).
  */
 @Serializable
@@ -120,7 +160,23 @@ data class InfoscreenConfig(
     val nightFrom: Int = -1,
     val nightTo: Int = -1,
     val nightDim: Float = 0.7f,
+    /** Nur für diese Person (z. B. Kinderzimmer) oder null = ganze Familie. */
+    val forMemberId: String? = null,
+    /** Datum oben in der Mitte statt neben der Uhr. */
+    val dateCentered: Boolean = false,
+    /** Spalten des Rasters; Kartenbreite und -höhe zählen in Spalten bzw. Zeilen. */
+    val columns: Int = 3,
+    /** Höhe einer Zeile in dp (für Karten mit fester Höhe). */
+    val rowHeight: Int = 200,
+    /** Einstellungen je Karte (Schlüssel wie in [HomeLayouts.INFO_CARDS]). */
+    val cards: Map<String, InfoCardOptions> = emptyMap(),
+    /** Bereiche (Module-Namen) für die Karte „Weitere Bereiche“, siehe [HomeLayouts.INFO_APPS]. */
+    val apps: List<String> = emptyList(),
+    /** Karte: AUTO (moderne Karte, auf alten Tablets automatisch die einfache) oder SIMPLE (immer die einfache). */
+    val mapMode: String = "AUTO",
 ) {
+    fun card(key: String): InfoCardOptions = cards[key] ?: InfoCardOptions()
+
     /** Werte in sinnvolle Grenzen bringen (der Server speichert nur bereinigte Einstellungen). */
     fun sanitized(): InfoscreenConfig = copy(
         theme = theme.take(10), accent = accent.take(20), corners = corners.take(10), background = background.take(10),
@@ -128,6 +184,11 @@ data class InfoscreenConfig(
         forecastDays = forecastDays.coerceIn(0, 7), textScale = textScale.coerceIn(0.7f, 2.2f), cardWidth = cardWidth.coerceIn(220, 700),
         cardAlpha = cardAlpha.coerceIn(0.3f, 1f), title = title.trim().take(60), maxItems = maxItems.coerceIn(3, 30),
         nightFrom = nightFrom.coerceIn(-1, 23), nightTo = nightTo.coerceIn(-1, 23), nightDim = nightDim.coerceIn(0f, 0.95f),
+        forMemberId = forMemberId?.take(40), columns = columns.coerceIn(1, 6), rowHeight = rowHeight.coerceIn(80, 600),
+        cards = cards.filterKeys { k -> HomeLayouts.INFO_CARDS.any { it.first == k } }
+            .mapValues { (_, o) -> o.copy(width = o.width.coerceIn(1, 6), height = o.height.coerceIn(0, 6)) },
+        apps = apps.distinct().filter { n -> HomeLayouts.INFO_APPS.any { it.name == n } },
+        mapMode = if (mapMode == "SIMPLE") "SIMPLE" else "AUTO",
     )
 
     /** Ist gerade Nachtruhe (Stunde 0..23)? */
@@ -136,3 +197,16 @@ data class InfoscreenConfig(
         return if (nightFrom < nightTo) hour in nightFrom until nightTo else hour >= nightFrom || hour < nightTo
     }
 }
+
+/** Einstellungen einer Infoscreen-Karte. */
+@Serializable
+data class InfoCardOptions(
+    /** Breite in Spalten. */
+    val width: Int = 1,
+    /** Höhe in Zeilen, 0 = so hoch wie der Inhalt. */
+    val height: Int = 0,
+    /** Bilder zeigen (Essensplan, Pinnwand) bzw. Profilbilder (Aufgaben, Wer ist wo). */
+    val images: Boolean = true,
+    /** Bedienen erlaubt: Aufgaben abhaken, Einkaufsliste ergänzen und abhaken. */
+    val interact: Boolean = false,
+)

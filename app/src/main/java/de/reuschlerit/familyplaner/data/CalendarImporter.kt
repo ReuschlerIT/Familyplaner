@@ -11,6 +11,8 @@ import de.reuschlerit.familyplaner.shared.EventData
 import de.reuschlerit.familyplaner.shared.RecordTypes
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+import de.reuschlerit.familyplaner.shared.Role
 import javax.inject.Singleton
 
 /**
@@ -25,6 +27,7 @@ class CalendarImporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val sync: SyncRepository,
     private val store: SessionStore,
+    private val account: AccountRepository,
 ) {
     data class DeviceCalendar(val id: Long, val name: String, val account: String, val color: Int)
 
@@ -70,6 +73,9 @@ class CalendarImporter @Inject constructor(
         val from = now - 30L * 86_400_000
         val to = now + 365L * 86_400_000
         var changed = 0
+        // Importierte Termine gehören allen Eltern: so sehen und bearbeiten sie alle Elternteile gemeinsam.
+        val parents = runCatching { account.members.first().filter { it.role == Role.PARENT }.map { it.id } }.getOrDefault(emptyList())
+        val owners = (listOf(me) + parents).distinct()
 
         val existing = sync.items(RecordTypes.EVENT, EventData.serializer())
             .filter { it.ownerId == me && it.data.sourceId?.startsWith("device:") == true }
@@ -104,7 +110,7 @@ class CalendarImporter @Inject constructor(
                     allDay = allDay,
                     location = c.getString(5)?.ifBlank { null },
                     notes = c.getString(6)?.ifBlank { null }?.take(2000),
-                    memberIds = old?.memberIds ?: listOf(me),
+                    memberIds = old?.memberIds?.takeIf { it != listOf(me) } ?: owners,
                     reminderMinutes = old?.reminderMinutes,
                     childVisibility = if (old?.visibilityManuallySet == true) old.childVisibility else defaultVisibility,
                     childVisibilityOverrides = if (old?.visibilityManuallySet == true) old.childVisibilityOverrides else emptyMap(),
@@ -123,6 +129,19 @@ class CalendarImporter @Inject constructor(
             .forEach { sync.delete(it.id); changed++ }
         prefs.edit().putLong("last_import", now).apply()
         return changed
+    }
+
+    /**
+     * Alle importierten Termine löschen (für einen sauberen Neuimport). Eltern löschen die Importe aller,
+     * sonst nur die eigenen. Liefert die Anzahl.
+     */
+    suspend fun clearImported(allMembers: Boolean): Int {
+        val me = store.session.value?.memberId ?: return 0
+        val list = sync.items(RecordTypes.EVENT, EventData.serializer())
+            .filter { it.data.sourceId?.startsWith("device:") == true && (allMembers || it.ownerId == me) }
+        list.forEach { sync.delete(it.id) }
+        prefs.edit().remove("last_import").apply()
+        return list.size
     }
 
     val lastImport: Long get() = prefs.getLong("last_import", 0)

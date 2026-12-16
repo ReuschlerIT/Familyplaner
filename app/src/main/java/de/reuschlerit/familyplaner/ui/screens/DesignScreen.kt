@@ -81,7 +81,7 @@ fun DesignScreen(nav: NavHostController) {
                         shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
                         icon = {
                             SegmentedButtonDefaults.Icon(s.mode == m) {
-                                Icon(when (m) { ThemeMode.LIGHT -> Icons.Default.LightMode; ThemeMode.DARK -> Icons.Default.DarkMode; ThemeMode.SYSTEM -> Icons.Default.PhoneAndroid }, null, Modifier.size(18.dp))
+                                Icon(when (m) { ThemeMode.LIGHT -> Icons.Default.LightMode; ThemeMode.DARK -> Icons.Default.DarkMode; ThemeMode.SYSTEM -> Icons.Default.PhoneAndroid; ThemeMode.SKY -> Icons.Default.Cloud }, null, Modifier.size(18.dp))
                             }
                         },
                     ) { Text(m.label) }

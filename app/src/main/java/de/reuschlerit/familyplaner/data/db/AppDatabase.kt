@@ -44,6 +44,10 @@ interface RecordDao {
     @Query("SELECT * FROM records WHERE type = :type AND deleted = 0")
     suspend fun byType(type: String): List<RecordEntity>
 
+    /** Alle vorhandenen Datensätze (für die Sicherung). */
+    @Query("SELECT * FROM records WHERE deleted = 0")
+    suspend fun allActive(): List<RecordEntity>
+
     @Query("SELECT * FROM records WHERE dirty = 1 LIMIT 500")
     suspend fun dirty(): List<RecordEntity>
 
@@ -58,6 +62,10 @@ interface RecordDao {
 
     @Query("DELETE FROM records")
     suspend fun clear()
+
+    /** Alles außer noch nicht gesendeten eigenen Änderungen löschen (vor einem vollständigen Neuabgleich). */
+    @Query("DELETE FROM records WHERE dirty = 0")
+    suspend fun clearSynced()
 }
 
 @Dao

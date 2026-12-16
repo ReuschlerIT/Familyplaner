@@ -680,6 +680,36 @@ fun CalendarImportScreen(vm: FamilyViewModel, nav: NavHostController) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     ) { Text(if (busy) "Importiere …" else "Jetzt importieren") }
                     message?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp)) }
+                    Text("Importierte Termine bekommen alle Elternteile zugeordnet; Eltern sehen und bearbeiten sie gemeinsam.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                    var confirmClear by remember { mutableStateOf(false) }
+                    OutlinedButton(
+                        enabled = !busy, onClick = { confirmClear = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    ) { Text("Importierten Kalender löschen") }
+                    if (confirmClear) AlertDialog(
+                        onDismissRequest = { confirmClear = false },
+                        title = { Text("Importierten Kalender löschen?") },
+                        text = {
+                            Text(
+                                (if (vm.isParent) "Alle importierten Termine der Familie" else "Alle von dir importierten Termine") +
+                                    " werden gelöscht, auch auf den anderen Handys. Selbst angelegte Termine bleiben. Danach kannst du neu importieren.",
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                confirmClear = false; busy = true
+                                scope.launch {
+                                    val n = runCatching { importer.clearImported(vm.isParent) }
+                                    busy = false
+                                    message = n.fold({ "$it importierte Termine gelöscht ✓" }, { "Löschen fehlgeschlagen: ${it.message}" })
+                                    vm.refresh()
+                                }
+                            }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                        },
+                        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Abbrechen") } },
+                    )
                     if (importer.lastImport > 0) Text(
                         "Zuletzt: " + importer.lastImport.toLocalDateTime().format(DateTimeFormatter.ofPattern("d. MMM, HH:mm", DE)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

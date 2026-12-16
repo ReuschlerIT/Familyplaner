@@ -66,7 +66,7 @@ object ModuleCatalog {
 
         AppModule("holidays", "Ferien & Betreuung", Icons.Default.BeachAccess, 0xFF0891B2, "holidays", Module.HOLIDAYS, TRAVEL, "Schulferien, wer betreut"),
         AppModule("trips", "Urlaub", Icons.Default.Luggage, 0xFF2563EB, "trips", Module.TRIPS, TRAVEL, "Reisen, Packlisten"),
-        AppModule("weather", "Urlaubswetter", Icons.Default.WbSunny, 0xFFEAB308, "weather-places", Module.WEATHER, TRAVEL, "Wetter an anderen Orten"),
+        AppModule("weather", "Wetter", Icons.Default.WbSunny, 0xFFEAB308, "weather", Module.WEATHER, TRAVEL, "Vorhersage, Regenradar, Pollen, Urlaubsorte"),
 
         AppModule("cycle", "Periodenkalender", Icons.Default.WaterDrop, 0xFFE91E63, "cycle", Module.CYCLE, HEALTH, "Zyklus, Vorhersage – privat"),
         AppModule("medication", "Medikamente", Icons.Default.Medication, 0xFFDC2626, "medication", Module.MEDICATION, HEALTH, "Einnahme, Arzttermine"),
@@ -112,14 +112,18 @@ fun tileBaseColor(key: String, iconColor: Long, colorTiles: Boolean, custom: Map
 @Composable
 fun tileContainerColor(m: AppModule): Color {
     val s = LocalDesign.current
-    val base = tileBaseColor(m.key, m.color, s.colorTiles, s.tileColors) ?: return MaterialTheme.colorScheme.surfaceContainerLowest
+    val base = tileBaseColor(m.key, m.color, s.colorTiles, s.tileColors)
+    // Wetter-Blau: Glas-Kacheln – dunkel durchscheinend, farbige Kacheln nur leicht eingefärbt
+    if (s.mode == de.reuschlerit.familyplaner.ui.theme.ThemeMode.SKY) return base?.copy(alpha = 0.24f) ?: MaterialTheme.colorScheme.surfaceContainerLow
+    base ?: return MaterialTheme.colorScheme.surfaceContainerLowest
     return pastelOf(base, isAppDark())
 }
 
 @Composable
 private fun tileBorder(m: AppModule): BorderStroke? {
     val s = LocalDesign.current
-    return if (tileBaseColor(m.key, m.color, s.colorTiles, s.tileColors) == null) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+    return if (s.mode == de.reuschlerit.familyplaner.ui.theme.ThemeMode.SKY || tileBaseColor(m.key, m.color, s.colorTiles, s.tileColors) == null)
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
 }
 
 @Composable

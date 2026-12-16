@@ -168,6 +168,35 @@ class SyncService(
         Families.selectAll().where { Families.id eq familyId }.singleOrNull()?.get(Families.timezone)
             ?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.of("Europe/Berlin")
 
+    /**
+     * Infoscreen (Rolle DEVICE): ändert nur, was die Eltern bei seinen Karten erlaubt haben (dann hat er Schreibrecht):
+     * Aufgaben abhaken (Punkte bekommt, wem die Aufgabe gehört) und Einträge der Einkaufsliste anlegen oder abhaken.
+     * Löschen, Bearbeiten und alles andere ist verboten.
+     */
+    private fun authorizeDevice(level: PermissionLevel, type: String, existing: ResultRow?, data: JsonElement?, deleting: Boolean): JsonElement? {
+        requireLevel(level, PermissionLevel.WRITE)
+        if (deleting || data == null) throw forbidden()
+        when (type) {
+            RecordTypes.TASK -> {
+                val old = decodeStored<TaskData>(existing) ?: throw forbidden()
+                val new = FamilyJson.decodeFromJsonElement<TaskData>(data)
+                if (new.copy(doneAt = old.doneAt, doneBy = old.doneBy, nextCreated = old.nextCreated) != old) throw forbidden()
+                return FamilyJson.encodeToJsonElement(new.copy(doneBy = if (new.doneAt != null) old.assigneeId else null, nextCreated = old.nextCreated))
+            }
+            RecordTypes.SHOPPING_ITEM -> {
+                val new = FamilyJson.decodeFromJsonElement<ShoppingItemData>(data)
+                val old = decodeStored<ShoppingItemData>(existing)
+                if (old == null) {
+                    if (new.name.isBlank()) throw badRequest("bad_name", "Was soll auf die Liste?")
+                    return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(80), quantity = new.quantity?.take(30), checked = false))
+                }
+                if (new.copy(checked = old.checked) != old) throw forbidden()
+                return data
+            }
+            else -> throw forbidden()
+        }
+    }
+
     private fun requireLevel(level: PermissionLevel, needed: PermissionLevel) {
         if (level.ordinal < needed.ordinal) throw forbidden()
     }
@@ -208,6 +237,7 @@ class SyncService(
         existing: ResultRow?, data: JsonElement?, deleting: Boolean,
     ): JsonElement? {
         requireLevel(level, PermissionLevel.READ)
+        if (caller.role == Role.DEVICE) return authorizeDevice(level, type, existing, data, deleting)
         val isOwner = existing == null || existing[Records.ownerId] == caller.memberId
         val now = clock.now()
 
@@ -518,7 +548,11 @@ class SyncService(
                 val l = data?.let { FamilyJson.decodeFromJsonElement<HomeLayoutData>(it) } ?: return null
                 if (id != HomeLayoutData.idFor(l.memberId)) throw badRequest("bad_id", "Ungültige ID für die Startseite.")
                 fun clean(x: List<String>) = x.map { it.trim().take(40) }.filter { it.isNotEmpty() }.distinct().take(100)
-                return FamilyJson.encodeToJsonElement(l.copy(order = clean(l.order), hidden = clean(l.hidden), hiddenWidgets = clean(l.hiddenWidgets), info = l.info.sanitized()))
+                val cleaned = l.copy(order = clean(l.order), hidden = clean(l.hidden), hiddenWidgets = clean(l.hiddenWidgets), info = l.info.sanitized())
+                // Infoscreen: Rechte folgen den Karten, die die Eltern ausgewählt haben
+                val target = Members.selectAll().where { (Members.id eq l.memberId) and (Members.familyId eq caller.familyId) }.singleOrNull()
+                if (target != null && target[Members.role] == Role.DEVICE.name) family.setPermissionsTx(l.memberId, HomeLayouts.devicePermissions(cleaned))
+                return FamilyJson.encodeToJsonElement(cleaned)
             }
 
             RecordTypes.GAME -> {

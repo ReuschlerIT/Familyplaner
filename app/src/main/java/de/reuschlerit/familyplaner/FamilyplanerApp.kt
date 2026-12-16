@@ -40,7 +40,10 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .okHttpClient {
             OkHttpClient.Builder().addInterceptor { chain ->
-                val token = runBlocking { runCatching { api.freshAccessToken() }.getOrNull() }
+                // Token nur an den eigenen Server – nie an fremde Bildquellen (Kartenkacheln, Rezeptbilder …)
+                val own = store.session.value?.serverUrl?.let { runCatching { java.net.URI(it).host }.getOrNull() }
+                val sameHost = own != null && chain.request().url.host.equals(own, ignoreCase = true)
+                val token = if (sameHost) runBlocking { runCatching { api.freshAccessToken() }.getOrNull() } else null
                 val req = chain.request().newBuilder().apply { if (token != null) header("Authorization", "Bearer $token") }.build()
                 chain.proceed(req)
             }.build()

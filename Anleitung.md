@@ -392,7 +392,37 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.6
+### 4.3 Neu in Version 0.8.0 bis 0.8.7
+
+**Infoscreen: Kacheln, Karte, Anrufe, Stundenplan, Abhaken (0.8.7)**
+
+- **Kacheln einstellen:** *Mehr → Infoscreens → Name*. Unter **Kacheln** stellst du die Spaltenzahl und die Höhe einer Zeile ein; darunter siehst du die Kacheln verkleinert so angeordnet wie auf dem Tablet. **Tippe auf eine Kachel**, um sie ein- oder auszublenden, nach vorne oder hinten zu schieben, ihre Breite (1 bis alle Spalten) und Höhe (automatisch oder 1–6 Zeilen) zu ändern. Ist eine Kachel höher als ihr Inhalt erlaubt, lässt sie sich am Tablet in sich scrollen. Danach **Speichern**.
+- **Was die Kacheln zusätzlich können** (im selben Dialog):
+  - *Essensplan:* Fotos der Gerichte zeigen.
+  - *Pinnwand:* Bilder der Zettel zeigen.
+  - *Offene Aufgaben:* Profilbilder zeigen und **Abhaken am Infoscreen erlauben**. Die Punkte bekommt die Person, der die Aufgabe gehört.
+  - *Einkaufsliste:* **Ergänzen und abhaken am Infoscreen erlauben** („Etwas fehlt“).
+  - *Wer ist wo, Termine, Stundenplan, Anrufen:* Profilbilder zeigen.
+  - *Karte mit Standorten:* Profilbilder, „Einfache Karte“ erzwingen.
+  - *Uhr:* **Datum oben mittig setzen**, Sekunden, Überschrift. Uhr und Datum stehen immer fest oben und scrollen nicht mit.
+  - *Weitere Bereiche:* auswählen, welche Bereiche sich am Tablet öffnen lassen (z. B. Kalender, Geburtstage, Galerie, Notfall). Sie öffnen sich nur zum Ansehen und springen nach 3 Minuten zurück zum Infoscreen. Chat, Karte im Vollbild, Periodenkalender, Haushaltsbuch, Karten & Codes und Einstellungen sind am Infoscreen nie erreichbar.
+- **Neue Kacheln** (anfangs aus): *Stundenplan heute*, *Karte mit Standorten*, *Anrufen*, *Weitere Bereiche*.
+- **Anrufen:** Am Tablet auf eine Person tippen, der App-Anruf startet sofort, auch wenn das Tablet angeheftet ist. Danach kehrt es zum Infoscreen zurück. Anrufe an den Infoscreen gibt es nicht.
+- **Für wen?** Oben in den Einstellungen *Ganze Familie* oder eine Person wählen. Für eine Person zeigt der Infoscreen nur ihre Termine (und solche ohne zugeordnete Personen), ihre Aufgaben, ihren Stundenplan, ihren Status und Standort. Essensplan, Einkaufsliste und Pinnwand bleiben für alle gleich. Beispiel: Tablet im Kinderzimmer nur für das Kind, Tablet im Flur für die ganze Familie.
+- **Karte auf alten Tablets:** Die normale Karte braucht OpenGL ES 3. Ältere Tablets (z. B. Galaxy Tab A SM-T560 mit Mali-400-Grafik) bekommen automatisch eine einfache Karte aus fertigen Kartenbildern; sie passt den Ausschnitt an alle Standorte an. Neuere Tablets zeigen weiterhin die normale Karte. Die Kartenbilder kommen standardmäßig von Esri (World Street Map); eine andere Quelle stellt ihr mit `FP_MAP_STREET_TILES` ein.
+- **Rechte:** Was ein Infoscreen sehen darf, ergibt sich automatisch aus seinen Kacheln. Ändern darf er nur Aufgaben abhaken und Einkäufe ergänzen oder abhaken, und das nur, wenn ihr es erlaubt.
+- **Kinder-App:** Auch im Kinder-Modus erscheint auf der Startseite die Karte „Neue Version verfügbar“, sobald der Server eine neue App hat.
+
+**Kalender-Import, Sicherung, Zonen, Wetter-Seite und Design „Wetter-Blau“ (0.8.7)**
+
+- **Kalender-Import für alle Eltern:** Importierte Termine gehören jetzt automatisch allen Elternteilen (lesen und schreiben), nicht nur der Person, die importiert. Wer später als Elternteil dazukommt, sieht sie ebenfalls. Bereits importierte Termine bekommen die Eltern beim nächsten Import.
+- **Importierten Kalender löschen:** *Mehr → Kalender importieren → Importierten Kalender löschen*. Entfernt alle aus Handy-Kalendern importierten Termine (als Elternteil die aller Eltern), danach lässt sich alles neu importieren. Selbst angelegte Termine bleiben.
+- **Vollständige Sicherung:** *Mehr → Sicherung*. **Exportieren** speichert alles, was in der App eingetragen ist (Kalender, Aufgaben, Einkauf, Essensplan, Pinnwand, Periodenkalender, Haushaltsbuch, Einstellungen …) mit Profilbildern als eine JSON-Datei; auf Wunsch auch alle Fotos und Dokumente. **Importieren** spielt so eine Datei wieder ein; mit „Vorhandene Einträge überschreiben“ ersetzt sie neuere Stände. Die Datei enthält private Daten unverschlüsselt: sicher aufbewahren und nicht weitergeben.
+- **„Wer ist wo“ über Zonen:** Ist eine Person (Elternteil oder Kind) gerade in einer angelegten Zone, z. B. „Zuhause“ oder „Schule“, steht dort automatisch „📍 ist zu Hause“ bzw. „📍 ist in der Schule“, sofern niemand einen Status von Hand gesetzt hat. Ein gesetzter Status hat immer Vorrang. Der Standort darf höchstens 6 Stunden alt sein.
+- **Kurze Rückmeldung:** Nach Aktionen wie Status setzen, Speichern, Abhaken oder Löschen erscheint unten kurz ein Hinweis, z. B. „Status gesetzt: Bin unterwegs“.
+- **Wetter-Seite:** Startseite → Wetter-Kachel antippen oder *Mehr → Wetter*. Zeigt die nächsten 48 Stunden mit Regenwahrscheinlichkeit und Temperaturkurve, morgen im Vergleich zu heute, gestern bis 16 Tage, **Regenradar** (Animation der letzten 2 Stunden), Luftqualität und Pollen, UV-Index, Feuchtigkeit, Wind, Taupunkt, Luftdruck, Sichtweite, Sonnenauf- und -untergang und Mondphase. Oben lassen sich die Urlaubsorte umschalten.
+- **Design „Wetter-Blau“:** *Mehr → Design → Erscheinungsbild → Wetter-Blau*. Die ganze App bekommt den nachtblauen Verlauf der Wetter-Seite, durchscheinende dunkle Kacheln und weiße Schrift. Auch für Infoscreens wählbar.
+- **Rechte geändert:** Bekommt ein Gerät oder eine Person neue Bereiche freigegeben, lädt die App danach einmal alle Daten neu, damit auch ältere Einträge (z. B. ein früher angelegter Stundenplan) erscheinen.
 
 **Infoscreen als eigenes Gerät mit Kioskmodus (0.8.6)**
 
@@ -698,14 +728,28 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Infoscreen zeigt eine Karte nicht | Unter *Mehr → Infoscreens → Name* prüfen, ob die Karte angehakt ist, und speichern. Das Tablet übernimmt es spätestens nach 2 Minuten. |
 | Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben. Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
 | `dpm set-device-owner` meldet einen Fehler | Auf dem Tablet ist noch ein Konto angemeldet oder es wurde schon eingerichtet. Tablet zurücksetzen, ohne Google-Konto einrichten, dann erneut. |
+| Infoscreen zeigt keine Karte, nur „Noch keine Standorte geteilt“ | Die Familie teilt noch keinen Standort, oder der Infoscreen ist auf eine Person gestellt, die keinen teilt. |
+| Karte auf altem Tablet bleibt grau | Das Tablet erreicht den Kartendienst nicht (Internet/Firewall prüfen). Auf Geräten mit normaler Karte hilft notfalls „Einfache Karte“ in der Kachel „Karte“. |
+| Abhaken oder „Etwas fehlt“ fehlt am Infoscreen | In der Kachel „Offene Aufgaben“ bzw. „Einkaufsliste“ das Erlauben einschalten und speichern; das Tablet übernimmt es spätestens nach 2 Minuten. |
 | Infoscreen fehlt in der Liste anderer Eltern | Deren App ist älter als 0.8.6. App aktualisieren. |
+| Importierte Termine fehlen bei einem Elternteil | Beide Apps auf 0.8.7 aktualisieren und den Import einmal wiederholen (oder *Importierten Kalender löschen* und neu importieren). |
+| Elternteil fehlt am Infoscreen oder bei Kindern auf der Karte und unter „Wer ist wo“ | Den Standort von Eltern sehen Kinder und Infoscreens nur, wenn das Elternteil in seiner App *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
+| „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
+| Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
+| Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.6)
+### Bekannte Einschränkungen (Version 0.8.7)
 
 - Das App-Update installiert sich nur auf Infoscreens, die als verwaltetes Gerät eingerichtet sind, von selbst. Sonst verlangt Android, dass jemand auf dem Gerät „Installieren“ bestätigt.
 - Ohne verwaltetes Gerät lässt sich das Anheften am Tablet mit einer Tastenkombination aufheben.
-- Ein Infoscreen kann die Standorte der Familie über den Server abfragen (er braucht das Recht für „Wer ist wo“), zeigt aber nur den Status an.
+- Ist der Infoscreen auf eine Person gestellt, kann er über den Server trotzdem die Daten der ganzen Familie abfragen; er zeigt nur die der Person an.
+- Ein Infoscreen kann anrufen, aber nicht angerufen werden.
+- Die einfache Karte lädt Kartenbilder direkt vom Kartendienst (Standard Esri); dieser sieht die IP-Adresse des Tablets.
+- Das Regenradar lädt die Radarbilder direkt von RainViewer; dieser sieht die IP-Adresse des Handys. Die übrigen Wetterdaten (Open-Meteo) holt euer Server.
+- Die Sicherung enthält nur, was das exportierende Handy sehen darf; private Einträge anderer (z. B. deren Periodenkalender) fehlen. Beim Einspielen gehören neu angelegte Einträge der Person, die importiert. Einspielen in eine andere Familie ist nicht vorgesehen.
+- Die Sicherungsdatei ist nicht verschlüsselt.
+- Pollenwerte gibt es nur für Europa.
 
 - Datei-Adressen (Fotos, Belege, Dokumente) sind nicht zu erraten. Wer eine solche Adresse kennt, kann die Datei als Familienmitglied aber abrufen, auch aus einem versteckten Album.
 - Bereits geladene Fotos eines nachträglich versteckten Albums können im Zwischenspeicher des Handys bleiben.

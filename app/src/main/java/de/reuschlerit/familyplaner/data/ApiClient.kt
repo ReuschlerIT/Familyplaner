@@ -222,6 +222,9 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     suspend fun searchImages(query: String): List<ImageResult> = authed(HttpMethod.Get, "/images/search?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
     suspend fun importImage(id: String): ImageImportResponse = authedBody(HttpMethod.Post, "/images/import", ImageImportRequest(id))
     fun imagePreviewUrl(id: String): String? = store.session.value?.let { it.serverUrl + ApiInfo.BASE_PATH + "/images/preview/" + java.net.URLEncoder.encode(id, "UTF-8") }
+    suspend fun weatherDetails(lat: Double? = null, lon: Double? = null, name: String? = null): WeatherDetails =
+        authed(HttpMethod.Get, "/weather/details" + if (lat != null && lon != null) "?lat=$lat&lon=$lon&name=" + java.net.URLEncoder.encode(name ?: "Ort", "UTF-8") else "")
+
     suspend fun weatherAt(lat: Double, lon: Double, name: String): WeatherResponse =
         authed(HttpMethod.Get, "/weather/at?lat=$lat&lon=$lon&name=" + java.net.URLEncoder.encode(name, "UTF-8"))
 

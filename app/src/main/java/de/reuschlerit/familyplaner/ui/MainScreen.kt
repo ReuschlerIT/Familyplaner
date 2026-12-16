@@ -76,18 +76,23 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     }
     if (isInfoscreen) {
         de.reuschlerit.familyplaner.kiosk.ImmersiveMode()
-        de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(vm, layouts.firstOrNull { it.data.memberId == me?.member?.id }?.data)
-        return
+        // Kiosk: nur freigegebene Bereiche öffnen, keine Einstellungen; nach 3 Minuten zurück zur Übersicht
+        LaunchedEffect(current) {
+            val r = current ?: return@LaunchedEffect
+            if (r != "home" && de.reuschlerit.familyplaner.kiosk.Kiosk.blockedRoute(r)) { nav.popBackStack("home", false); return@LaunchedEffect }
+            if (r != "home") { kotlinx.coroutines.delay(180_000); nav.popBackStack("home", false) }
+        }
     }
 
     val visibleTabs = tabs.filter { me == null || vm.canSee(it.module) }
-    val showBar = current == null || current in visibleTabs.map { it.route } || current == "more"
+    val showBar = !isInfoscreen && (current == null || current in visibleTabs.map { it.route } || current == "more")
 
     val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalMediaUrl provides { id, thumb -> vm.mediaUrl(id, thumb) }) {
     de.reuschlerit.familyplaner.ui.theme.AppBackground(design, weather) {
     Scaffold(
+        snackbarHost = { de.reuschlerit.familyplaner.ui.components.FeedbackHost() },
         containerColor = if (de.reuschlerit.familyplaner.ui.theme.LocalBackgroundActive.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBar) Column {
@@ -117,7 +122,16 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
         },
     ) { pad ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
-            composable("home") { if (me?.member?.kidMode == true) KidHomeScreen(nav) else HomeScreen(vm, nav) }
+            composable("home") {
+                when {
+                    isInfoscreen -> de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(
+                        vm, layouts.firstOrNull { it.data.memberId == me?.member?.id }?.data,
+                        onOpen = { route -> nav.navigate(route) },
+                    )
+                    me?.member?.kidMode == true -> KidHomeScreen(nav)
+                    else -> HomeScreen(vm, nav)
+                }
+            }
             // ---------- Etappe 5a: Module Phase 2 ----------
             composable("meals", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/meals" })) { MealsScreen(nav) }
             composable("meals/wishes", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/meals/wishes" })) { MealsScreen(nav, initialTab = 2) }
@@ -137,6 +151,8 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("rides") { RidesScreen(nav) }
             composable("ride/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/ride/{id}" })) { e -> RidesScreen(nav, highlight = e.arguments?.getString("id")) }
             composable("weather-places") { WeatherPlacesScreen(nav) }
+            composable("backup") { de.reuschlerit.familyplaner.ui.screens.BackupScreen(vm, nav) }
+            composable("weather", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/weather" })) { de.reuschlerit.familyplaner.ui.weather.WeatherScreen(nav) }
             composable("household", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/household" })) { de.reuschlerit.familyplaner.ui.phase3.HouseholdScreen(nav) }
             composable("codes", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/codes" })) { de.reuschlerit.familyplaner.ui.phase3.CodesScreen(nav) }
             composable("holidays", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/holidays" })) { de.reuschlerit.familyplaner.ui.phase3.HolidaysScreen(nav) }

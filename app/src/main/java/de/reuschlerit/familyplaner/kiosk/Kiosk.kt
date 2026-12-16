@@ -38,6 +38,24 @@ object Kiosk {
     private fun aliasEnabled(c: Context) =
         c.packageManager.getComponentEnabledSetting(alias(c)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
+    /**
+     * Seiten, die ein Infoscreen nie öffnen darf (Einstellungen, Profil, Chat, Karte im Vollbild …).
+     * Freigegebene Bereiche öffnen sich aus der Karte „Weitere Bereiche“.
+     */
+    private val BLOCKED = listOf(
+        "more", "design", "profile", "devices", "members", "member", "invite", "requests", "family", "notification",
+        "location", "zones", "zone", "infoscreen", "home-layout", "permissions", "tiles", "search", "calendar-import",
+        "sos", "history", "map", "chat", "calls", "cycle", "household", "codes", "games", "game", "level", "stickers", "settings",
+        "notifications", "backup",
+    )
+
+    fun blockedRoute(route: String): Boolean {
+        val head = route.substringBefore('/').substringBefore('?')
+        // Bearbeiten und Importieren ist auf dem Infoscreen nie vorgesehen
+        if (head.endsWith("-edit") || head.endsWith("-import")) return true
+        return BLOCKED.any { head == it || head.startsWith("$it-") }
+    }
+
     fun enter(a: Activity) {
         a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (!aliasEnabled(a)) runCatching {

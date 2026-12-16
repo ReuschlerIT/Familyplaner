@@ -47,7 +47,7 @@ fun AppBackground(design: DesignSettings, weather: WeatherResponse?, content: @C
                 bmp?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
             BackgroundMode.WEATHER -> SkyBackdrop(currentSky(weather), design.weatherStyle, design.animateWeather, Modifier.fillMaxSize())
-            BackgroundMode.NONE -> {}
+            BackgroundMode.NONE -> if (design.mode == ThemeMode.SKY) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(SKY_GRADIENT)))
         }
         // Abdeckung für lesbaren Text: bei Bild/Wetter einstellbar, bei Farben im dunklen Design automatisch
         val dim = when (design.background) {
@@ -58,6 +58,7 @@ fun AppBackground(design: DesignSettings, weather: WeatherResponse?, content: @C
                 val darkSky = currentSky(weather) in setOf(Sky.NIGHT_CLEAR, Sky.NIGHT_CLOUDY, Sky.STORM, Sky.RAIN, Sky.CLOUDY)
                 if (darkSky != dark) maxOf(design.bgDim, 0.55f) else design.bgDim
             }
+            BackgroundMode.NONE -> 0f
             // Helle Farbe im dunklen Design abdunkeln; ist die Farbe selbst schon dunkel, bleibt sie, wie gewählt.
             else -> if (dark && !design.colorBackgroundIsDark) 0.7f else 0f
         }

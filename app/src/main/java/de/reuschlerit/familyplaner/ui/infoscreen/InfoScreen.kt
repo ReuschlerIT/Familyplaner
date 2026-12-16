@@ -1,26 +1,37 @@
 package de.reuschlerit.familyplaner.ui.infoscreen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.FamilyViewModel
-import de.reuschlerit.familyplaner.ui.components.MemberAvatar
+import de.reuschlerit.familyplaner.ui.components.Avatar
+import de.reuschlerit.familyplaner.ui.components.ServerImage
+import de.reuschlerit.familyplaner.ui.home.ModuleCatalog
+import de.reuschlerit.familyplaner.ui.modules.LessonRow
 import de.reuschlerit.familyplaner.ui.modules.ModulesViewModel
 import de.reuschlerit.familyplaner.ui.screens.expand
 import de.reuschlerit.familyplaner.ui.screens.onDay
@@ -46,7 +57,7 @@ private inline fun <reified E : Enum<E>> enumOr(name: String, def: E): E = enumV
 
 /** Design-Einstellungen aus der Vorgabe der Eltern (das Tablet selbst hat keine eigenen). */
 fun InfoscreenConfig.toDesign(night: Boolean, bgImagePath: String?): DesignSettings = DesignSettings(
-    mode = when (theme) { "DARK" -> ThemeMode.DARK; "NIGHT" -> if (night) ThemeMode.DARK else ThemeMode.LIGHT; else -> ThemeMode.LIGHT },
+    mode = when (theme) { "DARK" -> ThemeMode.DARK; "SKY" -> ThemeMode.SKY; "NIGHT" -> if (night) ThemeMode.DARK else ThemeMode.LIGHT; else -> ThemeMode.LIGHT },
     accent = enumOr(accent, Accent.GREEN),
     corners = enumOr(corners, CornerStyle.ROUND),
     fontScale = textScale,
@@ -79,13 +90,17 @@ private fun rememberInfoBackground(vm: FamilyViewModel, mediaId: String?): Strin
     return path
 }
 
+/** Route eines Bereichs für die Karte „Weitere Bereiche“. */
+fun infoAppRoute(module: Module): String? = ModuleCatalog.all.firstOrNull { it.module == module }?.route
+fun infoAppTitle(module: Module): String = ModuleCatalog.all.firstOrNull { it.module == module }?.title ?: module.name
+
 /**
- * Infoscreen für ein Tablet an der Wand: große Übersicht für die ganze Familie.
- * Alles – Karten, Reihenfolge, Design, Hintergrund, Wetter, Nachtruhe – legen die Eltern unter
- * Mehr → Infoscreens fest. Auf dem Tablet gibt es keine Einstellungen; [preview] = Vorschau in der Eltern-App.
+ * Infoscreen für ein Tablet an der Wand. Alles – Karten, Größen, Reihenfolge, Person, Design, Hintergrund,
+ * Wetter, Nachtruhe – legen die Eltern unter Mehr → Infoscreens fest. Auf dem Tablet gibt es keine Einstellungen.
+ * [preview] = Vorschau in der Eltern-App, [onOpen] öffnet einen freigegebenen Bereich (Route).
  */
 @Composable
-fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = false, mvm: ModulesViewModel = hiltViewModel()) {
+fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = false, onOpen: ((String) -> Unit)? = null, mvm: ModulesViewModel = hiltViewModel()) {
     val cfg = layout?.info ?: InfoscreenConfig()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(cfg.showSeconds) { while (true) { now = System.currentTimeMillis(); delay(if (cfg.showSeconds) 1_000 else 15_000) } }
@@ -109,7 +124,12 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
 
     FamilyplanerTheme(override = design) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            AppBackground(design, weather) { InfoGrid(vm, mvm, layout, cfg, now) }
+            AppBackground(design, weather) {
+                Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                    if ("clock" in HomeLayouts.infoCards(layout)) InfoHeader(vm, cfg, now)
+                    InfoGrid(vm, mvm, layout, cfg, now, preview, onOpen, Modifier.weight(1f))
+                }
+            }
             val u = update
             if (!preview && !owner && (u is de.reuschlerit.familyplaner.update.AppUpdater.State.Available || u is de.reuschlerit.familyplaner.update.AppUpdater.State.Ready ||
                     u is de.reuschlerit.familyplaner.update.AppUpdater.State.Failed)) {
@@ -131,153 +151,285 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
     }
 }
 
+/** Feste Kopfzeile: Uhr links, Datum daneben oder (auf Wunsch) mittig, Überschrift rechts. Scrollt nicht mit. */
 @Composable
-private fun InfoGrid(vm: FamilyViewModel, mvm: ModulesViewModel, layout: HomeLayoutData?, cfg: InfoscreenConfig, now: Long) {
+private fun InfoHeader(vm: FamilyViewModel, cfg: InfoscreenConfig, now: Long) {
+    val me by vm.me.collectAsStateWithLifecycle()
+    val members by vm.members.collectAsStateWithLifecycle()
+    val today = now.local().toLocalDate()
+    val time = now.local().format(DateTimeFormatter.ofPattern(if (cfg.showSeconds) "HH:mm:ss" else "HH:mm", DE))
+    val person = members.firstOrNull { it.id == cfg.forMemberId }
+    val title = cfg.title.ifBlank { person?.let { "Für ${it.name}" } ?: me?.family?.name ?: "" }
+    val date: @Composable (Alignment.Horizontal) -> Unit = { align ->
+        Column(horizontalAlignment = align) {
+            Text(today.format(DateTimeFormatter.ofPattern("EEEE", DE)), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+            Text(today.format(DateTimeFormatter.ofPattern("d. MMMM yyyy", DE)), fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    val titleText: @Composable () -> Unit = {
+        if (title.isNotBlank()) Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 360.dp))
+    }
+    if (cfg.dateCentered) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Text(time, fontSize = 72.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterStart))
+            Box(Modifier.align(Alignment.Center)) { date(Alignment.CenterHorizontally) }
+            Box(Modifier.align(Alignment.CenterEnd)) { titleText() }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(time, fontSize = 72.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.padding(start = 20.dp).weight(1f)) { date(Alignment.Start) }
+            titleText()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InfoGrid(
+    vm: FamilyViewModel, mvm: ModulesViewModel, layout: HomeLayoutData?, cfg: InfoscreenConfig, now: Long,
+    preview: Boolean, onOpen: ((String) -> Unit)?, modifier: Modifier,
+) {
     val events by vm.events.collectAsStateWithLifecycle()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val shopping by vm.shopping.collectAsStateWithLifecycle()
     val pins by vm.pins.collectAsStateWithLifecycle()
     val statuses by vm.statuses.collectAsStateWithLifecycle()
-    val members by vm.members.collectAsStateWithLifecycle()
+    val allMembers by vm.members.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
     val meals by mvm.meals.collectAsStateWithLifecycle()
-    val me by vm.me.collectAsStateWithLifecycle()
+    val timetables by mvm.timetables.collectAsStateWithLifecycle()
+    val changes by mvm.timetableChanges.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // Standorte für „Wer ist wo“ (Zone, wenn kein Status gesetzt ist)
+    var locations by remember { mutableStateOf<List<MemberLocation>>(emptyList()) }
+    if (!preview || vm.canSee(Module.MAP)) LaunchedEffect(Unit) { while (true) { locations = mvm.latestLocations(); delay(120_000) } }
     val today = now.local().toLocalDate()
     val max = cfg.maxItems
+    val pid = cfg.forMemberId?.takeIf { id -> allMembers.any { it.id == id } }
+    // Für eine Person: nur ihre Termine (und die ohne Personen), ihre Aufgaben, ihr Status und Standort
+    val people = if (pid != null) allMembers.filter { it.id == pid } else allMembers
+    fun EventData.forPerson() = pid == null || memberIds.isEmpty() || pid in memberIds
 
-    val cards = HomeLayouts.infoCards(layout).filter { key ->
-        when (key) {
+    val cards = HomeLayouts.infoCards(layout).filter { it != "clock" }.filter { key ->
+        preview || when (key) {
             "today", "week" -> vm.canSee(Module.CALENDAR)
             "tasks" -> vm.canSee(Module.TASKS)
             "meals" -> vm.canSee(Module.MEALS)
             "shopping" -> vm.canSee(Module.SHOPPING)
             "pins" -> vm.canSee(Module.PINBOARD)
-            "members" -> vm.canSee(Module.MAP)
+            "members", "map" -> vm.canSee(Module.MAP)
+            "timetable" -> vm.canSee(Module.TIMETABLE)
+            "calls" -> vm.canSee(Module.CALLS)
             else -> true
         }
     }
-    val card = InfoCardStyle(cfg)
+    val style = InfoCardStyle(cfg)
+    val gap = 16.dp
 
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(cfg.cardWidth.dp),
-        modifier = Modifier.fillMaxSize().systemBarsPadding(),
-        contentPadding = PaddingValues(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalItemSpacing = 16.dp,
-    ) {
-        cards.forEach { key ->
-            when (key) {
-                "clock" -> item(span = StaggeredGridItemSpan.FullLine) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(now.local().format(DateTimeFormatter.ofPattern(if (cfg.showSeconds) "HH:mm:ss" else "HH:mm", DE)), fontSize = 72.sp, fontWeight = FontWeight.Bold)
-                        Column(Modifier.padding(start = 20.dp).weight(1f)) {
-                            Text(today.format(DateTimeFormatter.ofPattern("EEEE", DE)), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                            Text(today.format(DateTimeFormatter.ofPattern("d. MMMM yyyy", DE)), fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        val title = cfg.title.ifBlank { me?.family?.name ?: "" }
-                        if (title.isNotBlank()) Text(title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 360.dp))
-                    }
-                }
-                "weather" -> item {
-                    InfoCard("Wetter${weather?.placeName?.let { " · $it" } ?: ""}", card) {
-                        val w = weather
-                        if (w == null) Muted("Noch keine Wetterdaten.")
-                        else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(weatherEmoji(w.currentCode), fontSize = 48.sp)
-                                Text(" %.0f°".format(w.currentTemp), fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                                Text("  ${w.description}", fontSize = 20.sp, modifier = Modifier.weight(1f))
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val cols = cfg.columns.coerceIn(1, 6)
+        // 1 dp Reserve gegen Rundung, sonst rutscht die letzte Kachel einer Zeile in die nächste
+        val colW = (maxWidth - 41.dp - gap * (cols - 1)) / cols
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                cards.forEach { key ->
+                    val o = cfg.card(key)
+                    val w = o.width.coerceIn(1, cols)
+                    val size = Modifier.width(colW * w + gap * (w - 1))
+                        .then(if (o.height > 0) Modifier.height(cfg.rowHeight.dp * o.height + gap * (o.height - 1)) else Modifier)
+                    val fixed = o.height > 0
+                    when (key) {
+                        "weather" -> InfoCard("Wetter${weather?.placeName?.let { " · $it" } ?: ""}", style, size, fixed) {
+                            val wd = weather
+                            if (wd == null) Muted("Noch keine Wetterdaten.")
+                            else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(weatherEmoji(wd.currentCode), fontSize = 48.sp)
+                                    Text(" %.0f°".format(wd.currentTemp), fontSize = 44.sp, fontWeight = FontWeight.Bold)
+                                    Text("  ${wd.description}", fontSize = 20.sp, modifier = Modifier.weight(1f))
+                                }
+                                if (wd.tip.isNotBlank()) Muted(wd.tip)
+                                if (cfg.forecastDays > 0) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    wd.days.take(cfg.forecastDays).forEach { d ->
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(runCatching { LocalDate.parse(d.date).format(DateTimeFormatter.ofPattern("EE", DE)) }.getOrDefault(""), fontSize = 16.sp)
+                                            Text(weatherEmoji(d.code), fontSize = 26.sp)
+                                            Text("%.0f° / %.0f°".format(d.maxTemp, d.minTemp), fontSize = 15.sp)
+                                        }
+                                    }
+                                }
                             }
-                            if (w.tip.isNotBlank()) Muted(w.tip)
-                            if (cfg.forecastDays > 0) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                w.days.take(cfg.forecastDays).forEach { d ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(runCatching { LocalDate.parse(d.date).format(DateTimeFormatter.ofPattern("EE", DE)) }.getOrDefault(""), fontSize = 16.sp)
-                                        Text(weatherEmoji(d.code), fontSize = 26.sp)
-                                        Text("%.0f° / %.0f°".format(d.maxTemp, d.minTemp), fontSize = 15.sp)
+                        }
+                        "today" -> InfoCard("Termine heute", style, size, fixed) {
+                            val list = events.onDay(today).filter { it.data.forPerson() }
+                            if (list.isEmpty()) Muted("Heute stehen keine Termine an.")
+                            list.take(max).forEach { e -> EventLine(e.data, vm, showDay = false, avatars = o.images) }
+                        }
+                        "week" -> InfoCard("Nächste 7 Tage", style, size, fixed) {
+                            val list = events.expand(today.plusDays(1), today.plusDays(8)).filter { it.data.forPerson() }.sortedBy { it.data.start }
+                            if (list.isEmpty()) Muted("Keine Termine in den nächsten Tagen.")
+                            list.take(max).forEach { e -> EventLine(e.data, vm, showDay = true, avatars = o.images) }
+                        }
+                        "tasks" -> InfoCard("Offene Aufgaben", style, size, fixed) {
+                            val canCheck = o.interact && (preview || vm.canWrite(Module.TASKS))
+                            val open = tasks.filter { it.data.doneAt == null && (pid == null || it.data.assigneeId == pid) }
+                                .sortedBy { it.data.dueAt ?: Long.MAX_VALUE }
+                            if (open.isEmpty()) Muted("Alles erledigt 🎉")
+                            open.take(max).forEach { t ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                                    if (canCheck) Checkbox(false, { if (!preview) vm.toggleTask(t) })
+                                    PersonAvatar(vm.member(t.data.assigneeId), 30.dp, o.images)
+                                    Text(t.data.title, fontSize = 19.sp, modifier = Modifier.padding(start = 10.dp).weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    t.data.dueAt?.let { d ->
+                                        Text(d.local().format(DateTimeFormatter.ofPattern("d.M.", DE)), fontSize = 16.sp,
+                                            color = if (d < now) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.7f))
+                                    }
+                                }
+                            }
+                        }
+                        "meals" -> InfoCard("Essensplan", style, size, fixed) {
+                            listOf(today to "Heute", today.plusDays(1) to "Morgen").forEach { (day, label) ->
+                                val list = meals.filter { it.data.date == day.toString() }.sortedBy { it.data.slot.ordinal }
+                                Text(label, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp))
+                                if (list.isEmpty()) Muted("Noch nichts geplant.")
+                                list.forEach { m ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                                        val img = m.data.imageMediaId
+                                        if (o.images && img != null) ServerImage(img, thumb = true, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)))
+                                        else Text(m.data.emoji ?: "🍽", fontSize = 26.sp)
+                                        Column(Modifier.padding(start = 10.dp)) {
+                                            Text(m.data.slot.label, fontSize = 14.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
+                                            Text(m.data.title, fontSize = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        "shopping" -> InfoCard("Einkaufsliste", style, size, fixed) {
+                            val canEdit = o.interact && (preview || vm.canWrite(Module.SHOPPING))
+                            var adding by remember { mutableStateOf(false) }
+                            val open = shopping.filter { !it.data.checked }
+                            if (open.isEmpty()) Muted("Nichts zu besorgen.")
+                            open.take(max).forEach { s ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (canEdit) Checkbox(false, { if (!preview) vm.toggleShopping(s) })
+                                    Text((if (canEdit) "" else "• ") + s.data.name + (s.data.quantity?.let { " ($it)" } ?: ""), fontSize = 19.sp)
+                                }
+                            }
+                            if (open.size > max) Muted("… und ${open.size - max} weitere")
+                            if (canEdit) FilledTonalButton(onClick = { if (!preview) adding = true }, modifier = Modifier.padding(top = 6.dp)) {
+                                Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Etwas fehlt")
+                            }
+                            if (adding) AddShoppingDialog(onDismiss = { adding = false }) { name -> vm.addShopping(name); adding = false }
+                        }
+                        "members" -> InfoCard(if (pid != null) "Wo bin ich?" else "Wer ist wo", style, size, fixed) {
+                            if (people.isEmpty()) Muted("Keine Familienmitglieder.")
+                            people.forEach { m ->
+                                val st = WhereIs.effective(m.id, statuses.map { it.data }, locations, now)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                                    PersonAvatar(m, 40.dp, o.images)
+                                    Text(m.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp).weight(1f))
+                                    Text(st?.let { "${it.emoji} ${it.text}" } ?: "–", fontSize = 18.sp)
+                                }
+                            }
+                        }
+                        "pins" -> InfoCard("Pinnwand", style, size, fixed) {
+                            val list = pins.filter { it.data.expiresAt == null || it.data.expiresAt!! > now }
+                                .sortedWith(compareBy({ !it.data.pinned }, { -it.updatedAt }))
+                            if (list.isEmpty()) Muted("Keine Notizen.")
+                            list.take(max).forEach { p ->
+                                Column(Modifier.padding(vertical = 4.dp)) {
+                                    if (p.data.text.isNotBlank()) Text((if (p.data.pinned) "📌 " else "• ") + p.data.text, fontSize = 18.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                    val img = p.data.mediaId
+                                    if (o.images && img != null) ServerImage(img, thumb = false,
+                                        modifier = Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(max = 220.dp).aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp)))
+                                }
+                            }
+                        }
+                        "timetable" -> InfoCard("Stundenplan heute", style, size, fixed) {
+                            val kids = timetables.filter { pid == null || it.data.memberId == pid }
+                            var any = false
+                            kids.forEach { t ->
+                                val lessons = Timetables.lessonsOn(t.data, changes.map { it.data }.filter { it.memberId == t.data.memberId }, today)
+                                if (lessons.isEmpty()) return@forEach
+                                any = true
+                                if (pid == null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                                    PersonAvatar(vm.member(t.data.memberId), 28.dp, o.images)
+                                    Text(vm.member(t.data.memberId)?.name ?: "", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
+                                }
+                                lessons.forEach { LessonRow(it) }
+                            }
+                            if (!any) Muted("Heute keine Schule.")
+                        }
+                        "map" -> InfoCard("Wo ist wer?", style, size.then(if (fixed) Modifier else Modifier.height(cfg.rowHeight.dp * 2 + gap)), fixed = true, scroll = false) {
+                            if (preview && !vm.canSee(Module.MAP)) Muted("Karte") else
+                                InfoMap(vm, people, simple = cfg.mapMode == "SIMPLE", showAvatars = o.images, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)))
+                        }
+                        "calls" -> InfoCard("Anrufen", style, size, fixed) {
+                            val targets = allMembers.filter { it.id != pid }
+                            if (targets.isEmpty()) Muted("Niemand zum Anrufen.")
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                targets.forEach { m ->
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.clickable(enabled = !preview) {
+                                            (context as? android.app.Activity)?.let { a -> de.reuschlerit.familyplaner.call.CallActivity.callInTask(a, m.id) }
+                                        },
+                                    ) {
+                                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            PersonAvatar(m, 40.dp, o.images)
+                                            Text(m.name, fontSize = 19.sp, modifier = Modifier.padding(horizontal = 10.dp))
+                                            Icon(Icons.Default.Call, "Anrufen")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        "apps" -> InfoCard("Weitere Bereiche", style, size, fixed) {
+                            val apps = cfg.apps.mapNotNull { n -> Module.entries.firstOrNull { it.name == n } }
+                                .filter { preview || vm.canSee(it) }
+                            if (apps.isEmpty()) Muted("Noch keine Bereiche ausgewählt.")
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                apps.forEach { mod ->
+                                    val entry = ModuleCatalog.all.firstOrNull { it.module == mod }
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp), color = Color(entry?.color ?: 0xFF607D8B).copy(alpha = 0.18f),
+                                        modifier = Modifier.clickable(enabled = !preview && onOpen != null) { infoAppRoute(mod)?.let { onOpen?.invoke(it) } },
+                                    ) {
+                                        Column(Modifier.padding(14.dp).widthIn(min = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            entry?.icon?.let { Icon(it, null, tint = Color(entry.color), modifier = Modifier.size(36.dp)) }
+                                            Text(infoAppTitle(mod), fontSize = 16.sp, textAlign = TextAlign.Center)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-                "today" -> item {
-                    InfoCard("Termine heute", card) {
-                        val list = events.onDay(today)
-                        if (list.isEmpty()) Muted("Heute stehen keine Termine an.")
-                        list.take(max).forEach { e -> EventLine(e.data, vm, showDay = false) }
-                    }
-                }
-                "week" -> item {
-                    InfoCard("Nächste 7 Tage", card) {
-                        val list = events.expand(today.plusDays(1), today.plusDays(8)).sortedBy { it.data.start }
-                        if (list.isEmpty()) Muted("Keine Termine in den nächsten Tagen.")
-                        list.take(max).forEach { e -> EventLine(e.data, vm, showDay = true) }
-                    }
-                }
-                "tasks" -> item {
-                    InfoCard("Offene Aufgaben", card) {
-                        val open = tasks.filter { it.data.doneAt == null }.sortedBy { it.data.dueAt ?: Long.MAX_VALUE }
-                        if (open.isEmpty()) Muted("Alles erledigt 🎉")
-                        open.take(max).forEach { t ->
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
-                                MemberAvatar(t.data.assigneeId?.let { vm.member(it) }, 30.dp)
-                                Text(t.data.title, fontSize = 19.sp, modifier = Modifier.padding(start = 10.dp).weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                t.data.dueAt?.let { d ->
-                                    Text(d.local().format(DateTimeFormatter.ofPattern("d.M.", DE)), fontSize = 16.sp,
-                                        color = if (d < now) MaterialTheme.colorScheme.error else LocalContentColor.current.copy(alpha = 0.7f))
-                                }
-                            }
-                        }
-                    }
-                }
-                "meals" -> item {
-                    InfoCard("Essensplan", card) {
-                        listOf(today to "Heute", today.plusDays(1) to "Morgen").forEach { (day, label) ->
-                            val list = meals.filter { it.data.date == day.toString() }.sortedBy { it.data.slot.ordinal }
-                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(top = 4.dp))
-                            if (list.isEmpty()) Muted("Noch nichts geplant.")
-                            list.forEach { m -> Text("${m.data.emoji ?: "🍽"}  ${m.data.slot.label}: ${m.data.title}", fontSize = 19.sp) }
-                        }
-                    }
-                }
-                "shopping" -> item {
-                    InfoCard("Einkaufsliste", card) {
-                        val open = shopping.filter { !it.data.checked }
-                        if (open.isEmpty()) Muted("Nichts zu besorgen.")
-                        open.take(max).forEach { s -> Text("• ${s.data.name}${s.data.quantity?.let { " ($it)" } ?: ""}", fontSize = 19.sp) }
-                        if (open.size > max) Muted("… und ${open.size - max} weitere")
-                    }
-                }
-                "members" -> item {
-                    InfoCard("Wer ist wo", card) {
-                        if (members.isEmpty()) Muted("Keine Familienmitglieder.")
-                        members.forEach { m ->
-                            val st = statuses.firstOrNull { it.data.memberId == m.id && it.data.isCurrent(now) }?.data
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                                MemberAvatar(m, 36.dp)
-                                Text(m.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp).weight(1f))
-                                Text(st?.let { "${it.emoji} ${it.text}" } ?: "–", fontSize = 18.sp)
-                            }
-                        }
-                    }
-                }
-                "pins" -> item {
-                    InfoCard("Pinnwand", card) {
-                        val list = pins.filter { it.data.expiresAt == null || it.data.expiresAt!! > now }
-                            .sortedWith(compareBy({ !it.data.pinned }, { -it.updatedAt }))
-                        if (list.isEmpty()) Muted("Keine Notizen.")
-                        list.take(max).forEach { p -> Text((if (p.data.pinned) "📌 " else "• ") + p.data.text, fontSize = 18.sp, maxLines = 4, overflow = TextOverflow.Ellipsis) }
-                    }
-                }
             }
-        }
-        if (cards.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) {
-            Muted("Für diesen Infoscreen ist noch nichts ausgewählt. Ein Elternteil richtet ihn unter Mehr → Infoscreens ein.")
+            if (cards.isEmpty()) Muted("Für diesen Infoscreen ist noch nichts ausgewählt. Ein Elternteil richtet ihn unter Mehr → Infoscreens ein.")
         }
     }
 }
+
+@Composable
+private fun AddShoppingDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Was fehlt?") },
+        text = { OutlinedTextField(name, { name = it.take(80) }, singleLine = true, placeholder = { Text("z. B. Milch") }, modifier = Modifier.fillMaxWidth()) },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onAdd(name.trim()) }) { Text("Auf die Liste") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+/** Profilbild (oder nur der Anfangsbuchstabe, wenn Bilder für diese Karte aus sind). */
+@Composable
+private fun PersonAvatar(m: MemberDto?, size: Dp, images: Boolean) =
+    Avatar(m?.name ?: "?", m?.color ?: "#9CA3AF", size, mediaId = if (images) m?.avatarMediaId else null)
 
 /** Kartenfarbe und Deckkraft aus der Vorgabe. */
 private class InfoCardStyle(cfg: InfoscreenConfig) {
@@ -286,11 +438,14 @@ private class InfoCardStyle(cfg: InfoscreenConfig) {
 }
 
 @Composable
-private fun InfoCard(title: String, style: InfoCardStyle, content: @Composable ColumnScope.() -> Unit) {
+private fun InfoCard(title: String, style: InfoCardStyle, modifier: Modifier, fixed: Boolean, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val base = style.custom ?: MaterialTheme.colorScheme.surface
     val fg = if (style.custom != null) (if (style.custom.luminance() > 0.45f) Color(0xFF1B1B1B) else Color.White) else MaterialTheme.colorScheme.onSurface
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = base.copy(alpha = style.alpha), contentColor = fg)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = base.copy(alpha = style.alpha), contentColor = fg)) {
+        Column(
+            Modifier.padding(18.dp).then(if (fixed && scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
             content()
         }
@@ -301,13 +456,14 @@ private fun InfoCard(title: String, style: InfoCardStyle, content: @Composable C
 private fun Muted(text: String) = Text(text, fontSize = 18.sp, color = LocalContentColor.current.copy(alpha = 0.7f))
 
 @Composable
-private fun EventLine(e: EventData, vm: FamilyViewModel, showDay: Boolean) {
+private fun EventLine(e: EventData, vm: FamilyViewModel, showDay: Boolean, avatars: Boolean) {
     val start = e.start.local()
     val time = if (e.allDay) "ganztags" else start.format(timeFmt)
     val day = if (showDay) start.format(DateTimeFormatter.ofPattern("EE d.M. ", DE)) else ""
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
         Text("$day$time", fontSize = 17.sp, color = MaterialTheme.colorScheme.primary, modifier = Modifier.widthIn(min = if (showDay) 130.dp else 80.dp))
-        Text(e.title, fontSize = 19.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Row { e.memberIds.take(3).forEach { id -> MemberAvatar(vm.member(id), 26.dp, Modifier.padding(start = 2.dp)) } }
+        Text(e.title, fontSize = 19.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textDecoration = TextDecoration.None)
+        Row { e.memberIds.take(3).forEach { id -> Box(Modifier.padding(start = 2.dp)) { PersonAvatar(vm.member(id), 26.dp, avatars) } } }
     }
 }

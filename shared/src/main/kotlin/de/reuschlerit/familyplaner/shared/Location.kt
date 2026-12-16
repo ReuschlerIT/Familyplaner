@@ -104,6 +104,9 @@ data class MapConfig(
     /** Satellitenbilder als Rasterkacheln ({z}/{x}/{y}); null = keine Satellitenansicht. */
     val satelliteTiles: String? = null,
     val satelliteAttribution: String? = null,
+    /** Einfache Straßenkarte als Rasterkacheln ({z}/{x}/{y} bzw. {z}/{y}/{x}) für alte Tablets ohne OpenGL ES 3. */
+    val streetTiles: String? = null,
+    val streetAttribution: String? = null,
 )
 
 // ====================== Sicherheitszonen ======================

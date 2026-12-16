@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -157,10 +159,11 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
     var cfg by remember(saved == null) { mutableStateOf(saved?.info ?: InfoscreenConfig()) }
     var rows by remember(saved == null) {
         mutableStateOf(HomeLayouts.INFO_CARDS.let { all ->
-            val hidden = saved?.hidden.orEmpty().toSet()
-            HomeLayouts.infoCards(saved?.copy(hidden = emptyList())).map { k -> CardRow(k, all.first { it.first == k }.second, HomeLayouts.INFO_PREFIX + k !in hidden) }
+            HomeLayouts.infoCardsAll(saved).map { (k, vis) -> CardRow(k, all.first { it.first == k }.second, vis) }
         })
     }
+    var editCard by remember { mutableStateOf<String?>(null) }
+    val members by vm.members.collectAsStateWithLifecycle()
     var info by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var uploading by remember { mutableStateOf(false) }
@@ -198,34 +201,40 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                 }
             }
 
-            item { Section("Karten (Reihenfolge mit den Pfeilen)") }
-            itemsIndexed(rows, key = { _, r -> r.key }) { i, r ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(r.visible, { v -> rows = rows.toMutableList().also { it[i] = r.copy(visible = v) }; info = null })
-                    Text(r.title, Modifier.weight(1f))
-                    IconButton(enabled = i > 0, onClick = { rows = rows.toMutableList().also { val x = it[i]; it[i] = it[i - 1]; it[i - 1] = x } }) { Icon(Icons.Default.KeyboardArrowUp, "Nach oben") }
-                    IconButton(enabled = i < rows.lastIndex, onClick = { rows = rows.toMutableList().also { val x = it[i]; it[i] = it[i + 1]; it[i + 1] = x } }) { Icon(Icons.Default.KeyboardArrowDown, "Nach unten") }
-                }
-            }
             item {
-                Labeled("Höchstens ${cfg.maxItems} Einträge je Karte")
+                Section("Für wen?")
+                Chips(listOf("" to "Ganze Familie") + members.map { it.id to it.name }, cfg.forMemberId ?: "") { v ->
+                    upd { it.copy(forMemberId = v.ifBlank { null }) }
+                }
+                Text(
+                    if (cfg.forMemberId == null) "Zeigt Termine, Aufgaben, Stundenpläne und Standorte aller."
+                    else "Zeigt nur Termine, Aufgaben, Stundenplan, Status und Standort dieser Person (z. B. Tablet im Kinderzimmer). Essensplan, Einkaufsliste und Pinnwand bleiben für alle.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            item {
+                Section("Kacheln")
+                Text("Tippe auf eine Kachel, um sie ein- oder auszublenden, ihre Größe und Position zu ändern und weitere Einstellungen vorzunehmen.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Labeled("Spalten: ${cfg.columns}")
+                Slider(cfg.columns.toFloat(), { v -> upd { it.copy(columns = v.toInt()) } }, valueRange = 1f..6f, steps = 4)
+                Labeled("Höhe einer Zeile: ${cfg.rowHeight}")
+                Slider(cfg.rowHeight.toFloat(), { v -> upd { it.copy(rowHeight = (v / 10).toInt() * 10) } }, valueRange = 80f..600f)
+                Labeled("Höchstens ${cfg.maxItems} Einträge je Kachel")
                 Slider(cfg.maxItems.toFloat(), { v -> upd { it.copy(maxItems = v.toInt()) } }, valueRange = 3f..30f, steps = 26)
-                OutlinedTextField(cfg.title, { t -> upd { it.copy(title = t.take(60)) } }, label = { Text("Überschrift neben der Uhr (leer = Familienname)") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                SwitchRow("Uhr mit Sekunden", cfg.showSeconds) { v -> upd { it.copy(showSeconds = v) } }
+                TileGrid(rows, cfg) { editCard = it }
             }
 
             item {
                 Section("Design")
-                Chips(listOf("LIGHT" to "Hell", "DARK" to "Dunkel", "NIGHT" to "Nachts dunkel"), cfg.theme) { v -> upd { it.copy(theme = v) } }
+                Chips(listOf("LIGHT" to "Hell", "DARK" to "Dunkel", "NIGHT" to "Nachts dunkel", "SKY" to "Wetter-Blau"), cfg.theme) { v -> upd { it.copy(theme = v) } }
                 Labeled("Akzentfarbe")
                 Chips(Accent.entries.map { it.name to it.label }, cfg.accent) { v -> upd { it.copy(accent = v) } }
                 Labeled("Ecken")
                 Chips(CornerStyle.entries.map { it.name to it.label }, cfg.corners) { v -> upd { it.copy(corners = v) } }
                 Labeled("Schriftgröße: ${(cfg.textScale * 100).toInt()} %")
                 Slider(cfg.textScale, { v -> upd { it.copy(textScale = (v * 20).toInt() / 20f) } }, valueRange = 0.7f..2.2f)
-                Labeled("Kartenbreite: ${cfg.cardWidth} (kleiner = mehr Spalten)")
-                Slider(cfg.cardWidth.toFloat(), { v -> upd { it.copy(cardWidth = (v / 10).toInt() * 10) } }, valueRange = 220f..700f)
                 Labeled("Deckkraft der Karten: ${(cfg.cardAlpha * 100).toInt()} %")
                 Slider(cfg.cardAlpha, { v -> upd { it.copy(cardAlpha = (v * 20).toInt() / 20f) } }, valueRange = 0.3f..1f)
                 SwitchRow("Eigene Kartenfarbe", cfg.cardColor != null) { v -> upd { it.copy(cardColor = if (v) 0xFFFFFFFF else null) } }
@@ -295,6 +304,17 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
         }
     }
 
+    editCard?.let { key ->
+        val idx = rows.indexOfFirst { it.key == key }
+        if (idx >= 0) CardDialog(
+            row = rows[idx], cfg = cfg, first = idx == 0, last = idx == rows.lastIndex,
+            onVisible = { v -> rows = rows.toMutableList().also { it[idx] = it[idx].copy(visible = v) }; info = null },
+            onMove = { d -> val j = idx + d; if (j in rows.indices) rows = rows.toMutableList().also { val x = it[idx]; it[idx] = it[j]; it[j] = x }; info = null },
+            onConfig = { change -> upd(change) },
+            onDismiss = { editCard = null },
+        )
+    }
+
     if (preview) {
         Dialog(onDismissRequest = { preview = false }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
             Box(Modifier.fillMaxSize()) {
@@ -347,4 +367,114 @@ private fun Palette(selected: Long, onPick: (Long) -> Unit) {
             ) { if (sel) Icon(Icons.Default.Check, "Ausgewählt", tint = if (Color(c).luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp)) }
         }
     }
+}
+
+/** Verkleinertes Raster der Kacheln, wie auf dem Tablet angeordnet. Antippen öffnet die Einstellungen der Kachel. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TileGrid(rows: List<CardRow>, cfg: InfoscreenConfig, onTap: (String) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        val cols = cfg.columns.coerceIn(1, 6)
+        val gap = 6.dp
+        val colW = (maxWidth - 1.dp - gap * (cols - 1)) / cols
+        val unitH = 44.dp
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+            rows.forEach { r ->
+                val o = cfg.card(r.key)
+                val w = if (r.key == "clock") cols else o.width.coerceIn(1, cols)
+                val h = if (r.key == "clock") 1 else o.height.coerceAtLeast(0)
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (r.visible) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.width(colW * w + gap * (w - 1)).height(if (h == 0) unitH * 1.5f else unitH * h + gap * (h - 1)).clickable { onTap(r.key) },
+                ) {
+                    Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.Center) {
+                        Text(r.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                            color = if (r.visible) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            when {
+                                !r.visible -> "ausgeblendet"
+                                r.key == "clock" -> "oben, fest"
+                                else -> "$w × ${if (h == 0) "auto" else h}"
+                            },
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Einstellungen einer Kachel: sichtbar, Position, Größe und was die Kachel kann. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardDialog(
+    row: CardRow, cfg: InfoscreenConfig, first: Boolean, last: Boolean,
+    onVisible: (Boolean) -> Unit, onMove: (Int) -> Unit, onConfig: ((InfoscreenConfig) -> InfoscreenConfig) -> Unit, onDismiss: () -> Unit,
+) {
+    val o = cfg.card(row.key)
+    fun setCard(change: (InfoCardOptions) -> InfoCardOptions) = onConfig { c -> c.copy(cards = c.cards + (row.key to change(c.card(row.key)))) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(row.title) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SwitchRow("Anzeigen", row.visible, onVisible)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !first, onClick = { onMove(-1) }) { Text("◀ Nach vorne") }
+                    OutlinedButton(enabled = !last, onClick = { onMove(1) }) { Text("Nach hinten ▶") }
+                }
+                if (row.key == "clock") {
+                    Text("Die Uhr steht immer fest oben und scrollt nicht mit.", style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = { onConfig { it.copy(dateCentered = !it.dateCentered) } }) {
+                        Text(if (cfg.dateCentered) "Datum wieder neben die Uhr" else "Datum oben mittig setzen")
+                    }
+                    SwitchRow("Uhr mit Sekunden", cfg.showSeconds) { v -> onConfig { it.copy(showSeconds = v) } }
+                    OutlinedTextField(cfg.title, { t -> onConfig { it.copy(title = t.take(60)) } }, label = { Text("Überschrift rechts (leer = automatisch)") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Labeled("Breite: ${o.width.coerceAtMost(cfg.columns)} von ${cfg.columns} Spalten")
+                    Slider(o.width.coerceIn(1, cfg.columns).toFloat(), { v -> setCard { it.copy(width = v.toInt()) } },
+                        valueRange = 1f..cfg.columns.coerceAtLeast(2).toFloat(), steps = (cfg.columns - 2).coerceAtLeast(0), enabled = cfg.columns > 1)
+                    Labeled(if (o.height == 0) "Höhe: automatisch (so hoch wie der Inhalt)" else "Höhe: ${o.height} Zeile(n)")
+                    Slider(o.height.toFloat(), { v -> setCard { it.copy(height = v.toInt()) } }, valueRange = 0f..6f, steps = 5)
+                }
+                when (row.key) {
+                    "meals" -> SwitchRow("Bilder der Gerichte zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                    "pins" -> SwitchRow("Bilder der Zettel zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                    "tasks" -> {
+                        SwitchRow("Profilbilder zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                        SwitchRow("Abhaken am Infoscreen erlauben", o.interact) { v -> setCard { it.copy(interact = v) } }
+                        Text("Punkte bekommt, wem die Aufgabe zugewiesen ist.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    "shopping" -> SwitchRow("Ergänzen und abhaken am Infoscreen erlauben", o.interact) { v -> setCard { it.copy(interact = v) } }
+                    "members", "today", "week", "timetable", "calls" -> SwitchRow("Profilbilder zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                    "map" -> {
+                        SwitchRow("Profilbilder zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                        SwitchRow("Einfache Karte (für alte Tablets)", cfg.mapMode == "SIMPLE") { v -> onConfig { it.copy(mapMode = if (v) "SIMPLE" else "AUTO") } }
+                        Text("Alte Tablets ohne OpenGL ES 3 (z. B. Galaxy Tab A SM-T560) bekommen die einfache Karte automatisch.",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    "apps" -> {
+                        Labeled("Diese Bereiche lassen sich am Infoscreen öffnen (nur ansehen):")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HomeLayouts.INFO_APPS.forEach { m ->
+                                FilterChip(selected = m.name in cfg.apps, onClick = {
+                                    onConfig { c -> c.copy(apps = if (m.name in c.apps) c.apps - m.name else c.apps + m.name) }
+                                }, label = { Text(infoAppTitle(m)) })
+                            }
+                        }
+                        Text("Chat, Karte im Vollbild, Periodenkalender, Haushaltsbuch, Karten & Codes und Einstellungen sind am Infoscreen nie erreichbar.",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    "calls" -> {}
+                }
+                if (row.key == "calls") Text("Am Infoscreen tippt man auf eine Person und ruft sie über die App an, auch im angehefteten Zustand.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fertig") } },
+    )
 }
