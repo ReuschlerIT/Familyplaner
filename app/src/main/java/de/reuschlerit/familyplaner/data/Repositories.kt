@@ -447,9 +447,22 @@ class SyncRepository @Inject constructor(
         save(RecordTypes.CHAT_READ, ChatReadData.serializer(), ChatReadData(chatId, me, until), id)
     }
 
-    /** Echtzeit-Verbindung, solange die App im Vordergrund ist. */
+    /** Dauerverbindung im Hintergrund gewünscht (LiveService läuft)? */
+    @Volatile private var keepAlive = false
+
+    /** Vom LiveService: Verbindung auch ohne sichtbare App halten. */
+    fun setKeepAlive(on: Boolean) {
+        keepAlive = on
+        if (on) ensureLive() else if (!foreground) { liveJob?.cancel(); liveJob = null }
+    }
+
+    /** Echtzeit-Verbindung, solange die App im Vordergrund ist (oder der LiveService läuft). */
     fun startLive() {
         foreground = true
+        ensureLive()
+    }
+
+    private fun ensureLive() {
         if (liveJob?.isActive == true) return
         liveJob = scope.launch {
             var backoff = 2_000L
@@ -482,6 +495,7 @@ class SyncRepository @Inject constructor(
 
     fun stopLive() {
         foreground = false
+        if (keepAlive) return
         liveJob?.cancel()
         liveJob = null
     }

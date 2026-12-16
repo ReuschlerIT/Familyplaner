@@ -61,7 +61,11 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
         super.onCreate()
         // Echtzeit-Verbindung nur im Vordergrund; im Hintergrund übernimmt der periodische Abgleich (und später Push).
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = sync.startLive()
+            override fun onStart(owner: LifecycleOwner) {
+                sync.startLive()
+                // Dauerverbindung für Anrufe (im Vordergrund darf Android den Dienst immer starten)
+                if (store.session.value != null) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp)
+            }
             override fun onStop(owner: LifecycleOwner) = sync.stopLive()
         })
         SyncWorker.schedulePeriodic(this)
@@ -71,6 +75,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
             store.session.map { it?.deviceId }.distinctUntilChanged().collect { device ->
                 if (device == null) {
                     locationSharing.stop()
+                    de.reuschlerit.familyplaner.push.LiveService.stop(this@FamilyplanerApp)
                     return@collect
                 }
                 val endpoint = de.reuschlerit.familyplaner.push.UnifiedPush.endpoint(this@FamilyplanerApp)

@@ -38,7 +38,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Eigener Hintergrund**: Farbe, Verlauf, eigenes Bild oder das aktuelle Wetter als realistischer Himmel. Wetter auf der Startseite als Kachel oder neben der Begrüßung, für heute, 3 Tage oder die Woche, mit oder ohne Animation.
 - Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Widgets.
 - **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.
-- **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto.
+- **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto. App-Anrufe klingeln dank eigener Dauerverbindung auch bei gesperrtem Handy und geschlossener App, auch ohne ntfy.
 
 ## Screenshots
 

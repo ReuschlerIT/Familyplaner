@@ -284,6 +284,7 @@ class BootReceiver : BroadcastReceiver() {
         // Hintergrund-Start eines Standort-Dienstes erlaubt Android nur mit Hintergrund-Berechtigung.
         if (sharing.hasBackgroundPermission()) sharing.ensureRunning()
         UnifiedPush.register(context)
+        de.reuschlerit.familyplaner.push.LiveService.ensure(context)
         de.reuschlerit.familyplaner.SyncWorker.schedulePeriodic(context)
         de.reuschlerit.familyplaner.automation.RoutineScheduler.restore(context)
     }

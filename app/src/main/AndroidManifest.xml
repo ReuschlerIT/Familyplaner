@@ -15,6 +15,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- SOS lange gedrückt: Notfallkontakt direkt anrufen -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
@@ -109,6 +110,12 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
+
+        <!-- Dauerverbindung zum Familien-Server (Anrufe auch bei geschlossener App, ohne ntfy) -->
+        <service
+            android:name=".push.LiveService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|remoteMessaging" />
 
         <!-- UnifiedPush: Nachrichten des Verteilers (ntfy). Geprüft wird ein geheimes Token. -->
         <receiver

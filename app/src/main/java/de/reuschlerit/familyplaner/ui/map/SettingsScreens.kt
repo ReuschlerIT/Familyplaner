@@ -249,7 +249,7 @@ fun NotificationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, memb
                         push.ok, "Push über ntfy",
                         when {
                             push.ok -> "Verbunden – Benachrichtigungen kommen auch bei geschlossener App sofort"
-                            push.distributors.isEmpty() -> "ntfy-App nicht installiert. Ohne sie kommen Meldungen nur alle ~15 Minuten."
+                            push.distributors.isEmpty() -> "ntfy-App nicht installiert (nicht nötig, wenn die Dauerverbindung an ist)."
                             else -> "ntfy gefunden, Anmeldung läuft …"
                         },
                         when { push.ok -> null; push.distributors.isEmpty() -> "ntfy holen"; else -> "Erneut" },
@@ -266,7 +266,20 @@ fun NotificationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, memb
                         runCatching { context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))) }
                         Unit
                     }
-                    StatusRow(battery, "Akku-Optimierung", if (battery) "Ausgenommen" else "Kann Benachrichtigungen verzögern", if (battery) null else "Ausnehmen", batteryAction)
+                    // Eigene Dauerverbindung: Anrufe und Meldungen kommen auch ohne ntfy bei geschlossener App sofort an
+                    var live by remember { mutableStateOf(de.reuschlerit.familyplaner.push.LiveService.enabled(context)) }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Dauerverbindung für Anrufe")
+                            Text(
+                                if (live) "An – Anrufe klingeln auch bei gesperrtem Handy und geschlossener App. Android zeigt dafür eine stille Benachrichtigung „Bereit für Anrufe“."
+                                else "Aus – Anrufe kommen bei geschlossener App nur über ntfy an.",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(live, { v -> live = v; de.reuschlerit.familyplaner.push.LiveService.setEnabled(context, v) })
+                    }
+                    StatusRow(battery, "Akku-Optimierung", if (battery) "Ausgenommen" else "Nötig für die Dauerverbindung – sonst trennt Android sie im Ruhezustand", if (battery) null else "Ausnehmen", batteryAction)
                     // App-Anrufe: Anrufbildschirm statt nur Benachrichtigung
                     val fullScreen = remember(tick) { de.reuschlerit.familyplaner.call.CallNotifier.canFullScreen(context) }
                     val overlay = remember(tick) { Settings.canDrawOverlays(context) }

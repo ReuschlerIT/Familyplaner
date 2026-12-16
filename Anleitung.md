@@ -295,7 +295,7 @@ Voraussetzung ist **Android 8.0** oder neuer.
 
 Damit Nachrichten, SOS und Erinnerungen **sofort** ankommen, braucht jedes Handy zusätzlich die kostenlose App **ntfy**. Es gibt sie im Play Store oder bei F-Droid. Die App muss nur installiert sein, eingerichtet wird nichts: Der Familyplaner meldet sich dort automatisch an.
 
-Ohne ntfy kommen Meldungen nur etwa alle 15 Minuten.
+Ohne ntfy kommen Meldungen nur etwa alle 15 Minuten, es sei denn, die **Dauerverbindung für Anrufe** ist an (ab 0.8.10 Standard, siehe 4.3). Sie hält selbst eine Verbindung zum Familien-Server; ntfy ist dann nicht nötig, schadet aber nicht.
 
 ### 2.3 Akku-Optimierung ausschalten
 
@@ -392,7 +392,17 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.9
+### 4.3 Neu in Version 0.8.0 bis 0.8.10
+
+**Anrufe kommen immer an: Dauerverbindung (0.8.10)**
+
+- Bisher klingelten App-Anrufe bei gesperrtem Handy oder geschlossener App nur, wenn die ntfy-App das Handy geweckt hat. Fehlte ntfy oder wurde es vom Handy schlafen gelegt, sah man den Anruf erst beim Öffnen der App.
+- Jetzt hält der Familyplaner selbst eine **Dauerverbindung** zum Familien-Server. Ein Anruf klingelt sofort: bei gesperrtem Handy mit dem Anrufbildschirm, bei entsperrtem Handy als Anruf-Banner mit *Annehmen* und *Ablehnen* (mit „Über anderen Apps einblenden“ direkt als Anrufbildschirm).
+- Dafür zeigt Android eine stille, dauerhafte Benachrichtigung **„Bereit für Anrufe“**. Sie lässt sich in den Android-Einstellungen beim Kanal „Verbindung für Anrufe“ ausblenden; die Verbindung bleibt.
+- Die Dauerverbindung startet beim ersten Öffnen nach dem Update und nach jedem Neustart des Handys von selbst.
+- Ein- und ausschalten: *Mehr → Benachrichtigungen → Selbsttest → Dauerverbindung für Anrufe* (Standard an).
+- **Wichtig:** Den Familyplaner von der **Akku-Optimierung ausnehmen**, sonst trennt Android die Verbindung im Ruhezustand. Die Startseite zeigt dazu einen Hinweis mit Knopf *Ausnehmen*. Bei Samsung zusätzlich: *Einstellungen → Akku → Hintergrundnutzungslimits*, Familyplaner nicht unter „Schlafende Apps“ oder „Tief schlafende Apps“.
+- Ist „Vollbild-Benachrichtigungen“ für den Familyplaner aus (Android 14+), zeigt die Startseite ebenfalls einen Hinweis; sonst erscheint ein Anruf bei gesperrtem Handy nur als kleine Benachrichtigung.
 
 **Infoscreen: Kacheln, Karte, Anrufe, Stundenplan, Abhaken (0.8.8)**
 
@@ -742,13 +752,19 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Importierte Termine fehlen bei einem Elternteil | Beide Apps auf 0.8.8 aktualisieren und den Import einmal wiederholen (oder *Importierten Kalender löschen* und neu importieren). |
 | Elternteil fehlt am Infoscreen auf der Karte oder unter „Wer ist wo“ | Server und Apps auf 0.8.9 aktualisieren. Das Elternteil prüft in seiner App *Standort teilen*: „Standort teilen“ und „Auf Infoscreens zeigen“ müssen an sein. |
 | Elternteil fehlt bei Kindern auf der Karte | Kinder sehen Eltern nur, wenn das Elternteil *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
+| Anruf erscheint erst beim Öffnen der App | App auf 0.8.10 aktualisieren und einmal öffnen. *Mehr → Benachrichtigungen → Selbsttest*: „Dauerverbindung für Anrufe“ an, Akku-Optimierung „Ausgenommen“, beide Anrufbildschirm-Zeilen „Erlaubt“. Bei Samsung den Familyplaner aus „Schlafende Apps“ nehmen. |
+| Benachrichtigung „Bereit für Anrufe“ stört | Lange drücken → Kanal „Verbindung für Anrufe“ ausblenden. Nicht die Dauerverbindung ausschalten, sonst kommen Anrufe nur noch mit ntfy an. |
 | Kachel am Infoscreen ist viel höher als ihr Inhalt | Automatische Höhe rundet auf ganze Zeilen auf. *Zeilenhöhe* kleiner stellen oder der Kachel eine feste Höhe geben. |
 | „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
 | Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.9)
+### Bekannte Einschränkungen (Version 0.8.10)
+
+- Die Dauerverbindung braucht etwas mehr Akku (eine kleine Nachricht alle 25 Sekunden). Ohne Ausnahme von der Akku-Optimierung kann Android sie im Ruhezustand trotzdem trennen; dann kommen Anrufe erst nach dem Aufwachen oder über ntfy an.
+- Nach einem Handy-Neustart startet die Dauerverbindung von selbst; nach einem App-Update erst, wenn die App einmal geöffnet wurde, falls Android den Start im Hintergrund verweigert.
+- Infoscreens bekommen keine Anrufe, die Dauerverbindung hält dort nur die Anzeige aktuell.
 
 - Kacheln werden der Reihe nach an die erste freie Stelle gesetzt; bleibt eine Lücke, die keine spätere Kachel füllen kann, bleibt sie frei. Abhilfe: Reihenfolge oder Größen ändern.
 - Die Vorschau unter *Infoscreens* zeigt Kacheln mit automatischer Höhe eine Zeile hoch; am Tablet können sie höher sein.

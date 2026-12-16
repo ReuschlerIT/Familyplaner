@@ -25,8 +25,14 @@ fun PushMissingBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var missing by remember { mutableStateOf(false) }
     var dnd by remember { mutableStateOf(false) }
+    var batteryBlocks by remember { mutableStateOf(false) }
+    var fullScreenOff by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        missing = UnifiedPush.distributors(context).isEmpty()
+        val live = de.reuschlerit.familyplaner.push.LiveService.enabled(context)
+        // Mit eigener Dauerverbindung ist ntfy nicht nötig; dafür muss die App von der Akku-Optimierung ausgenommen sein
+        missing = !live && UnifiedPush.distributors(context).isEmpty()
+        batteryBlocks = live && !context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        fullScreenOff = !de.reuschlerit.familyplaner.call.CallNotifier.canFullScreen(context)
         if (!missing && UnifiedPush.endpoint(context) == null) UnifiedPush.register(context)
         dnd = de.reuschlerit.familyplaner.call.CallNotifier.blockedByDnd(context)
         android.util.Log.i("FpPush", "Push-Verteiler fehlt: $missing, Bitte-nicht-stören blockiert Anrufe: $dnd")
@@ -39,6 +45,32 @@ fun PushMissingBanner(modifier: Modifier = Modifier) {
                 "Tippe auf „Ausnahme erlauben“ und schalte dort „Bitte nicht stören ignorieren“ ein.",
             "Ausnahme erlauben",
         ) { de.reuschlerit.familyplaner.call.CallNotifier.openDndException(context) }
+        return
+    }
+    if (batteryBlocks) {
+        @android.annotation.SuppressLint("BatteryLife")
+        val open = {
+            runCatching {
+                context.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            Unit
+        }
+        WarnCard(
+            modifier,
+            "⚠ Anrufe könnten bei gesperrtem Handy nicht ankommen",
+            "Android trennt im Ruhezustand die Verbindung zum Familien-Server. Bitte den Familyplaner von der Akku-Optimierung ausnehmen.",
+            "Ausnehmen", open,
+        )
+        return
+    }
+    if (fullScreenOff) {
+        WarnCard(
+            modifier,
+            "⚠ Anrufbildschirm ist ausgeschaltet",
+            "Bei gesperrtem Handy erscheint ein Anruf sonst nur als kleine Benachrichtigung. Bitte „Vollbild-Benachrichtigungen“ für den Familyplaner erlauben.",
+            "Erlauben",
+        ) { runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallNotifier.fullScreenSettings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         return
     }
     if (!missing) return

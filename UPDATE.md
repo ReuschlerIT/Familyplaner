@@ -1,3 +1,35 @@
+# Update: Version 0.8.10
+
+Datum: 16. Dezember 2026 · Anrufe kommen jetzt auch bei gesperrtem Handy und geschlossener App an
+
+## Deutsch
+
+### Neu in der App
+- **Dauerverbindung für Anrufe:** Der Familyplaner hält selbst eine Verbindung zum Familien-Server. App-Anrufe klingeln sofort, auch bei gesperrtem Handy (Anrufbildschirm) und wenn die App geschlossen ist (Anruf-Banner mit Annehmen/Ablehnen), ohne dass ntfy nötig ist. Android zeigt dafür eine stille Benachrichtigung „Bereit für Anrufe“.
+- Ein- und ausschalten unter *Mehr → Benachrichtigungen → Selbsttest* (Standard an).
+- Hinweise auf der Startseite, wenn die Akku-Optimierung die Verbindung trennen würde oder der Anrufbildschirm bei gesperrtem Handy ausgeschaltet ist.
+- Tote Verbindungen (Funkloch, WLAN-Wechsel) werden durch einen Ping alle 25 Sekunden schnell erkannt und neu aufgebaut.
+
+### Neu auf dem Server
+- Keine Änderung nötig; der Server liefert Anrufe über die bestehende Echtzeit-Verbindung.
+
+### Getestet
+- Alle automatischen Tests bestanden; App gebaut.
+
+## English
+
+Version 0.8.10 (16 December 2026):
+- New persistent connection to your family server: app calls now ring immediately even when the phone is locked or the app is closed, without ntfy. Android shows a silent “Ready for calls” notification. Switch it in Notifications → Self-test.
+- Home screen hints when battery optimisation or a disabled full-screen permission would block calls.
+
+## Français
+
+Version 0.8.10 (16 décembre 2026) :
+- Nouvelle connexion permanente au serveur familial : les appels sonnent immédiatement, même téléphone verrouillé ou application fermée, sans ntfy. Android affiche une notification silencieuse « Prêt pour les appels ». Réglage dans Notifications → Autotest.
+- Avertissements sur l’accueil si l’optimisation de la batterie ou l’écran d’appel désactivé bloquent les appels.
+
+---
+
 # Update: Version 0.8.9
 
 Datum: 16. Dezember 2026 · Infoscreen-Raster mit gestapelten Kacheln, Farbe für Uhr und Datum, Eltern auf der Infoscreen-Karte

@@ -49,7 +49,8 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         // App-Version mitschicken: der Server liefert neue Inhalte (z. B. Infoscreens) nur an Apps, die sie kennen
         install(io.ktor.client.plugins.DefaultRequest) { headers.append("X-Fp-App", de.reuschlerit.familyplaner.BuildConfig.VERSION_CODE.toString()) }
         install(ContentNegotiation) { json(FamilyJson) }
-        install(WebSockets)
+        // Ping alle 25 s: tote Verbindungen (Funkloch, WLAN-Wechsel) fallen schnell auf und werden neu aufgebaut
+        install(WebSockets) { pingIntervalMillis = 25_000 }
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
             requestTimeoutMillis = 30_000
