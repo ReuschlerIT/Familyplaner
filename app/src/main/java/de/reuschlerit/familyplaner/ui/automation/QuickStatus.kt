@@ -72,7 +72,7 @@ fun QuickStatusRow(
         myZone?.let { z ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MemberAvatar(me, 22.dp)
-                Text("${z.emoji} Du ${z.text.replaceFirst("ist ", "bist ")}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp),
+                Text("${z.emoji} Du " + if (z.text == de.reuschlerit.familyplaner.shared.WhereIs.AWAY_TEXT) "bist unterwegs" else z.text.replaceFirst("ist ", "bist "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

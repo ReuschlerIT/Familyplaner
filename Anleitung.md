@@ -393,7 +393,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.9.0
+### 4.3 Neu in Version 0.8.0 bis 0.9.1
+
+**Update-Download repariert (0.9.1)**
+
+- Das App-Update wird jetzt direkt in eine Datei geladen statt erst in den Arbeitsspeicher. Vorher brach der Download großer Updates mit „Server nicht erreichbar“ ab, obwohl der Server erreichbar war. Dasselbe gilt für das Speichern großer Videos.
+- Die Texterkennung für den Scanner kommt jetzt über die Google-Play-Dienste des Handys (einmalig, danach offline). Die App ist dadurch wieder rund 20 MB kleiner. Beim allerersten Scannen kann die Meldung kommen, dass die Texterkennung eingerichtet wird: kurz warten, nochmal versuchen.
+- Eigene Zeile bei „Wer ist wo“: „Du bist unterwegs“.
+- **Falls das Update in der App trotzdem abbricht** (alte App vor 0.9.1): die APK einmal von Hand installieren. Am Handy im Browser `https://github.com/ReuschlerIT/Familyplaner/raw/main/deploy/apk/Familyplaner.apk` öffnen, herunterladen, antippen, *Installieren* (Daten und Anmeldung bleiben erhalten). Ab 0.9.1 klappen Updates wieder in der App.
+
 
 **Neue Bereiche und „Unterwegs“ (0.9.0)**
 
@@ -811,6 +819,8 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
 | Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
+| App-Update: „Server nicht erreichbar. Änderungen werden später übertragen.“, obwohl der Server erreichbar ist | Fehler der App bis 0.9.0 bei großen Updates. Einmal von Hand installieren (4.3, „Update-Download repariert“). |
+| Scanner: „Texterkennung wird eingerichtet“ | Die Play-Dienste laden das Erkennungsmodell. Mit Internet eine Minute warten und nochmal versuchen. |
 | Zettel-Scanner erkennt nichts oder falsches Datum | Gerade von oben, hell und ohne Schatten fotografieren, Zettel füllt das Bild. Handschrift wird kaum erkannt. Erkanntes vor dem Speichern prüfen und korrigieren. |
 | Kassenbon: falsche Summe | Die App sucht „Summe“, „Gesamt“, „zu zahlen“ o. Ä. Bei zerknitterten oder blassen Bons den Betrag von Hand eintragen. |
 | Müllabfuhr: „Kein Kalender gefunden“ / Fehler beim Laden | Den Link im Browser öffnen: Es muss eine Datei mit `BEGIN:VCALENDAR` kommen, keine Webseite. Manche Anbieter erzeugen den Link nur für eine Straße und ein Jahr. Alternativ die ICS-Datei herunterladen und in der App importieren. |
@@ -822,11 +832,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Neue Bereiche fehlen beim Kind | Eltern geben sie unter *Mehr → Familienmitglieder → Name → Rechte* frei. Familienrat, Zeitkapsel, Kleidergrößen und Müllabfuhr sind für Kinder schon zum Lesen frei. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.9.0)
+### Bekannte Einschränkungen (Version 0.9.1)
 
 - Der Zettel- und Kassenbon-Scanner erkennt gedruckten Text gut, Handschrift kaum. Termine mit mehreren Daten (z. B. Elternbrief mit Elternabend und Ausflug) übernimmt er nur einzeln: Er schlägt das erste Datum vor, die anderen stehen im erkannten Text.
 - Der Kassenbon-Scanner erkennt nur die Summe, keine einzelnen Artikel. Beträge auf ausländischen Bons können falsch gelesen werden.
-- Die Texterkennung macht die App etwa 20 MB größer (sie läuft komplett offline).
+- Der Scanner braucht die Google-Play-Dienste auf dem Handy; das Erkennungsmodell wird einmalig darüber geladen (danach offline). Handys ohne Play-Dienste können nicht scannen.
 - Die Zeitkapsel wird erst am Öffnungstag ausgeliefert; ein Elternteil kann sie bis dahin aber jederzeit lesen und ändern. Die Inhalte sind auf dem Server verschlüsselt, wer den Datenschlüssel des Servers hat, könnte sie lesen.
 - Abo-Fristen werden aus Beginn, Laufzeit und Frist berechnet. Sonderkündigungsrechte, Preiserhöhungen oder Fristen „zum Quartalsende“ kennt die App nicht; im Zweifel den Vertrag prüfen.
 - Die Müllabfuhr übernimmt nur, was im Kalender des Anbieters steht; Verschiebungen nach Feiertagen erscheinen nur, wenn der Anbieter sie dort einträgt. Termine werden für die nächsten 400 Tage geladen.

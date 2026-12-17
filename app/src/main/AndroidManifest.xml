@@ -54,6 +54,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Familyplaner"
         tools:targetApi="35">
+        <!-- Texterkennungs-Modell (Scanner) schon bei der Installation über die Play-Dienste laden -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
 
         <activity
             android:name=".MainActivity"

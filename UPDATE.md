@@ -1,3 +1,34 @@
+# Update: Version 0.9.1
+
+Datum: 17. Dezember 2026 · App-Update-Download repariert, App wieder kleiner
+
+## Deutsch
+
+### Behoben
+- **App-Update ließ sich nicht herunterladen** („Server nicht erreichbar“): Die App lud die ganze APK in den Arbeitsspeicher, bei der großen 0.9.0 lief der Speicher voll. Jetzt wird direkt in eine Datei geschrieben (auch beim Speichern großer Videos).
+- **„Wer ist wo“** in der Eltern-App: „Unterwegs“ erscheint, sobald die App auf 0.9.x ist; die eigene Zeile heißt jetzt „Du bist unterwegs“.
+
+### Geändert
+- Die Texterkennung für den Scanner kommt über die Google-Play-Dienste (einmalig laden, danach offline). Die App ist dadurch rund 20 MB kleiner (72 statt 91 MB).
+
+### Wichtig
+- Bricht das Update in der alten App weiter ab: einmal von Hand installieren, am Handy im Browser `https://github.com/ReuschlerIT/Familyplaner/raw/main/deploy/apk/Familyplaner.apk` öffnen und installieren. Daten und Anmeldung bleiben erhalten.
+
+### Getestet
+- Alle automatischen Tests bestanden, App gebaut. Nicht getestet: Download und Installation am Handy, Scanner mit Play-Diensten.
+
+## English
+
+Version 0.9.1 (17 December 2026):
+- Fixed in-app update download failing with “server not reachable” for large updates (the app now streams the APK to a file). Text recognition now uses Google Play services, making the app about 20 MB smaller. If the old app still fails, install the APK once manually from the repository.
+
+## Français
+
+Version 0.9.1 (17 décembre 2026) :
+- Correction du téléchargement des mises à jour qui échouait avec « serveur injoignable » pour les grosses mises à jour (l’APK est désormais écrit directement dans un fichier). La reconnaissance de texte passe par les services Google Play, l’application est environ 20 Mo plus petite. Si l’ancienne application échoue encore, installer une fois l’APK à la main depuis le dépôt.
+
+---
+
 # Update: Version 0.9.0
 
 Datum: 17. Dezember 2026 · Scanner, Abos, Zeitkapsel, Familienrat, Müllabfuhr, Smart-Home, „Unterwegs“

@@ -98,7 +98,11 @@ fun ScannerScreen(nav: NavHostController, receipt: Boolean = false, vm: ExtrasVi
             }
             runCatching { recognize(context, uri) }
                 .onSuccess { t -> if (t.isBlank()) error = "Kein Text erkannt. Bitte gerade, hell und scharf fotografieren." else text = t }
-                .onFailure { error = "Texterkennung fehlgeschlagen: ${it.message}" }
+                .onFailure {
+                    error = if (it is com.google.mlkit.common.MlKitException && it.errorCode == com.google.mlkit.common.MlKitException.UNAVAILABLE)
+                        "Die Texterkennung wird gerade über die Google-Play-Dienste eingerichtet (einmalig, braucht Internet). Bitte in einer Minute nochmal versuchen."
+                    else "Texterkennung fehlgeschlagen: ${it.message}"
+                }
             busy = false
         }
     }

@@ -184,37 +184,60 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     }
 
     /** Update-APK in eine Datei laden; [progress] bekommt 0..1. */
-    suspend fun downloadAppUpdate(target: java.io.File, total: Long, progress: (Float) -> Unit) {
-        val res = rawAuthed(HttpMethod.Get, "/app/update/apk", null)
-        if (!res.status.isSuccess()) throw ApiError("download", "Update konnte nicht geladen werden (${res.status.value}).")
-        val channel = res.bodyAsChannel()
-        var done = 0L
-        target.outputStream().use { out ->
-            val buf = ByteArray(64 * 1024)
-            while (!channel.isClosedForRead) {
-                val n = channel.readAvailable(buf, 0, buf.size)
-                if (n > 0) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { out.write(buf, 0, n) }
-                    done += n
-                    if (total > 0) progress((done.toFloat() / total).coerceIn(0f, 1f))
-                }
-            }
-        }
-    }
+    suspend fun downloadAppUpdate(target: java.io.File, total: Long, progress: (Float) -> Unit) =
+        streamToFile("/app/update/apk", target, total, "Update", progress)
 
     /** Datei direkt in eine Datei schreiben (große Videos). */
-    suspend fun downloadMediaTo(id: String, target: java.io.File) {
-        val res = rawAuthed(HttpMethod.Get, "/media/$id", null)
-        if (!res.status.isSuccess()) throw ApiError("download", "Datei konnte nicht geladen werden (${res.status.value}).")
-        val channel = res.bodyAsChannel()
-        target.outputStream().use { out ->
-            val buf = ByteArray(64 * 1024)
-            while (!channel.isClosedForRead) {
-                val n = channel.readAvailable(buf, 0, buf.size)
-                if (n > 0) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { out.write(buf, 0, n) }
+    suspend fun downloadMediaTo(id: String, target: java.io.File) = streamToFile("/media/$id", target, 0, "Datei") {}
+
+    /**
+     * Große Downloads direkt auf den Speicher schreiben. Wichtig: nicht über [rawAuthed], denn dort liest Ktor
+     * die ganze Antwort erst in den Arbeitsspeicher – bei ~90 MB läuft der Speicher voll und OkHttp meldet
+     * das als Verbindungsfehler („Server nicht erreichbar“).
+     */
+    private suspend fun streamToFile(path: String, target: java.io.File, total: Long, what: String, progress: (Float) -> Unit) {
+        var force = false
+        repeat(2) {
+            val s = ensureFresh(force)
+            val unauthorized = try {
+                http.prepareRequest(s.serverUrl + ApiInfo.BASE_PATH + path) {
+                    method = HttpMethod.Get
+                    bearerAuth(s.accessToken)
+                    timeout { requestTimeoutMillis = 60 * 60_000L; socketTimeoutMillis = 120_000L }
+                }.execute { res ->
+                    if (res.status == HttpStatusCode.Unauthorized) return@execute true
+                    if (!res.status.isSuccess()) throw ApiError("download", "$what konnte nicht geladen werden (Fehler ${res.status.value}).")
+                    val channel = res.bodyAsChannel()
+                    var done = 0L
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        target.outputStream().buffered(256 * 1024).use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = channel.readAvailable(buf, 0, buf.size)
+                                if (n < 0) break
+                                if (n > 0) {
+                                    out.write(buf, 0, n)
+                                    done += n
+                                    if (total > 0) progress((done.toFloat() / total).coerceIn(0f, 1f))
+                                } else if (channel.isClosedForRead) break
+                            }
+                        }
+                    }
+                    false
+                }
+            } catch (e: ApiError) {
+                throw e
+            } catch (e: io.ktor.client.plugins.HttpRequestTimeoutException) {
+                throw ApiError("timeout", "$what: Download hat zu lange gedauert. Bitte im WLAN nochmal versuchen.")
+            } catch (e: IOException) {
+                throw ApiError("download", "$what-Download abgebrochen (${e.message ?: e.javaClass.simpleName}). Bitte nochmal versuchen.")
             }
+            if (!unauthorized) return
+            force = true
         }
+        throw ApiError("session_invalid", "Sitzung ungültig. Bitte neu verbinden.", 401)
     }
+
 
     suspend fun holidays(from: String, to: String): HolidayList = authed(HttpMethod.Get, "/holidays?from=$from&to=$to")
 
