@@ -19,13 +19,14 @@ class InfoscreenWebService(
     private val weather: suspend (FamilyDto) -> WeatherResponse?,
     private val mapTiles: String?,
     private val mapAttribution: String?,
+    private val mapStyle: String,
     private val clock: AppClock,
 ) {
     private class Cached(val at: Long, val seq: Long, val view: InfoscreenView)
     private val cache = ConcurrentHashMap<String, Cached>()
 
     suspend fun view(caller: Caller): InfoscreenView {
-        if (caller.role != Role.DEVICE) throw ApiException(HttpStatusCode.Forbidden, "forbidden", "Nur für Infoscreens. Bitte im Browser mit einem Infoscreen-Code anmelden.")
+        device(caller)
         val now = clock.now()
         val seq = sync.latestSeq()
         cache[caller.deviceId]?.let { if (it.seq == seq && now - it.at < 60_000) return it.view }
@@ -34,12 +35,8 @@ class InfoscreenWebService(
         return v
     }
 
-    private suspend fun build(caller: Caller, now: Long): InfoscreenView {
-        val fam = family.family(caller)
-        val zone = runCatching { ZoneId.of(fam.timezone) }.getOrDefault(ZoneId.of("Europe/Berlin"))
-        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-
-        // Alle Einträge, die dieses Gerät sehen darf (wie beim Abgleich des Tablets)
+    /** Alle Einträge, die dieses Gerät sehen darf (wie beim Abgleich des Tablets). */
+    private fun live(caller: Caller): Collection<RecordDto> {
         val records = mutableListOf<RecordDto>()
         var since = 0L
         do {
@@ -47,14 +44,88 @@ class InfoscreenWebService(
             records += page.records
             since = page.latestSeq
         } while (page.hasMore)
-        val live = records.filter { !it.deleted && it.data != null }.associateBy { it.id }.values
+        return records.filter { !it.deleted && it.data != null }.associateBy { it.id }.values
+    }
+
+    private fun device(caller: Caller) {
+        if (caller.role != Role.DEVICE) throw ApiException(HttpStatusCode.Forbidden, "forbidden", "Nur für Infoscreens. Bitte im Browser mit einem Infoscreen-Code anmelden.")
+    }
+
+    private fun options(caller: Caller, live: Collection<RecordDto>, key: String): Pair<InfoscreenConfig, InfoCardOptions> {
+        val layout = live.filter { it.type == RecordTypes.HOME_LAYOUT }
+            .mapNotNull { runCatching { FamilyJson.decodeFromJsonElement(HomeLayoutData.serializer(), it.data!!) }.getOrNull() }
+            .firstOrNull { it.memberId == caller.memberId }
+        val cfg = layout?.info ?: InfoscreenConfig()
+        if (key !in HomeLayouts.infoCards(layout)) throw forbidden("Diese Kachel ist auf dem Infoscreen ausgeblendet.")
+        return cfg to cfg.card(key)
+    }
+
+    private fun save(caller: Caller, id: String, type: String, data: kotlinx.serialization.json.JsonElement) {
+        val r = sync.push(caller, PushRequest(listOf(PushChange(id, type, data)))).results.single()
+        if (!r.accepted) throw forbidden(r.error ?: "Keine Berechtigung")
+        cache.remove(caller.deviceId)
+    }
+
+    /** Aufgabe abhaken (nur wenn „Bedienen erlaubt“ an ist und der Infoscreen Aufgaben bearbeiten darf). */
+    fun checkTask(caller: Caller, id: String) {
+        device(caller)
+        val live = live(caller)
+        if (!options(caller, live, "tasks").second.interact) throw forbidden("Abhaken ist für diesen Infoscreen nicht freigegeben.")
+        val rec = live.firstOrNull { it.id == id && it.type == RecordTypes.TASK } ?: throw notFound("Aufgabe nicht gefunden.")
+        val t = FamilyJson.decodeFromJsonElement(TaskData.serializer(), rec.data!!)
+        if (t.doneAt != null) return
+        save(caller, id, RecordTypes.TASK, FamilyJson.encodeToJsonElement(TaskData.serializer(), t.copy(doneAt = clock.now(), doneBy = caller.memberId)))
+    }
+
+    fun checkShopping(caller: Caller, id: String) {
+        device(caller)
+        val live = live(caller)
+        if (!options(caller, live, "shopping").second.interact) throw forbidden("Abhaken ist für diesen Infoscreen nicht freigegeben.")
+        val rec = live.firstOrNull { it.id == id && it.type == RecordTypes.SHOPPING_ITEM } ?: throw notFound("Eintrag nicht gefunden.")
+        val s = FamilyJson.decodeFromJsonElement(ShoppingItemData.serializer(), rec.data!!)
+        if (s.checked) return
+        save(caller, id, RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData.serializer(), s.copy(checked = true)))
+    }
+
+    fun addShopping(caller: Caller, name: String) {
+        device(caller)
+        val n = name.trim().take(200)
+        if (n.isEmpty()) throw badRequest("name", "Bitte etwas eingeben.")
+        if (!options(caller, live(caller), "shopping").second.interact) throw forbidden("Ergänzen ist für diesen Infoscreen nicht freigegeben.")
+        save(caller, java.util.UUID.randomUUID().toString(), RecordTypes.SHOPPING_ITEM,
+            FamilyJson.encodeToJsonElement(ShoppingItemData.serializer(), ShoppingItemData(n, category = ShoppingCategories.guess(n))))
+    }
+
+    private suspend fun build(caller: Caller, now: Long): InfoscreenView {
+        val fam = family.family(caller)
+        val zone = runCatching { ZoneId.of(fam.timezone) }.getOrDefault(ZoneId.of("Europe/Berlin"))
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+
+        val live = live(caller)
         fun <T> typed(type: String, s: KSerializer<T>): List<Pair<RecordDto, T>> =
             live.filter { it.type == type }.mapNotNull { r -> runCatching { r to FamilyJson.decodeFromJsonElement(s, r.data!!) }.getOrNull() }
 
         val layout = typed(RecordTypes.HOME_LAYOUT, HomeLayoutData.serializer()).firstOrNull { it.second.memberId == caller.memberId }?.second
         val cfg = layout?.info ?: InfoscreenConfig()
+        val perms = family.permissionsOf(caller.memberId, caller.role)
+        fun sees(m: Module) = (perms[m] ?: PermissionLevel.NONE) != PermissionLevel.NONE
+        fun writes(m: Module) = perms[m] == PermissionLevel.WRITE
         val allCards = HomeLayouts.infoCards(layout)
-        val cards = allCards.filter { it != "clock" && it != "calls" && it != "apps" }
+        // Wie am Tablet: Kacheln ohne Recht für den Bereich bleiben weg
+        val cards = allCards.filter { key ->
+            when (key) {
+                "clock" -> false
+                "today", "week" -> sees(Module.CALENDAR)
+                "tasks" -> sees(Module.TASKS)
+                "meals" -> sees(Module.MEALS)
+                "shopping" -> sees(Module.SHOPPING)
+                "pins" -> sees(Module.PINBOARD)
+                "members", "map" -> sees(Module.MAP)
+                "timetable" -> sees(Module.TIMETABLE)
+                "calls" -> sees(Module.CALLS)
+                else -> true
+            }
+        }
 
         val members = family.members(caller, includeDevices = false)
         val pid = cfg.forMemberId?.takeIf { id -> members.any { it.id == id } }
@@ -82,9 +153,9 @@ class InfoscreenWebService(
             .sortedWith(compareBy({ !it.allDay }, { it.start })).take(max).map(::web)
         val weekEvents = expand(today.plusDays(1), today.plusDays(8)).filter { forPerson(it.memberIds) }.sortedBy { it.start }.take(max).map(::web)
 
-        val tasks = typed(RecordTypes.TASK, TaskData.serializer()).map { it.second }
-            .filter { it.doneAt == null && (pid == null || it.assigneeId == pid) }
-            .sortedBy { it.dueAt ?: Long.MAX_VALUE }.take(max).map { WebTask(it.title, it.dueAt, it.assigneeId) }
+        val tasks = typed(RecordTypes.TASK, TaskData.serializer())
+            .filter { it.second.doneAt == null && (pid == null || it.second.assigneeId == pid) }
+            .sortedBy { it.second.dueAt ?: Long.MAX_VALUE }.take(max).map { (r, t) -> WebTask(r.id, t.title, t.dueAt, t.assigneeId) }
 
         val meals = typed(RecordTypes.MEAL, MealData.serializer()).map { it.second }
         val mealDays = listOf(today to "Heute", today.plusDays(1) to "Morgen").map { (d, label) ->
@@ -92,8 +163,8 @@ class InfoscreenWebService(
                 .map { WebMeal(it.slot.label, it.title, it.emoji, it.imageMediaId) })
         }
 
-        val shopping = typed(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer()).map { it.second }
-            .filter { !it.checked }.map { WebShopping(it.name, it.quantity) }
+        val shopping = typed(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer())
+            .filter { !it.second.checked }.sortedBy { it.first.updatedAt }.map { (r, s) -> WebShopping(r.id, s.name, s.quantity) }
 
         val pins = typed(RecordTypes.PIN_POST, PinPostData.serializer())
             .filter { it.second.expiresAt == null || it.second.expiresAt!! > now }
@@ -140,6 +211,12 @@ class InfoscreenWebService(
             today = todayEvents, week = weekEvents, tasks = tasks, meals = mealDays, shopping = shopping, pins = pins,
             whereIs = whereIs, timetable = timetable, locations = mapLocs,
             mapTiles = mapTiles, mapAttribution = mapAttribution,
+            mapStyle = mapStyle.takeIf { cfg.mapMode != "SIMPLE" },
+            home = if (fam.latitude != null && fam.longitude != null) WebLocation("", fam.latitude!!, fam.longitude!!, now) else null,
+            canCheckTasks = cfg.card("tasks").interact && writes(Module.TASKS),
+            canEditShopping = cfg.card("shopping").interact && writes(Module.SHOPPING),
+            callTargets = if ("calls" in cards) members.filter { it.id != pid }.map { it.id } else emptyList(),
+            apps = if ("apps" in cards) cfg.apps.filter { n -> Module.entries.any { it.name == n && sees(it) } } else emptyList(),
             generatedAt = now,
         )
     }

@@ -435,8 +435,30 @@ class ServerFlowTest {
         assertEquals("Büro", view.title)
         assertTrue(view.showClock)
         assertEquals(listOf("today", "tasks", "shopping"), view.cards.take(3))
-        assertFalse("calls" in view.cards) // Anrufe gibt es im Browser nicht
+        assertTrue("calls" in view.cards) // Anruf-Kachel gibt es auch im Browser
+        assertTrue(parent.memberId in view.callTargets)
         assertFalse("clock" in view.cards)
+        assertFalse(view.canCheckTasks)
+        assertEquals("https://tiles.openfreemap.org/styles/liberty", view.mapStyle)
+
+        // Ohne „Bedienen erlaubt“ darf der Browser nichts abhaken
+        val shopId = view.shopping.single().id
+        assertEquals(HttpStatusCode.Forbidden, client.post("$base/infoscreen/shopping/$shopId/check") { bearerAuth(pc.accessToken) }.status)
+
+        // Eltern erlauben „Bedienen“ für die Einkaufsliste
+        val layout2 = layout.copy(info = layout.info!!.copy(cards = mapOf("shopping" to InfoCardOptions(interact = true))))
+        assertTrue(client.postJson("$base/sync/push", PushRequest(listOf(PushChange(HomeLayoutData.idFor(tablet.memberId), RecordTypes.HOME_LAYOUT,
+            FamilyJson.encodeToJsonElement(layout2)))), parent.accessToken).body<PushResponse>().results.single().accepted)
+        val view2 = client.get("$base/infoscreen/view") { bearerAuth(pc.accessToken) }.body<InfoscreenView>()
+        assertTrue(view2.canEditShopping)
+        assertEquals(HttpStatusCode.NoContent, client.post("$base/infoscreen/shopping/$shopId/check") { bearerAuth(pc.accessToken) }.status)
+        assertEquals(HttpStatusCode.NoContent, client.postJson("$base/infoscreen/shopping", WebAddShopping("Brot"), pc.accessToken).status)
+        assertEquals(listOf("Brot"), client.get("$base/infoscreen/view") { bearerAuth(pc.accessToken) }.body<InfoscreenView>().shopping.map { it.name })
+        // Aufgaben bleiben gesperrt (kein Schreibrecht, kein Bedienen)
+        val taskId = view.tasks.single().id
+        assertEquals(HttpStatusCode.Forbidden, client.post("$base/infoscreen/tasks/$taskId/check") { bearerAuth(pc.accessToken) }.status)
+        // Anruf aus dem Browser starten
+        assertEquals(HttpStatusCode.OK, client.postJson("$base/calls", StartCallRequest(parent.memberId), pc.accessToken).status)
         assertEquals("Müll <b>raus</b>", view.tasks.single().title)
         assertEquals("Milch", view.shopping.single().name)
         assertEquals(0xFFFFFFFF, view.config.headerColor)
@@ -453,5 +475,8 @@ class ServerFlowTest {
         assertTrue(page.headers["Content-Security-Policy"]!!.contains("script-src 'self'"))
         assertEquals(HttpStatusCode.OK, client.get("/infoscreen/app.js").status)
         assertEquals(HttpStatusCode.OK, client.get("/infoscreen/app.css").status)
+        assertEquals(HttpStatusCode.OK, client.get("/infoscreen/maplibre.js").status)
+        assertEquals(HttpStatusCode.OK, client.get("/infoscreen/maplibre-worker.js").status)
+        assertTrue(page.headers["Permissions-Policy"]!!.contains("microphone=(self)"))
     }
 }

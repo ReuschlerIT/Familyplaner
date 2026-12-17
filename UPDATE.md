@@ -1,3 +1,30 @@
+# Update: Version 0.8.12
+
+Datum: 17. Dezember 2026 · Browser-Infoscreen wie am Tablet: alle Kacheln, moderne Karte, Abhaken, Anrufe
+
+## Deutsch
+
+### Neu
+- **Browser-Infoscreen zeigt alle Kacheln** aus der Eltern-App, auch „Anrufen“ und „Weitere Bereiche“.
+- **Karte wie in der App** (moderne Straßenkarte, verschiebbar und zoombar). „Einfache Karte“ gilt auch für den Browser.
+- **Abhaken und „Etwas fehlt“** im Browser, wenn bei der Kachel „Bedienen erlaubt“ an ist.
+- **Anrufen vom PC** mit Mikrofon und Lautsprecher bzw. Headset (der Browser fragt einmal nach dem Mikrofon).
+
+### Getestet
+- Alle automatischen Tests bestanden. Neu geprüft: Anruf-Kachel und Anruf aus dem Browser, Abhaken nur mit „Bedienen erlaubt“, Einkauf ergänzen, Kartenstil in der Ansicht, Auslieferung der Kartendateien und Mikrofon-Freigabe der Seite.
+
+## English
+
+Version 0.8.12 (17 December 2026):
+- The browser info screen now shows every tile set in the parent app, including calls and more areas; the same modern map as the app; ticking off tasks and shopping items and adding items when allowed; calls from the PC using its microphone.
+
+## Français
+
+Version 0.8.12 (17 décembre 2026) :
+- L’écran d’information dans le navigateur affiche toutes les tuiles de l’application parent, y compris les appels ; même carte moderne que l’application ; cocher tâches et courses et ajouter des articles si autorisé ; appels depuis le PC avec son microphone.
+
+---
+
 # Update: Version 0.8.11
 
 Datum: 17. Dezember 2026 · Infoscreen im Browser für PC (Windows, Linux, Mac)

@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "de.reuschlerit.familyplaner"
-version = "0.8.11"
+version = "0.8.12"
 
 kotlin {
     jvmToolchain(17)
@@ -37,6 +37,8 @@ dependencies {
     implementation(libs.flyway.postgresql)
     implementation(libs.logback)
     implementation(libs.bouncycastle)
+    // Karte im Browser-Infoscreen (wird vom eigenen Server ausgeliefert, kein fremdes CDN)
+    runtimeOnly(libs.maplibre.web) { isTransitive = false }
 
     testImplementation(kotlin("test"))
     testImplementation(libs.ktor.server.test.host)

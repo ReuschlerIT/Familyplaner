@@ -41,6 +41,32 @@
 </div>
 <div id="status" role="status"></div>
 
+<dialog id="call-dialog">
+  <div class="call-box">
+    <span id="call-avatar"></span>
+    <h2 id="call-name"></h2>
+    <p id="call-state">Klingelt …</p>
+    <div class="call-buttons">
+      <button id="call-mute" type="button" title="Mikrofon stumm">🎙️</button>
+      <button id="call-hangup" type="button" class="hangup" title="Auflegen">📞 Auflegen</button>
+    </div>
+  </div>
+  <audio id="call-audio" autoplay></audio>
+</dialog>
+
+<dialog id="add-dialog">
+  <form id="add-form" method="dialog">
+    <h2>Etwas fehlt</h2>
+    <input id="add-name" maxlength="200" placeholder="z. B. Milch" required>
+    <div class="call-buttons">
+      <button type="button" id="add-cancel">Abbrechen</button>
+      <button type="submit" class="primary">Auf die Liste</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+
 <script src="/infoscreen/app.js"></script>
 </body>
 </html>

@@ -392,7 +392,16 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.11
+### 4.3 Neu in Version 0.8.0 bis 0.8.12
+
+**Browser-Infoscreen wie am Tablet (0.8.12)**
+
+- **Alle Kacheln** aus der Eltern-App erscheinen jetzt auch im Browser, auch **Anrufen** und **Weitere Bereiche**.
+- **Karte wie in der App:** dieselbe moderne Straßenkarte (verschiebbar, zoombar) mit den Personen. Ist beim Infoscreen „Einfache Karte (für alte Tablets)“ an, zeigt auch der Browser die einfache Karte.
+- **Bedienen:** Ist bei Aufgaben bzw. Einkaufsliste „Bedienen erlaubt“ an, lassen sich im Browser Aufgaben abhaken, Einkäufe abhaken und mit **＋ Etwas fehlt** ergänzen.
+- **Anrufen am PC:** In der Kachel „Anrufen“ auf eine Person klicken. Beim ersten Mal fragt der Browser nach dem **Mikrofon** → *Zulassen*. Das Gespräch läuft über Mikrofon und Lautsprecher bzw. Headset des PCs; *Auflegen* beendet es. Geht nur über eure HTTPS-Adresse.
+- „Weitere Bereiche“ zeigt die freigegebenen Bereiche; öffnen lassen sie sich nur am Tablet in der App.
+
 
 **Infoscreen im Browser – für den PC bei der Arbeit (0.8.11)**
 
@@ -770,7 +779,9 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Elternteil fehlt bei Kindern auf der Karte | Kinder sehen Eltern nur, wenn das Elternteil *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
 | Browser-Infoscreen zeigt „Der Code gehört nicht zu einem Infoscreen“ | Es wurde ein Code für ein Handy erzeugt. In *Mehr → Infoscreens* beim Infoscreen das QR-Symbol antippen und diesen Code verwenden. |
 | Browser-Infoscreen zeigt wieder die Code-Eingabe | Das Gerät wurde in der App abgemeldet, der Infoscreen entfernt oder die Browserdaten gelöscht. Neuen Code erzeugen. |
-| Browser-Infoscreen ohne Karte | Für die Kachel „Karte“ müssen Standorte geteilt werden; Kartenbilder kommen von Esri (oder `FP_MAP_STREET_TILES`). Blockiert die Firma diesen Dienst, bleibt die Karte grau. |
+| Browser-Infoscreen ohne Karte | Für die Kachel „Karte“ müssen Standorte geteilt werden. Die Karte kommt von OpenFreeMap (einfache Karte: Esri). Blockiert die Firma diesen Dienst, bleibt die Karte grau. |
+| Anruf im Browser: „Kein Mikrofon freigegeben“ | Im Browser links neben der Adresse auf das Schloss klicken → Mikrofon *Zulassen*, Seite neu laden. Am Firmen-PC kann die IT das Mikrofon gesperrt haben. |
+| Anruf im Browser verbindet nicht | Firmennetze sperren oft direkte Verbindungen. Dann hilft nur ein TURN-Server auf dem Familyplaner-Server (siehe Server-Anleitung, Anrufe). |
 | Anruf erscheint erst beim Öffnen der App | App auf 0.8.10 aktualisieren und einmal öffnen. *Mehr → Benachrichtigungen → Selbsttest*: „Dauerverbindung für Anrufe“ an, Akku-Optimierung „Ausgenommen“, beide Anrufbildschirm-Zeilen „Erlaubt“. Bei Samsung den Familyplaner aus „Schlafende Apps“ nehmen. |
 | Benachrichtigung „Bereit für Anrufe“ stört | Lange drücken → Kanal „Verbindung für Anrufe“ ausblenden. Nicht die Dauerverbindung ausschalten, sonst kommen Anrufe nur noch mit ntfy an. |
 | Kachel am Infoscreen ist viel höher als ihr Inhalt | Automatische Höhe rundet auf ganze Zeilen auf. *Zeilenhöhe* kleiner stellen oder der Kachel eine feste Höhe geben. |
@@ -779,12 +790,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.11)
+### Bekannte Einschränkungen (Version 0.8.12)
 
-- Der Infoscreen im Browser zeigt nur an: Abhaken, „Etwas fehlt“, Anrufe und „Weitere Bereiche“ gibt es dort nicht.
+- Im Browser kann der Infoscreen anrufen, aber nicht angerufen werden (wie am Tablet). Video gibt es nicht, nur Ton.
+- „Weitere Bereiche“ öffnet im Browser nichts; die Bereiche gibt es nur in der App.
 - Im Browser ist der Wetterhimmel ein ruhiger Farbverlauf ohne Bewegung.
 - Die Anmeldung liegt im Speicher des Browsers. Wer am PC Zugriff auf diesen Browser hat, sieht den Infoscreen. Auf fremden oder geteilten PCs nach Gebrauch abmelden.
-- Die Karte im Browser lädt Kartenbilder direkt vom Kartendienst (Standard Esri); dieser sieht die IP-Adresse des PCs.
+- Die Karte im Browser lädt Kartendaten direkt vom Kartendienst (OpenFreeMap, bei einfacher Karte Esri); dieser sieht die IP-Adresse des PCs.
 
 - Die Dauerverbindung braucht etwas mehr Akku (eine kleine Nachricht alle 25 Sekunden). Ohne Ausnahme von der Akku-Optimierung kann Android sie im Ruhezustand trotzdem trennen; dann kommen Anrufe erst nach dem Aufwachen oder über ntfy an.
 - Nach einem Handy-Neustart startet die Dauerverbindung von selbst; nach einem App-Update erst, wenn die App einmal geöffnet wurde, falls Android den Start im Hintergrund verweigert.

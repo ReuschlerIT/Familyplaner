@@ -48,7 +48,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
     val updates = UpdateService(config.dataDir)
     val infoscreenWeb by lazy {
-        InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, clock)
+        InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock)
     }
     var recipes = RecipeService(media, family, clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)
@@ -154,6 +154,10 @@ fun Application.familyplanerModule(services: Services) {
         get("/infoscreen/") { call.respondWebAsset("infoscreen.html", ContentType.Text.Html) }
         get("/infoscreen/app.js") { call.respondWebAsset("infoscreen.js", ContentType.Text.JavaScript) }
         get("/infoscreen/app.css") { call.respondWebAsset("infoscreen.css", ContentType.Text.CSS) }
+        // Karte wie in der App (MapLibre, CSP-taugliche Ausgabe aus der WebJar)
+        get("/infoscreen/maplibre.js") { call.respondWebAsset("maplibre-gl-csp.js", ContentType.Text.JavaScript, MAPLIBRE) }
+        get("/infoscreen/maplibre-worker.js") { call.respondWebAsset("maplibre-gl-csp-worker.js", ContentType.Text.JavaScript, MAPLIBRE) }
+        get("/infoscreen/maplibre.css") { call.respondWebAsset("maplibre-gl.css", ContentType.Text.CSS, MAPLIBRE) }
 
         route(ApiInfo.BASE_PATH) {
             get("/health") {
@@ -315,6 +319,27 @@ fun Application.familyplanerModule(services: Services) {
 
                 // ---------- Wetter ----------
                 get("/infoscreen/view") { call.respond(services.infoscreenWeb.view(call.caller())) }
+                post("/infoscreen/tasks/{id}/check") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("infoact:" + caller.memberId, 120)
+                    services.infoscreenWeb.checkTask(caller, call.parameters["id"]!!)
+                    services.ws.notifyChanged(caller.familyId, services.sync.latestSeq(), null)
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                post("/infoscreen/shopping/{id}/check") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("infoact:" + caller.memberId, 120)
+                    services.infoscreenWeb.checkShopping(caller, call.parameters["id"]!!)
+                    services.ws.notifyChanged(caller.familyId, services.sync.latestSeq(), null)
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                post("/infoscreen/shopping") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("infoact:" + caller.memberId, 120)
+                    services.infoscreenWeb.addShopping(caller, call.receive<WebAddShopping>().name)
+                    services.ws.notifyChanged(caller.familyId, services.sync.latestSeq(), null)
+                    call.respond(HttpStatusCode.NoContent)
+                }
                 get("/weather") {
                     val caller = call.caller()
                     call.respond(services.weather.weather(services.family.family(caller)))
@@ -471,13 +496,18 @@ fun Application.familyplanerModule(services: Services) {
 
 
 /** Dateien der Browser-Ansicht aus den Ressourcen; strenge Sicherheitsregeln (nur eigene Skripte, Kartenbilder per https). */
-private suspend fun ApplicationCall.respondWebAsset(name: String, type: ContentType) {
-    val bytes = Services::class.java.getResourceAsStream("/web/$name")?.use { it.readBytes() }
+private const val MAPLIBRE = "/META-INF/resources/webjars/maplibre-gl/4.7.1/dist"
+
+private suspend fun ApplicationCall.respondWebAsset(name: String, type: ContentType, dir: String = "/web") {
+    val bytes = Services::class.java.getResourceAsStream("$dir/$name")?.use { it.readBytes() }
         ?: return respond(HttpStatusCode.NotFound)
+    // Nur eigene Skripte; Kartenstil, Kartenkacheln und Schriften dürfen vom Kartendienst kommen (https).
     response.header("Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: https:; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+        "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data: https:; " +
+            "connect-src 'self' ws: wss: https:; media-src 'self' blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+    response.header("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
     response.header("X-Content-Type-Options", "nosniff")
     response.header("Referrer-Policy", "no-referrer")
-    response.header(HttpHeaders.CacheControl, "no-cache")
+    response.header(HttpHeaders.CacheControl, if (dir == "/web") "no-cache" else "public, max-age=604800")
     respondBytes(bytes, type.withCharset(Charsets.UTF_8))
 }

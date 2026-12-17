@@ -64,9 +64,11 @@
     }
     return auth.accessToken;
   }
-  async function api(path, asBlob) {
+  async function api(path, asBlob, method, body) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const r = await fetch(API + path, { headers: { Authorization: "Bearer " + await token() } });
+      const headers = { Authorization: "Bearer " + await token() };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      const r = await fetch(API + path, { method: method || "GET", headers, body: body !== undefined ? JSON.stringify(body) : undefined });
       if (r.status === 401 && attempt === 0) { auth.accessExpiresAt = 0; continue; }
       if (r.status === 401) { saveAuth(null); throw new Error("logged_out"); }
       if (!r.ok) {
@@ -74,6 +76,7 @@
         try { msg = (await r.json()).message || msg; } catch (_) { /* leer */ }
         throw new Error(msg);
       }
+      if (r.status === 204) return null;
       return asBlob ? r.blob() : r.json();
     }
   }
@@ -232,6 +235,31 @@
     return { c, body, images: o.images !== false };
   }
   const muted = (t) => el("div", "muted", t);
+  function toast(t) {
+    const x = $("toast");
+    x.textContent = t;
+    x.classList.add("show");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => x.classList.remove("show"), 3500);
+  }
+  async function act(path, body, ok) {
+    try {
+      await api(path, false, "POST", body);
+      toast(ok);
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(load, 300);
+    } catch (e) {
+      if (e.message === "logged_out") { showSetup(); return; }
+      toast("⚠ " + e.message);
+    }
+  }
+  function checkbox(onCheck) {
+    const b = el("button", "check");
+    b.type = "button";
+    b.title = "Abhaken";
+    b.addEventListener("click", () => { b.classList.add("done"); b.disabled = true; onCheck(); });
+    return b;
+  }
 
   function eventRow(e, showDay, images) {
     const r = el("div", "row");
@@ -288,6 +316,7 @@
       if (!view.tasks.length) body.append(muted("Alles erledigt 🎉"));
       view.tasks.forEach((t) => {
         const r = el("div", "row");
+        if (view.canCheckTasks) r.append(checkbox(() => act("/infoscreen/tasks/" + encodeURIComponent(t.id) + "/check", undefined, "Erledigt ✓ „" + t.title + "“")));
         r.append(avatar(members.get(t.assigneeId), images), el("span", "grow ellipsis", t.title));
         if (t.dueAt) r.append(el("span", t.dueAt < Date.now() ? "overdue" : "muted", fmt(t.dueAt, { day: "numeric", month: "numeric" }) + "."));
         body.append(r);
@@ -315,8 +344,20 @@
       const { c, body } = card(k, "Einkaufsliste");
       const max = view.config.maxItems || 10;
       if (!view.shopping.length) body.append(muted("Nichts zu besorgen."));
-      view.shopping.slice(0, max).forEach((s) => body.append(el("div", "row", "• " + s.name + (s.quantity ? " (" + s.quantity + ")" : ""))));
+      const edit = view.canEditShopping;
+      view.shopping.slice(0, max).forEach((s) => {
+        const r = el("div", "row");
+        if (edit) r.append(checkbox(() => act("/infoscreen/shopping/" + encodeURIComponent(s.id) + "/check", undefined, "Abgehakt ✓ „" + s.name + "“")));
+        r.append(el("span", "grow", (edit ? "" : "• ") + s.name + (s.quantity ? " (" + s.quantity + ")" : "")));
+        body.append(r);
+      });
       if (view.shopping.length > max) body.append(muted("… und " + (view.shopping.length - max) + " weitere"));
+      if (edit) {
+        const b = el("button", "tonal", "＋ Etwas fehlt");
+        b.type = "button";
+        b.addEventListener("click", () => { $("add-name").value = ""; $("add-dialog").showModal(); $("add-name").focus(); });
+        body.append(b);
+      }
       return c;
     },
     members(k) {
@@ -370,11 +411,93 @@
       body.style.overflow = "hidden";
       const box = el("div", "map");
       body.append(box);
-      if (!view.locations.length) { body.replaceChildren(muted("Noch keine Standorte geteilt.")); return c; }
-      requestAnimationFrame(() => drawMap(box, images));
+      if (!view.locations.length) box.append(el("div", "map-note", "Noch keine Standorte geteilt."));
+      requestAnimationFrame(() => {
+        if (view.mapStyle && window.WebGLRenderingContext) modernMap(box, images).catch(() => { box.replaceChildren(); drawMap(box, images); });
+        else drawMap(box, images);
+      });
+      return c;
+    },
+    calls(k) {
+      const { c, body, images } = card(k, "Anrufen");
+      if (!view.callTargets.length) { body.append(muted("Niemand zum Anrufen.")); return c; }
+      const wrap = el("div", "chips");
+      view.callTargets.forEach((id) => {
+        const m = members.get(id);
+        if (!m) return;
+        const b = el("button", "chip");
+        b.type = "button";
+        b.append(avatar(m, images, true), el("span", null, m.name), el("span", "icon", "📞"));
+        b.addEventListener("click", () => startCall(m));
+        wrap.append(b);
+      });
+      body.append(wrap);
+      return c;
+    },
+    apps(k) {
+      const { c, body } = card(k, "Weitere Bereiche");
+      if (!view.apps.length) { body.append(muted("Noch keine Bereiche ausgewählt.")); return c; }
+      const wrap = el("div", "chips");
+      view.apps.forEach((a) => {
+        const b = el("button", "app");
+        b.type = "button";
+        b.append(el("span", "icon", (APPS[a] || ["📁", a])[0]), el("span", null, (APPS[a] || ["📁", a])[1]));
+        b.addEventListener("click", () => toast("„" + (APPS[a] || ["", a])[1] + "“ öffnet sich am Tablet in der App. Im Browser gibt es diesen Bereich nicht."));
+        wrap.append(b);
+      });
+      body.append(wrap);
       return c;
     },
   };
+  const APPS = {
+    CALENDAR: ["📅", "Kalender"], TASKS: ["✅", "Aufgaben"], MAP: ["🗺️", "Karte"], CHAT: ["💬", "Chat"], PINBOARD: ["📌", "Pinnwand"],
+    SHOPPING: ["🛒", "Einkauf"], MEALS: ["🍽️", "Essensplan"], TIMETABLE: ["🏫", "Stundenplan"], ALLOWANCE: ["💶", "Taschengeld"],
+    WISHLIST: ["🎁", "Wunschzettel"], WEATHER: ["🌤️", "Wetter"], HOUSEHOLD_BOOK: ["📒", "Haushaltsbuch"], CARDS: ["💳", "Karten"],
+    HOLIDAYS: ["🏖️", "Ferien"], TRIPS: ["🧳", "Reisen"], EMERGENCY: ["🆘", "Notfall"], RIDES: ["🚗", "Fahrten"], BIRTHDAYS: ["🎂", "Geburtstage"],
+    GALLERY: ["🖼️", "Galerie"], MEDICATION: ["💊", "Medikamente"], COUNTDOWNS: ["⏳", "Countdowns"], GAMES: ["🎲", "Spiele"], CALLS: ["📞", "Anrufe"],
+  };
+
+  // ---------------- Karte wie in der App (MapLibre) ----------------
+  let maplibreLoading = null;
+  let activeMap = null;
+  function loadMaplibre() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (!maplibreLoading) {
+      maplibreLoading = new Promise((resolve, reject) => {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = "/infoscreen/maplibre.css";
+        document.head.append(css);
+        const s = document.createElement("script");
+        s.src = "/infoscreen/maplibre.js";
+        s.onload = () => { window.maplibregl.setWorkerUrl("/infoscreen/maplibre-worker.js"); resolve(window.maplibregl); };
+        s.onerror = () => { maplibreLoading = null; reject(new Error("map")); };
+        document.head.append(s);
+      });
+    }
+    return maplibreLoading;
+  }
+  async function modernMap(box, images) {
+    const gl = await loadMaplibre();
+    const map = new gl.Map({ container: box, style: view.mapStyle, attributionControl: { compact: true }, interactive: true,
+      center: view.home ? [view.home.lon, view.home.lat] : [10.4, 51.1], zoom: view.home ? 13 : 5.5 });
+    map.on("error", () => {});
+    activeMap = map;
+    const L = view.locations;
+    L.forEach((l) => {
+      const m = members.get(l.memberId);
+      const pin = el("div", "pin-marker");
+      const a = avatar(m, images, true);
+      pin.append(a, el("span", "pin-name", m ? m.name : "?"));
+      pin.title = (m ? m.name : "?") + " · " + fmt(l.at, { hour: "2-digit", minute: "2-digit" });
+      new gl.Marker({ element: pin, anchor: "bottom" }).setLngLat([l.lon, l.lat]).addTo(map);
+    });
+    if (L.length >= 2) {
+      const b = new gl.LngLatBounds();
+      L.forEach((l) => b.extend([l.lon, l.lat]));
+      map.fitBounds(b, { padding: 80, maxZoom: 16, animate: false });
+    } else if (L.length === 1) map.jumpTo({ center: [L[0].lon, L[0].lat], zoom: 14 });
+  }
 
   // Einfache Karte aus Kartenbildern (wie auf alten Tablets): Ausschnitt passt sich allen Standorten an
   function drawMap(box, images) {
@@ -382,7 +505,8 @@
     if (!W || !H || !view.mapTiles) return;
     const wx = (lon, z) => (lon + 180) / 360 * 256 * Math.pow(2, z);
     const wy = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z); };
-    const L = view.locations;
+    const L = view.locations.length ? view.locations : (view.home ? [view.home] : []);
+    if (!L.length) return;
     let z = 16;
     for (; z > 3; z--) {
       const xs = L.map((l) => wx(l.lon, z)), ys = L.map((l) => wy(l.lat, z));
@@ -418,6 +542,7 @@
 
   function renderGrid() {
     const g = $("grid");
+    if (activeMap) { try { activeMap.remove(); } catch (_) { /* leer */ } activeMap = null; }
     const nodes = view.cards.filter((k) => builders[k]).map((k) => builders[k](k));
     g.replaceChildren(...nodes);
     if (!nodes.length) g.append(muted("Für diesen Infoscreen ist noch nichts ausgewählt. Ein Elternteil richtet ihn in der App unter Mehr → Infoscreens ein."));
@@ -428,14 +553,101 @@
   function fitHeights() {
     const row = view.config.rowHeight || 200, gap = 16;
     document.querySelectorAll("#grid .card").forEach((c) => {
-      if (c.dataset.height !== "0") return;
+      if (c.dataset.height !== "0" || c.dataset.key === "map") return;
       c.style.gridRow = "span 1";
       const body = c.querySelector(".body");
       const need = c.offsetHeight - body.clientHeight + body.scrollHeight;
       c.style.gridRow = "span " + Math.min(8, Math.max(1, Math.ceil((need + gap) / (row + gap))));
     });
   }
-  window.addEventListener("resize", () => { if (view) renderGrid(); });
+  let lastW = window.innerWidth;
+  window.addEventListener("resize", () => { if (view && Math.abs(window.innerWidth - lastW) > 40) { lastW = window.innerWidth; renderGrid(); } else if (view) fitHeights(); });
+
+  // ---------------- „Etwas fehlt“ ----------------
+  $("add-cancel").addEventListener("click", () => $("add-dialog").close());
+  $("add-form").addEventListener("submit", (ev) => {
+    const name = $("add-name").value.trim();
+    if (!name) { ev.preventDefault(); return; }
+    act("/infoscreen/shopping", { name }, "„" + name + "“ steht auf der Einkaufsliste ✓");
+  });
+
+  // ---------------- Anrufe (WebRTC, nur Ton – wie die App) ----------------
+  let callState = null;
+  const REASONS = { declined: "Anruf abgelehnt.", missed: "Keine Antwort.", busy: "Gerade in einem anderen Gespräch.", cancelled: "Anruf beendet.", hangup: "Gespräch beendet." };
+  async function startCall(m) {
+    if (callState) return;
+    const dlg = $("call-dialog");
+    $("call-name").textContent = m.name;
+    $("call-avatar").replaceChildren(avatar(m, true, true));
+    $("call-state").textContent = "Mikrofon wird freigegeben …";
+    $("call-mute").textContent = "🎙️";
+    dlg.showModal();
+    const st = callState = { id: null, pc: null, stream: null, ended: false, after: 0 };
+    try {
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+        throw new Error("Anrufe gehen im Browser nur über HTTPS (eure Domain).");
+      try {
+        st.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      } catch (_) {
+        throw new Error("Kein Mikrofon freigegeben. Bitte im Browser oben links beim Schloss das Mikrofon erlauben.");
+      }
+      if (st.ended) return;
+      $("call-state").textContent = "Verbinde …";
+      const start = await api("/calls", false, "POST", { to: m.id });
+      st.id = start.callId;
+      const pc = st.pc = new RTCPeerConnection({ iceServers: start.iceServers.map((s) => ({ urls: s.urls, username: s.username || undefined, credential: s.credential || undefined })) });
+      st.stream.getTracks().forEach((t) => pc.addTrack(t, st.stream));
+      pc.ontrack = (e) => { $("call-audio").srcObject = e.streams[0]; };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "connected") $("call-state").textContent = "Verbunden";
+        if (pc.connectionState === "failed") endCall("Verbindung abgebrochen.", true);
+      };
+      await pc.setLocalDescription(await pc.createOffer({ offerToReceiveAudio: true }));
+      // Wie die App: alle Verbindungswege sammeln, dann das Angebot in einem Stück schicken
+      await new Promise((res) => {
+        if (pc.iceGatheringState === "complete") return res();
+        const t = setTimeout(res, 4000);
+        pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); res(); } });
+      });
+      if (st.ended) return;
+      await api("/calls/" + st.id + "/signal", false, "POST", { type: "offer", sdp: pc.localDescription.sdp });
+      $("call-state").textContent = "Klingelt bei " + m.name + " …";
+      while (!st.ended) {
+        const ev = await api("/calls/" + st.id + "/events?after=" + st.after);
+        for (const e of ev.events) {
+          st.after = Math.max(st.after, e.seq);
+          if (e.type === "answer" && e.sdp && pc.signalingState === "have-local-offer") {
+            await pc.setRemoteDescription({ type: "answer", sdp: e.sdp });
+            $("call-state").textContent = "Verbunden";
+          }
+        }
+        if (ev.state === "ENDED") { endCall(REASONS[ev.reason] || "Anruf beendet.", false); return; }
+      }
+    } catch (e) {
+      endCall(e.message === "logged_out" ? "Abgemeldet." : e.message, true);
+    }
+  }
+  function endCall(text, signal) {
+    const st = callState;
+    if (!st || st.ended) return;
+    st.ended = true;
+    if (signal && st.id) api("/calls/" + st.id + "/signal", false, "POST", { type: "hangup" }).catch(() => {});
+    if (st.pc) st.pc.close();
+    if (st.stream) st.stream.getTracks().forEach((t) => t.stop());
+    $("call-audio").srcObject = null;
+    $("call-state").textContent = text || "Anruf beendet.";
+    setTimeout(() => { $("call-dialog").close(); if (callState === st) callState = null; }, 2500);
+  }
+  $("call-hangup").addEventListener("click", () => endCall("Anruf beendet.", true));
+  $("call-dialog").addEventListener("cancel", (e) => { e.preventDefault(); endCall("Anruf beendet.", true); });
+  $("call-mute").addEventListener("click", () => {
+    const st = callState;
+    if (!st || !st.stream) return;
+    const on = st.stream.getAudioTracks().every((t) => t.enabled);
+    st.stream.getAudioTracks().forEach((t) => { t.enabled = !on; });
+    $("call-mute").textContent = on ? "🔇" : "🎙️";
+  });
+  window.addEventListener("beforeunload", () => { if (callState && !callState.ended) endCall("", true); });
 
   // ---------------- Ablauf ----------------
   function status(t) { $("status").textContent = t || ""; }
@@ -448,7 +660,7 @@
       document.title = "Infoscreen – " + (v.title || v.familyName);
       applyTheme();
       renderHeader();
-      renderGrid();
+      if (!$("add-dialog").open) renderGrid();
       status("");
     } catch (e) {
       if (e.message === "logged_out") { showSetup(); return; }
