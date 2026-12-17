@@ -1,0 +1,283 @@
+# Familyplaner – Serverbefehle und Pfade
+
+Alle Befehle, Pfade und Einstellungen für den Server, jeweils **mit Docker** und **ohne Docker** (native Installation mit `deploy/native/install.sh`). Die ausführliche Anleitung mit Erklärungen steht in [Anleitung.md](Anleitung.md), Teil 1.
+
+Platzhalter in spitzen Klammern ersetzen, z. B. `<mitglieds-id>`.
+
+---
+
+## 1. Welche Installation habe ich?
+
+```bash
+systemctl is-active familyplaner          # „active“ → ohne Docker
+ls /opt/familyplaner/deploy/docker-compose.yml   # vorhanden und Container laufen → mit Docker
+sudo docker compose -f /opt/familyplaner/deploy/docker-compose.yml ps
+```
+
+---
+
+## 2. Wo liegt was?
+
+| Was | Mit Docker | Ohne Docker |
+|---|---|---|
+| Projekt / Quellcode | `/opt/familyplaner` (Befehle im Ordner `/opt/familyplaner/deploy`) | `/opt/familyplaner-src` |
+| Server-Programm | im Container `server` | `/opt/familyplaner/server` (vorige Version: `/opt/familyplaner/server.old`) |
+| **Einstellungen** | `/opt/familyplaner/deploy/.env` | `/etc/familyplaner/familyplaner.env` |
+| Vorlage für die Einstellungen | `deploy/env.example` | `deploy/native/familyplaner.env.template` |
+| Daten (Fotos, Videos, Belege) | `/opt/familyplaner/deploy/data/server` | `/var/lib/familyplaner` |
+| **Datenschlüssel** | `/opt/familyplaner/deploy/data/server/data-key.txt` | `/var/lib/familyplaner/data-key.txt` |
+| Datenbank | Container `db` (PostgreSQL 16), Dateien in `deploy/data/postgres` | PostgreSQL des Systems, Datenbank und Benutzer `familyplaner` |
+| App-Update für die Handys | `deploy/data/server/apk/app.apk` + `info.json` | `/var/lib/familyplaner/apk/app.apk` + `info.json` |
+| Caddy (HTTPS) | `deploy/Caddyfile`, Zertifikate in `deploy/data/caddy` | `/etc/caddy/Caddyfile` (Original: `Caddyfile.orig`) |
+| ntfy (Push) | Container `ntfy`, Daten in `deploy/data/ntfy` | `/etc/ntfy/server.yml`, Daten in `/var/cache/ntfy` |
+| Systemdienst | – | `/etc/systemd/system/familyplaner.service` |
+| Befehle | `familyplaner-admin` im Container | `/usr/local/bin/familyplaner-admin`, `familyplaner-update`, `familyplaner-apk` |
+| Gemerktes Git-Repository | – | `/etc/familyplaner/git` |
+| Modus (direkt oder hinter Proxy) | – | `/etc/familyplaner/mode` |
+| Automatische Sicherungen vor Updates | – | `/var/backups/familyplaner` |
+| TURN (Anrufe) | – | `/etc/turnserver.conf` (Dienst `coturn`) |
+
+---
+
+## 3. Einstellungen ändern
+
+### 3.1 Datei öffnen und übernehmen
+
+| Schritt | Mit Docker | Ohne Docker |
+|---|---|---|
+| Öffnen | `sudo nano /opt/familyplaner/deploy/.env` | `sudo nano /etc/familyplaner/familyplaner.env` |
+| Schreibweise | `NAME=wert` (ohne `FP_`) | `FP_NAME=wert` (mit `FP_`) |
+| Übernehmen | `cd /opt/familyplaner/deploy && sudo docker compose up -d` | `sudo systemctl restart familyplaner` |
+| Prüfen | `sudo docker compose logs --tail 50 server` | `sudo journalctl -u familyplaner -n 50` |
+
+Werte ohne Leerzeichen und ohne Anführungszeichen eintragen. Eine Zeile mit `#` am Anfang ist ausgeschaltet.
+
+> Docker: Nur `docker compose up -d` liest die `.env` neu ein. `docker compose restart` reicht **nicht**.
+
+### 3.2 Alle Einstellungen
+
+| Mit Docker (`.env`) | Ohne Docker (`familyplaner.env`) | Standard | Bedeutung |
+|---|---|---|---|
+| `DOMAIN` | `FP_PUBLIC_URL=https://<domain>` | – | Adresse des Servers |
+| `ACME_EMAIL` | (bei der Installation abgefragt, `/etc/familyplaner/acme-email`) | – | E-Mail für das HTTPS-Zertifikat |
+| `DB_PASSWORD` | `FP_DB_PASSWORD` | erzeugt | Datenbank-Passwort, **nicht ändern** |
+| – | `FP_DB_URL`, `FP_DB_USER` | lokale PostgreSQL | Datenbank-Verbindung |
+| `JWT_SECRET` | `FP_JWT_SECRET` | erzeugt | Schlüssel für Anmeldungen; ändern meldet alle Geräte ab |
+| – | `FP_HOST`, `FP_PORT` | `127.0.0.1`, `8080` | Wo der Server lauscht (Caddy leitet dorthin) |
+| – | `FP_DATA_DIR` | `/var/lib/familyplaner` | Datenordner |
+| – | `FP_TRUST_PROXY` | `true` | Echte IP vom Proxy übernehmen |
+| – | `FP_PUSH_REWRITE` | gesetzt hinter Proxy | Push-Adresse intern umleiten (`https://<domain>/push/=http://127.0.0.1:2586/`) |
+| – | `JAVA_OPTS` | `-XX:MaxRAMPercentage=40` | Arbeitsspeicher für Java |
+| `LOCATION_RETENTION_DAYS` | `FP_LOCATION_RETENTION_DAYS` | `90` | Tage Standortverlauf |
+| `MAP_STYLE_LIGHT` / `MAP_STYLE_DARK` | `FP_MAP_STYLE_LIGHT` / `FP_MAP_STYLE_DARK` | OpenFreeMap | Kartenstil |
+| `MAP_SATELLITE` | `FP_MAP_SATELLITE` | Esri | `aus` = keine Satellitenansicht |
+| – | `FP_MAP_SATELLITE_ATTRIBUTION` | Esri | Quellenangabe Satellit |
+| – | `FP_MAP_STREET_TILES` / `FP_MAP_STREET_ATTRIBUTION` | Esri World Street Map | Einfache Karte für alte Infoscreen-Tablets |
+| `NOMINATIM_URL` | `FP_NOMINATIM_URL` | openstreetmap.org | Adresssuche |
+| `DATA_KEY` | `FP_DATA_KEY` | leer = `data-key.txt` | Datenschlüssel, **nie nachträglich ändern** |
+| `HOLIDAYS_URL` | `FP_HOLIDAYS_URL` | openholidaysapi.org | Schulferien und Feiertage |
+| `HA_URL` | `FP_HA_URL` | leer = aus | Home Assistant, Adresse (ab 0.9.0) |
+| `HA_TOKEN` | `FP_HA_TOKEN` | leer = aus | Home Assistant, Langzeit-Token (ab 0.9.0) |
+| – | `FP_TURN_SECRET`, `FP_TURN_URLS`, `FP_STUN_URLS` | setzt `turn.sh` | Anrufe über TURN (siehe 10) |
+| – | `FP_TURN_HOME_NET` | leer | Eigene WLAN-Netze für TURN, z. B. `192.168.10.0/24` |
+
+Die Spalte „–“ bei Docker heißt: Der Wert ist in `docker-compose.yml` fest eingestellt bzw. nicht vorgesehen.
+
+---
+
+## 4. Beispiel: Home Assistant eintragen (Smart-Home, ab 0.9.0)
+
+1. **Token erzeugen:** In Home Assistant unten links auf das Profil → *Sicherheit* → **Langlebige Zugriffstoken** → *Token erstellen*, Name „Familyplaner“, Token kopieren (wird nur einmal angezeigt).
+2. **Eintragen:**
+
+   *Mit Docker* – `sudo nano /opt/familyplaner/deploy/.env`, am Ende:
+   ```
+   HA_URL=http://192.168.1.10:8123
+   HA_TOKEN=<token>
+   ```
+   übernehmen:
+   ```bash
+   cd /opt/familyplaner/deploy && sudo docker compose up -d
+   ```
+
+   *Ohne Docker* – `sudo nano /etc/familyplaner/familyplaner.env`, am Ende:
+   ```
+   FP_HA_URL=http://192.168.1.10:8123
+   FP_HA_TOKEN=<token>
+   ```
+   übernehmen:
+   ```bash
+   sudo systemctl restart familyplaner
+   ```
+3. **Erreichbarkeit vom Server aus prüfen** (muss `{"message":"API running."}` liefern):
+   ```bash
+   curl -s -H "Authorization: Bearer <token>" http://192.168.1.10:8123/api/
+   ```
+4. In der App als Elternteil *Smart-Home* → ＋ → Geräte freigeben.
+
+Hinweise:
+- Die Adresse muss **vom Server** aus erreichbar sein, nicht vom Handy.
+- Mit Docker nicht `localhost` oder `127.0.0.1` eintragen: Das wäre der Container selbst. Die LAN-Adresse von Home Assistant verwenden (läuft Home Assistant auf demselben Rechner: dessen LAN-IP).
+- Den Token wie ein Passwort behandeln. Die Einstellungsdatei ist nur für root (und bei Docker für Nutzer mit Docker-Rechten) lesbar.
+
+---
+
+## 5. Dienste: Status, Protokoll, Neustart
+
+| Aufgabe | Mit Docker (im Ordner `/opt/familyplaner/deploy`) | Ohne Docker |
+|---|---|---|
+| Status | `sudo docker compose ps` | `systemctl status familyplaner caddy ntfy postgresql` |
+| Server-Protokoll live | `sudo docker compose logs -f server` | `sudo journalctl -u familyplaner -f` |
+| Letzte 100 Zeilen | `sudo docker compose logs --tail 100 server` | `sudo journalctl -u familyplaner -n 100` |
+| Nur Fehler | `sudo docker compose logs server \| grep -i error` | `sudo journalctl -u familyplaner -p err` |
+| Server neu starten | `sudo docker compose restart server` | `sudo systemctl restart familyplaner` |
+| Alles neu starten | `sudo docker compose restart` | `sudo systemctl restart familyplaner caddy ntfy` |
+| Stoppen / Starten | `sudo docker compose stop` / `sudo docker compose up -d` | `sudo systemctl stop familyplaner` / `sudo systemctl start familyplaner` |
+| Caddy-Protokoll | `sudo docker compose logs caddy` | `sudo journalctl -u caddy` |
+| ntfy-Protokoll | `sudo docker compose logs ntfy` | `sudo journalctl -u ntfy` |
+| Caddy-Einstellungen neu laden | `sudo docker compose restart caddy` | `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
+| Läuft der Server? | `curl -s https://<domain>/api/v1/health` | `curl -s http://127.0.0.1:8080/api/v1/health` |
+
+---
+
+## 6. Verwaltung (Mitglieder, Passwörter)
+
+| Aufgabe | Mit Docker (im Ordner `/opt/familyplaner/deploy`) | Ohne Docker |
+|---|---|---|
+| Mitglieder auflisten (mit IDs) | `sudo docker compose exec server familyplaner-admin members` | `sudo familyplaner-admin members` |
+| Passwort eines Elternteils zurücksetzen (min. 10 Zeichen) | `sudo docker compose exec server familyplaner-admin reset-password <e-mail> <neues-passwort>` | `sudo familyplaner-admin reset-password <e-mail> <neues-passwort>` |
+| Alle Geräte eines Mitglieds abmelden | `sudo docker compose exec server familyplaner-admin logout-member <mitglieds-id>` | `sudo familyplaner-admin logout-member <mitglieds-id>` |
+| Mitglied endgültig löschen (danach `ja` eingeben) | `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id>` | `sudo familyplaner-admin remove-member <mitglieds-id>` |
+| Einrichtungs-Code anzeigen (solange keine Familie besteht) | `sudo docker compose exec server familyplaner-admin setup-code` | `sudo familyplaner-admin setup-code` oder `sudo journalctl -u familyplaner \| grep Einrichtungs-Code` |
+
+---
+
+## 7. Server aktualisieren
+
+**Mit Docker**
+
+1. Sicherung machen (siehe 9).
+2. Neue Projektdateien über `/opt/familyplaner` kopieren. `deploy/.env` und `deploy/data` **nicht** überschreiben.
+3. Bauen und starten:
+   ```bash
+   cd /opt/familyplaner/deploy && sudo docker compose up -d --build
+   ```
+
+**Ohne Docker**
+
+| Weg | Befehl |
+|---|---|
+| Direkt von GitHub, erstes Mal | `sudo familyplaner-update --repo https://github.com/<konto>/<projekt>.git` |
+| Direkt von GitHub, danach | `sudo familyplaner-update` |
+| Anderer Zweig | `sudo familyplaner-update --branch <name>` |
+| Von Hand (Dateien vorher nach `/opt/familyplaner-src` kopiert) | `cd /opt/familyplaner-src/deploy/native && chmod +x *.sh familyplaner-admin && sudo ./update.sh` |
+
+`familyplaner-update` bzw. `update.sh` sichern vorher nach `/var/backups/familyplaner`, bauen, starten neu und stellen die App aus `deploy/apk` bereit, wenn sie neuer ist.
+
+**Zurück zur vorigen Version (ohne Docker)**, falls die neue nicht startet:
+```bash
+sudo systemctl stop familyplaner
+sudo rm -rf /opt/familyplaner/server && sudo mv /opt/familyplaner/server.old /opt/familyplaner/server
+sudo systemctl start familyplaner
+```
+Hat die neue Version die Datenbank schon umgebaut, zusätzlich die Sicherung aus `/var/backups/familyplaner` einspielen (siehe 9).
+
+**Server kann GitHub nicht erreichen** („Could not resolve host: github.com“): DNS des Servers prüfen:
+```bash
+resolvectl status
+getent hosts github.com
+```
+
+---
+
+## 8. App-Update für die Handys bereitstellen
+
+| Aufgabe | Mit Docker | Ohne Docker |
+|---|---|---|
+| Automatisch aus `deploy/apk` | – (von Hand, siehe unten) | passiert bei `sudo familyplaner-update` |
+| Von Hand | siehe unten | `sudo familyplaner-apk /pfad/Familyplaner.apk <version> <versionCode> "Was ist neu"` |
+| Aktuell bereitgestellt | `cat /opt/familyplaner/deploy/data/server/apk/info.json` | `sudo cat /var/lib/familyplaner/apk/info.json` |
+
+*Mit Docker von Hand* (Version und versionCode aus `deploy/apk/info.json` bzw. `app/build.gradle.kts`):
+```bash
+cd /opt/familyplaner/deploy
+sudo mkdir -p data/server/apk
+sudo cp apk/Familyplaner.apk data/server/apk/app.apk
+sudo cp apk/info.json data/server/apk/info.json
+```
+
+Die Handys melden das Update, wenn der **versionCode** höher ist als der installierte. Die APK muss mit demselben Schlüssel signiert sein wie die installierte App.
+
+Notlösung, wenn das Update in einer alten App abbricht: am Handy im Browser `https://github.com/ReuschlerIT/Familyplaner/raw/main/deploy/apk/Familyplaner.apk` öffnen und installieren.
+
+---
+
+## 9. Sicherung und Wiederherstellung
+
+| Aufgabe | Mit Docker | Ohne Docker |
+|---|---|---|
+| Sicherung von Hand | `sudo /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup` | `sudo /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup` |
+| Täglich um 3:15 (`sudo crontab -e`) | `15 3 * * *  /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup` | `15 3 * * *  /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup` |
+| Was wird gesichert | Datenbank + `deploy/data/server` (mit Schlüssel) | Datenbank + `/var/lib/familyplaner` + `/etc/familyplaner` |
+| Aufbewahrung | 14 Tage (`KEEP_DAYS=30 …backup.sh …` für länger) | 14 Tage (ebenso) |
+
+**Wiederherstellen mit Docker**
+```bash
+cd /opt/familyplaner/deploy
+sudo docker compose stop server
+sudo docker compose exec -T db pg_restore -U familyplaner -d familyplaner --clean < /mnt/usb/familyplaner-backup/db_<datum>.dump
+sudo tar -xzf /mnt/usb/familyplaner-backup/files_<datum>.tar.gz -C data
+sudo docker compose up -d
+```
+
+**Wiederherstellen ohne Docker**
+```bash
+sudo systemctl stop familyplaner
+sudo runuser -u postgres -- pg_restore -d familyplaner --clean --if-exists < /mnt/usb/familyplaner-backup/db_<datum>.dump
+sudo tar -xzf /mnt/usb/familyplaner-backup/files_<datum>.tar.gz -C /
+sudo systemctl start familyplaner
+```
+
+---
+
+## 10. Anrufe über TURN (coturn)
+
+Das Skript gibt es nur für die Installation **ohne Docker**. Ausführliche Anleitung: [Anleitung-Anrufe.md](Anleitung-Anrufe.md).
+
+| Aufgabe | Befehl |
+|---|---|
+| Einrichten | `cd /opt/familyplaner-src/deploy/native && sudo FP_TURN_HOST=<turn-name> ./turn.sh` |
+| Mit eigenem WLAN-Netz | `sudo FP_TURN_HOST=<turn-name> FP_TURN_HOME_NET=192.168.10.0/24 ./turn.sh` |
+| Öffentliche IP von Hand | `sudo FP_TURN_HOST=<turn-name> FP_TURN_PUBLIC_IP=<ip> ./turn.sh` |
+| Status | `systemctl status coturn` |
+| Eingetragene Werte | `sudo grep TURN /etc/familyplaner/familyplaner.env` |
+| Router/Firewall | UDP + TCP 3478 und UDP 49160–49200 an den Server weiterleiten |
+
+Ändert sich die öffentliche IP, `turn.sh` erneut ausführen.
+
+---
+
+## 11. Installation
+
+| | Mit Docker | Ohne Docker |
+|---|---|---|
+| Projekt ablegen in | `/opt/familyplaner` | `/opt/familyplaner-src` (nicht `/opt/familyplaner`) |
+| Installieren | `cd /opt/familyplaner/deploy && sudo ./install.sh` | `cd /opt/familyplaner-src/deploy/native && chmod +x *.sh familyplaner-admin && sudo ./install.sh` |
+| Ohne Rückfragen | – | `sudo FP_DOMAIN=<domain> ./install.sh` |
+| Hinter einem anderen HTTPS-Proxy (z. B. Authelia) | – | `sudo FP_BEHIND_PROXY=1 ./install.sh`, siehe [Anleitung-HTTPS-Authelia.md](Anleitung-HTTPS-Authelia.md) |
+| Erneut ausführen | gefahrlos, `.env` bleibt | gefahrlos, Passwörter und Daten bleiben |
+
+Benötigte Ports von außen: TCP 80 und 443 (HTTPS), für Anrufe zusätzlich die TURN-Ports aus 10.
+
+---
+
+## 12. Datenschlüssel sichern
+
+```bash
+# Mit Docker
+sudo cat /opt/familyplaner/deploy/data/server/data-key.txt
+# Ohne Docker
+sudo cat /var/lib/familyplaner/data-key.txt
+```
+
+Den Inhalt zusätzlich an einem sicheren Ort aufbewahren (z. B. Passwort-Manager). Ohne ihn sind Karten & Codes, Haushaltsbuch, Gesundheitsdaten, Abos und die Zeitkapsel nicht mehr lesbar. Nie nachträglich ändern.

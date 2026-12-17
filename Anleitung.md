@@ -93,6 +93,8 @@ Danach laufen vier Dienste (Container):
 
 Die Pflichtwerte legt `install.sh` an. Optional kannst du ergänzen (Vorlage: `deploy/env.example`):
 
+> **Ohne Docker** stehen dieselben Einstellungen in `/etc/familyplaner/familyplaner.env`, jeweils mit `FP_` davor (z. B. `FP_HA_URL` statt `HA_URL`); übernehmen mit `sudo systemctl restart familyplaner`. Alle Befehle, Pfade und Einstellungen für beide Varianten in einer Übersicht: **[Serverbefehle.md](Serverbefehle.md)**.
+
 | Einstellung | Bedeutung |
 |---|---|
 | `LOCATION_RETENTION_DAYS=90` | Wie viele Tage der Standortverlauf gespeichert wird. |
@@ -149,6 +151,8 @@ Der Schlüssel liegt in `deploy/data/server/data-key.txt`, außer du hast ihn in
 - Den Schlüssel **nie nachträglich ändern**.
 
 ### 1.7 Verwaltung auf dem Server
+
+Alle Befehle mit und ohne Docker gesammelt: [Serverbefehle.md](Serverbefehle.md).
 
 Alle Befehle im Ordner `deploy` ausführen:
 

@@ -72,6 +72,8 @@ Alle Bilder zeigen die erfundene Beispielfamilie „Familie Muster“.
 
 ## Server installieren
 
+Alle Serverbefehle, Pfade und Einstellungen mit und ohne Docker: [Serverbefehle.md](Serverbefehle.md).
+
 Unterstützt: Debian 12/13, Ubuntu 22.04/24.04, Raspberry Pi OS (64 Bit). Du brauchst eine eigene Domain, die auf deinen Anschluss zeigt (z. B. per DynDNS), und die Ports 80 und 443 im Router.
 
 **Ohne Docker (empfohlen):**
