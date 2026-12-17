@@ -397,7 +397,12 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.9.2
+### 4.3 Neu in Version 0.8.0 bis 0.9.3
+
+**Mülltonnen-Symbole (0.9.3)**
+
+- Die Müllabfuhr zeigt jetzt farbige **Mülltonnen** statt farbiger Punkte: Restmüll grau, Bio braun, Papier blau, Gelber Sack gelb, Glas grün, Sperrmüll lila, Schadstoffe rot, Grünschnitt hellgrün, Weihnachtsbaum dunkelgrün. Auch in *Einrichten → Wer stellt raus?*.
+
 
 **Update läuft im Hintergrund weiter (0.9.2)**
 
@@ -843,7 +848,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Neue Bereiche fehlen beim Kind | Eltern geben sie unter *Mehr → Familienmitglieder → Name → Rechte* frei. Familienrat, Zeitkapsel, Kleidergrößen und Müllabfuhr sind für Kinder schon zum Lesen frei. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.9.2)
+### Bekannte Einschränkungen (Version 0.9.3)
+
+- In der Benachrichtigung zur Müllabfuhr steht die Farbe weiter als farbiger Punkt (⚫ 🟤 🔵 🟡 🟢), weil Benachrichtigungen keine eigenen Symbole im Text anzeigen können.
+
 
 - Der Zettel- und Kassenbon-Scanner erkennt gedruckten Text gut, Handschrift kaum. Termine mit mehreren Daten (z. B. Elternbrief mit Elternabend und Ausflug) übernimmt er nur einzeln: Er schlägt das erste Datum vor, die anderen stehen im erkannten Text.
 - Der Kassenbon-Scanner erkennt nur die Summe, keine einzelnen Artikel. Beträge auf ausländischen Bons können falsch gelesen werden.

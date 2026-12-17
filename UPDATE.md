@@ -1,3 +1,27 @@
+# Update: Version 0.9.3
+
+Datum: 17. Dezember 2026 · Müllabfuhr mit farbigen Mülltonnen-Symbolen
+
+## Deutsch
+
+### Geändert
+- **Müllabfuhr:** farbige Mülltonnen statt farbiger Punkte, in der Terminliste und beim Einrichten.
+
+### Getestet
+- Alle automatischen Tests bestanden, App gebaut. Nicht getestet: Darstellung am Handy.
+
+## English
+
+Version 0.9.3 (17 December 2026):
+- Waste collection now shows coloured bin icons instead of coloured dots.
+
+## Français
+
+Version 0.9.3 (17 décembre 2026) :
+- La collecte des déchets affiche des poubelles colorées au lieu de points de couleur.
+
+---
+
 # Update: Version 0.9.2
 
 Datum: 17. Dezember 2026 · Update-Download bricht beim Scrollen nicht mehr ab

@@ -662,7 +662,7 @@ fun WasteScreen(nav: NavHostController, vm: ExtrasViewModel = hiltViewModel()) {
                 val who = Waste.responsibleFor(settings, p.kind, date)?.let { vm.member(it) }
                 FpCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(p.kind.color).copy(alpha = 0.2f)), contentAlignment = Alignment.Center) { Text(p.kind.emoji, fontSize = 20.sp) }
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(Color(p.kind.color).copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { WasteBin(p.kind, 28.dp) }
                         Column(Modifier.padding(start = 12.dp).weight(1f)) {
                             Text(p.title, fontWeight = FontWeight.SemiBold)
                             Text(date.format(dayFmt) + (who?.let { " · ${it.name} stellt raus" } ?: ""), style = MaterialTheme.typography.bodySmall)
@@ -687,6 +687,12 @@ fun WasteScreen(nav: NavHostController, vm: ExtrasViewModel = hiltViewModel()) {
 
 private fun ExtrasViewModel.viewModelScopeLaunch(block: suspend () -> Unit) = viewModelScope.launch { block() }
 
+/** Mülltonne in der Farbe der Abfallart (Restmüll grau/schwarz, Bio braun, Papier blau, Gelb, Glas grün …). */
+@Composable
+fun WasteBin(kind: WasteKind, size: androidx.compose.ui.unit.Dp) {
+    Icon(Icons.Default.Delete, contentDescription = kind.label, tint = Color(kind.color), modifier = Modifier.size(size))
+}
+
 @Composable
 private fun WasteSetupDialog(vm: ExtrasViewModel, s: WasteSettingsData, kinds: List<WasteKind>, onDismiss: () -> Unit, onSave: (WasteSettingsData) -> Unit) {
     var url by remember { mutableStateOf(s.icsUrl ?: "") }
@@ -708,7 +714,10 @@ private fun WasteSetupDialog(vm: ExtrasViewModel, s: WasteSettingsData, kinds: L
                 }
                 Text("Wer stellt raus?", style = MaterialTheme.typography.labelLarge)
                 shownKinds.forEach { k ->
-                    Text("${k.emoji} ${k.label}" + if (k in muted) " (keine Erinnerung)" else "", fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        WasteBin(k, 22.dp)
+                        Text(" ${k.label}" + if (k in muted) " (keine Erinnerung)" else "", fontWeight = FontWeight.SemiBold)
+                    }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilterChip(responsible[k] == null && k !in muted, { responsible.remove(k); muted = muted - k }, label = { Text(if (rotation.isEmpty()) "niemand" else "reihum") })
                         vm.people.forEach { m -> FilterChip(responsible[k] == m.id, { responsible[k] = m.id; muted = muted - k }, label = { Text(m.name) }) }
