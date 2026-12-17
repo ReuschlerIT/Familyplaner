@@ -49,7 +49,8 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val extras = ExtrasService(db, family, sync, notifications, clock, config.homeAssistantUrl, config.homeAssistantToken)
     val updates = UpdateService(config.dataDir)
     val infoscreenWeb by lazy {
-        InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock)
+        InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock,
+            smartHome = { c -> extras.status(c) })
     }
     var recipes = RecipeService(media, family, clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)

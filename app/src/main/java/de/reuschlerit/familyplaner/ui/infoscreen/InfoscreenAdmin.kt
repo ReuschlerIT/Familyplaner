@@ -487,19 +487,16 @@ private fun CardDialog(
                         Text("Alte Tablets ohne OpenGL ES 3 (z. B. Galaxy Tab A SM-T560) bekommen die einfache Karte automatisch.",
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    "apps" -> {
-                        Labeled("Diese Bereiche lassen sich am Infoscreen öffnen (nur ansehen):")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            HomeLayouts.INFO_APPS.forEach { m ->
-                                FilterChip(selected = m.name in cfg.apps, onClick = {
-                                    onConfig { c -> c.copy(apps = if (m.name in c.apps) c.apps - m.name else c.apps + m.name) }
-                                }, label = { Text(infoAppTitle(m)) })
-                            }
-                        }
-                        Text("Chat, Karte im Vollbild, Periodenkalender, Haushaltsbuch, Karten & Codes und Einstellungen sind am Infoscreen nie erreichbar.",
-                            style = MaterialTheme.typography.bodySmall)
-                    }
                     "calls" -> {}
+                    InfoApps.key(Module.SMART_HOME) -> {
+                        SwitchRow("Schalten am Infoscreen erlauben", o.interact) { v -> setCard { it.copy(interact = v) } }
+                        Text("Geschaltet werden nur Geräte, bei denen unter Smart-Home „Kinder dürfen schalten“ an ist.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    InfoApps.key(Module.MEMORIES), InfoApps.key(Module.GALLERY) -> SwitchRow("Bilder zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                }
+                InfoApps.moduleOf(row.key)?.let {
+                    Text("Am Tablet öffnet ein Tipp auf die Kachel den Bereich (nur ansehen). Chat, Periodenkalender, Haushaltsbuch, Abos, Karten & Codes und Spiele gibt es am Infoscreen nie.",
+                        style = MaterialTheme.typography.bodySmall)
                 }
                 if (row.key == "calls") Text("Am Infoscreen tippt man auf eine Person und ruft sie über die App an, auch im angehefteten Zustand.",
                     style = MaterialTheme.typography.bodySmall)

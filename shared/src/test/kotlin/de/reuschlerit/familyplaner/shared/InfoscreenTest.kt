@@ -59,7 +59,7 @@ class InfoscreenPermissionsTest {
     fun interactionAndCallsGiveWrite() {
         val info = InfoscreenConfig(cards = mapOf("tasks" to InfoCardOptions(interact = true), "shopping" to InfoCardOptions(interact = true)),
             apps = listOf("GALLERY", "CYCLE", "HOUSEHOLD_BOOK"))
-        val p = HomeLayouts.devicePermissions(layout(listOf("tasks", "shopping", "calls", "apps"), info))
+        val p = HomeLayouts.devicePermissions(layout(listOf("tasks", "shopping", "calls", "app:GALLERY", "app:CYCLE", "app:HOUSEHOLD_BOOK"), info))
         assertEquals(PermissionLevel.WRITE, p[Module.TASKS])
         assertEquals(PermissionLevel.WRITE, p[Module.SHOPPING])
         assertEquals(PermissionLevel.WRITE, p[Module.CALLS])
@@ -67,6 +67,52 @@ class InfoscreenPermissionsTest {
         // Private Bereiche lassen sich nicht freigeben
         assertEquals(PermissionLevel.NONE, p[Module.CYCLE])
         assertEquals(PermissionLevel.NONE, p[Module.HOUSEHOLD_BOOK])
+    }
+
+    @Test
+    fun everyModuleHasItsOwnCard() {
+        val keys = HomeLayouts.INFO_CARDS.map { it.first }
+        assertFalse("apps" in keys)
+        listOf(Module.WASTE, Module.POLLS, Module.MEMORIES, Module.SIZES, Module.SMART_HOME, Module.COUNTDOWNS, Module.GALLERY)
+            .forEach { assertTrue(InfoApps.key(it) in keys, it.name) }
+        // Privates nie als Kachel
+        listOf(Module.CHAT, Module.CYCLE, Module.HOUSEHOLD_BOOK, Module.SUBSCRIPTIONS, Module.CARDS, Module.GAMES)
+            .forEach { assertFalse(InfoApps.key(it) in keys, it.name) }
+        // Neue Kacheln sind erst aus
+        assertFalse(HomeLayouts.infoCards(null).any { it.startsWith(InfoApps.PREFIX) })
+    }
+
+    @Test
+    fun legacyAppsCardBecomesSingleCards() {
+        val info = InfoscreenConfig(apps = listOf("GALLERY", "BIRTHDAYS", "CYCLE"))
+        val visible = HomeLayouts.infoCards(layout(listOf("today", "apps", "tasks"), info))
+        assertEquals(listOf("today", "app:GALLERY", "app:BIRTHDAYS", "tasks"), visible.filter { it != "clock" && it in listOf("today", "app:GALLERY", "app:BIRTHDAYS", "tasks") })
+        val p = HomeLayouts.devicePermissions(layout(listOf("today", "apps"), info))
+        assertEquals(PermissionLevel.READ, p[Module.GALLERY])
+        assertEquals(PermissionLevel.NONE, p[Module.CYCLE])
+    }
+
+    @Test
+    fun appCardPermissions() {
+        val read = HomeLayouts.devicePermissions(layout(listOf("app:WASTE", "app:SMART_HOME")))
+        assertEquals(PermissionLevel.READ, read[Module.WASTE])
+        assertEquals(PermissionLevel.READ, read[Module.SMART_HOME])
+        val write = HomeLayouts.devicePermissions(layout(listOf("app:SMART_HOME"), InfoscreenConfig(cards = mapOf("app:SMART_HOME" to InfoCardOptions(interact = true)))))
+        assertEquals(PermissionLevel.WRITE, write[Module.SMART_HOME])
+    }
+
+    @Test
+    fun wasteCardShowsNextPickups() {
+        val today = java.time.LocalDate.of(2026, 12, 17)
+        val input = InfoAppInput(pickups = listOf(
+            WastePickupData("2026-12-16", WasteKind.PAPER, "Papier"),
+            WastePickupData("2026-12-18", WasteKind.BIO, "Bio"),
+            WastePickupData("2026-12-17", WasteKind.REST, "Restmüll"),
+        ))
+        val c = InfoApps.build(Module.WASTE, input, today, 0, java.time.ZoneId.of("Europe/Berlin"))
+        assertEquals(listOf("Restmüll", "Bio"), c.lines.map { it.text })
+        assertTrue(c.lines.first().detail!!.startsWith("Heute"))
+        assertEquals(WasteKind.REST.color, c.lines.first().color)
     }
 
     @Test

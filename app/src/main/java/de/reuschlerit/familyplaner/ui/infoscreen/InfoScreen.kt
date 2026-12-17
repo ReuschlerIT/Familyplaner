@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -217,6 +218,7 @@ private fun InfoGrid(
     val timetables by mvm.timetables.collectAsStateWithLifecycle()
     val changes by mvm.timetableChanges.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val avm: InfoAppsViewModel = hiltViewModel()
     // Standorte für „Wer ist wo“ (Zone, wenn kein Status gesetzt ist)
     var locations by remember { mutableStateOf<List<MemberLocation>>(emptyList()) }
     if (!preview || vm.canSee(Module.MAP)) LaunchedEffect(Unit) { while (true) { locations = mvm.latestLocations(); delay(120_000) } }
@@ -237,10 +239,12 @@ private fun InfoGrid(
             "members", "map" -> vm.canSee(Module.MAP)
             "timetable" -> vm.canSee(Module.TIMETABLE)
             "calls" -> vm.canSee(Module.CALLS)
-            else -> true
+            else -> InfoApps.moduleOf(key)?.let { vm.canSee(it) } ?: true
         }
     }
     val style = InfoCardStyle(cfg)
+    val appCards = cards.mapNotNull { InfoApps.moduleOf(it) }
+    val appInput = if (appCards.isEmpty()) null else rememberInfoAppInput(avm, allMembers, pid, Module.SMART_HOME in appCards)
     val gap = 16.dp
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -404,23 +408,11 @@ private fun InfoGrid(
                                 }
                             }
                         }
-                        "apps" -> InfoCard("Weitere Bereiche", style, size, fixed) {
-                            val apps = cfg.apps.mapNotNull { n -> Module.entries.firstOrNull { it.name == n } }
-                                .filter { preview || vm.canSee(it) }
-                            if (apps.isEmpty()) Muted("Noch keine Bereiche ausgewählt.")
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                apps.forEach { mod ->
-                                    val entry = ModuleCatalog.all.firstOrNull { it.module == mod }
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp), color = Color(entry?.color ?: 0xFF607D8B).copy(alpha = 0.18f),
-                                        modifier = Modifier.clickable(enabled = !preview && onOpen != null) { infoAppRoute(mod)?.let { onOpen?.invoke(it) } },
-                                    ) {
-                                        Column(Modifier.padding(14.dp).widthIn(min = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                            entry?.icon?.let { Icon(it, null, tint = Color(entry.color), modifier = Modifier.size(36.dp)) }
-                                            Text(infoAppTitle(mod), fontSize = 16.sp, textAlign = TextAlign.Center)
-                                        }
-                                    }
-                                }
+                        else -> InfoApps.moduleOf(key)?.let { mod ->
+                            val data = InfoApps.build(mod, appInput ?: InfoAppInput(), today, now, ZoneId.systemDefault(), max)
+                            val open = if (!preview && onOpen != null) infoAppRoute(mod) else null
+                            InfoCard(data.icon + " " + data.title, style, size.then(if (open != null) Modifier.clickable { onOpen?.invoke(open) } else Modifier), fixed) {
+                                InfoAppContent(data, o, open != null, preview) { id, on -> avm.switch(id, on) }
                             }
                         }
                     }
@@ -514,5 +506,70 @@ private fun EventLine(e: EventData, vm: FamilyViewModel, showDay: Boolean, avata
         Text(e.title, fontSize = 19.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
             textDecoration = TextDecoration.None)
         Row { e.memberIds.take(3).forEach { id -> Box(Modifier.padding(start = 2.dp)) { PersonAvatar(vm.member(id), 26.dp, avatars) } } }
+    }
+}
+
+/** Daten der Bereichs-Kacheln sammeln (nur wenn mindestens eine sichtbar ist). Smart-Home alle 30 Sekunden neu. */
+@Composable
+private fun rememberInfoAppInput(avm: InfoAppsViewModel, members: List<MemberDto>, pid: String?, smartHome: Boolean): InfoAppInput {
+    val countdowns by avm.countdowns.collectAsStateWithLifecycle()
+    val birthdayPeople by avm.birthdayPeople.collectAsStateWithLifecycle()
+    val trips by avm.trips.collectAsStateWithLifecycle()
+    val rides by avm.rides.collectAsStateWithLifecycle()
+    val wishes by avm.wishes.collectAsStateWithLifecycle()
+    val pickups by avm.pickups.collectAsStateWithLifecycle()
+    val wasteSettings by avm.wasteSettings.collectAsStateWithLifecycle()
+    val polls by avm.polls.collectAsStateWithLifecycle()
+    val memories by avm.memories.collectAsStateWithLifecycle()
+    val sizes by avm.sizes.collectAsStateWithLifecycle()
+    val emergency by avm.emergency.collectAsStateWithLifecycle()
+    val medications by avm.medications.collectAsStateWithLifecycle()
+    val photos by avm.photos.collectAsStateWithLifecycle()
+    val smart by avm.smart.collectAsStateWithLifecycle()
+    if (smartHome) LaunchedEffect(Unit) { while (true) { avm.loadSmart(); delay(30_000) } }
+    return InfoAppInput(
+        members = members, countdowns = countdowns.map { it.data }, birthdayPeople = birthdayPeople.map { it.data },
+        trips = trips.map { it.data }, rides = rides.map { it.data }, wishes = wishes.map { it.data },
+        pickups = pickups.map { it.data }, wasteSettings = wasteSettings.firstOrNull()?.data,
+        polls = polls.sortedBy { it.updatedAt }.map { it.data }, memories = memories.map { it.data }, sizes = sizes.map { it.data },
+        emergency = emergency.map { it.data }, medications = medications.map { it.data },
+        photos = photos.sortedByDescending { it.data.takenAt ?: it.updatedAt }.map { it.data },
+        smart = if (smartHome) smart else null, forMemberId = pid,
+    )
+}
+
+/** Inhalt einer Bereichs-Kachel: Zeilen mit Symbol, Text und Zusatz; Galerie als Bilder; Smart-Home mit Schaltern. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InfoAppContent(data: InfoAppCard, o: InfoCardOptions, canOpen: Boolean, preview: Boolean, onSwitch: (String, Boolean) -> Unit) {
+    if (data.lines.isEmpty()) {
+        if (data.empty.isNotBlank()) Muted(data.empty)
+        if (canOpen) Muted("Zum Öffnen antippen")
+        return
+    }
+    if (data.module == Module.GALLERY) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            data.lines.forEach { l -> l.mediaId?.let { ServerImage(it, thumb = true, modifier = Modifier.size(110.dp).clip(RoundedCornerShape(12.dp))) } }
+        }
+        return
+    }
+    data.lines.forEach { l ->
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+            when {
+                l.color != null -> Icon(Icons.Default.Delete, null, tint = Color(l.color!!), modifier = Modifier.size(32.dp))
+                l.mediaId != null && o.images -> ServerImage(l.mediaId!!, thumb = true, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
+                else -> Text(l.icon, fontSize = 26.sp)
+            }
+            Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                if (l.text.isNotBlank()) Text(l.text, fontSize = 19.sp, fontWeight = if (l.highlight) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+                l.detail?.let { Text(it, fontSize = 15.sp, color = LocalContentColor.current.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            }
+            val id = l.id
+            if (id != null && l.on != null) {
+                if (l.canSwitch && o.interact) Switch(l.on!!, { v -> if (!preview) onSwitch(id, v) })
+                else Text(if (l.on == true) "an" else "aus", fontSize = 16.sp)
+            }
+        }
     }
 }

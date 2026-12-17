@@ -434,28 +434,51 @@
       body.append(wrap);
       return c;
     },
-    apps(k) {
-      const { c, body } = card(k, "Weitere Bereiche");
-      if (!view.apps.length) { body.append(muted("Noch keine Bereiche ausgewählt.")); return c; }
-      const wrap = el("div", "chips");
-      view.apps.forEach((a) => {
-        const b = el("button", "app");
-        b.type = "button";
-        b.append(el("span", "icon", (APPS[a] || ["📁", a])[0]), el("span", null, (APPS[a] || ["📁", a])[1]));
-        b.addEventListener("click", () => toast("„" + (APPS[a] || ["", a])[1] + "“ öffnet sich am Tablet in der App. Im Browser gibt es diesen Bereich nicht."));
-        wrap.append(b);
-      });
+  };
+  // Bereichs-Kacheln („app:WASTE“ …): Inhalt kommt fertig vom Server (gleich wie am Tablet)
+  function appCard(k) {
+    const a = (view.appCards || []).find((x) => "app:" + x.module === k);
+    if (!a) return null;
+    const { c, body, images } = card(k, a.icon + " " + a.title);
+    const o = (view.config.cards || {})[k] || {};
+    if (!a.lines.length) { body.append(muted(a.empty || "Nichts anzuzeigen.")); return c; }
+    if (a.module === "GALLERY") {
+      const wrap = el("div", "thumbs");
+      a.lines.forEach((l) => { if (!l.mediaId) return; const img = el("img", "thumb"); img.alt = ""; setImg(img, l.mediaId, true); wrap.append(img); });
       body.append(wrap);
       return c;
-    },
-  };
-  const APPS = {
-    CALENDAR: ["📅", "Kalender"], TASKS: ["✅", "Aufgaben"], MAP: ["🗺️", "Karte"], CHAT: ["💬", "Chat"], PINBOARD: ["📌", "Pinnwand"],
-    SHOPPING: ["🛒", "Einkauf"], MEALS: ["🍽️", "Essensplan"], TIMETABLE: ["🏫", "Stundenplan"], ALLOWANCE: ["💶", "Taschengeld"],
-    WISHLIST: ["🎁", "Wunschzettel"], WEATHER: ["🌤️", "Wetter"], HOUSEHOLD_BOOK: ["📒", "Haushaltsbuch"], CARDS: ["💳", "Karten"],
-    HOLIDAYS: ["🏖️", "Ferien"], TRIPS: ["🧳", "Reisen"], EMERGENCY: ["🆘", "Notfall"], RIDES: ["🚗", "Fahrten"], BIRTHDAYS: ["🎂", "Geburtstage"],
-    GALLERY: ["🖼️", "Galerie"], MEDICATION: ["💊", "Medikamente"], COUNTDOWNS: ["⏳", "Countdowns"], GAMES: ["🎲", "Spiele"], CALLS: ["📞", "Anrufe"],
-  };
+    }
+    a.lines.forEach((l) => {
+      const r = el("div", "row");
+      if (l.color != null) {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("class", "bin");
+        const p = document.createElementNS(NS, "path");
+        p.setAttribute("d", "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z");
+        p.setAttribute("fill", "#" + (Number(l.color) % 0x1000000).toString(16).padStart(6, "0"));
+        svg.append(p);
+        r.append(svg);
+      } else if (l.mediaId && images) {
+        const img = el("img", "thumb small"); img.alt = ""; setImg(img, l.mediaId, true); r.append(img);
+      } else r.append(el("span", "icon", l.icon));
+      const t = el("div", "grow");
+      if (l.text) t.append(el("div", (l.highlight ? "strong " : "") + "ellipsis", l.text));
+      if (l.detail) t.append(el("div", "muted small", l.detail));
+      r.append(t);
+      if (l.id && l.on != null) {
+        if (l.canSwitch && o.interact) {
+          const b = el("button", "tonal", l.on ? "Ausschalten" : "Einschalten");
+          b.type = "button";
+          b.addEventListener("click", () => { b.disabled = true; act("/smarthome/" + encodeURIComponent(l.id) + "/" + (l.on ? "off" : "on"), undefined, (l.text || "Gerät") + (l.on ? " aus" : " an") + " ✓"); });
+          r.append(b);
+        } else r.append(el("span", "muted", l.on ? "an" : "aus"));
+      }
+      body.append(r);
+    });
+    return c;
+  }
 
   // ---------------- Karte wie in der App (MapLibre) ----------------
   let maplibreLoading = null;
@@ -543,7 +566,7 @@
   function renderGrid() {
     const g = $("grid");
     if (activeMap) { try { activeMap.remove(); } catch (_) { /* leer */ } activeMap = null; }
-    const nodes = view.cards.filter((k) => builders[k]).map((k) => builders[k](k));
+    const nodes = view.cards.map((k) => (builders[k] ? builders[k](k) : k.startsWith("app:") ? appCard(k) : null)).filter(Boolean);
     g.replaceChildren(...nodes);
     if (!nodes.length) g.append(muted("Für diesen Infoscreen ist noch nichts ausgewählt. Ein Elternteil richtet ihn in der App unter Mehr → Infoscreens ein."));
     fitHeights();

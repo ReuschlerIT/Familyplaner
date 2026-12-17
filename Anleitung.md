@@ -397,7 +397,17 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.9.3
+### 4.3 Neu in Version 0.8.0 bis 0.9.4
+
+**Jeder Bereich als eigene Infoscreen-Kachel (0.9.4)**
+
+- Die Sammelkachel „Weitere Bereiche“ gibt es nicht mehr. Stattdessen lässt sich **jeder Bereich als eigene Kachel** einschalten, verschieben und in der Größe ändern: *Mehr → Infoscreens → Gerät → Kacheln*.
+- Neu dabei sind auch die Bereiche aus 0.9.0: **Müllabfuhr** (nächste Abholungen mit farbiger Tonne und wer rausstellt), **Familienrat** (offene Abstimmungen mit Zwischenstand, sonst das letzte Ergebnis), **Kindermund** (die neuesten Sprüche und Fotos; Briefe der Zeitkapsel nie), **Smart-Home** (Geräte mit Zustand), **Kleidergrößen**.
+- Weitere Kacheln mit Inhalt: Countdowns, Geburtstage, Fahrdienst (nächste 7 Tage, „Fahrer gesucht“), Urlaub, Wunschzettel, Galerie (neueste Fotos), Medikamente, Notfall-Infos. Taschengeld, Ferien & Betreuung, Kalender, Aufgaben, Einkauf, Essensplan, Stundenplan, Pinnwand und Wetter gibt es zusätzlich als Kachel zum Öffnen.
+- Am Tablet öffnet ein Tipp auf eine Bereichs-Kachel den Bereich zum Ansehen (nach 3 Minuten zurück zum Infoscreen). Im Browser zeigen die Kacheln denselben Inhalt.
+- **Smart-Home am Infoscreen schalten:** bei der Kachel *Schalten am Infoscreen erlauben* einschalten. Geschaltet werden nur Geräte, bei denen „Kinder dürfen schalten“ an ist.
+- Wer vorher „Weitere Bereiche“ benutzt hat, bekommt die dort ausgewählten Bereiche automatisch als einzelne Kacheln an derselben Stelle.
+- Nie als Kachel: Chat, Periodenkalender, Haushaltsbuch, Abos & Verträge, Karten & Codes, Spiele.
 
 **Mülltonnen-Symbole (0.9.3)**
 
@@ -486,8 +496,8 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
   - *Wer ist wo, Termine, Stundenplan, Anrufen:* Profilbilder zeigen.
   - *Karte mit Standorten:* Profilbilder, „Einfache Karte“ erzwingen.
   - *Uhr:* **Datum oben mittig setzen**, Sekunden, Überschrift. Uhr und Datum stehen immer fest oben und scrollen nicht mit.
-  - *Weitere Bereiche:* auswählen, welche Bereiche sich am Tablet öffnen lassen (z. B. Kalender, Geburtstage, Galerie, Notfall). Sie öffnen sich nur zum Ansehen und springen nach 3 Minuten zurück zum Infoscreen. Chat, Karte im Vollbild, Periodenkalender, Haushaltsbuch, Karten & Codes und Einstellungen sind am Infoscreen nie erreichbar.
-- **Neue Kacheln** (anfangs aus): *Stundenplan heute*, *Karte mit Standorten*, *Anrufen*, *Weitere Bereiche*.
+  - *Bereichs-Kacheln* (seit 0.9.4, z. B. Müllabfuhr, Familienrat, Geburtstage, Galerie, Notfall): jeder Bereich ist eine eigene Kachel mit Inhalt; ein Tipp öffnet ihn am Tablet nur zum Ansehen, nach 3 Minuten springt er zurück zum Infoscreen. Smart-Home: *Schalten am Infoscreen erlauben*. Chat, Karte im Vollbild, Periodenkalender, Haushaltsbuch, Abos, Karten & Codes, Spiele und Einstellungen sind am Infoscreen nie erreichbar.
+- **Neue Kacheln** (anfangs aus): *Stundenplan heute*, *Karte mit Standorten*, *Anrufen* und alle Bereichs-Kacheln.
 - **Anrufen:** Am Tablet auf eine Person tippen, der App-Anruf startet sofort, auch wenn das Tablet angeheftet ist. Danach kehrt es zum Infoscreen zurück. Anrufe an den Infoscreen gibt es nicht.
 - **Für wen?** Oben in den Einstellungen *Ganze Familie* oder eine Person wählen. Für eine Person zeigt der Infoscreen nur ihre Termine (und solche ohne zugeordnete Personen), ihre Aufgaben, ihren Stundenplan, ihren Status und Standort. Essensplan, Einkaufsliste und Pinnwand bleiben für alle gleich. Beispiel: Tablet im Kinderzimmer nur für das Kind, Tablet im Flur für die ganze Familie.
 - **Karte auf alten Tablets:** Die normale Karte braucht OpenGL ES 3. Ältere Tablets (z. B. Galaxy Tab A SM-T560 mit Mali-400-Grafik) bekommen automatisch eine einfache Karte aus fertigen Kartenbildern; sie passt den Ausschnitt an alle Standorte an. Neuere Tablets zeigen weiterhin die normale Karte. Die Kartenbilder kommen standardmäßig von Esri (World Street Map); eine andere Quelle stellt ihr mit `FP_MAP_STREET_TILES` ein.
@@ -846,10 +856,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Kind kann ein Gerät nicht schalten | Beim Gerät „Kinder dürfen schalten“ an und unter *Rechte* Smart-Home auf *Schreiben*. |
 | Abo-Erinnerung kommt nicht | Ist „Schon gekündigt“ an, gibt es keine Erinnerung. Benachrichtigungsart „Abos & Verträge“ unter *Mehr → Benachrichtigungen* prüfen. |
 | Neue Bereiche fehlen beim Kind | Eltern geben sie unter *Mehr → Familienmitglieder → Name → Rechte* frei. Familienrat, Zeitkapsel, Kleidergrößen und Müllabfuhr sind für Kinder schon zum Lesen frei. |
+| Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
+| Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.9.3)
+### Bekannte Einschränkungen (Version 0.9.4)
 
+- Bereichs-Kacheln zeigen eine Vorschau (bis zur eingestellten Anzahl Einträge); bearbeiten lässt sich dort nur Smart-Home (Ein/Aus). Im Browser öffnet ein Tipp keinen Bereich.
+- Die Smart-Home-Kachel fragt den Zustand am Tablet alle 30 Sekunden ab, im Browser bei jedem Neuladen der Seite.
 - In der Benachrichtigung zur Müllabfuhr steht die Farbe weiter als farbiger Punkt (⚫ 🟤 🔵 🟡 🟢), weil Benachrichtigungen keine eigenen Symbole im Text anzeigen können.
 
 
@@ -863,7 +877,6 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Smart-Home ist nur über Home Assistant angebunden, nicht direkt an die Smart-Life-Cloud.
 
 - Im Browser kann der Infoscreen anrufen, aber nicht angerufen werden (wie am Tablet). Video gibt es nicht, nur Ton.
-- „Weitere Bereiche“ öffnet im Browser nichts; die Bereiche gibt es nur in der App.
 - Im Browser ist der Wetterhimmel ein ruhiger Farbverlauf ohne Bewegung.
 - Die Anmeldung liegt im Speicher des Browsers. Wer am PC Zugriff auf diesen Browser hat, sieht den Infoscreen. Auf fremden oder geteilten PCs nach Gebrauch abmelden.
 - Die Karte im Browser lädt Kartendaten direkt vom Kartendienst (OpenFreeMap, bei einfacher Karte Esri); dieser sieht die IP-Adresse des PCs.

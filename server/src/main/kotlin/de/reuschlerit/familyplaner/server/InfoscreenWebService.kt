@@ -21,6 +21,8 @@ class InfoscreenWebService(
     private val mapAttribution: String?,
     private val mapStyle: String,
     private val clock: AppClock,
+    /** Smart-Home-Zustand für die Kachel (null = nicht eingerichtet bzw. kein Recht). */
+    private val smartHome: suspend (Caller) -> SmartHomeStatus? = { null },
 ) {
     private class Cached(val at: Long, val seq: Long, val view: InfoscreenView)
     private val cache = ConcurrentHashMap<String, Cached>()
@@ -123,7 +125,7 @@ class InfoscreenWebService(
                 "members", "map" -> sees(Module.MAP)
                 "timetable" -> sees(Module.TIMETABLE)
                 "calls" -> sees(Module.CALLS)
-                else -> true
+                else -> InfoApps.moduleOf(key)?.let { sees(it) } ?: true
             }
         }
 
@@ -196,6 +198,30 @@ class InfoscreenWebService(
                 })
             }
 
+        val appModules = cards.mapNotNull { InfoApps.moduleOf(it) }
+        val appCards = if (appModules.isEmpty()) emptyList() else {
+            fun <T> data(type: String, s: KSerializer<T>) = typed(type, s).map { it.second }
+            val input = InfoAppInput(
+                members = members,
+                countdowns = data(RecordTypes.COUNTDOWN, CountdownData.serializer()),
+                birthdayPeople = data(RecordTypes.BIRTHDAY_PERSON, BirthdayPersonData.serializer()),
+                trips = data(RecordTypes.TRIP, TripData.serializer()),
+                rides = data(RecordTypes.RIDE, RideData.serializer()),
+                wishes = data(RecordTypes.WISH, WishData.serializer()),
+                pickups = data(RecordTypes.WASTE_PICKUP, WastePickupData.serializer()),
+                wasteSettings = data(RecordTypes.WASTE_SETTINGS, WasteSettingsData.serializer()).firstOrNull(),
+                polls = typed(RecordTypes.POLL, FamilyPollData.serializer()).sortedBy { it.first.updatedAt }.map { it.second },
+                memories = data(RecordTypes.MEMORY, MemoryData.serializer()),
+                sizes = data(RecordTypes.SIZE_PROFILE, SizeProfileData.serializer()),
+                emergency = data(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer()),
+                medications = data(RecordTypes.MEDICATION, MedicationData.serializer()),
+                photos = typed(RecordTypes.PHOTO, PhotoData.serializer()).sortedByDescending { it.second.takenAt ?: it.first.updatedAt }.map { it.second },
+                smart = if (Module.SMART_HOME in appModules) runCatching { smartHome(caller) }.getOrNull() else null,
+                forMemberId = pid,
+            )
+            appModules.map { InfoApps.build(it, input, today, now, zone, max) }
+        }
+
         val mapLocs = if ("map" in cards) locs.filter { l -> people.any { it.id == l.memberId } }.map { WebLocation(it.memberId, it.lat, it.lon, it.at) } else emptyList()
         val wx = if ("weather" in cards) runCatching { weather(fam) }.getOrNull() else null
 
@@ -216,7 +242,7 @@ class InfoscreenWebService(
             canCheckTasks = cfg.card("tasks").interact && writes(Module.TASKS),
             canEditShopping = cfg.card("shopping").interact && writes(Module.SHOPPING),
             callTargets = if ("calls" in cards) members.filter { it.id != pid }.map { it.id } else emptyList(),
-            apps = if ("apps" in cards) cfg.apps.filter { n -> Module.entries.any { it.name == n && sees(it) } } else emptyList(),
+            appCards = appCards,
             generatedAt = now,
         )
     }

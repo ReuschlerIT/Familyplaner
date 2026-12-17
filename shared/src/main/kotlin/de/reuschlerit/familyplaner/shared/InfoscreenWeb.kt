@@ -39,8 +39,10 @@ data class InfoscreenView(
     val canEditShopping: Boolean = false,
     /** Wer über die Kachel „Anrufen“ angerufen werden kann. */
     val callTargets: List<String> = emptyList(),
-    /** Kachel „Weitere Bereiche“: freigegebene Bereiche (Module). */
+    /** Veraltet (bis 0.9.3): Sammelkachel „Weitere Bereiche“. */
     val apps: List<String> = emptyList(),
+    /** Bereichs-Kacheln (Schlüssel „app:…“ in [cards]) mit fertigem Inhalt. */
+    val appCards: List<InfoAppCard> = emptyList(),
     val generatedAt: Long,
 )
 

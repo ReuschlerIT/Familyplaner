@@ -1,3 +1,30 @@
+# Update: Version 0.9.4
+
+Datum: 17. Dezember 2026 · Jeder Bereich als eigene Infoscreen-Kachel
+
+## Deutsch
+
+### Neu
+- **Infoscreen:** Statt der Sammelkachel „Weitere Bereiche“ ist jetzt jeder Bereich eine eigene Kachel mit Inhalt, einzeln ein- und ausblendbar, verschiebbar und in der Größe änderbar.
+- **Neue Bereiche am Infoscreen:** Müllabfuhr, Familienrat, Kindermund, Smart-Home (auf Wunsch schaltbar), Kleidergrößen – dazu Countdowns, Geburtstage, Fahrdienst, Urlaub, Wunschzettel, Galerie, Medikamente und Notfall-Infos mit Vorschau.
+- Auch der Browser-Infoscreen zeigt die neuen Kacheln.
+- Bisher in „Weitere Bereiche“ ausgewählte Bereiche werden automatisch zu einzelnen Kacheln.
+
+### Getestet
+- Alle automatischen Tests bestanden (neue Tests für Kacheln, Rechte und Umstellung), App gebaut. Nicht getestet: Darstellung am Tablet und im Browser.
+
+## English
+
+Version 0.9.4 (17 December 2026):
+- Infoscreen: every app area is now its own tile (instead of the single "More areas" tile), including waste collection, family polls, quotes, smart home and clothing sizes. The browser infoscreen shows them too.
+
+## Français
+
+Version 0.9.4 (17 décembre 2026) :
+- Écran d'information : chaque rubrique de l'app devient une tuile à part (au lieu de la tuile « Autres rubriques »), y compris collecte des déchets, sondages, citations, maison connectée et tailles. Aussi dans le navigateur.
+
+---
+
 # Update: Version 0.9.3
 
 Datum: 17. Dezember 2026 · Müllabfuhr mit farbigen Mülltonnen-Symbolen

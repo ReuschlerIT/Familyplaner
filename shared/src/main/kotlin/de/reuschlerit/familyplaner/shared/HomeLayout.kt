@@ -65,32 +65,34 @@ object HomeLayouts {
         "timetable" to "Stundenplan heute",
         "map" to "Karte mit Standorten",
         "calls" to "Anrufen",
-        "apps" to "Weitere Bereiche zum Öffnen",
-    )
+    ) + InfoApps.ALL.map { (m, title, icon) -> InfoApps.key(m) to "$icon $title" }
 
-    /** Seit 0.8.8 neue Karten: erst sichtbar, wenn ein Elternteil sie einschaltet. */
-    val INFO_DEFAULT_OFF = setOf("timetable", "map", "calls", "apps")
+    /** Seit 0.8.8 neue Karten: erst sichtbar, wenn ein Elternteil sie einschaltet. Bereichs-Kacheln (0.9.4) ebenso. */
+    val INFO_DEFAULT_OFF = setOf("timetable", "map", "calls") + InfoApps.MODULES.map { InfoApps.key(it) }
 
     const val INFO_PREFIX = "info:"
 
     /** Alle Infoscreen-Karten in der festgelegten Reihenfolge, mit Sichtbarkeit. */
     fun infoCardsAll(l: HomeLayoutData?): List<Pair<String, Boolean>> {
         val all = INFO_CARDS.map { it.first }
-        val ordered = l?.order.orEmpty().filter { it.startsWith(INFO_PREFIX) }.map { it.removePrefix(INFO_PREFIX) }.filter { it in all }
+        val hidden = l?.hidden.orEmpty()
+        // Bis 0.9.3 gab es die Sammelkachel „Weitere Bereiche“ (apps) mit einer Liste von Bereichen:
+        // war sie sichtbar, werden daraus an ihrer Stelle einzelne Bereichs-Kacheln.
+        val legacyApps = l?.info?.apps.orEmpty().mapNotNull { n -> InfoApps.MODULES.firstOrNull { it.name == n } }.map { InfoApps.key(it) }
+        val legacyVisible = l != null && INFO_PREFIX + "apps" in l.order && INFO_PREFIX + "apps" !in hidden
+        val ordered = l?.order.orEmpty().filter { it.startsWith(INFO_PREFIX) }.map { it.removePrefix(INFO_PREFIX) }
+            .flatMap { if (it == "apps") (if (legacyVisible) legacyApps else emptyList()) else listOf(it) }
+            .filter { it in all }.distinct()
         return (ordered + (all - ordered.toSet())).map { k ->
-            k to (INFO_PREFIX + k !in l?.hidden.orEmpty() && (k in ordered || k !in INFO_DEFAULT_OFF))
+            k to (INFO_PREFIX + k !in hidden && (k in ordered || k !in INFO_DEFAULT_OFF))
         }
     }
 
     /** Sichtbare Infoscreen-Karten in der festgelegten Reihenfolge. */
     fun infoCards(l: HomeLayoutData?): List<String> = infoCardsAll(l).filter { it.second }.map { it.first }
 
-    /** Bereiche, die sich vom Infoscreen aus öffnen lassen (privat oder heikel: Chat, Periodenkalender, Geld, Codes, Spiele nicht). */
-    val INFO_APPS: List<Module> = listOf(
-        Module.CALENDAR, Module.TASKS, Module.SHOPPING, Module.MEALS, Module.TIMETABLE, Module.PINBOARD, Module.GALLERY,
-        Module.BIRTHDAYS, Module.WISHLIST, Module.COUNTDOWNS, Module.RIDES, Module.HOLIDAYS, Module.TRIPS, Module.WEATHER,
-        Module.EMERGENCY, Module.MEDICATION, Module.ALLOWANCE,
-    )
+    /** Bereiche, die es als eigene Kachel gibt (privat oder heikel: Chat, Periodenkalender, Haushaltsbuch, Abos, Codes, Spiele nicht). */
+    val INFO_APPS: List<Module> get() = InfoApps.MODULES
 
     /**
      * Rechte eines Infoscreens passend zu seinen Karten: nur lesen; Aufgaben abhaken und Einkaufsliste ergänzen
@@ -110,7 +112,10 @@ object HomeLayouts {
         if ("timetable" in cards) read(Module.TIMETABLE)
         if ("members" in cards || "map" in cards) read(Module.MAP)
         if ("calls" in cards) out[Module.CALLS] = PermissionLevel.WRITE
-        if ("apps" in cards) cfg.apps.mapNotNull { n -> Module.entries.firstOrNull { it.name == n } }.filter { it in INFO_APPS }.forEach { read(it) }
+        cards.mapNotNull { InfoApps.moduleOf(it) }.forEach { m ->
+            // Smart-Home: schalten nur, wenn bei der Kachel „Bedienen erlaubt“ an ist
+            if (m == Module.SMART_HOME && cfg.card(InfoApps.key(m)).interact) out[m] = PermissionLevel.WRITE else read(m)
+        }
         return Module.entries.associateWith { out[it] ?: PermissionLevel.NONE }
     }
 
