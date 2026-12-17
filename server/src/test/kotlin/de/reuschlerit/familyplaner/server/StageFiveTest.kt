@@ -164,21 +164,29 @@ class StageFiveTest {
 
     @Test
     fun birthdayRemindersSkipTheBirthdayChild() = withFamily { c ->
-        val today = LocalDate.now(berlin)
+        // Festes Datum: Mit „heute“ fiel Lenas Test-Geburtstag am 17.12. auf Omas 24.12., und Lena bekam
+        // (zu Recht) Omas Erinnerung – der Test hing so vom Kalendertag ab.
+        val today = LocalDate.of(2026, 3, 10)
         val bday = today.plusDays(7).withYear(2018)
         c.client.patch("$base/members/${c.lena.memberId}") {
             contentType(ContentType.Application.Json); bearerAuth(c.parent.accessToken); setBody(UpdateMemberRequest(birthday = bday.toString()))
         }
-        assertTrue(c.push(c.parent.accessToken, RecordTypes.BIRTHDAY_PERSON, BirthdayPersonData.serializer(), BirthdayPersonData("Oma", "24.12.1956")).accepted)
+        // Oma hat am selben Tag Geburtstag: beide Erinnerungen müssen kommen
+        assertTrue(c.push(c.parent.accessToken, RecordTypes.BIRTHDAY_PERSON, BirthdayPersonData.serializer(),
+            BirthdayPersonData("Oma", "%02d.%02d.1956".format(bday.dayOfMonth, bday.monthValue))).accepted)
         assertFalse(c.push(c.parent.accessToken, RecordTypes.BIRTHDAY_PERSON, BirthdayPersonData.serializer(), BirthdayPersonData("X", "31.13.")).accepted)
         c.setTime(today.atTime(9, 0).atZone(berlin))
         c.services.modules.monitor()
         c.services.modules.monitor()
-        val papa = c.inbox(c.parent.accessToken).items.filter { it.kind == NotificationKind.BIRTHDAY && it.title.contains("Lena") }
-        assertEquals(1, papa.size)
-        assertTrue(papa.single().title.contains("Lena wird ${today.plusDays(7).year - 2018}"), papa.single().title)
-        assertTrue(c.inbox(c.max.accessToken).items.any { it.kind == NotificationKind.BIRTHDAY })
-        assertTrue(c.inbox(c.lena.accessToken).items.none { it.kind == NotificationKind.BIRTHDAY })
+        val papa = c.inbox(c.parent.accessToken).items.filter { it.kind == NotificationKind.BIRTHDAY }
+        assertEquals(1, papa.count { it.title.contains("Lena") }, papa.toString())
+        assertEquals(1, papa.count { it.title.contains("Oma") }, papa.toString())
+        assertTrue(papa.single { it.title.contains("Lena") }.title.contains("Lena wird ${today.plusDays(7).year - 2018}"))
+        assertTrue(c.inbox(c.max.accessToken).items.any { it.kind == NotificationKind.BIRTHDAY && it.title.contains("Lena") })
+        // Lena erfährt von Omas Geburtstag, aber nicht von ihrem eigenen
+        val lena = c.inbox(c.lena.accessToken).items.filter { it.kind == NotificationKind.BIRTHDAY }
+        assertTrue(lena.none { it.title.contains("Lena") }, lena.toString())
+        assertTrue(lena.any { it.title.contains("Oma") }, lena.toString())
     }
 
     @Test

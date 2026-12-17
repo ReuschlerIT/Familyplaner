@@ -6,6 +6,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.*
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -407,5 +408,50 @@ class ServerFlowTest {
             since = page.latestSeq
         } while (page.hasMore)
         assertEquals(1100, seen.size)
+    }
+
+    @Test
+    fun browserInfoscreenShowsViewForDevice() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        // Infoscreen anlegen, Kacheln festlegen
+        val inv = client.postJson("$base/invites", InviteCreateRequest(Role.DEVICE, 60, prefillName = "Büro"), parent.accessToken).body<InviteDto>()
+        val tablet = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "Tablet")).body<JoinResponse>().tokens!!
+        val layout = HomeLayoutData(tablet.memberId, order = listOf("info:clock", "info:today", "info:tasks", "info:shopping", "info:calls"),
+            info = InfoscreenConfig(title = "Büro", headerColor = 0xFFFFFFFF))
+        val start = services.clock.now() + 3_600_000
+        val changes = listOf(
+            PushChange(HomeLayoutData.idFor(tablet.memberId), RecordTypes.HOME_LAYOUT, FamilyJson.encodeToJsonElement(layout)),
+            PushChange(UUID.randomUUID().toString(), RecordTypes.TASK, FamilyJson.encodeToJsonElement(TaskData("Müll <b>raus</b>", assigneeId = parent.memberId))),
+            PushChange(UUID.randomUUID().toString(), RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData("Milch"))),
+        )
+        assertTrue(client.postJson("$base/sync/push", PushRequest(changes), parent.accessToken).body<PushResponse>().results.all { it.accepted })
+
+        // PC im Browser: weiteres Gerät desselben Infoscreens
+        val pcInv = client.postJson("$base/invites", InviteCreateRequest(Role.DEVICE, 60, forMemberId = tablet.memberId), parent.accessToken).body<InviteDto>()
+        val pc = client.postJson("$base/auth/join", JoinRequest(pcInv.code!!, "", "#607D8B", "Browser")).body<JoinResponse>().tokens!!
+        assertEquals(tablet.memberId, pc.memberId)
+
+        val view = client.get("$base/infoscreen/view") { bearerAuth(pc.accessToken) }.body<InfoscreenView>()
+        assertEquals("Büro", view.title)
+        assertTrue(view.showClock)
+        assertEquals(listOf("today", "tasks", "shopping"), view.cards.take(3))
+        assertFalse("calls" in view.cards) // Anrufe gibt es im Browser nicht
+        assertFalse("clock" in view.cards)
+        assertEquals("Müll <b>raus</b>", view.tasks.single().title)
+        assertEquals("Milch", view.shopping.single().name)
+        assertEquals(0xFFFFFFFF, view.config.headerColor)
+        assertTrue(view.members.any { it.id == parent.memberId })
+        assertFalse(view.members.any { it.id == tablet.memberId })
+
+        // Nur Infoscreens dürfen die Ansicht abrufen
+        assertEquals(HttpStatusCode.Forbidden, client.get("$base/infoscreen/view") { bearerAuth(parent.accessToken) }.status)
+
+        // Die Seite selbst wird ohne Anmeldung ausgeliefert, mit strengen Sicherheitsregeln
+        val page = client.get("/infoscreen")
+        assertEquals(HttpStatusCode.OK, page.status)
+        assertTrue(page.bodyAsText().contains("/infoscreen/app.js"))
+        assertTrue(page.headers["Content-Security-Policy"]!!.contains("script-src 'self'"))
+        assertEquals(HttpStatusCode.OK, client.get("/infoscreen/app.js").status)
+        assertEquals(HttpStatusCode.OK, client.get("/infoscreen/app.css").status)
     }
 }

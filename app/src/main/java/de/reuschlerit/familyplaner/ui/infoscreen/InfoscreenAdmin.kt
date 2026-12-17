@@ -119,13 +119,20 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
     link?.let { (title, inv) ->
         AlertDialog(
             onDismissRequest = { link = null; vm.refresh() },
-            title = { Text("Tablet verbinden: $title") },
+            title = { Text("Tablet oder PC verbinden: $title") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Auf dem Tablet den Familyplaner installieren und öffnen → „Mit Einladung beitreten“ → QR-Code scannen oder Code eingeben. " +
                         "Ein Name muss dort nicht eingegeben werden. Gilt 60 Minuten und nur einmal.", style = MaterialTheme.typography.bodySmall)
                     Text(inv.code ?: "", fontFamily = FontFamily.Monospace, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     inv.joinUri?.let { QrCode(it, 200.dp) }
+                    vm.api.infoscreenWebUrl()?.let { url ->
+                        Text("Am PC (Windows, Linux, Mac) im Browser öffnen und denselben Code eingeben:", style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp))
+                        androidx.compose.foundation.text.selection.SelectionContainer {
+                            Text(url, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { link = null; vm.refresh() }) { Text("Fertig") } },

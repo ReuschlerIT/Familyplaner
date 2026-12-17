@@ -1,3 +1,31 @@
+# Update: Version 0.8.11
+
+Datum: 17. Dezember 2026 · Infoscreen im Browser für PC (Windows, Linux, Mac)
+
+## Deutsch
+
+### Neu
+- **Infoscreen im Browser:** `https://<eure-domain>/infoscreen` im Browser öffnen und einen Infoscreen-Code eingeben. Der PC zeigt dieselben Kacheln, Farben und Inhalte wie das Tablet (oder eine eigene Anzeige), aktualisiert sich in Echtzeit und läuft mit F11 im Vollbild. Nichts zu installieren.
+- In der App zeigt der Dialog zum Verbinden eines Infoscreens jetzt auch die Browser-Adresse.
+
+### Neu auf dem Server
+- Seite `/infoscreen` und Schnittstelle `/api/v1/infoscreen/view` (nur für Infoscreen-Geräte), mit strengen Sicherheitsregeln für die Seite (nur eigene Skripte).
+
+### Getestet
+- Alle automatischen Tests bestanden. Der Geburtstags-Test hängt nicht mehr vom Kalendertag ab und prüft jetzt auch zwei Geburtstage am selben Tag. Neu: Ansicht für ein weiteres Gerät desselben Infoscreens, nur Infoscreens dürfen sie abrufen, Seite wird mit Sicherheitsregeln ausgeliefert.
+
+## English
+
+Version 0.8.11 (17 December 2026):
+- The info screen now also runs in any browser (Windows, Linux, Mac): open `https://<your-domain>/infoscreen` and enter an info screen code from the app. Same tiles and colours as the tablet, live updates, full screen with F11.
+
+## Français
+
+Version 0.8.11 (17 décembre 2026) :
+- L’écran d’information fonctionne aussi dans un navigateur (Windows, Linux, Mac) : ouvrir `https://<votre-domaine>/infoscreen` et saisir un code d’écran d’information de l’application. Mêmes tuiles et couleurs que la tablette, mise à jour en direct, plein écran avec F11.
+
+---
+
 # Update: Version 0.8.10
 
 Datum: 16. Dezember 2026 · Anrufe kommen jetzt auch bei gesperrtem Handy und geschlossener App an

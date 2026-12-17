@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Familyplaner – Infoscreen</title>
+<link rel="stylesheet" href="/infoscreen/app.css">
+</head>
+<body>
+<div id="bg"></div>
+<div id="dim"></div>
+
+<main id="setup" hidden>
+  <div class="setup-card">
+    <h1>🏠 Familyplaner – Infoscreen</h1>
+    <p>Dieser Browser zeigt einen Infoscreen eurer Familie an – z. B. auf dem PC bei der Arbeit.</p>
+    <ol>
+      <li>In der Familyplaner-App als Elternteil: <b>Mehr → Infoscreens</b>.</li>
+      <li>Bei einem vorhandenen Infoscreen auf das <b>QR-Symbol</b> tippen (gleiche Anzeige wie das Tablet) – oder <b>Infoscreen hinzufügen</b> für eine eigene Anzeige.</li>
+      <li>Den angezeigten <b>Code</b> hier eingeben.</li>
+    </ol>
+    <form id="setup-form" autocomplete="off">
+      <label>Code <input id="code" required maxlength="12" placeholder="ABCD-EFGH" spellcheck="false" autocapitalize="characters"></label>
+      <label>Name dieses Geräts <input id="device" maxlength="60" value="Browser"></label>
+      <button type="submit">Verbinden</button>
+      <p id="setup-error" class="error" role="alert"></p>
+    </form>
+    <p class="hint">Die Anmeldung bleibt in diesem Browser gespeichert. Ein Elternteil kann das Gerät jederzeit in der App unter <b>Mehr → Angemeldete Geräte</b> abmelden.</p>
+  </div>
+</main>
+
+<div id="screen" hidden>
+  <header id="header"></header>
+  <section id="grid"></section>
+</div>
+
+<div id="tools">
+  <button id="btn-full" title="Vollbild (F11)">⛶</button>
+  <button id="btn-logout" title="In diesem Browser abmelden">⎋</button>
+</div>
+<div id="status" role="status"></div>
+
+<script src="/infoscreen/app.js"></script>
+</body>
+</html>

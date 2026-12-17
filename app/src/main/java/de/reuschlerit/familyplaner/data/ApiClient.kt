@@ -44,6 +44,9 @@ object ServerUrl {
 
 @Singleton
 class ApiClient @Inject constructor(private val store: SessionStore) {
+    /** Adresse der Browser-Ansicht des Infoscreens auf dem eigenen Server. */
+    fun infoscreenWebUrl(): String? = store.session.value?.serverUrl?.trimEnd('/')?.let { "$it/infoscreen" }
+
     val http = HttpClient(OkHttp) {
         expectSuccess = false
         // App-Version mitschicken: der Server liefert neue Inhalte (z. B. Infoscreens) nur an Apps, die sie kennen

@@ -392,7 +392,23 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.10
+### 4.3 Neu in Version 0.8.0 bis 0.8.11
+
+**Infoscreen im Browser – für den PC bei der Arbeit (0.8.11)**
+
+Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder Linux. Es wird nichts installiert.
+
+1. In der App als Elternteil: *Mehr → Infoscreens*.
+   - **Gleiche Anzeige wie das Tablet:** beim Infoscreen auf das **QR-Symbol** tippen. Der PC wird ein weiteres Gerät dieses Infoscreens; Änderungen an den Kacheln gelten für Tablet und PC.
+   - **Eigene Anzeige für den PC:** *Infoscreen hinzufügen*, z. B. „Büro“, und die Kacheln dafür einrichten.
+2. Der Dialog zeigt einen Code und die Adresse, z. B. `https://familyplaner.example.de/infoscreen`.
+3. Am PC die Adresse im Browser öffnen, den Code eingeben, *Verbinden*. Der Code gilt 60 Minuten und nur einmal.
+4. Mit **F11** (oder dem Knopf ⛶ unten rechts, sichtbar beim Bewegen der Maus) auf Vollbild schalten.
+
+- Der Browser zeigt dieselben Kacheln, Größen, Farben, Hintergrund, Person und Nachtruhe wie in der App eingestellt: Uhr, Wetter, Termine heute und nächste 7 Tage, offene Aufgaben, Essensplan mit Fotos, Einkaufsliste, Wer ist wo, Pinnwand, Stundenplan und eine Karte mit Standorten.
+- Änderungen der Familie erscheinen sofort (Echtzeit-Verbindung), spätestens nach 2 Minuten.
+- Die Anmeldung bleibt im Browser gespeichert. **Abmelden:** Knopf ⎋ unten rechts; oder als Elternteil in der App *Mehr → Angemeldete Geräte* das Gerät „Browser“ abmelden.
+- Der PC braucht dieselbe Adresse wie die Handys unterwegs (eure Domain über HTTPS). Hinter Authelia muss die Familyplaner-Domain wie bisher ausgenommen sein.
 
 **Anrufe kommen immer an: Dauerverbindung (0.8.10)**
 
@@ -752,6 +768,9 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Importierte Termine fehlen bei einem Elternteil | Beide Apps auf 0.8.8 aktualisieren und den Import einmal wiederholen (oder *Importierten Kalender löschen* und neu importieren). |
 | Elternteil fehlt am Infoscreen auf der Karte oder unter „Wer ist wo“ | Server und Apps auf 0.8.9 aktualisieren. Das Elternteil prüft in seiner App *Standort teilen*: „Standort teilen“ und „Auf Infoscreens zeigen“ müssen an sein. |
 | Elternteil fehlt bei Kindern auf der Karte | Kinder sehen Eltern nur, wenn das Elternteil *Standort teilen → Kinder dürfen meinen Standort sehen* einschaltet. |
+| Browser-Infoscreen zeigt „Der Code gehört nicht zu einem Infoscreen“ | Es wurde ein Code für ein Handy erzeugt. In *Mehr → Infoscreens* beim Infoscreen das QR-Symbol antippen und diesen Code verwenden. |
+| Browser-Infoscreen zeigt wieder die Code-Eingabe | Das Gerät wurde in der App abgemeldet, der Infoscreen entfernt oder die Browserdaten gelöscht. Neuen Code erzeugen. |
+| Browser-Infoscreen ohne Karte | Für die Kachel „Karte“ müssen Standorte geteilt werden; Kartenbilder kommen von Esri (oder `FP_MAP_STREET_TILES`). Blockiert die Firma diesen Dienst, bleibt die Karte grau. |
 | Anruf erscheint erst beim Öffnen der App | App auf 0.8.10 aktualisieren und einmal öffnen. *Mehr → Benachrichtigungen → Selbsttest*: „Dauerverbindung für Anrufe“ an, Akku-Optimierung „Ausgenommen“, beide Anrufbildschirm-Zeilen „Erlaubt“. Bei Samsung den Familyplaner aus „Schlafende Apps“ nehmen. |
 | Benachrichtigung „Bereit für Anrufe“ stört | Lange drücken → Kanal „Verbindung für Anrufe“ ausblenden. Nicht die Dauerverbindung ausschalten, sonst kommen Anrufe nur noch mit ntfy an. |
 | Kachel am Infoscreen ist viel höher als ihr Inhalt | Automatische Höhe rundet auf ganze Zeilen auf. *Zeilenhöhe* kleiner stellen oder der Kachel eine feste Höhe geben. |
@@ -760,7 +779,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.10)
+### Bekannte Einschränkungen (Version 0.8.11)
+
+- Der Infoscreen im Browser zeigt nur an: Abhaken, „Etwas fehlt“, Anrufe und „Weitere Bereiche“ gibt es dort nicht.
+- Im Browser ist der Wetterhimmel ein ruhiger Farbverlauf ohne Bewegung.
+- Die Anmeldung liegt im Speicher des Browsers. Wer am PC Zugriff auf diesen Browser hat, sieht den Infoscreen. Auf fremden oder geteilten PCs nach Gebrauch abmelden.
+- Die Karte im Browser lädt Kartenbilder direkt vom Kartendienst (Standard Esri); dieser sieht die IP-Adresse des PCs.
 
 - Die Dauerverbindung braucht etwas mehr Akku (eine kleine Nachricht alle 25 Sekunden). Ohne Ausnahme von der Akku-Optimierung kann Android sie im Ruhezustand trotzdem trennen; dann kommen Anrufe erst nach dem Aufwachen oder über ntfy an.
 - Nach einem Handy-Neustart startet die Dauerverbindung von selbst; nach einem App-Update erst, wenn die App einmal geöffnet wurde, falls Android den Start im Hintergrund verweigert.

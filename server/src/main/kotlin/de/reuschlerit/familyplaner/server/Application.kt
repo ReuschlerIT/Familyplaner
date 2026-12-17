@@ -4,6 +4,7 @@ import de.reuschlerit.familyplaner.shared.*
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.withCharset
 import io.ktor.utils.io.readRemaining
 import kotlinx.io.readByteArray
 import io.ktor.serialization.kotlinx.json.json
@@ -46,6 +47,9 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val purge = MemberPurge(db, sync, clock)
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
     val updates = UpdateService(config.dataDir)
+    val infoscreenWeb by lazy {
+        InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, clock)
+    }
     var recipes = RecipeService(media, family, clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)
     val phase3 by lazy { Phase3Service(db, family, sync, notifications, holidays, clock) }
@@ -144,6 +148,12 @@ fun Application.familyplanerModule(services: Services) {
 
     routing {
         get("/") { call.respondText("Familyplaner-Server läuft. API unter ${ApiInfo.BASE_PATH}") }
+
+        // Infoscreen im Browser (Windows, Linux, Mac): statische Seite, Anmeldung mit einem Infoscreen-Code
+        get("/infoscreen") { call.respondWebAsset("infoscreen.html", ContentType.Text.Html) }
+        get("/infoscreen/") { call.respondWebAsset("infoscreen.html", ContentType.Text.Html) }
+        get("/infoscreen/app.js") { call.respondWebAsset("infoscreen.js", ContentType.Text.JavaScript) }
+        get("/infoscreen/app.css") { call.respondWebAsset("infoscreen.css", ContentType.Text.CSS) }
 
         route(ApiInfo.BASE_PATH) {
             get("/health") {
@@ -304,6 +314,7 @@ fun Application.familyplanerModule(services: Services) {
                 }
 
                 // ---------- Wetter ----------
+                get("/infoscreen/view") { call.respond(services.infoscreenWeb.view(call.caller())) }
                 get("/weather") {
                     val caller = call.caller()
                     call.respond(services.weather.weather(services.family.family(caller)))
@@ -456,4 +467,17 @@ fun Application.familyplanerModule(services: Services) {
             }
         }
     }
+}
+
+
+/** Dateien der Browser-Ansicht aus den Ressourcen; strenge Sicherheitsregeln (nur eigene Skripte, Kartenbilder per https). */
+private suspend fun ApplicationCall.respondWebAsset(name: String, type: ContentType) {
+    val bytes = Services::class.java.getResourceAsStream("/web/$name")?.use { it.readBytes() }
+        ?: return respond(HttpStatusCode.NotFound)
+    response.header("Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data: https:; connect-src 'self' ws: wss:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+    response.header("X-Content-Type-Options", "nosniff")
+    response.header("Referrer-Policy", "no-referrer")
+    response.header(HttpHeaders.CacheControl, "no-cache")
+    respondBytes(bytes, type.withCharset(Charsets.UTF_8))
 }
