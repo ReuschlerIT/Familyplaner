@@ -373,9 +373,115 @@ class SyncService(
 
             // ---------- Etappe 5a ----------
 
-            RecordTypes.RECIPE, RecordTypes.WEATHER_PLACE -> {
+            RecordTypes.WEATHER_PLACE -> {
                 requireLevel(level, PermissionLevel.WRITE)
                 return data
+            }
+
+            RecordTypes.RECIPE -> {
+                // Familien-Kochbuch: „Mag ich / mag ich nicht“ setzt jede Person selbst (auch mit Leserecht);
+                // Notizen vom Kochen und Rezept ändern nur mit Schreibrecht.
+                val old = decodeStored<RecipeData>(existing)
+                if (data == null) { requireLevel(level, PermissionLevel.WRITE); return null }
+                val new = FamilyJson.decodeFromJsonElement<RecipeData>(data)
+                val taste = mergeOwn(old?.taste ?: emptyMap(), new.taste.mapValues { it.value.coerceIn(-1, 1) }.filterValues { it != 0 }, caller.memberId)
+                if (level == PermissionLevel.WRITE) {
+                    val log = new.cookLog.map { it.copy(text = it.text.trim().take(500)) }.filter { it.text.isNotEmpty() }.take(100)
+                    return FamilyJson.encodeToJsonElement(new.copy(taste = taste, cookLog = log))
+                }
+                if (old == null) throw forbidden()
+                return FamilyJson.encodeToJsonElement(old.copy(taste = taste))
+            }
+
+            // ---------- 0.9.0 ----------
+
+            RecordTypes.SUBSCRIPTION -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val s = data?.let { FamilyJson.decodeFromJsonElement<SubscriptionData>(it) } ?: return null
+                if (s.name.isBlank() || runCatching { java.time.LocalDate.parse(s.startDate) }.isFailure) throw badRequest("bad_subscription", "Name und Vertragsbeginn angeben.")
+                return FamilyJson.encodeToJsonElement(s.copy(name = s.name.trim().take(80), provider = s.provider?.trim()?.take(80), costCents = s.costCents.coerceIn(0, 100_000_000),
+                    minTermMonths = s.minTermMonths.coerceIn(0, 120), renewalMonths = s.renewalMonths.coerceIn(0, 120), noticeMonths = s.noticeMonths.coerceIn(0, 24),
+                    noticeDays = s.noticeDays.coerceIn(0, 365), remindDaysBefore = s.remindDaysBefore.coerceIn(0, 120), notes = s.notes?.take(2000),
+                    customerNumber = s.customerNumber?.take(80)))
+            }
+
+            RecordTypes.SIZE_PROFILE -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val p = data?.let { FamilyJson.decodeFromJsonElement<SizeProfileData>(it) } ?: return null
+                if (p.memberId == null && p.name.isNullOrBlank()) throw badRequest("bad_sizes", "Für wen sind die Größen?")
+                if (p.memberId != null && id != SizeProfileData.idFor(p.memberId!!)) throw badRequest("bad_id", "Ungültige ID für die Größen.")
+                fun t(v: String?) = v?.trim()?.take(30)?.ifEmpty { null }
+                return FamilyJson.encodeToJsonElement(p.copy(name = p.name?.trim()?.take(60), clothing = t(p.clothing), shoes = t(p.shoes), pants = t(p.pants), shirt = t(p.shirt),
+                    jacket = t(p.jacket), hat = t(p.hat), gloves = t(p.gloves), heightCm = p.heightCm?.coerceIn(30, 250), notes = p.notes?.take(1000), history = p.history.take(60)))
+            }
+
+            RecordTypes.MEMORY -> {
+                // Kindermund, Briefe, Sprachnachrichten: anlegen mit Schreibrecht; ändern/löschen nur Verfasser und Eltern.
+                requireLevel(level, PermissionLevel.WRITE)
+                if (!caller.isParent && !isOwner) throw forbidden("Nur wer es angelegt hat, kann es ändern.")
+                val m = data?.let { FamilyJson.decodeFromJsonElement<MemoryData>(it) } ?: return null
+                if (runCatching { java.time.LocalDate.parse(m.date) }.isFailure) throw badRequest("bad_date", "Ungültiges Datum.")
+                if (m.unlockOn != null && runCatching { java.time.LocalDate.parse(m.unlockOn) }.isFailure) throw badRequest("bad_date", "Ungültiges Datum für die Zeitkapsel.")
+                if (m.text.isBlank() && m.mediaId == null) throw badRequest("empty", "Bitte etwas eintragen.")
+                // Eine Zeitkapsel für sich selbst ergibt keinen Sinn – und Kinder dürfen keine für andere verschließen.
+                if (m.unlockOn != null && !caller.isParent) throw forbidden("Nur Eltern legen Briefe in die Zeitkapsel.")
+                val author = (existing?.let { decodeStored<MemoryData>(it)?.authorId }) ?: caller.memberId
+                return FamilyJson.encodeToJsonElement(m.copy(text = m.text.trim().take(5000), context = m.context?.trim()?.take(80), authorId = author, locked = false))
+            }
+
+            RecordTypes.POLL -> {
+                // Familienrat: abstimmen dürfen alle, die ihn sehen (nur die eigene Stimme, solange offen);
+                // Frage, Antworten und Ende ändern nur Ersteller und Eltern.
+                val old = decodeStored<FamilyPollData>(existing)
+                val admin = caller.isParent || (old?.createdBy ?: caller.memberId) == caller.memberId
+                if (data == null) { if (!admin) throw forbidden(); requireLevel(level, PermissionLevel.WRITE); return null }
+                val new = FamilyJson.decodeFromJsonElement<FamilyPollData>(data)
+                if (old == null) {
+                    requireLevel(level, PermissionLevel.WRITE)
+                    val opts = new.options.map { it.trim().take(80) }.filter { it.isNotEmpty() }.distinct().take(12)
+                    if (new.question.isBlank() || opts.size < 2) throw badRequest("bad_poll", "Frage und mindestens zwei Antworten angeben.")
+                    val p = new.copy(question = new.question.trim().take(200), options = opts, createdBy = caller.memberId, closed = false)
+                    val mine = new.votes[caller.memberId]?.let { FamilyPolls.cleanVote(p, it) }.orEmpty()
+                    return FamilyJson.encodeToJsonElement(p.copy(votes = if (mine.isEmpty()) emptyMap() else mapOf(caller.memberId to mine)))
+                }
+                val open = FamilyPolls.isOpen(old, now)
+                val myVote = new.votes[caller.memberId]?.let { FamilyPolls.cleanVote(old, it) }?.takeIf { it.isNotEmpty() }
+                val votes = if (open) mergeOwn(old.votes, if (myVote != null) mapOf(caller.memberId to myVote) else emptyMap(), caller.memberId) else old.votes
+                if (admin && level == PermissionLevel.WRITE) {
+                    val sameOptions = new.options == old.options
+                    return FamilyJson.encodeToJsonElement(old.copy(question = new.question.trim().take(200).ifEmpty { old.question },
+                        // Antworten ändern verwirft die Stimmen nicht, solange sie gleich bleiben
+                        options = if (sameOptions) old.options else new.options.map { it.trim().take(80) }.filter { it.isNotEmpty() }.take(12).takeIf { it.size >= 2 } ?: old.options,
+                        votes = if (sameOptions) votes else emptyMap(), multiple = new.multiple, hideResultsUntilVoted = new.hideResultsUntilVoted,
+                        closesAt = new.closesAt, closed = new.closed, emoji = new.emoji.take(8)))
+                }
+                if (!open) throw forbidden("Die Abstimmung ist beendet.")
+                return FamilyJson.encodeToJsonElement(old.copy(votes = votes))
+            }
+
+            RecordTypes.WASTE_SETTINGS -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern richten den Müllkalender ein.")
+                if (id != WasteSettingsData.ID) throw badRequest("bad_id", "Ungültige ID.")
+                val s = data?.let { FamilyJson.decodeFromJsonElement<WasteSettingsData>(it) } ?: return null
+                val url = s.icsUrl?.trim()?.ifEmpty { null }
+                if (url != null && !(url.startsWith("https://") || url.startsWith("http://") || url.startsWith("webcal://"))) throw badRequest("bad_url", "Bitte einen Link mit https:// angeben.")
+                val stored = decodeStored<WasteSettingsData>(existing)
+                return FamilyJson.encodeToJsonElement(s.copy(icsUrl = url?.take(1000), remindHour = s.remindHour.coerceIn(12, 22),
+                    // vom Server gepflegt
+                    lastFetchAt = stored?.lastFetchAt, lastError = stored?.lastError, count = stored?.count ?: 0))
+            }
+
+            RecordTypes.WASTE_PICKUP -> {
+                // Abholtermine legt der Server aus dem Kalender an; Eltern dürfen einzelne löschen.
+                if (!caller.isParent || data != null) throw forbidden("Abholtermine kommen aus dem Kalender der Gemeinde.")
+                return null
+            }
+
+            RecordTypes.SMART_DEVICE -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern geben Smart-Home-Geräte frei.")
+                val d = data?.let { FamilyJson.decodeFromJsonElement<SmartDeviceData>(it) } ?: return null
+                if (!SmartHome.validEntity(d.entityId)) throw badRequest("bad_entity", "Unbekanntes Gerät.")
+                return FamilyJson.encodeToJsonElement(d.copy(name = d.name.trim().take(60).ifEmpty { d.entityId }, room = d.room?.trim()?.take(40), emoji = d.emoji.take(8)))
             }
 
             RecordTypes.MEAL -> {
@@ -857,6 +963,18 @@ class SyncService(
 
     fun recordExists(id: String): Boolean = db.tx { Records.selectAll().where { (Records.id eq id) and (Records.deleted eq false) }.count() > 0 }
 
+    /** Datensatz erneut ausliefern (z. B. Zeitkapsel freigeschaltet), ohne ihn zu ändern. */
+    fun touch(familyId: String, id: String): Long {
+        val n = db.tx {
+            if (Records.selectAll().where { (Records.id eq id) and (Records.familyId eq familyId) }.count() == 0L) return@tx -1L
+            val s = seq.incrementAndGet()
+            Records.update({ Records.id eq id }) { it[Records.seq] = s }
+            s
+        }
+        if (n > 0) onChanged(familyId, n, "")
+        return n
+    }
+
     fun <T> record(familyId: String, id: String, serializer: kotlinx.serialization.KSerializer<T>): T? = db.tx {
         Records.selectAll().where { (Records.id eq id) and (Records.familyId eq familyId) and (Records.deleted eq false) }.singleOrNull()
             ?.recordData()?.let { runCatching { FamilyJson.decodeFromString(serializer, it) }.getOrNull() }
@@ -965,6 +1083,19 @@ class SyncService(
             if (!Albums.visibleTo(album, owner, caller.memberId, false)) return base.copy(data = null, deleted = true)
         }
         if (caller.isParent) return base
+
+        // Zeitkapsel: Briefe und Sprachnachrichten sieht nur das Kind, für das sie sind – und erst ab dem Freischalt-Tag
+        // (vorher höchstens den verschlossenen Umschlag). Kindermund und Fotos sehen alle mit Leserecht.
+        if (base.type == RecordTypes.MEMORY && base.data != null) {
+            val m = FamilyJson.decodeFromJsonElement<MemoryData>(base.data!!)
+            val personal = m.kind == MemoryKind.LETTER || m.kind == MemoryKind.VOICE
+            if (personal && m.forMemberId != caller.memberId && m.authorId != caller.memberId) return base.copy(data = null, deleted = true)
+            val today = java.time.Instant.ofEpochMilli(clock.now()).atZone(db.tx { familyZone(caller.familyId) }).toLocalDate()
+            if (m.authorId != caller.memberId && TimeCapsule.isLocked(m, today)) {
+                return if (m.teaser && m.forMemberId == caller.memberId) base.copy(data = FamilyJson.encodeToJsonElement(TimeCapsule.teaserOf(m)))
+                else base.copy(data = null, deleted = true)
+            }
+        }
 
         // Gesundheitsdaten: Kinder sehen nur ihre eigenen.
         if (base.type in setOf(RecordTypes.MEDICATION, RecordTypes.MED_INTAKE, RecordTypes.APPOINTMENT) && base.data != null) {

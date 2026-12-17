@@ -398,6 +398,10 @@ private fun iconFor(kind: NotificationKind): ImageVector = when (kind) {
     NotificationKind.FIND_PHONE -> Icons.Default.PhonelinkRing
     NotificationKind.CALL -> Icons.Default.Call
     NotificationKind.MISSED_CALL -> Icons.Default.PhoneMissed
+    NotificationKind.SUBSCRIPTION -> Icons.Default.Autorenew
+    NotificationKind.WASTE -> Icons.Default.DeleteOutline
+    NotificationKind.POLL -> Icons.Default.HowToVote
+    NotificationKind.TIME_CAPSULE -> Icons.Default.AutoStories
     NotificationKind.JOIN_REQUEST -> Icons.Default.PersonAdd
     NotificationKind.TEST -> Icons.Default.Notifications
     NotificationKind.RIDE_TAKEN, NotificationKind.RIDE_OPEN, NotificationKind.RIDE_REMINDER -> Icons.Default.DirectionsCar

@@ -323,6 +323,8 @@ private fun Module.label() = when (this) {
     Module.EMERGENCY -> "Notfall-Infos"; Module.RIDES -> "Fahrdienst"; Module.BIRTHDAYS -> "Geburtstage"; Module.GALLERY -> "Galerie"
     Module.MEDICATION -> "Medikamente"; Module.COUNTDOWNS -> "Countdowns"; Module.CYCLE -> "Periodenkalender (privat)"; Module.GAMES -> "Familienspiele"
     Module.CALLS -> "Anrufe (App-Anruf; Lesen oder Schreiben = darf anrufen)"
+    Module.SUBSCRIPTIONS -> "Abos & Verträge"; Module.SIZES -> "Kleidergrößen"; Module.MEMORIES -> "Zeitkapsel & Kindermund"
+    Module.POLLS -> "Familienrat (Lesen = abstimmen, Schreiben = Fragen stellen)"; Module.WASTE -> "Müllabfuhr"; Module.SMART_HOME -> "Smart-Home (Schreiben = freigegebene Geräte schalten)"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

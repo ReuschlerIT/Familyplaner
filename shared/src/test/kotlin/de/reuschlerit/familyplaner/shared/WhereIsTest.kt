@@ -30,6 +30,9 @@ class WhereIsTest {
     @Test
     fun staleOrNoZoneGivesNothing() {
         assertNull(WhereIs.effective("a", emptyList(), listOf(loc("a", "Zuhause", at = now - 7 * 3_600_000)), now))
-        assertNull(WhereIs.effective("a", emptyList(), listOf(loc("a", null)), now))
+        // Aktueller Standort außerhalb aller Zonen: „Unterwegs“ (alter Standort: unbekannt)
+        assertEquals("Unterwegs", WhereIs.effective("a", emptyList(), listOf(loc("a", null)), now)?.text)
+        assertNull(WhereIs.effective("a", emptyList(), listOf(loc("a", null, at = now - 7 * 3_600_000)), now))
+        assertNull(WhereIs.effective("b", emptyList(), listOf(loc("a", null)), now))
     }
 }

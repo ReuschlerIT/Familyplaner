@@ -88,6 +88,7 @@ fun HouseholdScreen(nav: NavHostController, vm: Phase3ViewModel = hiltViewModel(
     if (!vm.isParent) { SubScaffold("Haushaltsbuch", nav) { pad -> Box(Modifier.padding(pad)) { EmptyHint("Nur für Eltern.") } }; return }
 
     SubScaffold("Haushaltsbuch", nav, actions = {
+        IconButton(onClick = { nav.navigate("scanner/receipt") }) { Icon(Icons.Default.DocumentScanner, "Kassenbon scannen") }
         IconButton(onClick = { export.launch("haushaltsbuch-${LocalDate.now()}.csv") }) { Icon(Icons.Default.FileDownload, "Als CSV exportieren") }
     }, fab = { if (tab == 0) FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Default.Add, "Buchung") } }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {

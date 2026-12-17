@@ -99,6 +99,9 @@ data class MemberStatusData(
  */
 object WhereIs {
     const val ZONE_EMOJI = "📍"
+    const val AWAY_EMOJI = "🚶"
+    /** Aktueller Standort, aber in keiner Zone (und kein eigener Status gesetzt). */
+    const val AWAY_TEXT = "Unterwegs"
     private const val SIX_HOURS = 6 * 3_600_000L
 
     fun zonePhrase(zone: String): String = when (zone.trim().lowercase()) {
@@ -114,6 +117,8 @@ object WhereIs {
         now: Long = System.currentTimeMillis(), maxAgeMs: Long = SIX_HOURS,
     ): MemberStatusData? =
         statuses.filter { it.memberId == memberId && it.isCurrent(now) }.maxByOrNull { it.setAt }
-            ?: locations.firstOrNull { it.memberId == memberId && it.zoneName != null && now - it.at <= maxAgeMs }
-                ?.let { MemberStatusData(memberId, ZONE_EMOJI, "ist " + zonePhrase(it.zoneName!!), it.at, null) }
+            ?: locations.firstOrNull { it.memberId == memberId && now - it.at <= maxAgeMs }?.let {
+                if (it.zoneName != null) MemberStatusData(memberId, ZONE_EMOJI, "ist " + zonePhrase(it.zoneName!!), it.at, null)
+                else MemberStatusData(memberId, AWAY_EMOJI, AWAY_TEXT, it.at, null)
+            }
 }

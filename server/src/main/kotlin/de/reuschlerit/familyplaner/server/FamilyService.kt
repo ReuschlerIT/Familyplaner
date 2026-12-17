@@ -416,6 +416,8 @@ class FamilyService(
     }
 
     /** Rechte eines Mitglieds; Eltern haben immer alles. */
+    private val NEW_CHILD_READ = setOf(Module.SIZES, Module.MEMORIES, Module.POLLS, Module.WASTE)
+
     fun permissionsOf(memberId: String, role: Role): Map<Module, PermissionLevel> {
         if (role == Role.PARENT) return Permissions.parent()
         val stored = db.tx {
@@ -425,7 +427,9 @@ class FamilyService(
         return Module.entries.associateWith { mod ->
             if (mod in Permissions.PARENT_ONLY) PermissionLevel.NONE
             // Familienspiele kamen in 0.7.0 dazu: Kinder dürfen mitspielen, solange Eltern nichts anderes festlegen
-            else stored[mod] ?: if (mod == Module.GAMES && role == Role.CHILD) PermissionLevel.WRITE else PermissionLevel.NONE
+            else stored[mod] ?: if (mod == Module.GAMES && role == Role.CHILD) PermissionLevel.WRITE
+            // 0.9.0: neue Bereiche für bestehende Kinder lesbar, solange Eltern nichts anderes festlegen
+            else if (role == Role.CHILD && mod in NEW_CHILD_READ) PermissionLevel.READ else PermissionLevel.NONE
         }
     }
 

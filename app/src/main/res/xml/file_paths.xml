@@ -4,4 +4,6 @@
     <cache-path name="files" path="files/" />
     <!-- Heruntergeladenes App-Update -->
     <cache-path name="updates" path="updates/" />
+    <!-- Fotos für den Zettel- und Kassenbon-Scanner -->
+    <cache-path name="scans" path="scans/" />
 </paths>

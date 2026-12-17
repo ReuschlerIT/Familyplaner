@@ -41,6 +41,9 @@ services:
       # Etappe 5b: Schlüssel für verschlüsselte Datensätze (leer = data/server/data-key.txt), Ferien-Quelle
       FP_DATA_KEY: ${DATA_KEY:-}
       FP_HOLIDAYS_URL: ${HOLIDAYS_URL:-https://openholidaysapi.org}
+      # 0.9.0: Smart-Home über Home Assistant (leer = aus)
+      FP_HA_URL: ${HA_URL:-}
+      FP_HA_TOKEN: ${HA_TOKEN:-}
     volumes:
       - ./data/server:/data
 

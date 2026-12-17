@@ -52,6 +52,9 @@ object ModuleCatalog {
         AppModule("meals", "Essensplan", Icons.Default.Restaurant, 0xFFC2410C, "meals", Module.MEALS, PLAN, "Wochenplan, Rezepte"),
         AppModule("timetable", "Stundenplan", Icons.Default.School, 0xFF0E7490, "timetable", Module.TIMETABLE, PLAN, "Schule und A/B-Wochen"),
         AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
+        AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.CALENDAR, PLAN, "Brief abfotografieren → Termin"),
+        AppModule("waste", "Müllabfuhr", Icons.Default.DeleteOutline, 0xFF65A30D, "waste", Module.WASTE, PLAN, "Abfuhrtermine, wer stellt raus"),
+        AppModule("smarthome", "Smart-Home", Icons.Default.Power, 0xFF0D9488, "smarthome", Module.SMART_HOME, PLAN, "Steckdosen & Licht schalten"),
 
         AppModule("chat", "Chat", Icons.Default.Forum, 0xFF6D4BD8, "chat", Module.CHAT, FAMILY, "Nachrichten", tab = true),
         AppModule("calls", "Anrufe", Icons.Default.Call, 0xFF16A34A, "calls", Module.CALLS, FAMILY, "App-Anruf an die Familie"),
@@ -63,6 +66,9 @@ object ModuleCatalog {
         AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FAMILY, "Quiz, Vier in einer Reihe, Insel …"),
         AppModule("level", "Level & Sticker", Icons.Default.EmojiEvents, 0xFFF59E0B, "level", Module.HOME, FAMILY, "Rangliste, Stickeralbum"),
         AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FAMILY, "Worauf wir uns freuen"),
+        AppModule("polls", "Familienrat", Icons.Default.HowToVote, 0xFF2563EB, "polls", Module.POLLS, FAMILY, "Gemeinsam abstimmen"),
+        AppModule("memories", "Zeitkapsel", Icons.Default.AutoStories, 0xFFC026D3, "memories", Module.MEMORIES, FAMILY, "Kindermund, Briefe an später"),
+        AppModule("sizes", "Kleidergrößen", Icons.Default.Checkroom, 0xFF0284C7, "sizes", Module.SIZES, FAMILY, "Größen der Kinder"),
 
         AppModule("holidays", "Ferien & Betreuung", Icons.Default.BeachAccess, 0xFF0891B2, "holidays", Module.HOLIDAYS, TRAVEL, "Schulferien, wer betreut"),
         AppModule("trips", "Urlaub", Icons.Default.Luggage, 0xFF2563EB, "trips", Module.TRIPS, TRAVEL, "Reisen, Packlisten"),
@@ -74,6 +80,7 @@ object ModuleCatalog {
 
         AppModule("allowance", "Taschengeld", Icons.Default.Savings, 0xFF16A34A, "allowance", Module.ALLOWANCE, MONEY, "Konto und Sparziele"),
         AppModule("household", "Haushaltsbuch", Icons.Default.AccountBalanceWallet, 0xFF0F766E, "household", Module.HOUSEHOLD_BOOK, MONEY, "Einnahmen, Ausgaben", parentOnly = true),
+        AppModule("subscriptions", "Abos & Verträge", Icons.Default.Autorenew, 0xFF7C2D12, "subscriptions", Module.SUBSCRIPTIONS, MONEY, "Kündigungsfristen im Blick", parentOnly = true),
         AppModule("codes", "Karten & Codes", Icons.Default.QrCode2, 0xFF334155, "codes", Module.CARDS, MONEY, "Kundenkarten, WLAN"),
     )
 

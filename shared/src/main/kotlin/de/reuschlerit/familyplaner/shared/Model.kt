@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.8.12"
+    const val VERSION_NAME = "0.9.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -34,6 +34,19 @@ enum class Module {
     GAMES,
     /** App-Anrufe (0.8.0): Eltern immer, Kinder und Gäste nur nach Freigabe. */
     CALLS,
+    // 0.9.0
+    /** Abos & Verträge mit Kündigungs-Wecker. */
+    SUBSCRIPTIONS,
+    /** Kleider- und Schuhgrößen der Kinder. */
+    SIZES,
+    /** Zeitkapsel & Kindermund. */
+    MEMORIES,
+    /** Familienrat: Abstimmungen. */
+    POLLS,
+    /** Müllabfuhr-Kalender. */
+    WASTE,
+    /** Smart-Home über Home Assistant. */
+    SMART_HOME,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */
@@ -42,7 +55,7 @@ enum class PermissionTemplate { CHILD_UNDER_10, CHILD_10_PLUS, TEEN }
 
 object Permissions {
     /** Haushaltsbuch ist für Kinder und Gäste niemals freigebbar. */
-    val PARENT_ONLY: Set<Module> = setOf(Module.HOUSEHOLD_BOOK)
+    val PARENT_ONLY: Set<Module> = setOf(Module.HOUSEHOLD_BOOK, Module.SUBSCRIPTIONS)
 
     fun template(template: PermissionTemplate): Map<Module, PermissionLevel> {
         val read = PermissionLevel.READ
@@ -70,6 +83,10 @@ object Permissions {
             Module.MEDICATION to read,
             Module.COUNTDOWNS to read,
             Module.GAMES to write,
+            Module.SIZES to read,
+            Module.MEMORIES to read,
+            Module.POLLS to read,
+            Module.WASTE to read,
         )
         val older = young + mapOf(
             Module.CALENDAR to write,
@@ -77,6 +94,7 @@ object Permissions {
             Module.TIMETABLE to write,
             Module.BIRTHDAYS to write,
             Module.COUNTDOWNS to write,
+            Module.POLLS to write,
         )
         val base = when (template) {
             PermissionTemplate.CHILD_UNDER_10 -> young

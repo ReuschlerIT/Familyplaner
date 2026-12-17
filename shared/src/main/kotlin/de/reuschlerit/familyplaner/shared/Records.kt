@@ -61,12 +61,20 @@ object RecordTypes {
     // Level & Sticker: XP-Einträge schreibt nur der Server
     const val XP_ENTRY = "xp_entry"
     const val HOME_LAYOUT = "home_layout"
+    // 0.9.0
+    const val SUBSCRIPTION = "subscription"
+    const val SIZE_PROFILE = "size_profile"
+    const val MEMORY = "memory"
+    const val POLL = "poll"
+    const val WASTE_SETTINGS = "waste_settings"
+    const val WASTE_PICKUP = "waste_pickup"
+    const val SMART_DEVICE = "smart_device"
 
     /** Zyklusdaten: privat, auch Eltern sehen sie nur mit Freigabe. */
     val CYCLE: Set<String> by lazy { setOf(CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
 
     /** Werden auf dem Server verschlüsselt gespeichert (Codes, Finanzen, Gesundheit – Abschnitt 13). */
-    val ENCRYPTED: Set<String> by lazy { setOf(CODE, BOOK_ENTRY, STANDING_ORDER, BUDGET, MEDICATION, MED_INTAKE, APPOINTMENT, EMERGENCY_INFO, CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
+    val ENCRYPTED: Set<String> by lazy { setOf(CODE, BOOK_ENTRY, STANDING_ORDER, BUDGET, MEDICATION, MED_INTAKE, APPOINTMENT, EMERGENCY_INFO, CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS, SUBSCRIPTION, MEMORY) }
 
     data class Spec<T>(val type: String, val module: Module, val serializer: KSerializer<T>)
 
@@ -118,6 +126,13 @@ object RecordTypes {
         Spec(GAME, Module.GAMES, GameData.serializer()),
         Spec(XP_ENTRY, Module.HOME, XpEntryData.serializer()),
         Spec(HOME_LAYOUT, Module.HOME, HomeLayoutData.serializer()),
+        Spec(SUBSCRIPTION, Module.SUBSCRIPTIONS, SubscriptionData.serializer()),
+        Spec(SIZE_PROFILE, Module.SIZES, SizeProfileData.serializer()),
+        Spec(MEMORY, Module.MEMORIES, MemoryData.serializer()),
+        Spec(POLL, Module.POLLS, FamilyPollData.serializer()),
+        Spec(WASTE_SETTINGS, Module.WASTE, WasteSettingsData.serializer()),
+        Spec(WASTE_PICKUP, Module.WASTE, WastePickupData.serializer()),
+        Spec(SMART_DEVICE, Module.SMART_HOME, SmartDeviceData.serializer()),
     ).associateBy { it.type }
 
     fun moduleOf(type: String): Module? = all[type]?.module

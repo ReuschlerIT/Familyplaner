@@ -36,6 +36,10 @@ data class RecipeData(
     val totalMinutes: Int? = null,
     val notes: String? = null,
     val favorite: Boolean = false,
+    /** Familien-Kochbuch: wer mag es? memberId → 1 (mag ich) / -1 (mag ich nicht). Jede Person setzt nur den eigenen Wert. */
+    val taste: Map<String, Int> = emptyMap(),
+    /** Notizen vom Kochen („Beim letzten Mal mit weniger Salz“), neueste zuerst. */
+    val cookLog: List<CookNote> = emptyList(),
 )
 
 /** Ein Gericht im Wochenplan. */

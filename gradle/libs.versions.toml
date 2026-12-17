@@ -100,6 +100,8 @@ maplibre = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
 webrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "webrtc" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxingCore" }
 zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxingEmbedded" }
+# Texterkennung auf dem Handy (Zettel- und Kassenbon-Scanner), Modell in der App enthalten – offline
+mlkit-text = { module = "com.google.mlkit:text-recognition", version = "16.0.1" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

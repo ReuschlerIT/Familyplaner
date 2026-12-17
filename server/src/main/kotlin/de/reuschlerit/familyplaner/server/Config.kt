@@ -42,6 +42,9 @@ data class ServerConfig(
     val turnSecret: String? = null,
     val turnUrls: List<String> = emptyList(),
     val stunUrls: List<String> = emptyList(),
+    /** Smart-Home über Home Assistant: Adresse (z. B. http://192.168.1.10:8123) und Langzeit-Zugangstoken. */
+    val homeAssistantUrl: String? = null,
+    val homeAssistantToken: String? = null,
 ) {
     companion object {
         const val DEFAULT_SATELLITE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -78,6 +81,8 @@ data class ServerConfig(
                 turnSecret = env["FP_TURN_SECRET"]?.takeIf { it.length >= 16 },
                 turnUrls = env["FP_TURN_URLS"]?.split(',')?.map { it.trim() }?.filter { it.startsWith("turn") }.orEmpty(),
                 stunUrls = env["FP_STUN_URLS"]?.split(',')?.map { it.trim() }?.filter { it.startsWith("stun") }.orEmpty(),
+                homeAssistantUrl = env["FP_HA_URL"]?.trim()?.trimEnd('/')?.takeIf { it.startsWith("http://") || it.startsWith("https://") },
+                homeAssistantToken = env["FP_HA_TOKEN"]?.trim()?.takeIf { it.length >= 20 },
             )
         }
 

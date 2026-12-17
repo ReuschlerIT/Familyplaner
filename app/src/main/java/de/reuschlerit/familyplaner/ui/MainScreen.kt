@@ -161,6 +161,14 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("medication", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/medication" })) { de.reuschlerit.familyplaner.ui.phase3.MedicationScreen(nav) }
             composable("gallery", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery" })) { de.reuschlerit.familyplaner.ui.phase3.GalleryScreen(nav) }
             composable("gallery/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/gallery/{id}" })) { e -> de.reuschlerit.familyplaner.ui.phase3.AlbumScreen(nav, e.arguments?.getString("id")!!) }
+            composable("subscriptions", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/subscriptions" })) { de.reuschlerit.familyplaner.ui.extras.SubscriptionsScreen(nav) }
+            composable("sizes", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/sizes" })) { de.reuschlerit.familyplaner.ui.extras.SizesScreen(nav) }
+            composable("memories", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/memories" })) { de.reuschlerit.familyplaner.ui.extras.MemoriesScreen(nav) }
+            composable("polls", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/polls" })) { de.reuschlerit.familyplaner.ui.extras.PollsScreen(nav) }
+            composable("waste", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/waste" })) { de.reuschlerit.familyplaner.ui.extras.WasteScreen(nav) }
+            composable("smarthome", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/smarthome" })) { de.reuschlerit.familyplaner.ui.extras.SmartHomeScreen(nav) }
+            composable("scanner", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/scanner" })) { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav) }
+            composable("scanner/receipt") { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav, receipt = true) }
             composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }
             composable("games", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/games" })) { de.reuschlerit.familyplaner.games.GamesScreen(nav) }
             composable("game/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/game/{id}" })) { e -> de.reuschlerit.familyplaner.games.GameScreen(nav, e.arguments?.getString("id")!!) }

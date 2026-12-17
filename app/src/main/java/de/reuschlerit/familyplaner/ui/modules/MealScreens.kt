@@ -461,6 +461,7 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
                 }
             }
             r.notes?.let { item { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            item { RecipeFamilyNotes(vm, id, r, canEdit) }
             r.sourceUrl?.let { url ->
                 item {
                     TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }) { Text("Quelle: " + (Uri.parse(url).host ?: url)) }
@@ -718,6 +719,53 @@ private fun WishTab(vm: ModulesViewModel, nav: NavHostController) {
                 MealData(day.toString(), slot, w.data.title, recipe?.id, recipe?.data?.imageMediaId, w.data.emoji))
             vm.save(RecordTypes.MEAL_WISH, MealWishData.serializer(), w.data.copy(fulfilled = true), w.id)
             planning = null
+        }
+    }
+}
+
+/** Familien-Kochbuch (0.9.0): wer mag was, und Notizen vom letzten Kochen. */
+@Composable
+private fun RecipeFamilyNotes(vm: ModulesViewModel, id: String, r: RecipeData, canEdit: Boolean) {
+    val members by vm.members.collectAsStateWithLifecycle()
+    var note by remember { mutableStateOf("") }
+    val me = vm.myId
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Wer mag's?")
+        members.filter { it.role != Role.DEVICE }.forEach { m ->
+            val t = r.taste[m.id] ?: 0
+            val mine = m.id == me
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MemberAvatar(m, 28.dp)
+                Text(m.name, Modifier.padding(start = 8.dp).weight(1f))
+                listOf(1 to "😋", 0 to "😐", -1 to "🙅").forEach { (v, e) ->
+                    val sel = t == v && (v != 0 || m.id in r.taste)
+                    FilterChip(sel, enabled = mine, onClick = {
+                        vm.save(RecordTypes.RECIPE, RecipeData.serializer(), r.copy(taste = if (sel) r.taste - m.id else r.taste + (m.id to v)), id)
+                    }, label = { Text(e) }, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+        }
+        val dislikes = r.taste.filterValues { it < 0 }.keys.mapNotNull { vm.member(it)?.name }
+        if (dislikes.isNotEmpty()) Text("Mag ${dislikes.joinToString(" und ")} nicht", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        SectionTitle("Notizen vom Kochen")
+        if (r.cookLog.isEmpty()) Text("Noch keine – z. B. „Mit weniger Salz gekocht“.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        r.cookLog.sortedByDescending { it.at }.forEach { n ->
+            Row(verticalAlignment = Alignment.Top) {
+                MemberAvatar(vm.member(n.by), 22.dp)
+                Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                    Text(n.text)
+                    Text(java.time.Instant.ofEpochMilli(n.at).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("d. MMM yyyy", java.util.Locale.GERMANY)),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (canEdit) IconButton(onClick = { vm.save(RecordTypes.RECIPE, RecipeData.serializer(), r.copy(cookLog = r.cookLog - n), id) }) { Icon(Icons.Default.Close, "Notiz löschen") }
+            }
+        }
+        if (canEdit) Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(note, { note = it.take(300) }, label = { Text("Neue Notiz") }, singleLine = true, modifier = Modifier.weight(1f))
+            IconButton(enabled = note.isNotBlank() && me != null, onClick = {
+                vm.save(RecordTypes.RECIPE, RecipeData.serializer(), r.copy(cookLog = (r.cookLog + CookNote(note.trim(), me!!, System.currentTimeMillis())).takeLast(50)), id)
+                note = ""
+            }) { Icon(Icons.Default.Send, "Notiz speichern") }
         }
     }
 }

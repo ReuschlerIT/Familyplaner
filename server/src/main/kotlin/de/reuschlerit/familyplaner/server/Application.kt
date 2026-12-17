@@ -46,6 +46,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val xp = XpService(db, family, sync, notifications, clock)
     val purge = MemberPurge(db, sync, clock)
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
+    val extras = ExtrasService(db, family, sync, notifications, clock, config.homeAssistantUrl, config.homeAssistantToken)
     val updates = UpdateService(config.dataDir)
     val infoscreenWeb by lazy {
         InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock)
@@ -67,6 +68,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
             runCatching { locations.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung fehlgeschlagen", it) }
             runCatching { modules.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Modul-Prüfung fehlgeschlagen", it) }
             runCatching { phase3.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Phase-3-Prüfung fehlgeschlagen", it) }
+            runCatching { extras.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung 0.9.0 fehlgeschlagen", it) }
             runCatching { purge.runPending() }
         }
     }
@@ -77,6 +79,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
             modules.onChange(caller, type, id, old, new, deleted)
             phase3.onChange(caller, type, id, old, new, deleted)
             xp.onChange(caller, type, id, old, new, deleted)
+            extras.onChange(caller, type, id, old, new, deleted)
         }
         if (!admin) {
             runCatching { xp.backfill() }.onSuccess { if (it > 0) org.slf4j.LoggerFactory.getLogger("Xp").info("$it erledigte Aufgaben nachträglich mit XP gutgeschrieben") }
@@ -319,6 +322,30 @@ fun Application.familyplanerModule(services: Services) {
 
                 // ---------- Wetter ----------
                 get("/infoscreen/view") { call.respond(services.infoscreenWeb.view(call.caller())) }
+
+                // ---------- Müllabfuhr (0.9.0) ----------
+                post("/waste/refresh") {
+                    val caller = call.caller()
+                    if (!caller.isParent) throw forbidden("Nur Eltern.")
+                    services.rateLimiter.check("waste:" + caller.familyId, 10)
+                    call.respond(WasteImportResult(services.extras.refreshWaste(caller.familyId)))
+                }
+                post("/waste/import") {
+                    val caller = call.caller()
+                    if (!caller.isParent) throw forbidden("Nur Eltern.")
+                    services.rateLimiter.check("waste:" + caller.familyId, 10)
+                    call.respond(WasteImportResult(services.extras.importWaste(caller.familyId, call.receiveText())))
+                }
+
+                // ---------- Smart-Home über Home Assistant (0.9.0) ----------
+                get("/smarthome") { call.respond(services.extras.status(call.caller())) }
+                get("/smarthome/entities") { call.respond(services.extras.entities(call.caller())) }
+                post("/smarthome/{entity}/{action}") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("smart:" + caller.memberId, 60)
+                    val action = call.parameters["action"]!!.takeIf { it in setOf("toggle", "on", "off") } ?: throw badRequest("bad_action", "Unbekannte Aktion.")
+                    call.respond(services.extras.switch(caller, call.parameters["entity"]!!, action))
+                }
                 post("/infoscreen/tasks/{id}/check") {
                     val caller = call.caller()
                     services.rateLimiter.check("infoact:" + caller.memberId, 120)

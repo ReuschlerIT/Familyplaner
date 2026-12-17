@@ -232,6 +232,14 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     suspend fun weatherAt(lat: Double, lon: Double, name: String): WeatherResponse =
         authed(HttpMethod.Get, "/weather/at?lat=$lat&lon=$lon&name=" + java.net.URLEncoder.encode(name, "UTF-8"))
 
+    // ---------------- 0.9.0: Müllabfuhr, Smart-Home ----------------
+
+    suspend fun wasteRefresh(): WasteImportResult = authed(HttpMethod.Post, "/waste/refresh")
+    suspend fun wasteImport(ics: String): WasteImportResult = parse(rawAuthed(HttpMethod.Post, "/waste/import", TextContent(ics, ContentType.Text.Plain)))
+    suspend fun smartHome(): SmartHomeStatus = authed(HttpMethod.Get, "/smarthome")
+    suspend fun smartEntities(): List<SmartEntityDto> = authed(HttpMethod.Get, "/smarthome/entities")
+    suspend fun smartSwitch(entityId: String, action: String): SmartEntityDto = authed(HttpMethod.Post, "/smarthome/$entityId/$action")
+
     /** Gültiges Zugriffstoken, bei Bedarf erneuert (für den WebSocket). */
     suspend fun freshAccessToken(): String = ensureFresh(force = false).accessToken
 

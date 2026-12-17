@@ -1,3 +1,41 @@
+# Update: Version 0.9.0
+
+Datum: 17. Dezember 2026 · Scanner, Abos, Zeitkapsel, Familienrat, Müllabfuhr, Smart-Home, „Unterwegs“
+
+## Deutsch
+
+### Neu
+- **„Unterwegs“:** Wer seinen Standort teilt und in keiner Zone ist, steht bei „Wer ist wo“ jetzt als 🚶 Unterwegs (ein Status von Hand hat Vorrang).
+- **Zettel-Scanner:** Elternbrief, Einladung oder Terminkarte fotografieren – Datum, Uhrzeit und Ort werden auf dem Handy erkannt und als Termin oder Pinnwand-Notiz gespeichert.
+- **Kassenbon-Scanner** (Eltern): Summe, Datum, Geschäft und Kategorie erkennen und ins Haushaltsbuch übernehmen, mit Foto als Beleg.
+- **Abos & Verträge** (Eltern): Kosten im Monat/Jahr, letzter Kündigungstag, Erinnerung vor Ablauf der Frist.
+- **Kleidergrößen** der Kinder mit Verlauf und Teilen-Knopf.
+- **Familien-Kochbuch:** im Rezept „Wer mag's?“ pro Person und Notizen vom Kochen.
+- **Zeitkapsel & Kindermund:** Sprüche und Fotos sammeln; Briefe und Sprachnachrichten an ein Kind, die sich erst am gewählten Tag (z. B. 18. Geburtstag) öffnen.
+- **Familienrat:** Abstimmungen mit Benachrichtigung, Ergebnis und automatischem Ende.
+- **Müllabfuhr:** Abfuhrtermine aus dem iCal-Link der Gemeinde (oder ICS-Datei), Erinnerung am Vorabend an die Person, die rausstellt (fest oder reihum).
+- **Smart-Home über Home Assistant:** freigegebene Steckdosen, Lichter und Szenen schalten; Kinder nur nach Freigabe.
+
+### Neu auf dem Server
+- Neue Einstellungen `HA_URL` und `HA_TOKEN` (ohne Docker `FP_HA_URL`, `FP_HA_TOKEN`) für Home Assistant, siehe Anleitung 4.3.
+- Schnittstellen `/api/v1/waste/refresh`, `/api/v1/waste/import`, `/api/v1/smarthome…`; tägliches Laden der Abfuhrtermine, Erinnerungen für Müll, Abos, Zeitkapsel und Familienrat.
+
+### Getestet
+- Alle automatischen Tests bestanden (Server, gemeinsamer Code, App). Neu geprüft: „Unterwegs“, Erkennung von Elternbrief, Einladung, Arzttermin und Kassenbon, ICS-Kalender mit Wiederholungen und Ausnahmen, Müll-Erinnerung und Zuständigkeit, Kündigungsfristen und Abo-Erinnerung, Zeitkapsel (verschlossen, Umschlag, Freischaltung), Familienrat (nur eigene Stimme, Ergebnis), Kochbuch-Bewertung durch Kinder, Kleidergrößen-Rechte, Smart-Home mit nachgebildetem Home Assistant.
+- Nicht getestet: Bedienung am Handy, Kamera und Texterkennung mit echten Fotos, echter Home-Assistant-Server, echte Abfuhrkalender.
+
+## English
+
+Version 0.9.0 (17 December 2026):
+- People sharing their location outside every zone now show as “On the way”. New: document scanner (dates, times and places from letters and invitations into the calendar or pinboard, on-device OCR), receipt scanner for the household book, subscriptions and contracts with cancellation reminders, children’s clothing sizes, family cookbook notes and likes, time capsule and quotes, family polls, waste collection calendar from the municipality’s iCal link with evening reminders, smart home control via Home Assistant (`HA_URL`, `HA_TOKEN`).
+
+## Français
+
+Version 0.9.0 (17 décembre 2026) :
+- Les personnes qui partagent leur position hors de toute zone apparaissent « En route ». Nouveau : scanner de documents (dates, heures et lieux vers le calendrier ou le tableau, reconnaissance sur le téléphone), scanner de tickets de caisse pour le livre de comptes, abonnements et contrats avec rappel avant le délai de résiliation, tailles de vêtements des enfants, livre de cuisine familial avec avis et notes, capsule temporelle et mots d’enfants, votes en famille, calendrier des collectes de déchets via le lien iCal de la commune avec rappel la veille, maison connectée via Home Assistant (`HA_URL`, `HA_TOKEN`).
+
+---
+
 # Update: Version 0.8.12
 
 Datum: 17. Dezember 2026 · Browser-Infoscreen wie am Tablet: alle Kacheln, moderne Karte, Abhaken, Anrufe

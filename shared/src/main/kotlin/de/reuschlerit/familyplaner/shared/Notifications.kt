@@ -51,6 +51,10 @@ enum class NotificationKind(
     GAME_OVER("Familienspiele", "Spiel beendet", true, true),
     LEVEL_UP("Level & Sticker", "Neues Level und neue Sticker", true, true),
     CARE_GAP("Ferienplaner", "Ferien ohne Betreuung in 4 Wochen", true, false, parentsOnly = true),
+    SUBSCRIPTION("Abos & Verträge", "Kündigungsfrist läuft bald ab", true, false, parentsOnly = true),
+    WASTE("Müllabfuhr", "Am Vorabend: Tonne rausstellen", true, true),
+    POLL("Familienrat", "Neue Abstimmung und Ergebnis", true, true),
+    TIME_CAPSULE("Zeitkapsel", "Ein Brief aus der Zeitkapsel ist freigeschaltet", true, true),
     TEST("System", "Test-Benachrichtigung", true, true, mandatory = true);
 
     fun default(role: Role) = if (role == Role.PARENT) parentDefault else childDefault

@@ -101,6 +101,7 @@ Die Pflichtwerte legt `install.sh` an. Optional kannst du ergänzen (Vorlage: `d
 | `NOMINATIM_URL` | Adresssuche (OpenStreetMap). |
 | `DATA_KEY` | Schlüssel für die verschlüsselten Daten (siehe 1.6). Normalerweise leer lassen. |
 | `HOLIDAYS_URL` | Quelle für Schulferien und Feiertage. Standard ist die OpenHolidays-API. |
+| `HA_URL` / `HA_TOKEN` | Smart-Home über Home Assistant (ab 0.9.0): Adresse, unter der der Server Home Assistant erreicht, und ein Langzeit-Zugriffstoken. Ohne Docker: `FP_HA_URL` / `FP_HA_TOKEN`. Siehe 4.3. |
 
 Nach einer Änderung ausführen:
 
@@ -392,7 +393,29 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.8.12
+### 4.3 Neu in Version 0.8.0 bis 0.9.0
+
+**Neue Bereiche und „Unterwegs“ (0.9.0)**
+
+- **„Unterwegs“:** Teilt eine Person ihren Standort und ist in keiner angelegten Zone, zeigt „Wer ist wo“ jetzt **🚶 Unterwegs** (vorher: nichts). Ein von Hand gesetzter Status hat weiterhin Vorrang. Ist der letzte Standort älter als 6 Stunden, steht dort weiter nichts.
+- **Zettel-Scanner** (*Mehr → Planen → Zettel-Scanner*): Elternbrief, Einladung zum Kindergeburtstag oder Terminkarte vom Arzt fotografieren (oder aus der Galerie wählen). Die App erkennt **Datum, Uhrzeit und Ort**, zeigt alles zum Prüfen an und trägt es mit **In den Kalender** als Termin ein, oder heftet es mit **Als Notiz** samt Foto an die Pinnwand. Die Texterkennung läuft **nur auf dem Handy** (Google ML Kit, offline); das Foto verlässt das Handy nur, wenn ihr es als Notiz oder Beleg speichert.
+- **Kassenbon-Scanner** (Eltern; *Haushaltsbuch* → Scanner-Symbol oben, oder im Zettel-Scanner „Kassenbon“): Summe, Datum und Geschäft werden erkannt, die Kategorie vorgeschlagen (z. B. REWE → Lebensmittel, dm → Drogerie). Speichern legt eine Ausgabe im Haushaltsbuch an, auf Wunsch mit dem Foto als Beleg.
+- **Abos & Verträge** (nur Eltern, *Mehr → Geld*): Streaming, Musikschule, Sportverein, Handy … mit Betrag, Beginn, Mindestlaufzeit, Verlängerung und Kündigungsfrist. Die App rechnet den **letzten Kündigungstag** aus und zeigt die Tage bis dahin; der Server erinnert die Eltern **X Tage vorher** (Standard 14) und am letzten Tag. Oben stehen die monatlichen und jährlichen Gesamtkosten. „0 Monate Laufzeit und Verlängerung“ heißt monatlich kündbar. Ist ein Vertrag gekündigt, „Schon gekündigt“ einschalten – dann kommt keine Erinnerung mehr.
+- **Kleidergrößen** (*Mehr → Familie*): pro Kind Körpergröße, Kleidung, Schuhe, Hose, Oberteil, Jacke, Mütze, Handschuhe und Notizen. Jede Änderung wird mit Datum gemerkt („Zuletzt: Schuhe 30 → 31“). Mit **Teilen** schickt ihr die Größen z. B. an Oma vor dem Geburtstag. Mit ＋ lassen sich auch Personen ohne eigenes Konto eintragen. Kinder sehen die Größen, ändern dürfen nur Mitglieder mit Schreibrecht.
+- **Familien-Kochbuch** (im Rezept unten): **Wer mag's?** – jede Person setzt für sich 😋, 😐 oder 🙅 (auch Kinder, die den Essensplan nur lesen dürfen). Abneigungen stehen rot darunter („Mag Lena nicht“). Dazu **Notizen vom Kochen** („Beim letzten Mal mit weniger Salz“) mit Person und Datum.
+- **Zeitkapsel & Kindermund** (*Mehr → Familie*):
+  - **Kindermund:** lustige Sprüche mit Alter oder Anlass, auch Fotos. Sieht die ganze Familie.
+  - **Zeitkapsel** (Eltern): **Briefe** oder **Sprachnachrichten** an ein Kind mit einem Öffnungsdatum, vorgeschlagen ist der **18. Geburtstag** (aus dem Geburtsdatum im Profil). Bis dahin sieht das Kind höchstens einen verschlossenen Umschlag („Verschlossen bis …“), ohne Inhalt; mit „Verschlossenen Umschlag vorher zeigen“ aus sieht es gar nichts. Am Öffnungstag schaltet der Server den Inhalt frei und das Kind bekommt eine Benachrichtigung. Andere Kinder sehen fremde Briefe nie. Briefe und Sprachnachrichten werden auf dem Server verschlüsselt gespeichert.
+- **Familienrat** (*Mehr → Familie*): Abstimmung mit Frage und 2 bis 12 Antworten starten, z. B. „Was machen wir am Sonntag?“. Alle bekommen eine Benachrichtigung und tippen ihre Antwort an (nochmal tippen nimmt die Stimme zurück). Einstellbar: mehrere Antworten, Ergebnis erst nach der eigenen Stimme, automatisches Ende nach 1 Tag, 2 Tagen oder 1 Woche. Am Ende bekommen alle das Ergebnis 🏆. Kinder unter 10 dürfen abstimmen, Kinder ab 10 auch Fragen stellen. Jede Person kann nur ihre eigene Stimme abgeben.
+- **Müllabfuhr** (*Mehr → Planen*): Elternteil tippt auf ⚙ und trägt den **Link zum Abfuhrkalender** ein. Fast jeder Abfallbetrieb bietet ihn auf seiner Website an (meist „Abfuhrkalender“ → Straße wählen → „Kalender exportieren / abonnieren / iCal“). Der Link endet oft auf `.ics` oder beginnt mit `webcal://` – beides geht. Der Server holt die Termine **täglich** und erkennt Restmüll, Bio, Papier, Gelber Sack, Glas, Sperrmüll usw. Es geht auch ohne Link: **ICS-Datei** importieren.
+  - **Wer stellt raus?** Pro Tonne eine feste Person, oder **reihum** (wechselt jede Woche). 🔕 schaltet die Erinnerung für eine Tonne ab.
+  - **Erinnerung am Vorabend** zur eingestellten Uhrzeit (Standard 18 Uhr): Die zuständige Person bekommt „Du bist dran: Gelber Sack rausstellen“, alle anderen „Morgen: Gelber Sack · Max stellt raus“.
+- **Smart-Home über Home Assistant** (*Mehr → Planen*): Steckdosen (z. B. Smart Life/Tuya), Lichter, Ventilatoren und Szenen aus Home Assistant schalten.
+  1. Home Assistant: *Profil* (unten links) → *Sicherheit* → **Langlebige Zugriffstoken** → *Token erstellen*, Namen „Familyplaner“, Token kopieren. Smart-Life-Geräte vorher in Home Assistant einbinden (Integration „Tuya“).
+  2. Auf dem Server in `deploy/.env` eintragen: `HA_URL=http://<adresse-von-home-assistant>:8123` und `HA_TOKEN=<token>`, dann `cd /opt/familyplaner/deploy && sudo docker compose up -d` (ohne Docker: `FP_HA_URL`/`FP_HA_TOKEN` in der env-Datei, Dienst neu starten). Der Server muss Home Assistant erreichen; die Handys nicht.
+  3. In der App als Elternteil *Smart-Home* → ＋ → Geräte aus der Liste **freigeben**. Nur freigegebene Geräte erscheinen und lassen sich schalten. Antippen: Name, Raum, Symbol und **Kinder dürfen schalten**.
+  - Kinder sehen Smart-Home erst, wenn Eltern es unter *Rechte* freigeben (Lesen = sehen, Schreiben = Geräte mit „Kinder dürfen schalten“ bedienen). Der Token bleibt auf dem Server.
+
 
 **Browser-Infoscreen wie am Tablet (0.8.12)**
 
@@ -788,9 +811,27 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
 | Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
+| Zettel-Scanner erkennt nichts oder falsches Datum | Gerade von oben, hell und ohne Schatten fotografieren, Zettel füllt das Bild. Handschrift wird kaum erkannt. Erkanntes vor dem Speichern prüfen und korrigieren. |
+| Kassenbon: falsche Summe | Die App sucht „Summe“, „Gesamt“, „zu zahlen“ o. Ä. Bei zerknitterten oder blassen Bons den Betrag von Hand eintragen. |
+| Müllabfuhr: „Kein Kalender gefunden“ / Fehler beim Laden | Den Link im Browser öffnen: Es muss eine Datei mit `BEGIN:VCALENDAR` kommen, keine Webseite. Manche Anbieter erzeugen den Link nur für eine Straße und ein Jahr. Alternativ die ICS-Datei herunterladen und in der App importieren. |
+| Müllabfuhr: keine Erinnerung am Vorabend | Bei der Tonne ist 🔕 an, oder es ist weder eine Person noch „reihum“ eingestellt (dann bekommen alle eine allgemeine Erinnerung). Server auf 0.9.0 prüfen. |
+| Smart-Home: „Home Assistant ist nicht eingerichtet“ | `HA_URL` und `HA_TOKEN` in `deploy/.env` fehlen, oder der Server wurde danach nicht neu gestartet (4.3). |
+| Smart-Home: „nicht erreichbar“ / Token ungültig | Vom Server aus `curl -H "Authorization: Bearer <token>" <HA_URL>/api/` testen. Der Token wurde in Home Assistant gelöscht, oder eine Firewall trennt Server und Home Assistant. |
+| Kind kann ein Gerät nicht schalten | Beim Gerät „Kinder dürfen schalten“ an und unter *Rechte* Smart-Home auf *Schreiben*. |
+| Abo-Erinnerung kommt nicht | Ist „Schon gekündigt“ an, gibt es keine Erinnerung. Benachrichtigungsart „Abos & Verträge“ unter *Mehr → Benachrichtigungen* prüfen. |
+| Neue Bereiche fehlen beim Kind | Eltern geben sie unter *Mehr → Familienmitglieder → Name → Rechte* frei. Familienrat, Zeitkapsel, Kleidergrößen und Müllabfuhr sind für Kinder schon zum Lesen frei. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.8.12)
+### Bekannte Einschränkungen (Version 0.9.0)
+
+- Der Zettel- und Kassenbon-Scanner erkennt gedruckten Text gut, Handschrift kaum. Termine mit mehreren Daten (z. B. Elternbrief mit Elternabend und Ausflug) übernimmt er nur einzeln: Er schlägt das erste Datum vor, die anderen stehen im erkannten Text.
+- Der Kassenbon-Scanner erkennt nur die Summe, keine einzelnen Artikel. Beträge auf ausländischen Bons können falsch gelesen werden.
+- Die Texterkennung macht die App etwa 20 MB größer (sie läuft komplett offline).
+- Die Zeitkapsel wird erst am Öffnungstag ausgeliefert; ein Elternteil kann sie bis dahin aber jederzeit lesen und ändern. Die Inhalte sind auf dem Server verschlüsselt, wer den Datenschlüssel des Servers hat, könnte sie lesen.
+- Abo-Fristen werden aus Beginn, Laufzeit und Frist berechnet. Sonderkündigungsrechte, Preiserhöhungen oder Fristen „zum Quartalsende“ kennt die App nicht; im Zweifel den Vertrag prüfen.
+- Die Müllabfuhr übernimmt nur, was im Kalender des Anbieters steht; Verschiebungen nach Feiertagen erscheinen nur, wenn der Anbieter sie dort einträgt. Termine werden für die nächsten 400 Tage geladen.
+- Smart-Home schaltet nur Ein/Aus (und startet Szenen); Helligkeit, Farbe oder Thermostate lassen sich nicht einstellen. Den Zustand fragt die App alle 20 Sekunden ab, nicht in Echtzeit.
+- Smart-Home ist nur über Home Assistant angebunden, nicht direkt an die Smart-Life-Cloud.
 
 - Im Browser kann der Infoscreen anrufen, aber nicht angerufen werden (wie am Tablet). Video gibt es nicht, nur Ton.
 - „Weitere Bereiche“ öffnet im Browser nichts; die Bereiche gibt es nur in der App.
