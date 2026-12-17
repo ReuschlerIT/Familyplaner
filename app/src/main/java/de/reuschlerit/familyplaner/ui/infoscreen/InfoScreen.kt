@@ -124,7 +124,7 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
     val context = LocalContext.current
     val owner = remember { de.reuschlerit.familyplaner.kiosk.Kiosk.isDeviceOwner(context) }
     if (!preview) LaunchedEffect(update is de.reuschlerit.familyplaner.update.AppUpdater.State.Available) {
-        if (owner && update is de.reuschlerit.familyplaner.update.AppUpdater.State.Available) vm.updater.download()
+        if (owner && update is de.reuschlerit.familyplaner.update.AppUpdater.State.Available) vm.updater.startDownload()
     }
     val scope = rememberCoroutineScope()
 
@@ -152,7 +152,7 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
                     onClick = {
                         // Anheften kurz aufheben, sonst blockiert Android den Installations-Dialog; nach dem Update heftet sich die App wieder an
                         (context as? android.app.Activity)?.let { a -> runCatching { a.stopLockTask() } }
-                        if (u is de.reuschlerit.familyplaner.update.AppUpdater.State.Ready) vm.updater.install() else scope.launch { vm.updater.download() }
+                        if (u is de.reuschlerit.familyplaner.update.AppUpdater.State.Ready) vm.updater.install() else vm.updater.startDownload()
                     },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 ) { Text("⬆ Neue Version – installieren", fontSize = 14.sp) }

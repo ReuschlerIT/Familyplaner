@@ -1,3 +1,30 @@
+# Update: Version 0.9.2
+
+Datum: 17. Dezember 2026 · Update-Download bricht beim Scrollen nicht mehr ab
+
+## Deutsch
+
+### Behoben
+- **„The coroutine scope left the composition“** beim App-Update: Der Download hing an der Update-Karte und brach ab, sobald man wegscrollte, den Bereich wechselte oder das Handy drehte. Er läuft jetzt in der App weiter. Betraf auch den automatischen Download am Infoscreen.
+
+### Wichtig
+- Mit der alten App: nach dem Tippen auf der Startseite bleiben und nicht scrollen, bis „Installieren“ erscheint – oder die APK einmal im Browser installieren: `https://github.com/ReuschlerIT/Familyplaner/raw/main/deploy/apk/Familyplaner.apk`.
+
+### Getestet
+- Alle automatischen Tests bestanden, App gebaut. Nicht getestet: Download am Handy.
+
+## English
+
+Version 0.9.2 (17 December 2026):
+- Fixed the app update download being cancelled (“The coroutine scope left the composition”) when scrolling away or switching screens; it now continues in the background.
+
+## Français
+
+Version 0.9.2 (17 décembre 2026) :
+- Le téléchargement de la mise à jour n’est plus interrompu (« The coroutine scope left the composition ») quand on fait défiler ou change d’écran ; il continue en arrière-plan.
+
+---
+
 # Update: Version 0.9.1
 
 Datum: 17. Dezember 2026 · App-Update-Download repariert, App wieder kleiner

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.launch
 
 /**
  * App-Update über den eigenen Server: fragt nach einer neueren Version, meldet sie einmal per Benachrichtigung,
@@ -39,6 +40,15 @@ class AppUpdater @Inject constructor(
         data class Downloading(val info: AppUpdateInfo, val progress: Float) : State
         data class Ready(val info: AppUpdateInfo) : State
         data class Failed(val info: AppUpdateInfo, val message: String) : State
+    }
+
+    /** Eigener Bereich: der Download läuft weiter, auch wenn man wegscrollt oder den Bildschirm wechselt. */
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    /** Download starten (nur einmal gleichzeitig). */
+    fun startDownload() {
+        if (_state.value is State.Downloading) return
+        scope.launch { download() }
     }
 
     private val _state = MutableStateFlow<State>(State.Idle)
@@ -77,7 +87,8 @@ class AppUpdater @Inject constructor(
             install()
         }.onFailure {
             runCatching { file.delete() }
-            _state.value = State.Failed(info, it.message ?: "Download fehlgeschlagen")
+            _state.value = State.Failed(info, if (it is kotlinx.coroutines.CancellationException) "Download unterbrochen. Bitte nochmal tippen." else it.message ?: "Download fehlgeschlagen")
+            if (it is kotlinx.coroutines.CancellationException) throw it
         }
     }
 

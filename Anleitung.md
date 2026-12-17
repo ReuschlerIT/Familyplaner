@@ -393,7 +393,13 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.9.1
+### 4.3 Neu in Version 0.8.0 bis 0.9.2
+
+**Update läuft im Hintergrund weiter (0.9.2)**
+
+- Der Update-Download hing bis 0.9.1 an der Update-Karte. Wer während des Ladens wegscrollte, den Bereich wechselte oder das Handy drehte, brach ihn ab („The coroutine scope left the composition“). Jetzt lädt die App weiter, egal wohin man geht. Auch der automatische Download am verwalteten Infoscreen brach dadurch ab und ist behoben.
+- **Update von einer älteren App (bis 0.9.1):** nach *Herunterladen und installieren* auf der Startseite bleiben, nicht scrollen und den Bildschirm anlassen, bis „Installieren“ erscheint. Einfacher: die APK einmal im Browser installieren (siehe unten bei 0.9.1).
+
 
 **Update-Download repariert (0.9.1)**
 
@@ -819,6 +825,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | „Wer ist wo“ zeigt keine Zone | Die Person teilt keinen Standort, der letzte Standort ist älter als 6 Stunden, oder es ist ein Status von Hand gesetzt. |
 | Regenradar bleibt leer | Es regnet gerade nirgends im Ausschnitt, oder das Handy erreicht RainViewer nicht. |
 | Sicherung lässt sich nicht einspielen | Nur Dateien aus *Mehr → Sicherung* (Familyplaner-Backup) werden angenommen, und nur in derselben Familie. |
+| App-Update: „The coroutine scope left the composition“ | Fehler der App bis 0.9.1: Während des Ladens nicht scrollen oder den Bereich wechseln, oder die APK einmal im Browser installieren (4.3). Ab 0.9.2 behoben. |
 | App-Update: „Server nicht erreichbar. Änderungen werden später übertragen.“, obwohl der Server erreichbar ist | Fehler der App bis 0.9.0 bei großen Updates. Einmal von Hand installieren (4.3, „Update-Download repariert“). |
 | Scanner: „Texterkennung wird eingerichtet“ | Die Play-Dienste laden das Erkennungsmodell. Mit Internet eine Minute warten und nochmal versuchen. |
 | Zettel-Scanner erkennt nichts oder falsches Datum | Gerade von oben, hell und ohne Schatten fotografieren, Zettel füllt das Bild. Handschrift wird kaum erkannt. Erkanntes vor dem Speichern prüfen und korrigieren. |
@@ -832,7 +839,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Neue Bereiche fehlen beim Kind | Eltern geben sie unter *Mehr → Familienmitglieder → Name → Rechte* frei. Familienrat, Zeitkapsel, Kleidergrößen und Müllabfuhr sind für Kinder schon zum Lesen frei. |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.9.1)
+### Bekannte Einschränkungen (Version 0.9.2)
 
 - Der Zettel- und Kassenbon-Scanner erkennt gedruckten Text gut, Handschrift kaum. Termine mit mehreren Daten (z. B. Elternbrief mit Elternabend und Ausflug) übernimmt er nur einzeln: Er schlägt das erste Datum vor, die anderen stehen im erkannten Text.
 - Der Kassenbon-Scanner erkennt nur die Summe, keine einzelnen Artikel. Beträge auf ausländischen Bons können falsch gelesen werden.

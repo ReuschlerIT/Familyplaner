@@ -39,11 +39,11 @@ fun AppUpdateCard(updater: AppUpdater, modifier: Modifier = Modifier) {
                 }
                 is AppUpdater.State.Failed -> {
                     Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    Button(onClick = { scope.launch { updater.download() } }) { Text("Nochmal versuchen") }
+                    Button(onClick = { updater.startDownload() }) { Text("Nochmal versuchen") }
                 }
                 else -> {
                     val mb = if (info.size > 0) " (%.0f MB)".format(info.size / 1_048_576.0) else ""
-                    Button(onClick = { scope.launch { updater.download() } }) { Text("Herunterladen und installieren$mb") }
+                    Button(onClick = { updater.startDownload() }) { Text("Herunterladen und installieren$mb") }
                 }
             }
         }
