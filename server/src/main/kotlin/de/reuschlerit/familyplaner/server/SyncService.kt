@@ -759,7 +759,7 @@ class SyncService(
                     !s.pinSet -> { hash = null; salt = null }
                 }
                 return FamilyJson.encodeToJsonElement(GuardSettingsData(pin = null, pinHash = hash, pinSalt = salt, pinSet = hash != null,
-                    pinUnlockMinutes = s.pinUnlockMinutes.coerceIn(5, 240)))
+                    pinUnlockMinutes = s.pinUnlockMinutes.coerceIn(1, 240)))
             }
 
             RecordTypes.GUARD_RULES -> {

@@ -124,7 +124,7 @@ class GuardService(
         val today = Instant.ofEpochMilli(now).atZone(zone(f)).toLocalDate()
         val rulesId = DeviceRulesData.idFor(caller.memberId)
         val rules = sync.record(f, rulesId, DeviceRulesData.serializer()) ?: return GuardUnlockResult(true, message = "Keine Regeln – alles erlaubt.")
-        val minutes = (req.minutes ?: settings.pinUnlockMinutes).coerceIn(5, 240)
+        val minutes = (req.minutes ?: settings.pinUnlockMinutes).coerceIn(1, 240)
         val pkg = req.pkg?.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,200}")) }
         val updated = Guard.pinUnlock(rules, pkg, minutes, today, now)
         val owner = sync.recordOwner(f, rulesId) ?: caller.memberId

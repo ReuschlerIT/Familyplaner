@@ -261,7 +261,7 @@ class GuardBlockActivity : ComponentActivity() {
                     if (!Guard.hardLock(reason)) {
                         Text("Wie lange freigeben?", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
+                            Guard.PIN_MINUTES.forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                         }
                     }
                     if (pkg != null && !Guard.hardLock(reason) && reason != Guard.Reason.APP_PIN) Row(verticalAlignment = Alignment.CenterVertically) {

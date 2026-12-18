@@ -138,4 +138,21 @@ class GuardTest {
         assertFalse(Guard.hardLock(Guard.Reason.APP_BLOCKED))
     }
 
+
+    /** 0.14.7: Eltern beenden eine PIN-Freigabe – danach gilt wieder die Sperrzeit; Launcher-Feld abwärtskompatibel. */
+    @Test
+    fun endUnlocksAndLauncher() {
+        val fri = java.time.LocalDateTime.of(2026, 12, 18, 22, 0)
+        val ms = fri.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val r = DeviceRulesData("kind", blockedTimes = listOf(TimeWindow("21:45", "10:00", listOf(5, 6), "Wochenende")), grants = listOf(
+            Grant(GrantKind.UNLOCK_UNTIL, until = ms + 10 * 60_000L), Grant(GrantKind.APP_UNTIL, pkg = "game", until = ms + 60_000L),
+            Grant(GrantKind.EXTRA_MINUTES, date = "2026-12-18", minutes = 15)))
+        assertTrue(Guard.decide(r, null, fri, ms, 0).allowed)
+        val ended = Guard.endUnlocks(r)
+        assertEquals(Guard.Reason.BLOCKED_TIME, Guard.decide(ended, null, fri, ms, 0).reason)
+        assertEquals(listOf(GrantKind.EXTRA_MINUTES), ended.grants.map { it.kind }, "Zusatzminuten bleiben")
+        assertTrue(1 in Guard.PIN_MINUTES && 5 in Guard.PIN_MINUTES && 10 in Guard.PIN_MINUTES)
+        assertFalse(FamilyJson.decodeFromString(DeviceRulesData.serializer(), """{"memberId":"kind"}""").launcher)
+    }
+
 }

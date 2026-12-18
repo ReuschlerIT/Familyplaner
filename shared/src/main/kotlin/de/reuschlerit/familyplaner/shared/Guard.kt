@@ -104,6 +104,8 @@ data class DeviceRulesData(
     /** Kein abgesicherter Modus und kein Zurücksetzen auf Werkseinstellungen. */
     val blockReset: Boolean = true,
     val cameraDisabled: Boolean = false,
+    /** 0.14.7: Familyplaner-Launcher als Startseite (nur freigegebene Apps, nur als Geräteeigentümer fest). */
+    val launcher: Boolean = false,
     /** Uhrzeit der letzten Änderung durch Eltern (für Anzeige). */
     val changedAt: Long = 0,
 ) {
@@ -291,6 +293,13 @@ object Guard {
      * 0.14.5: Gerätesperren, die wie „Bildschirm sperren“ wirken – harter Sperrbildschirm über allem,
      * Tasten aus, Entsperren nur mit Eltern-PIN: Bildschirmsperre, „Gesperrt“ und Sperrzeiten.
      */
+    /** Mögliche Dauer einer Eltern-PIN-Freigabe in Minuten (0.14.7: auch 1, 5 und 10 Minuten). */
+    val PIN_MINUTES = listOf(1, 5, 10, 15, 30, 60, 120)
+
+    /** „Kinderschutz wieder aktivieren“: alle befristeten Freigaben (Eltern-PIN, Anfragen) sofort beenden. */
+    fun endUnlocks(rules: DeviceRulesData): DeviceRulesData =
+        rules.copy(grants = rules.grants.filter { it.kind != GrantKind.UNLOCK_UNTIL && it.kind != GrantKind.APP_UNTIL })
+
     fun hardLock(r: Reason): Boolean = r == Reason.SCREEN_LOCKED || r == Reason.LOCKED || r == Reason.BLOCKED_TIME
 
     data class Decision(val allowed: Boolean, val reason: Reason = Reason.NONE, val remainingMinutes: Int? = null, val window: TimeWindow? = null)

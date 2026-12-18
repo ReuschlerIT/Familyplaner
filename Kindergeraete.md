@@ -247,6 +247,17 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 
 ---
 
+### Kinder-Startseite (ab 0.14.7, nur Geräteeigentümer)
+
+- Eltern-App → Kindergeräte → Kind → **Gerät** → *Nur als Geräteeigentümer* → **„Familyplaner-Launcher als Startseite“**.
+- Das Kindgerät wechselt sofort auf die Kinder-Startseite: Uhrzeit, Restzeit, Aufgaben, Familyplaner, Telefon, nur erlaubte Apps, Notruf 112/110.
+- Technisch: Der Familyplaner aktiviert seinen Startseiten-Eintrag und setzt ihn per Geräteverwaltung als bevorzugte Startseite (`addPersistentPreferredActivity`). Ausschalten entfernt das wieder.
+- Log: `adb logcat -s FPGuard` zeigt „Kinder-Startseite an/aus“.
+
+### Eltern-PIN-Freigabe vorzeitig beenden (ab 0.14.7)
+
+- Kindergeräte → Kind → Übersicht → **„Kinderschutz wieder aktivieren (Freigabe beenden)“**. Wirkt in wenigen Sekunden (Push). PIN-Freigaben gibt es ab 0.14.7 auch für 1, 5 und 10 Minuten.
+
 ### „Immer erlaubt“ und Notruf auf dem Sperrbildschirm (ab 0.14.6)
 
 - Was auf dem Sperrbildschirm nutzbar ist, legt ihr fest: Apps mit **„Immer erlaubt“** erscheinen dort als Knöpfe und dürfen trotz Sperre laufen (Geräteeigentümer: im Sperrmodus freigeschaltet).

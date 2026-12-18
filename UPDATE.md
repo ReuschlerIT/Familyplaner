@@ -1,3 +1,27 @@
+# Update: Version 0.14.7
+
+Datum: 18. Dezember 2026 · Kinder-Startseite, Freigabe vorzeitig beenden, PIN-Freigabe ab 1 Minute
+
+## Deutsch
+
+### Neu
+- Kinder-Startseite (Familyplaner-Launcher) für Kindgeräte mit Geräteeigentümer: Uhrzeit, Restzeit, Aufgaben, nur erlaubte Apps, Notruf. Ein- und ausschaltbar in der Eltern-App.
+- Knopf „Kinderschutz wieder aktivieren“: beendet eine Eltern-PIN-Freigabe sofort.
+- Eltern-PIN-Freigabe auch für 1, 5 und 10 Minuten.
+
+### Getestet
+- Automatische Tests bestanden; Installation auf dem Kindgerät.
+
+## English
+
+Version 0.14.7 (18 December 2026): kid launcher for device-owner child phones (clock, remaining time, tasks, only allowed apps, emergency); parents can end a PIN unlock early; PIN unlock also for 1, 5 and 10 minutes.
+
+## Français
+
+Version 0.14.7 (18 décembre 2026) : écran d’accueil enfant (lanceur Familyplaner) ; les parents peuvent mettre fin à un déverrouillage par PIN ; déverrouillage aussi pour 1, 5 et 10 minutes.
+
+---
+
 # Update: Version 0.14.6
 
 Datum: 18. Dezember 2026 · „Immer erlaubt“ auf dem Sperrbildschirm, Notruf 112/110

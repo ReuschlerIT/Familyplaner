@@ -398,7 +398,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.6
+### 4.3 Neu in Version 0.8.0 bis 0.14.7
+
+**Kinder-Startseite, Freigabe vorzeitig beenden, kurze PIN-Freigaben (0.14.7)**
+
+- **Kinder-Startseite (Familyplaner-Launcher):** In *Kindergeräte → Kind → Gerät → Nur als Geräteeigentümer* den Schalter **„Familyplaner-Launcher als Startseite“** einschalten. Das Kindgerät zeigt dann statt der Hersteller-Startseite eine aufgeräumte Seite:
+  - große Uhrzeit und Datum, Restzeit heute bzw. Sperrzeit oder „Frei bis …“;
+  - bis zu drei offene Aufgaben (antippen öffnet den Familyplaner);
+  - Kacheln für Familyplaner, Telefon und **nur die Apps, die gerade erlaubt sind** – 4 nebeneinander, alle gleich groß;
+  - immer die Knöpfe **Notruf 112** und **Polizei 110**.
+  - Das Kind kann die Startseite nicht wechseln. Ausschalten mit demselben Schalter bringt die Hersteller-Startseite zurück.
+- **Kinderschutz wieder aktivieren:** Hat jemand das Kindgerät mit der Eltern-PIN freigegeben, erscheint in der Kindergeräte-Übersicht der rote Knopf **„Kinderschutz wieder aktivieren (Freigabe beenden)“**. Er beendet die Freigabe sofort (auch einzelne App-Freigaben); danach gelten wieder alle Regeln und Sperrzeiten, bis erneut mit Eltern-PIN freigegeben wird.
+- **Eltern-PIN-Freigabe auch für 1, 5 und 10 Minuten** (zusätzlich zu 15 Min. bis 2 Std.), ebenso als Standard-Dauer wählbar.
 
 **„Immer erlaubt“ auch auf dem Sperrbildschirm, Notruf immer erreichbar (0.14.6)**
 
@@ -1126,6 +1137,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.14.7)
+
+- Die Kinder-Startseite wird nur auf Kindgeräten mit Geräteeigentümer fest gesetzt. Ohne Geräteeigentümer bleibt der Schalter wirkungslos.
+- Termine zeigt die Kinder-Startseite noch nicht direkt an; sie sind über die Familyplaner-Kachel erreichbar.
+- Widgets und die Google-Suchleiste der Hersteller-Startseite gibt es auf der Kinder-Startseite nicht.
 
 ### Bekannte Einschränkungen (Version 0.14.6)
 

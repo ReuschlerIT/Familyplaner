@@ -12,6 +12,7 @@ import android.app.usage.UsageStatsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.BatteryManager
@@ -289,7 +290,7 @@ object GuardEngine {
     private fun admin() = ComponentName(app, KioskAdminReceiver::class.java)
     fun isDeviceOwner(c: Context = app) = runCatching { c.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(c.packageName) }.getOrDefault(false)
 
-    private fun launchable(): List<InstalledApp> =
+    fun launchable(): List<InstalledApp> =
         app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { InstalledApp(it.activityInfo.packageName, it.loadLabel(app.packageManager).toString()) }
             .filter { it.pkg != app.packageName }.distinctBy { it.pkg }.sortedBy { it.label.lowercase() }
@@ -335,6 +336,34 @@ object GuardEngine {
         restrict(UserManager.DISALLOW_INSTALL_APPS, r.blockInstall && !selfUpdate)
         restrict(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, r.blockInstall && !selfUpdate)
         runCatching { d.setCameraDisabled(a, r.cameraDisabled) }
+        applyLauncher(r.launcher)
+    }
+
+    // ---------------- Kinder-Startseite (0.14.7) ----------------
+
+    private fun kidHome() = ComponentName(app.packageName, "de.reuschlerit.familyplaner.guard.KidHome")
+
+    /** Familyplaner-Launcher als feste Startseite setzen bzw. wieder entfernen (nur als Geräteeigentümer). */
+    private fun applyLauncher(on: Boolean) {
+        val was = prefs().getBoolean("launcher", false)
+        if (on == was) return
+        runCatching {
+            val d = dpm(); val a = admin(); val pm = app.packageManager
+            if (on) {
+                pm.setComponentEnabledSetting(kidHome(), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+                d.addPersistentPreferredActivity(a, IntentFilter(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_HOME); addCategory(Intent.CATEGORY_DEFAULT)
+                }, kidHome())
+                // gleich anzeigen
+                runCatching { app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            } else {
+                // Infoscreen-Kiosk nicht stören (nutzt ebenfalls eine bevorzugte Startseite)
+                if (!app.getSharedPreferences("kiosk", Context.MODE_PRIVATE).getBoolean("kioskOwner", false)) d.clearPackagePersistentPreferredActivities(a, app.packageName)
+                pm.setComponentEnabledSetting(kidHome(), PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+            }
+            prefs().edit().putBoolean("launcher", on).apply()
+            android.util.Log.i("FPGuard", "Kinder-Startseite ${if (on) "an" else "aus"}")
+        }.onFailure { android.util.Log.w("FPGuard", "Kinder-Startseite fehlgeschlagen", it) }
     }
 
     /** Nur zurücknehmen, was der Kinderschutz selbst gesetzt hat (z. B. nicht den Infoscreen-Kiosk). */
@@ -351,6 +380,7 @@ object GuardEngine {
         runCatching { d.setUninstallBlocked(a, app.packageName, false) }
         ownerRestrictions.forEach { runCatching { d.clearUserRestriction(a, it) } }
         runCatching { d.setCameraDisabled(a, false) }
+        applyLauncher(false)
         prefs().edit().remove("suspended").putBoolean("ownerApplied", false).apply()
     }
 

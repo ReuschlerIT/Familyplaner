@@ -242,7 +242,7 @@ private fun PinSettingsDialog(s: GuardSettingsData?, onDismiss: () -> Unit, onRe
                 if (pin.isNotEmpty() && pin2.isNotEmpty() && pin != pin2) Text("Die PINs stimmen nicht überein.", color = MaterialTheme.colorScheme.error)
                 Text("Freigabe per PIN gilt standardmäßig", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
+                    Guard.PIN_MINUTES.forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                 }
                 if (s?.pinSet == true) TextButton(onClick = onRemove) { Text("PIN entfernen", color = MaterialTheme.colorScheme.error) }
             }
@@ -350,7 +350,16 @@ private fun OverviewTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatus
                             "+${Guard.minutesText(m)} für heute ✓")
                     }) { Text("+$m Min.") }
                 }
-                if (unlocked != null) OutlinedButton(onClick = { vm.saveRules(r.copy(grants = r.grants.filter { it.kind != GrantKind.UNLOCK_UNTIL }), "Freigabe beendet") }) { Text("Freigabe beenden") }
+            }
+            // 0.14.7: PIN-/Anfrage-Freigabe sofort beenden – danach gelten wieder alle Regeln, bis erneut freigegeben wird
+            val appUnlocks = r.grants.count { it.kind == GrantKind.APP_UNTIL && (it.until ?: 0) > System.currentTimeMillis() }
+            if (unlocked != null || appUnlocks > 0) Button(
+                onClick = { vm.saveRules(Guard.endUnlocks(r), "Kinderschutz wieder aktiv 🔒"); vm.command(r.memberId, GuardCommandKind.REFRESH) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) {
+                Icon(Icons.Default.Lock, null); Spacer(Modifier.width(6.dp))
+                Text(if (unlocked != null) "Kinderschutz wieder aktivieren (Freigabe beenden)" else "App-Freigaben beenden ($appUnlocks)")
             }
         }
         val pending = requests.filter { it.data.status == GuardRequestStatus.PENDING }.sortedByDescending { it.data.createdAt }
@@ -692,6 +701,11 @@ private fun MoreTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
                 SwitchRow("Kein abgesicherter Modus / Zurücksetzen", r.blockReset) { vm.saveRules(r.copy(blockReset = it)) }
                 SwitchRow("Keine Apps installieren", r.blockInstall) { vm.saveRules(r.copy(blockInstall = it)) }
                 SwitchRow("Kamera ausschalten", r.cameraDisabled) { vm.saveRules(r.copy(cameraDisabled = it)) }
+                SwitchRow("Familyplaner-Launcher als Startseite", r.launcher) {
+                    vm.saveRules(r.copy(launcher = it), if (it) "Kinder-Startseite wird am Kindgerät eingeschaltet" else "Kinder-Startseite aus – Hersteller-Startseite zurück")
+                }
+                Text("Aufgeräumte Startseite: Uhrzeit, Restzeit, Aufgaben, nur freigegebene Apps, Notruf. Das Kind kann sie nicht wechseln.",
+                    style = MaterialTheme.typography.bodySmall)
             }
         }
         item {
@@ -850,7 +864,7 @@ fun ChildGuardScreen(nav: NavHostController, vm: GuardViewModel) {
                     OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
+                        Guard.PIN_MINUTES.forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }

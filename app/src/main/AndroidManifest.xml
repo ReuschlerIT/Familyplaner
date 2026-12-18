@@ -236,6 +236,27 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Kinder-Startseite (0.14.7): nur eingeschaltet, wenn Eltern sie für das Kindgerät aktivieren -->
+        <activity
+            android:name=".guard.KidLauncherActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:theme="@style/Theme.Familyplaner" />
+        <activity-alias
+            android:name="de.reuschlerit.familyplaner.guard.KidHome"
+            android:targetActivity=".guard.KidLauncherActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Kindergeräte (0.13.0) -->
         <service
             android:name=".guard.GuardAccessibilityService"
