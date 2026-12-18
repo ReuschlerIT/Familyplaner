@@ -70,6 +70,8 @@ object Kiosk {
             a.packageManager.setComponentEnabledSetting(alias(a), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
         }
         if (isDeviceOwner(a)) runCatching {
+            // 0.13.2: merken, dass der Infoscreen die Geräteverwaltung nutzt – nur dann gibt leave() sie wieder ab
+            kioskPrefs(a).edit().putBoolean(KEY_KIOSK_OWNER, true).apply()
             val d = dpm(a); val adm = admin(a)
             d.setLockTaskPackages(adm, arrayOf(a.packageName))
             if (Build.VERSION.SDK_INT >= 28) d.setLockTaskFeatures(adm, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
@@ -84,10 +86,17 @@ object Kiosk {
         if (!pinned(a)) runCatching { a.startLockTask() }
     }
 
-    /** Alles zurücknehmen – nur, wenn überhaupt etwas gesetzt ist (normale Handys bleiben unberührt). */
+    private const val KEY_KIOSK_OWNER = "kioskOwner"
+    private fun kioskPrefs(c: Context) = c.getSharedPreferences("kiosk", Context.MODE_PRIVATE)
+
+    /**
+     * Alles zurücknehmen – nur, wenn überhaupt etwas gesetzt ist (normale Handys bleiben unberührt).
+     * Die Geräteverwaltung (Device Owner) wird nur abgegeben, wenn sie der Infoscreen genutzt hat.
+     * Ein als Geräteeigentümer eingerichtetes Kindgerät (Kinderschutz, 0.13.0) behält sie.
+     */
     fun leave(a: Activity) {
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val owner = isDeviceOwner(a)
+        val owner = isDeviceOwner(a) && kioskPrefs(a).getBoolean(KEY_KIOSK_OWNER, false)
         if (!pinned(a) && !aliasEnabled(a) && !owner) return
         if (pinned(a)) runCatching { a.stopLockTask() }
         runCatching {
@@ -102,6 +111,7 @@ object Kiosk {
             d.setLockTaskPackages(adm, emptyArray())
             // Verwaltung abgeben: danach ist es wieder ein ganz normales Tablet
             @Suppress("DEPRECATION") d.clearDeviceOwnerApp(a.packageName)
+            kioskPrefs(a).edit().remove(KEY_KIOSK_OWNER).apply()
         }
     }
 }

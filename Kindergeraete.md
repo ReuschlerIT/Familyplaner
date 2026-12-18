@@ -216,7 +216,8 @@ Typische Fehlermeldungen:
 |---|---|---|
 | `Not allowed to set the device owner because there are already some accounts on the device` | Ein Konto ist angemeldet (auch Samsung-/Xiaomi-Konto, manchmal WhatsApp/Telegram als Konto). | Unter *Einstellungen → Konten* alle Konten entfernen und erneut versuchen; sonst zurücksetzen (D.2). |
 | `Not allowed to set the device owner because there are already several users on the device` | Zweiter Benutzer, Gastmodus, „Sicherer Ordner“ (Samsung) oder „Zweiter Bereich“ (Xiaomi). | Diese entfernen bzw. zurücksetzen. |
-| `Trying to set the device owner, but device owner is already set` | Schon eingerichtet (z. B. früher als Infoscreen). | `adb shell dpm list-owners` prüfen; ist es der Familyplaner, ist nichts zu tun. |
+| `Trying to set the device owner, but device owner is already set` | Schon eingerichtet (z. B. früher als Infoscreen). | `adb shell dpm list-owners` prüfen; ist es der Familyplaner, ist nichts zu tun. Mit D.5 weitermachen. |
+| Nach dem Öffnen des Familyplaners ist der Geräteeigentümer wieder weg | Fehler bis 0.13.1 (die App gab die Verwaltung beim Start ab). | App auf 0.13.2 oder neuer aktualisieren (`adb install -r …`), dann `set-device-owner` erneut. |
 | `Unknown admin` / `ComponentInfo… not found` | Paketname passt nicht zur installierten Version. | Die andere Variante des Befehls (mit bzw. ohne `.debug`) nehmen. |
 | `java.lang.SecurityException: Neither user … nor current process has android.permission.MANAGE_DEVICE_ADMINS` | Bei manchen Xiaomi-Geräten. | „USB-Debugging (Sicherheitseinstellungen)“ einschalten (D.3) und erneut. |
 

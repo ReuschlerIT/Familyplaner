@@ -398,7 +398,12 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.13.1
+### 4.3 Neu in Version 0.8.0 bis 0.13.2
+
+**Korrektur Kindergeräte als Geräteeigentümer (0.13.2)**
+
+- Bis 0.13.1 gab der Familyplaner die Geräteverwaltung (Device Owner) beim Öffnen sofort wieder ab, wenn das Gerät kein Infoscreen war. Damit blieben die harten Sperren der Variante 2 wirkungslos. Jetzt gibt nur ein Infoscreen, der entfernt wird, die Verwaltung ab; ein Kindgerät behält sie.
+- Wer Variante 2 schon eingerichtet hat: Familyplaner auf 0.13.2 aktualisieren und mit `adb shell dpm list-owners` prüfen. Steht dort kein Familyplaner mehr, den Befehl aus [Kindergeraete.md](Kindergeraete.md), D.4, erneut ausführen (ohne Konten auf dem Gerät geht das ohne Zurücksetzen).
 
 **Daten ehemaliger Mitglieder behalten und neu zuweisen (0.13.1)**
 
@@ -1018,6 +1023,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Kindgerät ist nach dem Öffnen des Familyplaners nicht mehr Geräteeigentümer (`dpm list-owners` leer) | Fehler bis 0.13.1. Auf 0.13.2 aktualisieren und `dpm set-device-owner` erneut ausführen (siehe Kindergeraete.md, D.4). |
 | Nach dem Entfernen eines Kindes fehlt sein Stundenplan (oder Taschengeld, Termine …) | Die Einträge sind noch da: *Mehr → Familie → Daten ehemaliger Mitglieder* → **Zuweisen …** an das neue Kind. Hat das neue Kind schon einen eigenen Stundenplan, **Vorhandenes ersetzen** einschalten. |
 | Zugewiesener Eintrag erscheint nicht beim neuen Kind | Am Handy des Kindes einmal aktualisieren (nach unten ziehen). Wurde „übersprungen“ gemeldet, hatte das Kind schon einen eigenen Eintrag: erneut zuweisen mit **Vorhandenes ersetzen**. |
 | Kindergeräte: Bedienungshilfe lässt sich nicht einschalten („Eingeschränkte Einstellung“) | Am Kindgerät *Einstellungen → Apps → Familyplaner → ⋮ → „Eingeschränkte Einstellungen zulassen“*, dann erneut unter *Bedienungshilfen* einschalten. |
@@ -1035,6 +1041,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.13.2)
+
+- Keine neuen. Ein Infoscreen, der vor 0.13.2 eingerichtet wurde und seit dem Update nie gestartet ist, gibt beim Entfernen die Geräteverwaltung nicht ab: dann das Tablet zurücksetzen.
 
 ### Bekannte Einschränkungen (Version 0.13.1)
 

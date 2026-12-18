@@ -1,3 +1,28 @@
+# Update: Version 0.13.2
+
+Datum: 18. Dezember 2026 · Kindergeräte: Geräteeigentümer bleibt erhalten
+
+## Deutsch
+
+### Behoben
+- Kindergeräte als Geräteeigentümer (Variante 2): Der Familyplaner gab die Geräteverwaltung beim Öffnen sofort wieder ab, wenn das Gerät kein Infoscreen war. Jetzt behält ein Kindgerät sie; nur ein entfernter Infoscreen gibt sie ab.
+- Bereits eingerichtete Kindgeräte: aktualisieren und `adb shell dpm list-owners` prüfen, ggf. `set-device-owner` erneut ausführen (Kindergeraete.md, D.4).
+
+### Getestet
+- Auf einem echten Kindgerät (Android 13): Geräteeigentümer gesetzt, App neu gestartet, Status bleibt; alle Rechte per adb gesetzt. Automatische Tests bestanden. Nicht getestet: Sperren mit angemeldetem Kind, Infoscreen entfernen.
+
+## English
+
+Version 0.13.2 (18 December 2026):
+- Child devices in device-owner mode: the app no longer gives up device ownership when it starts on a device that is not an infoscreen.
+
+## Français
+
+Version 0.13.2 (18 décembre 2026) :
+- Appareils enfants en mode propriétaire : l'application ne renonce plus à la gestion de l'appareil au démarrage lorsqu'il ne s'agit pas d'un écran d'information.
+
+---
+
 # Update: Version 0.13.1
 
 Datum: 18. Dezember 2026 · Daten entfernter Mitglieder bleiben erhalten und lassen sich neu zuweisen
