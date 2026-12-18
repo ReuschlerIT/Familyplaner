@@ -85,6 +85,7 @@ object ModuleCatalog {
 
         AppModule("emergency", "Notfall-Infos", Icons.Default.LocalHospital, 0xFFB91C1C, "emergency", Module.EMERGENCY, HEALTH, "Allergien, Ärzte – offline"),
         AppModule("medication", "Medikamente", Icons.Default.Medication, 0xFFDC2626, "medication", Module.MEDICATION, HEALTH, "Einnahme, Arzttermine"),
+        AppModule("guard", "Kindergeräte", Icons.Default.AdminPanelSettings, 0xFF4338CA, "guard", Module.GUARD, HEALTH, "Bildschirmzeit, Apps, Sperren"),
         AppModule("cycle", "Periodenkalender", Icons.Default.WaterDrop, 0xFFE91E63, "cycle", Module.CYCLE, HEALTH, "Zyklus, Vorhersage – privat"),
 
         AppModule("allowance", "Taschengeld", Icons.Default.Savings, 0xFF16A34A, "allowance", Module.ALLOWANCE, MONEY, "Konto und Sparziele"),

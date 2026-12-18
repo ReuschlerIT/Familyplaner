@@ -1,3 +1,40 @@
+# Update: Version 0.13.0
+
+Datum: 18. Dezember 2026 · Kindergeräte: Bildschirmzeit, App-Freigaben, Sperren, PIN-Freigabe und Fernsteuerung
+
+## Deutsch
+
+### Neu
+- **Kindergeräte** (Mehr → Gesundheit & Sicherheit → Kindergeräte): Eltern legen je Kind Bildschirmzeit (Mo–Fr / Sa–So), Sperrzeiten (Schlafenszeit, Schule …) und App-Regeln fest (erlaubt, begrenzt, gesperrt, immer erlaubt; neue Apps erst freigeben).
+- **Sperren und Freigeben:** Jetzt sperren/entsperren, Extra-Zeit für heute. Am Kindgerät erscheint ein Sperrbildschirm mit **„Mama oder Papa fragen“** (Push-Anfrage an die Eltern) und **„Eltern-PIN eingeben“** (persönliche Freigabe am Kindgerät, gegen Ausprobieren geschützt).
+- **Fernsteuerung:** Ton an, Vibration, Lautlos, Lautstärke, Klingeln zum Wiederfinden, Bildschirm sperren, Nachricht auf den Bildschirm.
+- **Live ansehen:** Bildschirm oder Kamera (vorne/hinten) des Kindgeräts – nur wenn das Kind zustimmt, mit sichtbarem Hinweis und Beenden-Knopf, höchstens 10 Minuten.
+- **Warnung**, wenn der Schutz am Kindgerät abgeschaltet wird. Optional harte Sperren als Geräteeigentümer (siehe Anleitung).
+- Nach dem Update am Kindgerät einmal **Kindergeräte → Mein Handy → Einrichtung** durchgehen.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden (u. a. Regeln, Sperrzeiten über Mitternacht, PIN-Hash und -Sperre, Rechte von Eltern und Kindern, Live-Sitzungen). Nicht getestet: auf echten Geräten.
+
+## English
+
+Version 0.13.0 (18 December 2026):
+- New **child devices** section (like Family Link): screen time per day, blocked times, per-app rules, lock/unlock, extra time.
+- On the child's device a block screen offers “Ask a parent” (push request) and “Enter parent PIN” (in-person unlock, brute-force protected).
+- Remote control: ringer normal/vibrate/silent, volume, ring to find, lock screen, on-screen message.
+- Live view of the child's screen or camera, only after the child agrees, with a visible indicator, max. 10 minutes.
+- Parents are alerted when protection is switched off. Optional device-owner mode for hard restrictions.
+
+## Français
+
+Version 0.13.0 (18 décembre 2026) :
+- Nouvelle section **appareils des enfants** (comme Family Link) : temps d'écran par jour, plages bloquées, règles par application, verrouiller/déverrouiller, temps supplémentaire.
+- Sur l'appareil de l'enfant, un écran de blocage propose « Demander à un parent » (notification push) et « Code PIN parent » (déblocage en personne, protégé contre les essais).
+- Commande à distance : sonnerie, vibreur, silencieux, volume, faire sonner, verrouiller l'écran, message à l'écran.
+- Vue en direct de l'écran ou de la caméra, uniquement avec l'accord de l'enfant, indicateur visible, 10 minutes max.
+- Alerte aux parents si la protection est désactivée. Mode propriétaire de l'appareil (device owner) en option.
+
+---
+
 # Update: Version 0.12.2
 
 Datum: 18. Dezember 2026 · App-Anrufe erscheinen auch auf der Smartwatch

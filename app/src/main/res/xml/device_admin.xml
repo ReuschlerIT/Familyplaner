@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Infoscreen-Kioskmodus: nur nötig, wenn das Tablet als verwaltetes Gerät (Device Owner) eingerichtet wird -->
+<!-- Infoscreen-Kioskmodus (Device Owner) und Kindergeräte (Bildschirm sperren, Schutz vor Deinstallation) -->
 <device-admin>
-    <uses-policies />
+    <uses-policies>
+        <force-lock />
+    </uses-policies>
 </device-admin>

@@ -52,6 +52,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
         val url = LivingService.repoInfoUrl(config.updateCheckUrl)
         if (url != null) l.latestInfo = { LivingService.fetchInfo(url) }
     }
+    val guard = GuardService(family, sync, notifications, clock)
     val infoscreenWeb by lazy {
         InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock,
             smartHome = { c -> extras.status(c) },
@@ -89,6 +90,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
             xp.onChange(caller, type, id, old, new, deleted)
             extras.onChange(caller, type, id, old, new, deleted)
             living.onChange(caller, type, id, old, new, deleted)
+            guard.onChange(caller, type, id, old, new, deleted)
         }
         locations.onZoneChange = { f, m, r, zid, z, inside, at, others -> living.onZoneChange(f, m, r, zid, z, inside, at, others) }
         if (!admin) {
@@ -356,6 +358,30 @@ fun Application.familyplanerModule(services: Services) {
                     val action = call.parameters["action"]!!.takeIf { it in setOf("toggle", "on", "off") } ?: throw badRequest("bad_action", "Unbekannte Aktion.")
                     call.respond(services.extras.switch(caller, call.parameters["entity"]!!, action))
                 }
+                // ---------- Kindergeräte (0.13.0) ----------
+                post("/guard/unlock") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("guardpin:" + caller.memberId, 10)
+                    call.respond(services.guard.unlock(caller, call.receive<GuardUnlockRequest>()))
+                }
+                post("/guard/live") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("guardlive:" + caller.memberId, 10)
+                    call.respond(services.guard.startLive(caller, call.receive<LiveStartRequest>()))
+                }
+                get("/guard/live/{id}") { call.respond(services.guard.info(call.caller(), call.parameters["id"]!!)) }
+                post("/guard/live/{id}/state") { call.respond(services.guard.setState(call.caller(), call.parameters["id"]!!, call.receive<LiveStateUpdate>())) }
+                put("/guard/live/{id}/frame") {
+                    val caller = call.caller()
+                    val bytes = call.receiveChannel().readRemaining(Guard.MAX_FRAME_BYTES.toLong() + 1).readByteArray()
+                    call.respond(services.guard.putFrame(caller, call.parameters["id"]!!, bytes))
+                }
+                get("/guard/live/{id}/frame") {
+                    val bytes = services.guard.frame(call.caller(), call.parameters["id"]!!)
+                    call.response.header(HttpHeaders.CacheControl, "no-store")
+                    if (bytes == null) call.respond(HttpStatusCode.NoContent) else call.respondBytes(bytes, ContentType.Image.JPEG)
+                }
+
                 // ---------- 0.10.0 ----------
                 post("/smarthome/scenes/{id}/run") {
                     val caller = call.caller()

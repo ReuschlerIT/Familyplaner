@@ -157,6 +157,11 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("weather", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/weather" })) { de.reuschlerit.familyplaner.ui.weather.WeatherScreen(nav) }
             composable("household", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/household" })) { de.reuschlerit.familyplaner.ui.phase3.HouseholdScreen(nav) }
             composable("codes", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/codes" })) { de.reuschlerit.familyplaner.ui.phase3.CodesScreen(nav) }
+            composable("guard", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/guard" })) { de.reuschlerit.familyplaner.ui.guard.GuardScreen(nav) }
+            composable("guard/{memberId}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/guard/{memberId}" })) { e ->
+                de.reuschlerit.familyplaner.ui.guard.GuardChildScreen(nav, e.arguments?.getString("memberId") ?: "")
+            }
+            composable("guard-live/{id}") { e -> de.reuschlerit.familyplaner.ui.guard.GuardLiveScreen(nav, e.arguments?.getString("id") ?: "") }
             composable("tickets", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/tickets" })) { de.reuschlerit.familyplaner.ui.phase3.TicketsScreen(nav) }
             composable("holidays", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/holidays" })) { de.reuschlerit.familyplaner.ui.phase3.HolidaysScreen(nav) }
             composable("trips", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/trips" })) { de.reuschlerit.familyplaner.ui.phase3.TripsScreen(nav) }

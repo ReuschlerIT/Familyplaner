@@ -21,6 +21,7 @@ object ContentSearch {
         RecordTypes.XP_ENTRY, RecordTypes.HOME_LAYOUT, RecordTypes.MEMBER_STATUS, RecordTypes.GAME, RecordTypes.WASTE_SETTINGS,
         RecordTypes.MED_INTAKE, RecordTypes.ALLOWANCE_TX, RecordTypes.TIMETABLE_CHANGE, RecordTypes.WEATHER_PLACE,
         RecordTypes.STANDING_ORDER, RecordTypes.BUDGET, RecordTypes.ALLOWANCE_ACCOUNT, RecordTypes.SMART_AUTOMATION,
+        RecordTypes.GUARD_RULES, RecordTypes.GUARD_STATUS, RecordTypes.GUARD_REQUEST, RecordTypes.GUARD_COMMAND, RecordTypes.GUARD_SETTINGS,
     )
 
     /** Felder mit lesbarem Text (auch in verschachtelten Listen, z. B. Zutaten oder Stundenplan-Fächer). */

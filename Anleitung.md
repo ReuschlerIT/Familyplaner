@@ -397,7 +397,52 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.12.2
+### 4.3 Neu in Version 0.8.0 bis 0.13.0
+
+**Kindergeräte – Bildschirmzeit, Apps, Sperren und Fernsteuerung (0.13.0)**
+
+Ähnlich wie Google Family Link, aber über den eigenen Server. Eltern verwalten alles in der Eltern-App unter **Mehr → Gesundheit & Sicherheit → Kindergeräte** (Suche: „Kindergeräte“ oder „Bildschirmzeit“); Kinder sehen dort **„Mein Handy“**.
+
+*Einrichten (einmalig je Kind):*
+
+1. Eltern: **Kindergeräte → Eltern-PIN** festlegen (4–8 Ziffern). Die PIN wird nur als Hash auf dem Server gespeichert und nie an Kindgeräte geschickt.
+2. Eltern: Kind antippen → **Kinderschutz einschalten** (Vorschlag: 2 Stunden pro Tag, Schlafenszeit 20–7 Uhr).
+3. Am Kindgerät (angemeldet als das Kind): **Kindergeräte → Mein Handy → Einrichtung** der Reihe nach antippen:
+   - **Bedienungshilfe „Familyplaner Kinderschutz“** – erkennt, welche App geöffnet wird. Es werden keine Bildschirminhalte oder Eingaben gelesen.
+   - **Nutzungszugriff** – misst die Bildschirmzeit.
+   - **Geräteadministrator** – für „Bildschirm sperren“ und als Schutz vor dem Abschalten.
+   - **Bitte-nicht-stören-Zugriff** – damit „Lautlos“ geht (sonst wird nur auf Vibration geschaltet).
+   - **Über anderen Apps einblenden** – der Sperrbildschirm erscheint sofort.
+   - Lässt sich die Bedienungshilfe nicht einschalten (**„Eingeschränkte Einstellung“**, Android 13+ bei Apps außerhalb des Play Store): *Einstellungen → Apps → Familyplaner → ⋮ oben rechts → „Eingeschränkte Einstellungen zulassen“*, danach erneut versuchen.
+4. Benachrichtigungen am Kindgerät erlauben (Hinweise „Noch 5 Minuten“, Anfragen, Live-Ansicht).
+
+*Was Eltern einstellen können (Kind antippen):*
+
+- **Übersicht:** heutige Nutzung, Zustand (frei, gesperrt, Sperrzeit, Zeit aufgebraucht), **Jetzt sperren / Entsperren**, **+15/+30/+60 Min.** für heute, offene **Anfragen** (Erlauben mit 15 Min. bis 2 Std., bei Apps auch *Dauerhaft*, oder Ablehnen) und die heute genutzten Apps.
+- **Zeiten:** Bildschirmzeit pro Tag getrennt für Mo–Fr und Sa/So, **Sperrzeiten** (Vorlagen *Schlafenszeit*, *Schule*, *Essenszeit* oder eigene; über Mitternacht möglich).
+- **Apps:** Liste der installierten Apps mit heutiger Nutzung. Je App: *Erlaubt* (zählt zur Zeit), *Begrenzt* (eigenes Tageslimit), *Gesperrt* oder *Immer erlaubt* (auch bei Sperre, zählt nicht zur Zeit). Schalter **„Neue Apps erst freigeben“**.
+- **Gerät:** **Ton an**, **Vibration**, **Lautlos**, Lautstärke setzen, **Klingeln** (30 Sek. laut, auch bei lautlos – zum Wiederfinden), **Bildschirm sperren**, **Nachricht** auf den Bildschirm, **Status aktualisieren**. Unter jedem Befehl steht, ob das Gerät ihn ausgeführt hat.
+- **Live ansehen:** **Bildschirm**, **Kamera hinten** oder **Kamera vorne**. Das Kind bekommt eine Anfrage und muss **Zulassen** tippen; beim Bildschirm fragt Android zusätzlich selbst. Während der Übertragung zeigt das Kindgerät dauerhaft „🔴 … sieht deinen Bildschirm“ mit **Beenden**. Höchstens 10 Minuten, etwa ein Bild pro Sekunde, nichts wird gespeichert.
+- **Mehr:** Schutzstatus des Kindgeräts (was eingerichtet ist), eigener Sperrhinweis, Kinderschutz pausieren, Optionen für Geräteeigentümer.
+
+*Am Kindgerät:*
+
+- Ist etwas gesperrt, erscheint ein Sperrbildschirm mit Grund und drei Wegen:
+  - **🙋 Mama oder Papa fragen** – schickt eine Anfrage (mehr Zeit, diese App, Entsperren) als Push an alle Eltern. Die Antwort kommt als Benachrichtigung zurück, und die Sperre geht von selbst weg.
+  - **🔑 Eltern-PIN eingeben** – Eltern geben persönlich am Kindgerät frei (15 Min. bis 2 Std., wahlweise nur für diese App). Nach 5 falschen Versuchen 15 Minuten Pause (ab dem 10. eine Stunde), und Eltern bekommen eine Warnung.
+  - **Telefon**, **Familyplaner** und Apps auf *Immer erlaubt* bleiben nutzbar.
+- 5 Minuten vor Ablauf kommt ein Hinweis.
+- Schaltet das Kind Bedienungshilfe, Nutzungszugriff oder Geräteadministrator ab, bekommen Eltern eine Benachrichtigung („⚠️ Kinderschutz … ausgeschaltet“).
+
+*Optional: harte Sperren als Geräteeigentümer (Device Owner)*
+
+Ohne diesen Schritt lässt sich der Schutz von einem geschickten Kind abschalten (Eltern werden dann benachrichtigt). Als Geräteeigentümer setzt der Familyplaner zusätzlich: gesperrte Apps werden **pausiert** (lassen sich gar nicht öffnen), **nicht deinstallierbar**, **kein abgesicherter Modus und kein Zurücksetzen** über die Einstellungen, auf Wunsch **keine App-Installationen** und **Kamera aus** (*Kind → Mehr*). Dafür muss das Kindgerät **zurückgesetzt** und **ohne Google-Konto** eingerichtet werden (Konten erst danach hinzufügen), dann am PC:
+
+```
+adb shell dpm set-device-owner de.reuschlerit.familyplaner/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver
+```
+
+(Bei einer Debug-APK `de.reuschlerit.familyplaner.debug/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver`.) Wieder entfernen: im Familyplaner Kinderschutz pausieren und das Gerät zurücksetzen.
 
 **App-Anrufe an der Smartwatch (0.12.2)**
 
@@ -957,6 +1002,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Kindergeräte: Bedienungshilfe lässt sich nicht einschalten („Eingeschränkte Einstellung“) | Am Kindgerät *Einstellungen → Apps → Familyplaner → ⋮ → „Eingeschränkte Einstellungen zulassen“*, dann erneut unter *Bedienungshilfen* einschalten. |
+| Kindergeräte: Sperren wirken nicht | Am Kindgerät *Kindergeräte → Mein Handy → Einrichtung* prüfen (alle Haken grün). In der Eltern-App unter *Kind → Mehr* steht, was fehlt. Manche Hersteller (Xiaomi, Huawei, Samsung) beenden Hintergrund-Apps: Akku-Optimierung für den Familyplaner ausschalten. |
+| Kindergeräte: Befehl bleibt bei „wartet auf das Gerät“ | Das Kindgerät ist offline oder schläft tief. Befehle werden beim nächsten Verbinden ausgeführt; ältere als 15 Minuten (Live-Ansicht: 2 Minuten) werden verworfen. |
+| Kindergeräte: „Lautlos“ schaltet nur auf Vibration | Am Kindgerät *Mein Handy → Bitte-nicht-stören-Zugriff* erlauben. |
+| Kindergeräte: Live-Ansicht startet nicht | Das Kind muss zustimmen (und beim Bildschirm zusätzlich Androids Frage „Aufnahme starten?“ bestätigen). Ohne Antwort wird nach einer Minute abgebrochen. Für die Kamera muss das Kindgerät entsperrt sein. |
+| Kindergeräte: PIN wird abgelehnt, obwohl richtig | Nach 5 falschen Versuchen ist 15 Minuten Pause (ab dem 10. eine Stunde). Die PIN braucht eine Internetverbindung zum Server. Ggf. in der Eltern-App neu festlegen. |
 | App-Anruf kommt nicht an der Uhr an | Ab 0.12.2 kommt eine eigene Benachrichtigung. In der Uhren-App (z. B. Zepp → *App-Benachrichtigungen*) den Familyplaner einschalten und am Handy den Kanal *App-Anrufe an der Smartwatch* nicht abschalten. Bei Zepp außerdem prüfen, ob „Nur bei gesperrtem Handy“/„Bei Bildschirm an nicht senden“ aktiv ist. |
 | Profilbilder am Web-Infoscreen verschwommen | Ab 0.12.1 behoben. Server aktualisieren (`sudo familyplaner-update`) und die Seite im Browser mit F5 neu laden. |
 | Ticket-Code wird nicht erkannt | Screenshot nur vom Code machen oder näher heranzoomen, PDF direkt auswählen statt Foto vom Bildschirm. Ohne erkannten Code wird das Bild selbst als Ticket gezeigt. |
@@ -966,6 +1017,16 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.13.0)
+
+- Ohne Geräteeigentümer kann ein Kind den Kinderschutz in den Android-Einstellungen abschalten oder die App deinstallieren (der Geräteadministrator erschwert es nur). Eltern bekommen dann eine Warnung, sobald das Gerät sich meldet; nach einer Deinstallation meldet es sich nicht mehr („Stand vor … Std.“).
+- Die Sperre greift beim Öffnen einer App bzw. spätestens nach 30 Sekunden. Die Bildschirmzeit wird über Android gemessen und kann um ein bis zwei Minuten abweichen.
+- Die PIN-Freigabe braucht eine Verbindung zum Server (Schutz gegen Ausprobieren). Offline geht nur die Freigabe über die Eltern-App, sobald das Kindgerät wieder online ist.
+- Live-Ansicht: ca. 1 Bild pro Sekunde in reduzierter Auflösung, kein Ton. Android verlangt für den Bildschirm jedes Mal eine eigene Bestätigung; die Kamera startet nur, wenn das Kindgerät entsperrt ist.
+- „Lautlos“ braucht den Bitte-nicht-stören-Zugriff. „Bildschirm sperren“ braucht den Geräteadministrator.
+- Geräteeigentümer setzt ein Zurücksetzen des Kindgeräts voraus. Kiosk-Infoscreen und Kinderschutz teilen sich denselben Geräteadministrator.
+- Kindergeräte werden nicht von Google Family Link übernommen; beides gleichzeitig zu nutzen kann sich gegenseitig stören.
 
 ### Bekannte Einschränkungen (Version 0.12.2)
 

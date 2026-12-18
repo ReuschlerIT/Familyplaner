@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.12.2"
+    const val VERSION_NAME = "0.13.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -52,6 +52,9 @@ enum class Module {
     PANTRY,
     /** Abfahrten Bus & Bahn an der Haltestelle. */
     DEPARTURES,
+    // 0.13.0
+    /** Kindergeräte: Bildschirmzeit, App-Freigaben, Sperren, Gerät steuern. Kinder sehen nur ihre eigenen Regeln. */
+    GUARD,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */
@@ -94,6 +97,7 @@ object Permissions {
             Module.WASTE to read,
             Module.PANTRY to read,
             Module.DEPARTURES to read,
+            Module.GUARD to read,
         )
         val older = young + mapOf(
             Module.CALENDAR to write,

@@ -405,6 +405,7 @@ private fun iconFor(kind: NotificationKind): ImageVector = when (kind) {
     NotificationKind.SHOP_NEARBY -> Icons.Default.Store
     NotificationKind.PANTRY -> Icons.Default.Kitchen
     NotificationKind.TICKET -> Icons.Default.ConfirmationNumber
+    NotificationKind.GUARD_REQUEST, NotificationKind.GUARD_ALERT, NotificationKind.GUARD_ANSWER -> Icons.Default.AdminPanelSettings
     NotificationKind.SMART_AUTOMATION -> Icons.Default.AutoMode
     NotificationKind.JOIN_REQUEST -> Icons.Default.PersonAdd
     NotificationKind.TEST -> Icons.Default.Notifications

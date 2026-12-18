@@ -75,6 +75,12 @@ object RecordTypes {
     const val PANTRY_ITEM = "pantry_item"
     const val DAY_PLAN = "day_plan"
     const val STOP_TIMETABLE = "stop_timetable"
+    // 0.13.0 Kindergeräte
+    const val GUARD_RULES = "guard_rules"
+    const val GUARD_STATUS = "guard_status"
+    const val GUARD_REQUEST = "guard_request"
+    const val GUARD_COMMAND = "guard_command"
+    const val GUARD_SETTINGS = "guard_settings"
 
     /** Zyklusdaten: privat, auch Eltern sehen sie nur mit Freigabe. */
     val CYCLE: Set<String> by lazy { setOf(CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
@@ -144,6 +150,11 @@ object RecordTypes {
         Spec(PANTRY_ITEM, Module.PANTRY, PantryItemData.serializer()),
         Spec(DAY_PLAN, Module.TASKS, DayPlanData.serializer()),
         Spec(STOP_TIMETABLE, Module.DEPARTURES, StopTimetableData.serializer()),
+        Spec(GUARD_RULES, Module.GUARD, DeviceRulesData.serializer()),
+        Spec(GUARD_STATUS, Module.GUARD, DeviceStatusData.serializer()),
+        Spec(GUARD_REQUEST, Module.GUARD, GuardRequestData.serializer()),
+        Spec(GUARD_COMMAND, Module.GUARD, GuardCommandData.serializer()),
+        Spec(GUARD_SETTINGS, Module.GUARD, GuardSettingsData.serializer()),
     ).associateBy { it.type }
 
     fun moduleOf(type: String): Module? = all[type]?.module

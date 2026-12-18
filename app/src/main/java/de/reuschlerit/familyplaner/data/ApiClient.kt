@@ -267,6 +267,22 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     suspend fun motionSensors(): List<SmartEntityDto> = authed(HttpMethod.Get, "/smarthome/motion-sensors")
     suspend fun motion(): MotionState = authed(HttpMethod.Get, "/infoscreen/motion")
     suspend fun productLookup(code: String): ProductInfo = authed(HttpMethod.Get, "/pantry/lookup/$code")
+
+    // ---------------- Kindergeräte (0.13.0) ----------------
+
+    suspend fun guardUnlock(req: GuardUnlockRequest): GuardUnlockResult = authedBody(HttpMethod.Post, "/guard/unlock", req)
+    suspend fun guardLiveStart(req: LiveStartRequest): LiveInfo = authedBody(HttpMethod.Post, "/guard/live", req)
+    suspend fun guardLiveInfo(id: String): LiveInfo = authed(HttpMethod.Get, "/guard/live/$id")
+    suspend fun guardLiveState(id: String, u: LiveStateUpdate): LiveInfo = authedBody(HttpMethod.Post, "/guard/live/$id/state", u)
+    suspend fun guardLivePutFrame(id: String, jpeg: ByteArray): LiveInfo =
+        parse(rawAuthed(HttpMethod.Put, "/guard/live/$id/frame", ByteArrayContent(jpeg, ContentType.Image.JPEG)))
+    /** Neuestes Bild der Live-Ansicht oder null (noch keins). */
+    suspend fun guardLiveFrame(id: String): ByteArray? {
+        val res = rawAuthed(HttpMethod.Get, "/guard/live/$id/frame", null)
+        if (res.status == HttpStatusCode.NoContent) return null
+        if (!res.status.isSuccess()) throw ApiError("live", "Bild konnte nicht geladen werden (${res.status.value}).")
+        return res.readRawBytes()
+    }
     suspend fun serverHealth(): ServerHealth = authed(HttpMethod.Get, "/admin/health")
     suspend fun smartHome(): SmartHomeStatus = authed(HttpMethod.Get, "/smarthome")
     suspend fun smartEntities(): List<SmartEntityDto> = authed(HttpMethod.Get, "/smarthome/entities")

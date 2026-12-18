@@ -35,6 +35,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
     @Inject lateinit var store: de.reuschlerit.familyplaner.data.SessionStore
     @Inject lateinit var locationSharing: de.reuschlerit.familyplaner.location.LocationSharing
     @Inject lateinit var appScope: kotlinx.coroutines.CoroutineScope
+    @Inject lateinit var account: de.reuschlerit.familyplaner.data.AccountRepository
 
     /** Bilder vom eigenen Server laden: mit Anmelde-Token, dauerhaft zwischengespeichert (auch offline sichtbar). */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -70,6 +71,8 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
         })
         SyncWorker.schedulePeriodic(this)
         Notifications.createChannels(this)
+        // Kinderschutz: wirkt nur, wenn Eltern für dieses Mitglied Regeln angelegt haben
+        de.reuschlerit.familyplaner.guard.GuardEngine.start(this, sync, api, store, account, appScope)
         // Nach dem Anmelden: Push einrichten, Standort-Freigabe und Benachrichtigungs-Einstellungen laden.
         appScope.launch {
             store.session.map { it?.deviceId }.distinctUntilChanged().collect { device ->

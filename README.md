@@ -44,6 +44,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Level & Sticker**: XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern (10 je Level).
 - **Eigener Hintergrund**: Farbe, Verlauf, eigenes Bild oder das aktuelle Wetter als realistischer Himmel. Wetter auf der Startseite als Kachel oder neben der Begrüßung, für heute, 3 Tage oder die Woche, mit oder ohne Animation.
 - Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Tickets & Fahrkarten (z. B. Deutschlandticket – das Kind sieht sein eigenes Ticket), Widgets.
+- **Kindergeräte** (wie Family Link): Bildschirmzeit, Sperrzeiten, App-Freigaben, Sperren mit Anfrage per Push oder Eltern-PIN am Kindgerät, Ton/Lautlos/Klingeln/Sperren aus der Ferne und Live-Ansicht von Bildschirm oder Kamera nach Zustimmung des Kindes.
 - **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.
 - **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto. App-Anrufe klingeln dank eigener Dauerverbindung auch bei gesperrtem Handy und geschlossener App, auch ohne ntfy.
 

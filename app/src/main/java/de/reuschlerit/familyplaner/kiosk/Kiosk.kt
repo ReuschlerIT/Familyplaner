@@ -20,7 +20,15 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /** Wird nur gebraucht, wenn das Tablet einmalig als verwaltetes Gerät (Device Owner) eingerichtet wurde. */
-class KioskAdminReceiver : DeviceAdminReceiver()
+class KioskAdminReceiver : DeviceAdminReceiver() {
+    /** Kindergeräte: Hinweis, bevor der Schutz abgeschaltet wird; danach erfahren es die Eltern über den Gerätestatus. */
+    override fun onDisableRequested(context: Context, intent: android.content.Intent): CharSequence =
+        "Wenn du das ausschaltest, bekommen Mama und Papa Bescheid, und „Bildschirm sperren“ funktioniert nicht mehr."
+
+    override fun onDisabled(context: Context, intent: android.content.Intent) {
+        runCatching { de.reuschlerit.familyplaner.guard.GuardEngine.refreshProtection() }
+    }
+}
 
 /**
  * Kioskmodus für Infoscreen-Tablets: App anheften (Lock Task), als Startbildschirm eintragen, Bildschirm an lassen.
@@ -45,7 +53,7 @@ object Kiosk {
     private val BLOCKED = listOf(
         "more", "design", "profile", "devices", "members", "member", "invite", "requests", "family", "notification",
         "location", "zones", "zone", "infoscreen", "home-layout", "permissions", "tiles", "search", "calendar-import",
-        "sos", "history", "map", "chat", "calls", "cycle", "household", "codes", "tickets", "games", "game", "level", "stickers", "settings",
+        "sos", "history", "map", "chat", "calls", "cycle", "household", "codes", "tickets", "guard", "guard-live", "games", "game", "level", "stickers", "settings",
         "notifications", "backup",
     )
 

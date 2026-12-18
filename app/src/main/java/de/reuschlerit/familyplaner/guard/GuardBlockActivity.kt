@@ -1,0 +1,248 @@
+package de.reuschlerit.familyplaner.guard
+
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
+import de.reuschlerit.familyplaner.MainActivity
+import de.reuschlerit.familyplaner.R
+import de.reuschlerit.familyplaner.shared.AppMode
+import de.reuschlerit.familyplaner.shared.Guard
+import de.reuschlerit.familyplaner.shared.GuardRequestKind
+import de.reuschlerit.familyplaner.ui.theme.FamilyplanerTheme
+import kotlinx.coroutines.launch
+
+/**
+ * Sperrbildschirm des Kinderschutzes. Zeigt den Grund und bietet: Eltern-PIN (persönlich freigeben),
+ * Freigabe per Push anfragen, Startbildschirm, Telefon und Familyplaner (immer erlaubt).
+ * Mit [EXTRA_MESSAGE] zeigt er stattdessen eine Nachricht der Eltern.
+ */
+class GuardBlockActivity : ComponentActivity() {
+    companion object {
+        private const val EXTRA_PKG = "pkg"
+        private const val EXTRA_LABEL = "label"
+        private const val EXTRA_REASON = "reason"
+        private const val EXTRA_MESSAGE = "message"
+        private const val EXTRA_FROM = "from"
+        private const val ID_MESSAGE = 4904
+        @Volatile var visible = false
+
+        fun show(context: Context, pkg: String?, label: String?, reason: Guard.Reason) {
+            val i = Intent(context, GuardBlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_PKG, pkg).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_REASON, reason.name)
+            runCatching { context.startActivity(i) }.onFailure {
+                // Ohne Bedienungshilfe darf Android die Seite evtl. nicht öffnen: dann als Benachrichtigung
+                val pi = PendingIntent.getActivity(context, 7, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                GuardEngine.notify(GuardEngine.ID_ALERT, "⛔ ${label ?: "Gesperrt"}", reason.label, pi)
+            }
+        }
+
+        fun message(context: Context, from: String, text: String) {
+            val i = Intent(context, GuardBlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_MESSAGE, text).putExtra(EXTRA_FROM, from)
+            val pi = PendingIntent.getActivity(context, 8, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = NotificationCompat.Builder(context, GuardEngine.CHANNEL).setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("💬 Nachricht von $from").setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(pi).setFullScreenIntent(pi, true).setAutoCancel(true).build()
+            runCatching { context.getSystemService(NotificationManager::class.java).notify(ID_MESSAGE, n) }
+            runCatching { context.startActivity(i) }
+        }
+    }
+
+    private var pkg by mutableStateOf<String?>(null)
+    private var label by mutableStateOf<String?>(null)
+    private var reason by mutableStateOf(Guard.Reason.LOCKED)
+    private var message by mutableStateOf<String?>(null)
+    private var from by mutableStateOf<String?>(null)
+
+    private fun read(i: Intent) {
+        pkg = i.getStringExtra(EXTRA_PKG)
+        label = i.getStringExtra(EXTRA_LABEL)
+        reason = runCatching { Guard.Reason.valueOf(i.getStringExtra(EXTRA_REASON) ?: "") }.getOrDefault(Guard.Reason.LOCKED)
+        message = i.getStringExtra(EXTRA_MESSAGE)
+        from = i.getStringExtra(EXTRA_FROM)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
+
+    override fun onResume() { super.onResume(); visible = true }
+    override fun onPause() { super.onPause(); visible = false }
+
+    private fun home() {
+        runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        finish()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        read(intent)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = home() })
+        setContent {
+            FamilyplanerTheme {
+                val tick by GuardEngine.tick.collectAsState()
+                val rules by GuardEngine.rules.collectAsState()
+                val msg = message
+                if (msg != null) { MessageScreen(from ?: "Mama oder Papa", msg) { message = null; finish() }; return@FamilyplanerTheme }
+                // Nicht mehr gesperrt (Freigabe kam an)? Dann zurück zur App bzw. schließen.
+                LaunchedEffect(tick, rules) {
+                    val d = GuardEngine.decide(pkg ?: GuardEngine.foreground?.takeIf { GuardEngine.isLauncher(it) })
+                    if (d.allowed) {
+                        pkg?.let { p -> packageManager.getLaunchIntentForPackage(p)?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+                        finish()
+                    }
+                }
+                BlockScreen()
+            }
+        }
+    }
+
+    @Composable
+    private fun MessageScreen(from: String, text: String, onOk: () -> Unit) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A8A), Color(0xFF0F766E)))).padding(24.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("💬", fontSize = 64.sp)
+                Text("Nachricht von $from", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(text, color = Color.White, fontSize = 26.sp, textAlign = TextAlign.Center)
+                Button(onClick = onOk) { Text("OK") }
+            }
+        }
+    }
+
+    @Composable
+    private fun BlockScreen() {
+        val scope = rememberCoroutineScope()
+        var pinOpen by remember { mutableStateOf(false) }
+        var askOpen by remember { mutableStateOf(false) }
+        var info by remember { mutableStateOf<String?>(null) }
+        val rules = GuardEngine.rules.collectAsState().value
+        val always = rules?.apps?.filter { it.mode == AppMode.ALWAYS }.orEmpty()
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF312E81), Color(0xFF1E1B4B)))), contentAlignment = Alignment.Center) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(when (reason) { Guard.Reason.BLOCKED_TIME -> "🌙"; Guard.Reason.DAILY_LIMIT, Guard.Reason.APP_LIMIT -> "⏳"; else -> "🔒" }, fontSize = 72.sp)
+                label?.let { Text(it, color = Color.White.copy(alpha = .8f), fontSize = 18.sp) }
+                Text(reason.label, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                rules?.lockMessage?.takeIf { reason == Guard.Reason.LOCKED }?.let { Text(it, color = Color.White, textAlign = TextAlign.Center) }
+                if (reason == Guard.Reason.BLOCKED_TIME) GuardEngine.rules.value?.let { r ->
+                    Guard.activeWindow(r, java.time.LocalDateTime.now())?.let { w -> Text("${w.label ?: "Sperrzeit"} bis ${w.to} Uhr", color = Color.White.copy(alpha = .85f)) }
+                }
+                info?.let { Text(it, color = Color(0xFFBBF7D0), textAlign = TextAlign.Center) }
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { askOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("🙋 Mama oder Papa fragen") }
+                OutlinedButton(onClick = { pinOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("🔑 Eltern-PIN eingeben") }
+                OutlinedButton(onClick = { home() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Zum Startbildschirm") }
+                Text("Immer erlaubt", color = Color.White.copy(alpha = .7f), modifier = Modifier.padding(top = 12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(onClick = { runCatching { startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, label = { Text("📞 Telefon", color = Color.White) })
+                    AssistChip(onClick = { startActivity(Intent(this@GuardBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() },
+                        label = { Text("🏠 Familyplaner", color = Color.White) })
+                }
+                if (always.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    always.take(4).forEach { a ->
+                        AssistChip(onClick = { packageManager.getLaunchIntentForPackage(a.pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() } },
+                            label = { Text(a.label ?: a.pkg.substringAfterLast('.'), color = Color.White) })
+                    }
+                }
+            }
+        }
+        if (pinOpen) PinDialog(onDismiss = { pinOpen = false }) { pin, minutes, onlyApp, done ->
+            scope.launch {
+                val r = GuardEngine.pinUnlock(pin, if (onlyApp) pkg else null, minutes)
+                done(r.message ?: if (r.ok) null else "Falsche PIN.")
+                if (r.ok) { pinOpen = false; info = "Freigegeben ✓" }
+            }
+        }
+        if (askOpen) AskDialog(onDismiss = { askOpen = false }) { kind, minutes, text ->
+            scope.launch { GuardEngine.request(kind, minutes, pkg, text) }
+            askOpen = false
+            info = "Anfrage gesendet – du bekommst Bescheid, sobald Mama oder Papa antworten."
+        }
+    }
+
+    @Composable
+    private fun PinDialog(onDismiss: () -> Unit, onSubmit: (String, Int, Boolean, (String?) -> Unit) -> Unit) {
+        var pin by remember { mutableStateOf("") }
+        var minutes by remember { mutableStateOf(30) }
+        var onlyApp by remember { mutableStateOf(pkg != null) }
+        var error by remember { mutableStateOf<String?>(null) }
+        var busy by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Eltern-PIN") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Mama oder Papa geben hier die PIN ein.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN") }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                    Text("Wie lange freigeben?", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                    }
+                    if (pkg != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(onlyApp, { onlyApp = it }); Text("Nur ${label ?: "diese App"}")
+                    }
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy && Guard.validPin(pin), onClick = {
+                    busy = true; error = null
+                    onSubmit(pin, minutes, onlyApp) { e -> busy = false; error = e; pin = "" }
+                }) { Text("Freigeben") }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        )
+    }
+
+    @Composable
+    private fun AskDialog(onDismiss: () -> Unit, onSend: (GuardRequestKind, Int, String) -> Unit) {
+        val defaultKind = when (reason) {
+            Guard.Reason.APP_BLOCKED, Guard.Reason.NEW_APP, Guard.Reason.APP_LIMIT -> GuardRequestKind.APP
+            Guard.Reason.DAILY_LIMIT -> GuardRequestKind.MORE_TIME
+            else -> GuardRequestKind.UNLOCK
+        }
+        var kind by remember { mutableStateOf(defaultKind) }
+        var minutes by remember { mutableStateOf(30) }
+        var text by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Freigabe anfragen") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        GuardRequestKind.entries.filter { it != GuardRequestKind.APP || pkg != null }.forEach { k ->
+                            FilterChip(kind == k, { kind = k }, label = { Text(if (k == GuardRequestKind.APP) (label ?: k.label) else k.label) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(15, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                    }
+                    OutlinedTextField(text, { text = it.take(200) }, label = { Text("Warum? (optional)") })
+                }
+            },
+            confirmButton = { TextButton(onClick = { onSend(kind, minutes, text) }) { Text("Senden") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        )
+    }
+}

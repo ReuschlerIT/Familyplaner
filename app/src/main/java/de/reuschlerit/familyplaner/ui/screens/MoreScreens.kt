@@ -367,6 +367,7 @@ private fun Module.label() = when (this) {
     Module.SUBSCRIPTIONS -> "Abos & Verträge"; Module.SIZES -> "Kleidergrößen"; Module.MEMORIES -> "Zeitkapsel & Kindermund"
     Module.POLLS -> "Familienrat (Lesen = abstimmen, Schreiben = Fragen stellen)"; Module.WASTE -> "Müllabfuhr"; Module.SMART_HOME -> "Smart-Home (Schreiben = freigegebene Geräte schalten)"
     Module.PANTRY -> "Vorrat (Schreiben = Bestand ändern)"; Module.DEPARTURES -> "Abfahrten Bus & Bahn"
+    Module.GUARD -> "Kindergeräte (Lesen = eigene Bildschirmzeit sehen und Freigaben anfragen)"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,0 +1,72 @@
+package de.reuschlerit.familyplaner.shared
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import kotlin.test.*
+
+class GuardTest {
+    private val mon = LocalDateTime.of(2027, 3, 1, 15, 0) // Montag
+    private val ms = 1_000_000L
+
+    @Test
+    fun limitsAndWindows() {
+        val r = DeviceRulesData("kind", dailyMinutes = 60, perDay = mapOf(6 to 120, 7 to 120),
+            blockedTimes = listOf(TimeWindow("20:00", "07:00"), TimeWindow("08:00", "13:00", (1..5).toList())),
+            apps = listOf(AppRule("game", mode = AppMode.LIMITED, dailyMinutes = 20), AppRule("tiktok", mode = AppMode.BLOCKED), AppRule("phone", mode = AppMode.ALWAYS)))
+        assertTrue(Guard.decide(r, "browser", mon, ms, 30).allowed)
+        assertEquals(30, Guard.decide(r, "browser", mon, ms, 30).remainingMinutes)
+        assertEquals(Guard.Reason.DAILY_LIMIT, Guard.decide(r, "browser", mon, ms, 60).reason)
+        assertEquals(Guard.Reason.APP_LIMIT, Guard.decide(r, "game", mon, ms, 30, 20).reason)
+        assertEquals(Guard.Reason.APP_BLOCKED, Guard.decide(r, "tiktok", mon, ms, 0).reason)
+        // Wochenende: 120 Minuten
+        assertTrue(Guard.decide(r, "browser", LocalDateTime.of(2027, 3, 6, 15, 0), ms, 90).allowed)
+        // Schlafenszeit abends und morgens am Folgetag, Schule nur werktags
+        assertEquals(Guard.Reason.BLOCKED_TIME, Guard.decide(r, "browser", mon.withHour(21), ms, 0).reason)
+        assertEquals(Guard.Reason.BLOCKED_TIME, Guard.decide(r, "browser", LocalDateTime.of(2027, 3, 2, 6, 30), ms, 0).reason)
+        assertEquals(Guard.Reason.BLOCKED_TIME, Guard.decide(r, "browser", mon.withHour(9), ms, 0).reason)
+        assertTrue(Guard.decide(r, "browser", LocalDateTime.of(2027, 3, 6, 9, 0), ms, 0).allowed)
+        // „Immer erlaubt“ auch bei Sperre
+        assertTrue(Guard.decide(r.copy(locked = true), "phone", mon, ms, 999).allowed)
+        assertEquals(Guard.Reason.LOCKED, Guard.decide(r.copy(locked = true), "browser", mon, ms, 0).reason)
+        // Neue Apps
+        assertEquals(Guard.Reason.NEW_APP, Guard.decide(r.copy(newAppsBlocked = true), "neu", mon, ms, 0).reason)
+        // Ausgeschaltet: alles erlaubt
+        assertTrue(Guard.decide(r.copy(enabled = false, locked = true), "tiktok", mon, ms, 999).allowed)
+    }
+
+    @Test
+    fun grantsAndRequests() {
+        val today = LocalDate.of(2027, 3, 1)
+        val r = DeviceRulesData("kind", dailyMinutes = 60, apps = listOf(AppRule("game", mode = AppMode.LIMITED, dailyMinutes = 20), AppRule("tiktok", mode = AppMode.BLOCKED)))
+        val more = Guard.applyRequest(r, GuardRequestData("kind", GuardRequestKind.MORE_TIME), 30, "papa", today, ms)
+        assertEquals(30, Guard.decide(more, "browser", mon, ms, 60).remainingMinutes)
+        val unlock = Guard.applyRequest(r.copy(locked = true), GuardRequestData("kind", GuardRequestKind.UNLOCK), 15, "papa", today, ms)
+        assertTrue(Guard.decide(unlock, "tiktok", mon, ms + 60_000, 999).allowed)
+        assertFalse(Guard.decide(unlock, "tiktok", mon, ms + 16 * 60_000, 999).allowed)
+        // App-Anfrage: gesperrte App für 30 Min., Zeitlimit-App bekommt Minuten, 0 = dauerhaft
+        val app = Guard.applyRequest(r, GuardRequestData("kind", GuardRequestKind.APP, pkg = "tiktok"), 30, "papa", today, ms)
+        assertTrue(Guard.decide(app, "tiktok", mon, ms + 60_000, 0).allowed)
+        val game = Guard.applyRequest(r, GuardRequestData("kind", GuardRequestKind.APP, pkg = "game"), 10, "papa", today, ms)
+        assertTrue(Guard.decide(game, "game", mon, ms, 0, 25).allowed)
+        val forever = Guard.applyRequest(r, GuardRequestData("kind", GuardRequestKind.APP, pkg = "neu", appLabel = "Neu"), 0, "papa", today, ms)
+        assertEquals(AppMode.ALLOWED, forever.apps.single { it.pkg == "neu" }.mode)
+        // PIN-Freigabe und Aufräumen
+        val pin = Guard.pinUnlock(r.copy(locked = true), null, 30, today, ms)
+        assertTrue(Guard.decide(pin, "browser", mon, ms + 1000, 0).allowed)
+        assertTrue(Guard.prune(pin, today, ms + 31 * 60_000).grants.isEmpty())
+        assertEquals(1, Guard.prune(more, today.plusDays(1), ms).grants.size)
+        assertTrue(Guard.prune(more, today.plusDays(2), ms).grants.isEmpty())
+    }
+
+    @Test
+    fun pinHash() {
+        val salt = Guard.newSalt()
+        val s = GuardSettingsData(pinHash = Guard.hashPin("4711", salt), pinSalt = salt, pinSet = true)
+        assertTrue(Guard.checkPin("4711", s))
+        assertFalse(Guard.checkPin("4712", s))
+        assertFalse(Guard.checkPin("abc", s))
+        assertFalse(Guard.validPin("123"))
+        assertTrue(Guard.validPin("12345678"))
+        assertEquals("1 Std. 30 Min.", Guard.minutesText(90))
+    }
+}

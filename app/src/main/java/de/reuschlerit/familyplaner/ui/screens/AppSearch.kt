@@ -92,6 +92,7 @@ object AppSearch {
         "household" to "haushaltsbuch ausgaben einnahmen budget geld",
         "subscriptions" to "abo vertrag kündigen kündigungsfrist handyvertrag streaming",
         "codes" to "kundenkarte wlan passwort qr code",
+        "guard" to "kindergeraete family link bildschirmzeit handyzeit sperren sperrzeit apps freigeben eltern pin kinderschutz lautlos klingeln live bildschirm kamera mein handy",
         "tickets" to "ticket fahrkarte deutschlandticket monatskarte schuelerticket bahn bus zug flug eintritt abo qr aztec",
         "serverhealth" to "server sicherung backup speicher update zustand",
     )

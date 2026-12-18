@@ -742,6 +742,103 @@ class SyncService(
                 ))
             }
 
+            // ---------------- Kindergeräte (0.13.0) ----------------
+            RecordTypes.GUARD_SETTINGS -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern.")
+                if (id != GuardSettingsData.ID) throw badRequest("bad_id", "Ungültige ID.")
+                val s = data?.let { FamilyJson.decodeFromJsonElement<GuardSettingsData>(it) } ?: return null
+                val old = decodeStored<GuardSettingsData>(existing)
+                var hash = old?.pinHash
+                var salt = old?.pinSalt
+                val pin = s.pin?.trim()
+                when {
+                    !pin.isNullOrEmpty() -> {
+                        if (!Guard.validPin(pin)) throw badRequest("bad_pin", "Die PIN muss 4 bis 8 Ziffern haben.")
+                        salt = Guard.newSalt(); hash = Guard.hashPin(pin, salt)
+                    }
+                    !s.pinSet -> { hash = null; salt = null }
+                }
+                return FamilyJson.encodeToJsonElement(GuardSettingsData(pin = null, pinHash = hash, pinSalt = salt, pinSet = hash != null,
+                    pinUnlockMinutes = s.pinUnlockMinutes.coerceIn(5, 240)))
+            }
+
+            RecordTypes.GUARD_RULES -> {
+                if (!caller.isParent) throw forbidden("Regeln legen Mama oder Papa fest.")
+                val r = data?.let { FamilyJson.decodeFromJsonElement<DeviceRulesData>(it) } ?: decodeStored<DeviceRulesData>(existing) ?: return null
+                if (id != DeviceRulesData.idFor(r.memberId)) throw badRequest("bad_id", "Ungültige ID für die Regeln.")
+                val target = Members.selectAll().where { (Members.id eq r.memberId) and (Members.familyId eq caller.familyId) }.singleOrNull()
+                    ?: throw badRequest("bad_member", "Unbekanntes Mitglied.")
+                if (target[Members.role] != Role.CHILD.name) throw badRequest("not_child", "Regeln gibt es nur für Kinder.")
+                if (data == null) return null
+                val zone = familyZone(caller.familyId)
+                val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+                fun min(v: Int?) = v?.coerceIn(0, 24 * 60)
+                val cleaned = Guard.prune(r, today, now).copy(
+                    dailyMinutes = min(r.dailyMinutes),
+                    perDay = r.perDay.filterKeys { it in 1..7 }.mapValues { it.value.coerceIn(0, 24 * 60) },
+                    blockedTimes = r.blockedTimes.filter { Guard.validWindow(it) }.map { it.copy(label = it.label?.trim()?.take(40), days = it.days.distinct().sorted()) }.take(20),
+                    lockMessage = r.lockMessage?.trim()?.take(200)?.ifEmpty { null },
+                    apps = r.apps.filter { it.pkg.matches(Regex("[A-Za-z0-9_.]{1,200}")) }.distinctBy { it.pkg }
+                        .map { it.copy(label = it.label?.take(80), dailyMinutes = min(it.dailyMinutes)) }.take(600),
+                    changedAt = now,
+                )
+                return FamilyJson.encodeToJsonElement(cleaned)
+            }
+
+            RecordTypes.GUARD_STATUS -> {
+                val st = data?.let { FamilyJson.decodeFromJsonElement<DeviceStatusData>(it) } ?: decodeStored<DeviceStatusData>(existing) ?: return null
+                if (st.memberId != caller.memberId && !caller.isParent) throw forbidden()
+                if (id != DeviceStatusData.idFor(st.memberId)) throw badRequest("bad_id", "Ungültige ID für den Gerätestatus.")
+                if (data == null) return null
+                if (st.memberId != caller.memberId) throw forbidden("Den Status meldet nur das Kindgerät selbst.")
+                return FamilyJson.encodeToJsonElement(st.copy(
+                    at = now, deviceName = st.deviceName?.take(60), usedMinutes = st.usedMinutes.coerceIn(0, 24 * 60),
+                    apps = st.apps.sortedByDescending { it.minutes }.take(300).map { it.copy(label = it.label?.take(80), minutes = it.minutes.coerceIn(0, 24 * 60)) },
+                    installed = st.installed.take(600).map { it.copy(label = it.label.take(80)) },
+                    battery = st.battery?.coerceIn(0, 100), volume = st.volume?.coerceIn(0, 100),
+                ))
+            }
+
+            RecordTypes.GUARD_REQUEST -> {
+                val old = decodeStored<GuardRequestData>(existing)
+                if (data == null) {
+                    // Löschen: Eltern oder das Kind selbst
+                    if (!caller.isParent && old?.memberId != caller.memberId) throw forbidden()
+                    return null
+                }
+                val q = FamilyJson.decodeFromJsonElement<GuardRequestData>(data)
+                if (old == null) {
+                    if (q.memberId != caller.memberId) throw forbidden("Anfragen stellt das Kind selbst.")
+                    return FamilyJson.encodeToJsonElement(q.copy(status = GuardRequestStatus.PENDING, approvedMinutes = null, answer = null, decidedBy = null,
+                        decidedAt = null, createdAt = now, minutes = q.minutes.coerceIn(5, 240), message = q.message?.trim()?.take(200)?.ifEmpty { null },
+                        appLabel = q.appLabel?.take(80), pkg = q.pkg?.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,200}")) }))
+                }
+                if (!caller.isParent) throw forbidden("Über Anfragen entscheiden Mama oder Papa.")
+                if (old.status != GuardRequestStatus.PENDING) throw badRequest("decided", "Darüber wurde schon entschieden.")
+                if (q.status == GuardRequestStatus.PENDING) return FamilyJson.encodeToJsonElement(old)
+                return FamilyJson.encodeToJsonElement(old.copy(status = q.status, approvedMinutes = q.approvedMinutes?.coerceIn(0, 24 * 60),
+                    answer = q.answer?.trim()?.take(200)?.ifEmpty { null }, decidedBy = caller.memberId, decidedAt = now))
+            }
+
+            RecordTypes.GUARD_COMMAND -> {
+                val old = decodeStored<GuardCommandData>(existing)
+                if (data == null) { if (!caller.isParent) throw forbidden(); return null }
+                val c = FamilyJson.decodeFromJsonElement<GuardCommandData>(data)
+                if (old == null) {
+                    if (!caller.isParent) throw forbidden("Befehle senden nur Eltern.")
+                    val target = Members.selectAll().where { (Members.id eq c.memberId) and (Members.familyId eq caller.familyId) }.singleOrNull()
+                    if (target == null || target[Members.role] != Role.CHILD.name) throw badRequest("not_child", "Nur für Kindgeräte.")
+                    // Live-Ansicht startet nur über /guard/live (mit Sitzung)
+                    if (c.kind in setOf(GuardCommandKind.LIVE_SCREEN, GuardCommandKind.LIVE_CAMERA_BACK, GuardCommandKind.LIVE_CAMERA_FRONT))
+                        throw badRequest("use_live", "Live-Ansicht bitte über die Live-Funktion starten.")
+                    return FamilyJson.encodeToJsonElement(c.copy(createdBy = caller.memberId, createdAt = now, doneAt = null, ok = null, result = null,
+                        text = c.text?.trim()?.take(300), value = c.value?.coerceIn(0, 100), sessionId = null))
+                }
+                // Das Kindgerät meldet nur das Ergebnis zurück
+                if (caller.memberId != old.memberId) throw forbidden()
+                return FamilyJson.encodeToJsonElement(old.copy(doneAt = now, ok = c.ok, result = c.result?.take(200)))
+            }
+
             RecordTypes.XP_ENTRY -> throw forbidden("Punkte vergibt nur der Server.")
 
             RecordTypes.HOME_LAYOUT -> {
@@ -1163,6 +1260,16 @@ class SyncService(
         if (base.type == RecordTypes.GIFT_IDEA && base.data != null) {
             if (FamilyJson.decodeFromJsonElement<GiftIdeaData>(base.data!!).personId == caller.memberId) return base.copy(data = null, deleted = true)
         }
+        // Kindergeräte: PIN-Hash verlässt den Server nie; Einstellungen sehen nur Eltern.
+        if (base.type == RecordTypes.GUARD_SETTINGS && base.data != null) {
+            if (!caller.isParent) return null
+            val s = FamilyJson.decodeFromJsonElement<GuardSettingsData>(base.data!!)
+            return base.copy(data = FamilyJson.encodeToJsonElement(s.copy(pin = null, pinHash = null, pinSalt = null)))
+        }
+        if (base.type in GUARD_PERSONAL && base.data != null && !caller.isParent) {
+            val owner = (base.data as? kotlinx.serialization.json.JsonObject)?.get("memberId")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            if (owner != caller.memberId) return null
+        }
         // Karten & Codes: nur Ersteller und freigegebene Mitglieder – auch Eltern sehen fremde Einträge nicht.
         if (base.type == RecordTypes.CODE && base.data != null) {
             if (!Codes.visibleTo(FamilyJson.decodeFromJsonElement<CodeData>(base.data!!), base.ownerId, caller.memberId)) return base.copy(data = null, deleted = true)
@@ -1237,4 +1344,6 @@ class SyncService(
     }
 
     fun latestSeq(): Long = seq.get()
+
+    private val GUARD_PERSONAL = setOf(RecordTypes.GUARD_RULES, RecordTypes.GUARD_STATUS, RecordTypes.GUARD_REQUEST, RecordTypes.GUARD_COMMAND)
 }

@@ -58,6 +58,9 @@ enum class NotificationKind(
     SHOP_NEARBY("Einkaufsliste", "Beim Laden: Das steht auf der Liste", true, true),
     PANTRY("Vorrat", "Lebensmittel laufen bald ab", true, false),
     TICKET("Tickets", "Ticket läuft bald ab", true, true),
+    GUARD_REQUEST("Kindergeräte", "Kind bittet um mehr Zeit oder eine App", true, false, parentsOnly = true),
+    GUARD_ALERT("Kindergeräte", "Kinderschutz ausgeschaltet oder falsche Eltern-PIN", true, false, parentsOnly = true),
+    GUARD_ANSWER("Kindergeräte", "Antwort auf meine Anfrage", false, true),
     SMART_AUTOMATION("Smart-Home", "Automatik hat geschaltet", true, false, parentsOnly = true),
     TEST("System", "Test-Benachrichtigung", true, true, mandatory = true);
 
