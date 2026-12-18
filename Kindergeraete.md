@@ -254,6 +254,12 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 - Technisch: Der Familyplaner aktiviert seinen Startseiten-Eintrag und setzt ihn per Geräteverwaltung als bevorzugte Startseite (`addPersistentPreferredActivity`). Ausschalten entfernt das wieder.
 - Log: `adb logcat -s FPGuard` zeigt „Kinder-Startseite an/aus“.
 
+### Kinder-Startseite anpassen (ab 0.14.8)
+
+- Das Kind verschiebt Apps per Gedrückthalten und kann bis zu 5 Lieblings-Apps in die Leiste unten ziehen.
+- Das Feld unter der Uhr gedrückt halten: Inhalt wählen (Bildschirmzeit, Wo ist …?, Mein Status, Aufgaben, Abholen, Essen, Anrufen, Karte).
+- Eltern schalten unter *Gerät* die Notruf-Knöpfe 112/110 aus oder ein und den SOS-Knopf ein.
+
 ### Eltern-PIN-Freigabe vorzeitig beenden (ab 0.14.7)
 
 - Kindergeräte → Kind → Übersicht → **„Kinderschutz wieder aktivieren (Freigabe beenden)“**. Wirkt in wenigen Sekunden (Push). PIN-Freigaben gibt es ab 0.14.7 auch für 1, 5 und 10 Minuten.

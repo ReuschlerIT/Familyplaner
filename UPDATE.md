@@ -1,3 +1,30 @@
+# Update: Version 0.14.8
+
+Datum: 18. Dezember 2026 · Kinder-Startseite zum Selbstgestalten
+
+## Deutsch
+
+### Neu
+- Apps auf der Kinder-Startseite per Gedrückthalten verschieben; Favoritenleiste unten mit bis zu 5 Apps.
+- Inhalt unter der Uhr vom Kind wählbar (Wo ist …?, Status, Aufgaben, Abholen, Essen, Anrufen, Karte …).
+- Eltern können Notruf 112/110 auf der Startseite ausblenden und einen SOS-Knopf einblenden.
+
+### Behoben
+- Familyplaner-Kachel mit richtigem App-Logo; Telefon nicht mehr doppelt.
+
+### Getestet
+- Automatische Tests bestanden; Installation auf dem Kindgerät.
+
+## English
+
+Version 0.14.8 (18 December 2026): kid launcher — drag apps to reorder, dock with up to 5 favourites, child-selectable content under the clock, parents can hide 112/110 and show an SOS button; real app logo, no duplicate phone tile.
+
+## Français
+
+Version 0.14.8 (18 décembre 2026) : écran d’accueil enfant personnalisable (déplacer les applis, barre de 5 favoris, contenu au choix), 112/110 masquables et bouton SOS activable par les parents.
+
+---
+
 # Update: Version 0.14.7
 
 Datum: 18. Dezember 2026 · Kinder-Startseite, Freigabe vorzeitig beenden, PIN-Freigabe ab 1 Minute

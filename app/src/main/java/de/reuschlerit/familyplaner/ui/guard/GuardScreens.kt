@@ -704,8 +704,13 @@ private fun MoreTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
                 SwitchRow("Familyplaner-Launcher als Startseite", r.launcher) {
                     vm.saveRules(r.copy(launcher = it), if (it) "Kinder-Startseite wird am Kindgerät eingeschaltet" else "Kinder-Startseite aus – Hersteller-Startseite zurück")
                 }
-                Text("Aufgeräumte Startseite: Uhrzeit, Restzeit, Aufgaben, nur freigegebene Apps, Notruf. Das Kind kann sie nicht wechseln.",
+                Text("Aufgeräumte Startseite: Uhrzeit, Inhalt nach Wahl des Kindes, nur freigegebene Apps, Favoritenleiste. Das Kind kann sie nicht wechseln.",
                     style = MaterialTheme.typography.bodySmall)
+                if (r.launcher) {
+                    SwitchRow("Startseite: Notruf 112 / Polizei 110 anzeigen", r.launcherEmergency) { vm.saveRules(r.copy(launcherEmergency = it)) }
+                    SwitchRow("Startseite: SOS-Knopf anzeigen", r.launcherSos) { vm.saveRules(r.copy(launcherSos = it)) }
+                    Text("Der Sperrbildschirm zeigt den Notruf immer.", style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
         item {

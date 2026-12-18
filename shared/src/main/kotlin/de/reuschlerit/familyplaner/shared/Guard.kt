@@ -106,6 +106,10 @@ data class DeviceRulesData(
     val cameraDisabled: Boolean = false,
     /** 0.14.7: Familyplaner-Launcher als Startseite (nur freigegebene Apps, nur als Geräteeigentümer fest). */
     val launcher: Boolean = false,
+    /** 0.14.8: Knöpfe „Notruf 112“ und „Polizei 110“ auf der Kinder-Startseite (ausblendbar gegen versehentliches Antippen). */
+    val launcherEmergency: Boolean = true,
+    /** 0.14.8: SOS-Knopf auf der Kinder-Startseite. */
+    val launcherSos: Boolean = false,
     /** Uhrzeit der letzten Änderung durch Eltern (für Anzeige). */
     val changedAt: Long = 0,
 ) {

@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.14.7**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.14.8**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -59,7 +59,7 @@ Aktuelle Version: **0.14.7**. Was sich in welcher Version geändert hat, steht i
   - aus der Ferne: Ton, Vibration, Lautlos, Lautstärke, Klingeln, Nachricht und **Bildschirm sperren**, bis die Eltern-PIN eingegeben wird (als Geräteeigentümer ohne Systemtasten und Power-Menü);
   - Live-Ansicht von Bildschirm oder Kamera nur nach Zustimmung des Kindes;
   - als Geräteeigentümer zusätzlich: keine App-Installation, kein Deinstallieren, kein Zurücksetzen, Kamera aus. Updates des Familyplaners installieren sich trotzdem von selbst;
-  - **Kinder-Startseite** (eigener Launcher, abschaltbar): Uhrzeit, Restzeit, Aufgaben, nur freigegebene Apps, Notruf 112/110;
+  - **Kinder-Startseite** (eigener Launcher, abschaltbar): Uhrzeit, Inhalt nach Wahl des Kindes, nur freigegebene Apps (per Gedrückthalten verschiebbar), Favoritenleiste mit bis zu 5 Apps, Notruf 112/110 und SOS-Knopf nach Wahl der Eltern;
   - Eltern-PIN-Freigabe für 1 Min. bis 2 Std., von den Eltern jederzeit vorzeitig beendbar („Kinderschutz wieder aktivieren“).
 
 ### Infoscreen

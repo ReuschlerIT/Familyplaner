@@ -219,7 +219,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
                 deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/task/{id}" }),
             ) { TasksScreen(vm, nav) }
             composable("shopping", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/shopping" })) { ShoppingScreen(vm, nav) }
-            composable("map") { MapScreen(vm, nav) }
+            composable("map", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/map" })) { MapScreen(vm, nav) }
             composable("map/{member}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/map/{member}" })) { entry ->
                 MapScreen(vm, nav, focusMemberId = entry.arguments?.getString("member"))
             }

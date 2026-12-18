@@ -152,7 +152,10 @@ class GuardTest {
         assertEquals(Guard.Reason.BLOCKED_TIME, Guard.decide(ended, null, fri, ms, 0).reason)
         assertEquals(listOf(GrantKind.EXTRA_MINUTES), ended.grants.map { it.kind }, "Zusatzminuten bleiben")
         assertTrue(1 in Guard.PIN_MINUTES && 5 in Guard.PIN_MINUTES && 10 in Guard.PIN_MINUTES)
-        assertFalse(FamilyJson.decodeFromString(DeviceRulesData.serializer(), """{"memberId":"kind"}""").launcher)
+        val old = FamilyJson.decodeFromString(DeviceRulesData.serializer(), """{"memberId":"kind"}""")
+        assertFalse(old.launcher)
+        assertTrue(old.launcherEmergency, "Notruf auf der Startseite standardmäßig an (0.14.8)")
+        assertFalse(old.launcherSos)
     }
 
 }

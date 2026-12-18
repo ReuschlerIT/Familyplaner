@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.7
+### 4.3 Neu in Version 0.8.0 bis 0.14.8
+
+**Kinder-Startseite zum Selbstgestalten (0.14.8)**
+
+- Der Familyplaner erscheint mit seinem richtigen App-Logo; die doppelte Telefon-Kachel ist weg (das Telefon erscheint als normale App).
+- **Apps verschieben:** App gedrückt halten, bis das Handy kurz vibriert, dann an eine andere Stelle ziehen und loslassen.
+- **Favoritenleiste unten:** Bis zu 5 Apps lassen sich in die Leiste am unteren Rand ziehen. Sie werden gleichmäßig über die Breite verteilt, die Kacheln behalten ihre Größe. Zurück ins Raster ziehen nimmt sie wieder heraus.
+- **Inhalt oben wählen:** Das Feld unter der Uhr (vorher „Viel Spaß!“) gedrückt halten und auswählen: Bildschirmzeit, Wo ist …?, Mein Status, Meine Aufgaben, Wer holt mich ab?, Heutiges Essen, Anrufen, Karte oder nichts. Antippen öffnet die passende Stelle im Familyplaner. Sperrzeit oder „Frei bis …“ steht immer darüber.
+- **Für Eltern** (*Kindergeräte → Kind → Gerät*, bei eingeschalteter Kinder-Startseite): **„Notruf 112 / Polizei 110 anzeigen“** (ausschaltbar, damit nichts versehentlich angetippt wird) und **„SOS-Knopf anzeigen“**. Der Sperrbildschirm zeigt den Notruf weiterhin immer.
 
 **Kinder-Startseite, Freigabe vorzeitig beenden, kurze PIN-Freigaben (0.14.7)**
 
@@ -1137,6 +1145,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.14.8)
+
+- Reihenfolge, Favoriten und gewählter Inhalt der Kinder-Startseite gelten nur für dieses Gerät (nicht in der Sicherung).
+- Beim Verschieben scrollt die Startseite nicht mit; bei sehr vielen Apps erst scrollen, dann verschieben.
 
 ### Bekannte Einschränkungen (Version 0.14.7)
 
