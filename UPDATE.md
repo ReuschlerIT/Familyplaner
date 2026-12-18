@@ -10,7 +10,7 @@ Datum: 18. Dezember 2026 · Kindergeräte: Bildschirmzeit, App-Freigaben, Sperre
 - **Fernsteuerung:** Ton an, Vibration, Lautlos, Lautstärke, Klingeln zum Wiederfinden, Bildschirm sperren, Nachricht auf den Bildschirm.
 - **Live ansehen:** Bildschirm oder Kamera (vorne/hinten) des Kindgeräts – nur wenn das Kind zustimmt, mit sichtbarem Hinweis und Beenden-Knopf, höchstens 10 Minuten.
 - **Warnung**, wenn der Schutz am Kindgerät abgeschaltet wird. Optional harte Sperren als Geräteeigentümer (siehe Anleitung).
-- Nach dem Update am Kindgerät einmal **Kindergeräte → Mein Handy → Einrichtung** durchgehen.
+- Nach dem Update am Kindgerät einmal **Kindergeräte → Mein Handy → Einrichtung** durchgehen. Ausführliche Anleitung für beide Varianten (normal und als Geräteeigentümer, auch per `adb`): [Kindergeraete.md](Kindergeraete.md).
 
 ### Getestet
 - App und Server gebaut, automatische Tests bestanden (u. a. Regeln, Sperrzeiten über Mitternacht, PIN-Hash und -Sperre, Rechte von Eltern und Kindern, Live-Sitzungen). Nicht getestet: auf echten Geräten.

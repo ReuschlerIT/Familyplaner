@@ -1,6 +1,6 @@
 # Familyplaner – Serverbefehle und Pfade
 
-Alle Befehle, Pfade und Einstellungen für den Server, jeweils **mit Docker** und **ohne Docker** (native Installation mit `deploy/native/install.sh`). Die ausführliche Anleitung mit Erklärungen steht in [Anleitung.md](Anleitung.md), Teil 1.
+Alle Befehle, Pfade und Einstellungen für den Server, jeweils **mit Docker** und **ohne Docker** (native Installation mit `deploy/native/install.sh`). Die ausführliche Anleitung mit Erklärungen steht in [Anleitung.md](Anleitung.md), Teil 1. Kindergeräte (Kinderschutz) einrichten: [Kindergeraete.md](Kindergeraete.md); die Serverseite dazu steht hier in Abschnitt 15.
 
 Platzhalter in spitzen Klammern ersetzen, z. B. `<mitglieds-id>`.
 
@@ -327,3 +327,78 @@ Bisher wird die App als Debug-Version gebaut; der alte Signierschlüssel gilt al
 4. Schlüsseldatei und Passwort **doppelt sichern** (z. B. USB-Stick im Schrank). Ohne genau diesen Schlüssel lassen sich später keine Updates mehr installieren.
 
 **Wichtig beim Umstieg:** Die Release-App hat eine andere App-Kennung als die Debug-App. Sie wird **neben** der alten installiert, nicht darüber. Auf jedem Gerät (Handys, Infoscreen-Tablets) einmal: Release-App installieren → mit Code neu verbinden → alte App deinstallieren. Infoscreens im Kioskmodus vorher entsperren. Die Daten auf dem Server bleiben erhalten.
+
+**Kindergeräte als Geräteeigentümer (ab 0.13.0):** Der Geräteeigentümer hängt an der Debug-App. Nach dem Umstieg auf die Release-App muss ein solches Kindgerät zurückgesetzt und neu eingerichtet werden ([Kindergeraete.md](Kindergeraete.md), Teil D, mit dem Paketnamen ohne `.debug`). Vorher in der Eltern-App den Kinderschutz pausieren.
+
+---
+
+## 15. Kindergeräte (ab 0.13.0)
+
+Die Einrichtung am Kindgerät (normal oder als Geräteeigentümer, auch per `adb`) steht in [Kindergeraete.md](Kindergeraete.md). Auf dem Server ist **nichts einzustellen**: keine neuen Einstellungen, Ports oder Dienste. Es reicht das Update auf 0.13.0 (Abschnitt 7).
+
+**Version prüfen**
+
+| Mit Docker | Ohne Docker |
+|---|---|
+| `curl -s https://<domain>/api/v1/health` | `curl -s http://127.0.0.1:8080/api/v1/health` |
+
+In der Antwort muss `"version":"0.13.0"` oder neuer stehen. Ältere Server kennen weder die PIN-Freigabe noch die Live-Ansicht; die App meldet dann einen Fehler.
+
+**Schnittstellen** (nur zur Fehlersuche; alle brauchen eine Anmeldung)
+
+| Pfad | Wer | Wozu | Grenze |
+|---|---|---|---|
+| `POST /api/v1/guard/unlock` | Kindgerät | Freigabe mit Eltern-PIN | 10 Versuche/Minute; nach 5 Fehlversuchen 15 Min. gesperrt, ab dem 10. 60 Min. |
+| `POST /api/v1/guard/live` | Eltern | Live-Ansicht anfragen | 10/Minute |
+| `GET /api/v1/guard/live/<id>` | Eltern, Kind | Zustand der Sitzung | – |
+| `POST /api/v1/guard/live/<id>/state` | Eltern, Kind | Zulassen, Ablehnen, Beenden | – |
+| `PUT /api/v1/guard/live/<id>/frame` | Kindgerät | Einzelbild hochladen (JPEG) | max. 800 KB je Bild |
+| `GET /api/v1/guard/live/<id>/frame` | anfragender Elternteil | aktuelles Bild abholen | – |
+
+Regeln, Status, Anfragen und Befehle laufen über den normalen Abgleich (`/api/v1/sync`) und die Push-Benachrichtigungen (ntfy).
+
+**Vorgeschalteter Reverse-Proxy** (nginx, Nginx Proxy Manager, Traefik, OPNsense …): Die Live-Ansicht schickt Bilder bis 800 KB per `PUT`. Der mitgelieferte Caddy hat keine Größengrenze. Bei nginx muss `client_max_body_size` mindestens `1m` sein (nginx-Standard; für Fotos und Videos in der Galerie besser deutlich mehr, z. B. `200m`). Weitere Anpassungen sind nicht nötig.
+
+**Protokoll**
+
+| Aufgabe | Mit Docker (im Ordner `/opt/familyplaner/deploy`) | Ohne Docker |
+|---|---|---|
+| Meldungen zum Kinderschutz | `sudo docker compose logs server \| grep -i -E "kinderger\|guard"` | `sudo journalctl -u familyplaner \| grep -i -E "kinderger\|guard"` |
+| Anfragen an die Schnittstellen (Caddy) | `sudo docker compose logs caddy \| grep /guard/` | `sudo journalctl -u caddy \| grep /guard/` |
+
+**PIN-Sperre aufheben, Live-Sitzungen beenden**
+
+Fehlversuche der Eltern-PIN und laufende Live-Sitzungen liegen nur im Arbeitsspeicher des Servers. Ein Neustart des Servers hebt alle PIN-Sperren auf und beendet alle Live-Sitzungen (Regeln, Freigaben und Anfragen bleiben erhalten):
+
+| Mit Docker | Ohne Docker |
+|---|---|
+| `sudo docker compose restart server` | `sudo systemctl restart familyplaner` |
+
+Eine vergessene PIN wird nicht auf dem Server zurückgesetzt, sondern in der Eltern-App neu festgelegt (*Kindergeräte → Eltern-PIN*). Sie ist nur als Hash gespeichert und kann nicht ausgelesen werden.
+
+**Gespeicherte Daten**
+
+Alles liegt verschlüsselt in der Tabelle `records` (Typen `guard_rules`, `guard_status`, `guard_request`, `guard_command`, `guard_settings`) und ist in der normalen Sicherung (Abschnitt 9) enthalten. Live-Bilder werden nicht gespeichert. Anzahl der Einträge ansehen (nur lesend):
+
+Mit Docker:
+```bash
+cd /opt/familyplaner/deploy
+sudo docker compose exec db psql -U familyplaner -d familyplaner -c "SELECT record_type, count(*), max(to_timestamp(updated_at/1000)) AS zuletzt FROM records WHERE record_type LIKE 'guard_%' AND NOT deleted GROUP BY record_type;"
+```
+
+Ohne Docker:
+```bash
+sudo runuser -u postgres -- psql -d familyplaner -c "SELECT record_type, count(*), max(to_timestamp(updated_at/1000)) AS zuletzt FROM records WHERE record_type LIKE 'guard_%' AND NOT deleted GROUP BY record_type;"
+```
+
+`guard_status` „zuletzt“ zeigt, wann sich zuletzt ein Kindgerät gemeldet hat.
+
+**Notfälle**
+
+| Lage | Was tun |
+|---|---|
+| Kind ist ausgesperrt, Eltern-Handy nicht greifbar | Anderer Elternteil: *Kindergeräte → Kind → Entsperren*. Oder am Kindgerät die Eltern-PIN eingeben. Telefon und Notruf gehen immer. |
+| Alle Eltern-Handys weg | Passwort eines Elternteils zurücksetzen (Abschnitt 6, `reset-password`), auf einem neuen Handy anmelden, dann Kind → *Mehr → Kinderschutz aktiv* aus. |
+| Kindgerät verloren oder gestohlen | Eltern-App: *Gerät → Klingeln* zum Wiederfinden, *Sperren*. Danach das Gerät des Kindes abmelden: `familyplaner-admin logout-member <mitglieds-id>` (meldet **alle** Geräte des Kindes ab, Abschnitt 6) oder in der App *Mehr → Angemeldete Geräte*. |
+| Kind verlässt die Familie | Vorher Kinderschutz pausieren, dann `remove-member` (Abschnitt 6). Die Geräte des Kindes werden abgemeldet; seine Kinderschutz-Einträge bleiben in der Datenbank, wirken aber nicht mehr. |
+| Server war lange aus | Kindgeräte arbeiten mit den zuletzt bekannten Regeln weiter. Die PIN-Freigabe geht erst wieder, wenn der Server läuft. |

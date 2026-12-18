@@ -439,10 +439,12 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 Ohne diesen Schritt lässt sich der Schutz von einem geschickten Kind abschalten (Eltern werden dann benachrichtigt). Als Geräteeigentümer setzt der Familyplaner zusätzlich: gesperrte Apps werden **pausiert** (lassen sich gar nicht öffnen), **nicht deinstallierbar**, **kein abgesicherter Modus und kein Zurücksetzen** über die Einstellungen, auf Wunsch **keine App-Installationen** und **Kamera aus** (*Kind → Mehr*). Dafür muss das Kindgerät **zurückgesetzt** und **ohne Google-Konto** eingerichtet werden (Konten erst danach hinzufügen), dann am PC:
 
 ```
-adb shell dpm set-device-owner de.reuschlerit.familyplaner/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver
+adb shell dpm set-device-owner de.reuschlerit.familyplaner.debug/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver
 ```
 
-(Bei einer Debug-APK `de.reuschlerit.familyplaner.debug/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver`.) Wieder entfernen: im Familyplaner Kinderschutz pausieren und das Gerät zurücksetzen.
+(Die APK aus dem Repository ist eine Debug-Version; bei einer selbst signierten Release-Version ohne `.debug`.) Wieder entfernen: im Familyplaner Kinderschutz pausieren und das Gerät zurücksetzen.
+
+**Ausführliche Schritt-für-Schritt-Anleitung für beide Varianten, inklusive aller Rechte per `adb`: [Kindergeraete.md](Kindergeraete.md).**
 
 **App-Anrufe an der Smartwatch (0.12.2)**
 

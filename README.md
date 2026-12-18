@@ -4,7 +4,7 @@ Endlich nur noch eine App für alles. Egal ob Einkauf, Essenplanung, Stundenplan
 
 Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns: eine **Android-App** und ein **eigener Linux-Server** zu Hause. Alle Daten bleiben auf eurem Server.
 
-**Einrichtung und Bedienung Schritt für Schritt: [Anleitung.md](Anleitung.md)** · Änderungen je Version: [UPDATE.md](UPDATE.md)
+**Einrichtung und Bedienung Schritt für Schritt: [Anleitung.md](Anleitung.md)** · Kindergeräte einrichten: [Kindergeraete.md](Kindergeraete.md) · Änderungen je Version: [UPDATE.md](UPDATE.md)
 
 <p>
   <img src="docs/screenshots/start.png" width="200" alt="Startseite für Eltern">
