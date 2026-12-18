@@ -296,7 +296,7 @@ fun GuardChildScreen(nav: NavHostController, memberId: String, vm: GuardViewMode
                 GuardTab.OVERVIEW -> OverviewTab(vm, rules, st, requests.filter { it.data.memberId == memberId })
                 GuardTab.TIMES -> TimesTab(vm, rules)
                 GuardTab.APPS -> AppsTab(vm, rules, st)
-                GuardTab.DEVICE -> DeviceTab(nav, vm, memberId, st, commands.filter { it.data.memberId == memberId }.sortedByDescending { it.data.createdAt })
+                GuardTab.DEVICE -> DeviceTab(nav, vm, memberId, rules, st, commands.filter { it.data.memberId == memberId }.sortedByDescending { it.data.createdAt })
                 GuardTab.MORE -> MoreTab(vm, rules, st)
             }
         }
@@ -319,6 +319,7 @@ private fun OverviewTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatus
                 Text(Guard.minutesText(used) + (limit?.let { " von ${Guard.minutesText(it + extra)}" } ?: ""), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 if (limit != null) LinearProgressIndicator(progress = { (used.toFloat() / (limit + extra).coerceAtLeast(1)).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
                 val state = when {
+                    r.screenLocked -> "🔒 Bildschirm gesperrt – nur mit Eltern-PIN"
                     !r.enabled -> "Kinderschutz pausiert"
                     unlocked != null -> "🔓 Frei bis ${Instant.ofEpochMilli(unlocked).atZone(ZoneId.systemDefault()).format(timeFmt)}"
                     r.locked -> "🔒 Gesperrt"
@@ -574,7 +575,7 @@ private fun AppRuleDialog(app: InstalledApp, rule: AppRule?, onDismiss: () -> Un
 }
 
 @Composable
-private fun DeviceTab(nav: NavHostController, vm: GuardViewModel, memberId: String, st: DeviceStatusData?, commands: List<Item<GuardCommandData>>) {
+private fun DeviceTab(nav: NavHostController, vm: GuardViewModel, memberId: String, r: DeviceRulesData, st: DeviceStatusData?, commands: List<Item<GuardCommandData>>) {
     var messageOpen by remember { mutableStateOf(false) }
     var volume by remember(st?.volume) { mutableStateOf((st?.volume ?: 50).toFloat()) }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -597,7 +598,12 @@ private fun DeviceTab(nav: NavHostController, vm: GuardViewModel, memberId: Stri
             FpCard {
                 Text("Bildschirm", style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { vm.command(memberId, GuardCommandKind.LOCK_SCREEN) }) { Icon(Icons.Default.ScreenLockPortrait, null); Spacer(Modifier.width(4.dp)); Text("Sperren") }
+                    if (r.screenLocked) Button(onClick = { vm.saveRules(r.copy(screenLocked = false), "Bildschirm entsperrt ✓") }) {
+                        Icon(Icons.Default.LockOpen, null); Spacer(Modifier.width(4.dp)); Text("Entsperren")
+                    } else OutlinedButton(onClick = {
+                        vm.saveRules(r.copy(screenLocked = true), "Gesperrt 🔒 – entsperren nur mit Eltern-PIN")
+                        vm.command(memberId, GuardCommandKind.LOCK_SCREEN)
+                    }) { Icon(Icons.Default.ScreenLockPortrait, null); Spacer(Modifier.width(4.dp)); Text("Sperren") }
                     OutlinedButton(onClick = { messageOpen = true }) { Icon(Icons.Default.Message, null); Spacer(Modifier.width(4.dp)); Text("Nachricht") }
                     OutlinedButton(onClick = { vm.command(memberId, GuardCommandKind.RING) }) { Icon(Icons.Default.NotificationsActive, null); Spacer(Modifier.width(4.dp)); Text("Klingeln") }
                 }

@@ -56,8 +56,23 @@ class AppUpdater @Inject constructor(
     private val prefs = context.getSharedPreferences("app_update", Context.MODE_PRIVATE)
     private val file get() = File(File(context.cacheDir, "updates").apply { mkdirs() }, "Familyplaner-update.apk")
 
+    /**
+     * Im Hintergrund (SyncWorker, alle 15 Minuten): nachsehen und auf verwalteten Geräten gleich hier laden und
+     * installieren – innerhalb des Workers, damit Android den Download nicht mittendrin beendet.
+     */
+    suspend fun checkInBackground() {
+        val owner = de.reuschlerit.familyplaner.kiosk.Kiosk.isDeviceOwner(context)
+        check(autoDownload = false)
+        if (!owner) return
+        when (_state.value) {
+            is State.Available, is State.Failed -> download()
+            is State.Ready -> install()
+            else -> {}
+        }
+    }
+
     /** Beim Start und regelmäßig aufrufen. */
-    suspend fun check() {
+    suspend fun check(autoDownload: Boolean = true) {
         val info = runCatching { api.appUpdate() }.getOrNull()
         if (info == null || info.versionCode <= BuildConfig.VERSION_CODE) {
             if (_state.value !is State.Downloading) _state.value = State.Idle
@@ -66,7 +81,11 @@ class AppUpdater @Inject constructor(
         }
         if (_state.value is State.Downloading || _state.value is State.Ready) return
         _state.value = State.Available(info)
-        if (prefs.getInt("notified", 0) < info.versionCode) {
+        // Verwaltete Geräte (Kindgerät Variante 2, Infoscreen): Update sofort laden und still installieren –
+        // auch bei „Keine Apps installieren“ (siehe installSilently), ohne dass jemand tippen muss (0.14.2).
+        if (autoDownload && de.reuschlerit.familyplaner.kiosk.Kiosk.isDeviceOwner(context)) { startDownload(); return }
+        // Verwaltete Geräte installieren selbst – dort keine Benachrichtigung „bitte herunterladen“
+        if (!de.reuschlerit.familyplaner.kiosk.Kiosk.isDeviceOwner(context) && prefs.getInt("notified", 0) < info.versionCode) {
             prefs.edit().putInt("notified", info.versionCode).apply()
             notify(info)
         }
@@ -113,6 +132,16 @@ class AppUpdater @Inject constructor(
     }
 
     private fun installSilently() {
+        // Kindgerät mit „Keine Apps installieren“: Die Sperre gilt auch für das eigene Update. Als Geräteeigentümer
+        // heben wir sie nur für diese Installation auf; die neue App (bzw. der Kinderschutz nach spätestens
+        // 30 Sekunden) setzt sie gleich wieder (0.14.1).
+        de.reuschlerit.familyplaner.guard.GuardEngine.selfUpdateUntil = System.currentTimeMillis() + 3 * 60_000L
+        runCatching {
+            val dpm = context.getSystemService(android.app.admin.DevicePolicyManager::class.java)
+            val admin = android.content.ComponentName(context, de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver::class.java)
+            dpm.clearUserRestriction(admin, android.os.UserManager.DISALLOW_INSTALL_APPS)
+            dpm.clearUserRestriction(admin, android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
+        }
         val installer = context.packageManager.packageInstaller
         val params = android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             .apply { setAppPackageName(context.packageName) }

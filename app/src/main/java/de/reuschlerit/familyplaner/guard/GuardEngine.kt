@@ -90,6 +90,10 @@ object GuardEngine {
         app = context.applicationContext
         this.sync = sync; this.api = api; this.store = store; this.account = account; this.scope = scope
         channels(app)
+        runCatching {
+            val f = android.content.IntentFilter().apply { addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_ON) }
+            androidx.core.content.ContextCompat.registerReceiver(app, screenReceiver, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         scope.launch {
             store.session.map { it?.memberId }.distinctUntilChanged().collectLatest { mid ->
                 memberId = mid
@@ -113,6 +117,7 @@ object GuardEngine {
                     while (true) {
                         delay(30_000)
                         if (_rules.value?.enabled == true) { applyOwnerPolicies(); evaluate(); warnSoon() }
+                        else if (_rules.value?.screenLocked == true) evaluate()
                         if (_rules.value != null && System.currentTimeMillis() - lastStatusAt > 10 * 60_000L) reportStatus()
                     }
                 }
@@ -202,11 +207,23 @@ object GuardEngine {
 
     private fun evaluate() {
         _tick.value = System.currentTimeMillis()
-        foreground?.let { check(it) }
+        val fg = foreground
+        // Bildschirmsperre: auch ohne bekannte Vordergrund-App (z. B. direkt nach dem Entsperren) sofort sperren
+        if (_rules.value?.screenLocked == true && (fg == null || isLauncher(fg)) && !GuardBlockActivity.visible) {
+            val now = System.currentTimeMillis()
+            if (lastBlock?.let { now - it.second < 3_000 } != true) { lastBlock = "" to now; GuardBlockActivity.show(app, null, null, Guard.Reason.SCREEN_LOCKED) }
+            return
+        }
+        fg?.let { check(it) }
+    }
+
+    /** Bildschirm an bzw. entsperrt: Sperren sofort prüfen (wichtig für „Bildschirm sperren“). */
+    private val screenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { if (_rules.value?.let { it.enabled || it.screenLocked } == true) evaluate() }
     }
 
     private fun check(pkg: String) {
-        if (_rules.value?.enabled != true) return
+        if (_rules.value?.let { it.enabled || it.screenLocked } != true) return
         val d = decide(pkg)
         if (d.allowed) return
         val now = System.currentTimeMillis()
@@ -253,6 +270,9 @@ object GuardEngine {
     private val ownerRestrictions = listOf(UserManager.DISALLOW_SAFE_BOOT, UserManager.DISALLOW_FACTORY_RESET, UserManager.DISALLOW_INSTALL_APPS,
         UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
 
+    /** Eigenes App-Update läuft: so lange „Keine Apps installieren“ nicht wieder setzen (siehe AppUpdater). */
+    @Volatile var selfUpdateUntil = 0L
+
     /** Als Geräteeigentümer: gesperrte Apps anhalten, Deinstallation/Zurücksetzen verhindern. */
     private fun applyOwnerPolicies() {
         if (!isDeviceOwner()) return
@@ -269,8 +289,9 @@ object GuardEngine {
             fun restrict(key: String, on: Boolean) = if (on) d.addUserRestriction(a, key) else d.clearUserRestriction(a, key)
             restrict(UserManager.DISALLOW_SAFE_BOOT, r.blockReset)
             restrict(UserManager.DISALLOW_FACTORY_RESET, r.blockReset)
-            restrict(UserManager.DISALLOW_INSTALL_APPS, r.blockInstall)
-            restrict(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, r.blockInstall)
+            val selfUpdate = System.currentTimeMillis() < selfUpdateUntil
+            restrict(UserManager.DISALLOW_INSTALL_APPS, r.blockInstall && !selfUpdate)
+            restrict(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, r.blockInstall && !selfUpdate)
             d.setCameraDisabled(a, r.cameraDisabled)
             prefs().edit().putStringSet("suspended", blocked).putBoolean("ownerApplied", true).apply()
         }
@@ -411,8 +432,10 @@ object GuardEngine {
             GuardCommandKind.RING -> { GuardRing.start(app, from); true to "Klingelt 30 Sekunden." }
             GuardCommandKind.LOCK_SCREEN -> {
                 val d = dpm()
-                if (d.isAdminActive(admin())) { d.lockNow(); true to "Bildschirm gesperrt." }
-                else false to "Geräteadministrator ist auf dem Kindgerät nicht eingeschaltet."
+                // Die Sperre selbst steht in den Regeln (screenLocked); lockNow schaltet nur zusätzlich den Bildschirm aus.
+                val off = d.isAdminActive(admin()) && runCatching { d.lockNow() }.isSuccess
+                evaluate()
+                true to (if (off) "Bildschirm gesperrt – entsperren nur mit Eltern-PIN." else "Gesperrt – entsperren nur mit Eltern-PIN (Bildschirm bleibt an, Geräteadministrator fehlt).")
             }
             GuardCommandKind.MESSAGE -> {
                 val text = c.text?.ifBlank { null } ?: return false to "Keine Nachricht."

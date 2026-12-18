@@ -398,7 +398,21 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.0
+### 4.3 Neu in Version 0.8.0 bis 0.14.2
+
+**Kindergeräte und Infoscreens aktualisieren sich selbst (0.14.2)**
+
+- Liegt nach `sudo familyplaner-update` eine neue App auf dem Server, laden **Kindergeräte mit Geräteeigentümer (Variante 2)** und **verwaltete Infoscreens** sie selbst und installieren sie ohne Rückfrage. „Keine Apps installieren“ gilt dafür nicht: Die Sperre wird nur für das eigene Update aufgehoben und danach wieder gesetzt.
+- Die App prüft dafür alle 15 Minuten im Hintergrund (auch ohne geöffnete App) und sofort, wenn die Push-Meldung „Neue Version“ ankommt.
+- Alle anderen Handys bekommen weiterhin einmal je Version die Benachrichtigung und installieren mit *Herunterladen und installieren*. Diese Benachrichtigung kommt jetzt auch ohne Push spätestens nach 15 Minuten.
+- Kindergeräte nach Variante 1 (ohne Geräteeigentümer) brauchen beim Update weiterhin einmal *Installieren* am Gerät; das verlangt Android.
+
+**Bildschirmsperre mit Eltern-PIN, Absturz auf Android 13 behoben, Anruf-Hinweis nach Updates (0.14.1)**
+
+- **Bildschirm sperren:** *Kindergeräte → Kind → Gerät → Sperren* sperrt das Kindgerät, bis die Eltern-PIN eingegeben wird. Das Kind kommt nach dem Entsperren der Android-Sperre nur bis zum Familyplaner-Sperrbildschirm. Erlaubt bleiben Telefon, Notruf und der Familyplaner. Eltern entsperren mit **Entsperren** in der Eltern-App oder am Kindgerät mit der PIN. Details: Kindergeraete.md.
+- **Absturz behoben:** Auf Handys mit Android 13 und älter stürzte die App ab, sobald jemand einen Status (z. B. „ist auf dem Heimweg“) gesetzt hatte und die Kinder-Startseite „Wo ist …?“ zeigte.
+- **Anruf-Hinweis nach jedem Update:** Android setzt „Vollbild-Benachrichtigungen“ bei jedem App-Update außerhalb des Play Store zurück. Das lässt sich nicht verhindern. Ab 0.14.1 empfiehlt die App stattdessen **„Über anderen Apps einblenden“**: Das bleibt bei Updates erhalten und öffnet den Anrufbildschirm auch bei gesperrtem Handy. Ist es erlaubt, erscheint der Hinweis nicht mehr.
+- **Updates trotz „Keine Apps installieren“:** Diese Sperre (Variante 2) blockierte bisher auch die Updates des Familyplaners selbst. Ab 0.14.1 hebt die App sie nur für ihr eigenes Update kurz auf und setzt sie danach wieder. **Einmalig für das Update auf 0.14.1:** in der Eltern-App beim Kind *Mehr → Keine Apps installieren* ausschalten, das Update am Kindgerät installieren lassen und den Schalter wieder einschalten.
 
 **Startseite frei gestalten, Zutaten auswählen, Rezept aus dem Essensplan, Push bei neuer Version (0.14.0)**
 
@@ -661,7 +675,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 - Die Dauerverbindung startet beim ersten Öffnen nach dem Update und nach jedem Neustart des Handys von selbst.
 - Ein- und ausschalten: *Mehr → Benachrichtigungen → Selbsttest → Dauerverbindung für Anrufe* (Standard an).
 - **Wichtig:** Den Familyplaner von der **Akku-Optimierung ausnehmen**, sonst trennt Android die Verbindung im Ruhezustand. Die Startseite zeigt dazu einen Hinweis mit Knopf *Ausnehmen*. Bei Samsung zusätzlich: *Einstellungen → Akku → Hintergrundnutzungslimits*, Familyplaner nicht unter „Schlafende Apps“ oder „Tief schlafende Apps“.
-- Ist „Vollbild-Benachrichtigungen“ für den Familyplaner aus (Android 14+), zeigt die Startseite ebenfalls einen Hinweis; sonst erscheint ein Anruf bei gesperrtem Handy nur als kleine Benachrichtigung.
+- Sind weder „Vollbild-Benachrichtigungen“ (Android 14+) noch „Über anderen Apps einblenden“ erlaubt, zeigt die Startseite einen Hinweis; sonst erscheint ein Anruf nur als kleine Benachrichtigung. Android setzt „Vollbild-Benachrichtigungen“ bei jedem App-Update außerhalb des Play Store zurück. „Über anderen Apps einblenden“ bleibt erhalten und reicht für den Anrufbildschirm, auch über dem Sperrbildschirm (ab 0.14.1).
 
 **Infoscreen: Kacheln, Karte, Anrufe, Stundenplan, Abhaken (0.8.8)**
 
@@ -1045,6 +1059,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Nach jedem App-Update erscheint „Anrufbildschirm ist ausgeschaltet“ | Android setzt „Vollbild-Benachrichtigungen“ bei Updates außerhalb des Play Store zurück. Ab 0.14.1 einmal **„Über anderen Apps einblenden“** erlauben (Knopf im Hinweis), danach kommt der Hinweis nicht mehr. |
+| Kind entsperrt das Handy nach „Sperren“ einfach wieder | Ab 0.14.1 bleibt der Familyplaner-Sperrbildschirm, bis die Eltern-PIN eingegeben wird. Am Kindgerät müssen die Bedienungshilfe „Familyplaner Kinderschutz“ und „Über anderen Apps einblenden“ an sein (*Kindergeräte → Einrichtung*). |
+| Kindgerät installiert das Familyplaner-Update nicht („User restriction prevents installing“) | „Keine Apps installieren“ ist an. Bis 0.14.0 blockierte das auch das eigene Update: einmal ausschalten, Update installieren, wieder einschalten. Ab 0.14.1 klappt das Update von selbst. |
+| App stürzt auf dem Kindgerät beim Öffnen ab (Android 13 oder älter) | Behoben in 0.14.1 (Status-Anzeige „Wo ist …?“). App aktualisieren. |
 | Keine Benachrichtigung „Neue Familyplaner-Version“ | Kommt erst ab 0.14.0 und nur, wenn die App auf dem Handy älter ist als die auf dem Server. ntfy muss eingerichtet sein (Startseite zeigt sonst „Push fehlt“). Unter *Benachrichtigungen → System* prüfen, ob „Neue App-Version“ an ist. |
 | Startseite zeigt nach dem Update nur noch kleine Symbole | Neuer Standard ab 0.14.0. *Kacheln anordnen und Darstellung wählen* → „Alle Kacheln als“ bzw. je Kachel die alte Darstellung (Kachel, Breit, Mit Inhalt) wählen. |
 | Kind hat ein neues Handy und soll sein bisheriges Konto behalten | *Familienmitglieder* → QR-Symbol **Erneut einladen** (Bisherige Geräte abmelden an) → am neuen Handy mit dem Code beitreten, Namen leer lassen. |
@@ -1067,6 +1085,19 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.14.1)
+
+- Die Bildschirmsperre braucht am Kindgerät die Bedienungshilfe „Familyplaner Kinderschutz“. Ist sie aus, wirkt nur die normale Android-Sperre. Der Familyplaner meldet das den Eltern als „Kinderschutz ausgeschaltet“.
+- Während der Bildschirmsperre bleibt der Familyplaner selbst nutzbar (SOS, Anrufe, Chat mit den Eltern).
+- Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
+- „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
+- Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.14.2)
+
+- Das automatische Update braucht Internet am Kindgerät bzw. Infoscreen. Android führt die Prüfung im Hintergrund etwa alle 15 Minuten aus, bei Akku-Sparmodus auch seltener.
+- Während des Updates startet die App neu; ein laufender Anruf auf dem Kindgerät bricht dabei ab.
 
 ### Bekannte Einschränkungen (Version 0.14.0)
 

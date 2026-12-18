@@ -71,8 +71,9 @@ data class MemberStatusData(
     /** Danach gilt der Status als abgelaufen (null = bis Tagesende). */
     val until: Long? = null,
 ) {
+    // Kein LocalDate.ofInstant: das gibt es auf Android erst ab Version 14 (Absturz auf dem Kindgerät, 0.14.1).
     fun isCurrent(now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Boolean {
-        val end = until ?: LocalDate.ofInstant(java.time.Instant.ofEpochMilli(setAt), zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = until ?: java.time.Instant.ofEpochMilli(setAt).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
         return now in setAt..end
     }
 

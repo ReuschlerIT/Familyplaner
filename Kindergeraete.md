@@ -107,7 +107,7 @@ Am Kindgerät **Kindergeräte → Mein Handy** öffnen. Unten steht **Einrichtun
 |---|---|---|
 | **Bedienungshilfe „Familyplaner Kinderschutz“** | Erkennt sofort, welche App geöffnet wird, und legt bei Bedarf den Sperrbildschirm darüber. Liest **keine** Bildschirminhalte und keine Eingaben. | In der Liste *Installierte Apps / Heruntergeladene Apps* → „Familyplaner Kinderschutz“ → einschalten → bestätigen. Geht das nicht: C.4. |
 | **Nutzungszugriff** | Misst die Bildschirmzeit (aus Androids eigener Nutzungsstatistik). | Familyplaner in der Liste antippen → „Zugriff auf Nutzungsdaten zulassen“. |
-| **Geräteadministrator** | Für **Bildschirm sperren** aus der Ferne und als Hürde gegen das Abschalten/Deinstallieren. | „Diese App zur Geräteverwaltung aktivieren“ bestätigen. |
+| **Geräteadministrator** | Schaltet bei **Bildschirm sperren** den Bildschirm aus und ist eine Hürde gegen das Abschalten/Deinstallieren. Die Sperre mit Eltern-PIN (ab 0.14.1) wirkt auch ohne ihn, dann bleibt der Bildschirm an. | „Diese App zur Geräteverwaltung aktivieren“ bestätigen. |
 | **Bitte-nicht-stören-Zugriff** | Damit **Lautlos** geht. Ohne ihn schaltet „Lautlos“ nur auf Vibration. | Familyplaner einschalten → zulassen. |
 | **Über anderen Apps einblenden** | Damit der Sperrbildschirm sofort erscheint. | Schalter einschalten. |
 
@@ -246,6 +246,16 @@ Eltern-App → **Kindergeräte** → Kind → Reiter **Mehr** → **Nur als Ger�
 Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“, Sperrzeit, Zeit aufgebraucht, „Jetzt sperren“) von Android **pausiert**: Ihr Symbol wird grau und sie lassen sich nicht öffnen. Apps auf *Immer erlaubt*, Telefon und Familyplaner bleiben nutzbar. Sobald die Sperre endet, hebt der Familyplaner die Pause automatisch auf (spätestens nach 30 Sekunden).
 
 ---
+
+### Bildschirm sperren mit Eltern-PIN (ab 0.14.1)
+
+- Eltern-App → Kindergeräte → Kind → **Gerät** → **Sperren**.
+- Das Kindgerät schaltet den Bildschirm aus (mit Geräteadministrator). Entsperrt das Kind die Android-Sperre, erscheint sofort der Familyplaner-Sperrbildschirm über allen Apps, auch über „Immer erlaubt“-Apps.
+- **Entsperren:** am Kindgerät **🔑 Eltern-PIN eingeben** → *Entsperren*, oder in der Eltern-App **Entsperren** bzw. eine Bitte „Entsperren“ des Kindes annehmen. Die PIN hebt die Sperre ganz auf, ohne Zeitlimit.
+- Erreichbar bleiben: Telefon und Notruf sowie der Familyplaner selbst (SOS, Anrufe zu den Eltern).
+- Die Sperre gilt auch, wenn der Kinderschutz pausiert ist. Sie braucht die Bedienungshilfe „Familyplaner Kinderschutz“ und „Über anderen Apps einblenden“.
+
+> **Updates bei „Keine Apps installieren“:** Ab 0.14.1 hebt der Familyplaner die Sperre nur für sein eigenes Update kurz auf (höchstens 3 Minuten). Ab 0.14.2 lädt und installiert das Kindgerät (Variante 2) neue Versionen vom Server **von selbst**, ohne Tippen. Bis 0.14.0 blockierte die Sperre auch das eigene Update. Für den Sprung von 0.14.0 oder älter den Schalter deshalb einmal aus- und nach dem Update wieder einschalten.
 
 ## Teil E – Wechsel, Pause und Entfernen
 

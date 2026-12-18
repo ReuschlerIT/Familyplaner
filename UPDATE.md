@@ -1,3 +1,62 @@
+# Update: Version 0.14.2
+
+Datum: 18. Dezember 2026 · Kindergeräte und Infoscreens aktualisieren sich selbst, README überarbeitet
+
+## Deutsch
+
+### Neu
+- **Automatische Updates auf verwalteten Geräten:** Kindergeräte mit Geräteeigentümer und Infoscreens laden neue Versionen vom Server selbst und installieren sie still, auch bei „Keine Apps installieren“.
+- Die App prüft alle 15 Minuten im Hintergrund auf eine neue Version; die Update-Benachrichtigung kommt so auch ohne Push.
+- README mit vollständiger, nach Themen geordneter Übersicht aller Funktionen.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden. Nicht getestet: automatisches Update am Kindgerät (braucht eine neuere Version auf dem Server).
+
+## English
+
+Version 0.14.2 (18 December 2026):
+- Managed child devices and info screens download and install new versions from the server on their own, even when app installs are blocked.
+- Background check for new versions every 15 minutes. README overview rewritten.
+
+## Français
+
+Version 0.14.2 (18 décembre 2026) :
+- Les appareils enfants gérés et les écrans d’information téléchargent et installent eux-mêmes les nouvelles versions, même si l’installation d’applications est bloquée.
+- Vérification en arrière-plan toutes les 15 minutes. Présentation du README remaniée.
+
+---
+
+# Update: Version 0.14.1
+
+Datum: 18. Dezember 2026 · Bildschirmsperre mit Eltern-PIN, Absturz auf Android 13 behoben, Anruf-Hinweis nach Updates
+
+## Deutsch
+
+### Neu und behoben
+- **Bildschirm sperren** am Kindgerät gilt jetzt, bis die Eltern-PIN eingegeben wird; das Kind kann die Sperre nicht mehr einfach aufheben. Eltern können auch aus der Eltern-App entsperren.
+- **Absturz behoben:** Auf Android 13 und älter stürzte die App ab, sobald ein Status gesetzt war („Wo ist …?“ auf der Kinder-Startseite).
+- **Anruf-Hinweis:** Android setzt „Vollbild-Benachrichtigungen“ bei jedem Update zurück. Die App empfiehlt jetzt „Über anderen Apps einblenden“, das erhalten bleibt; dann erscheint kein Hinweis mehr.
+- **Kindgerät-Updates:** „Keine Apps installieren“ blockiert das Familyplaner-Update nicht mehr. Für das Update auf 0.14.1 den Schalter einmal kurz ausschalten.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden (neu: Bildschirmsperre, Status bis Tagesende). Absturz-Fix auf dem Kindgerät (Android 13) geprüft.
+
+## English
+
+Version 0.14.1 (18 December 2026):
+- Remote screen lock on a child device now stays until the parent PIN is entered.
+- Fixed a crash on Android 13 and older when a member status was set.
+- Call screen hint: recommends "Display over other apps", which survives app updates.
+
+## Français
+
+Version 0.14.1 (18 décembre 2026) :
+- Le verrouillage à distance de l’appareil de l’enfant reste actif jusqu’à la saisie du code PIN parental.
+- Correction d’un plantage sous Android 13 et versions antérieures lorsqu’un statut était défini.
+- Écran d’appel : l’application recommande « Afficher par-dessus les autres applications », conservé lors des mises à jour.
+
+---
+
 # Update: Version 0.14.0
 
 Datum: 18. Dezember 2026 · Startseite frei gestalten, Zutaten auswählen, Rezept aus dem Essensplan, Push bei neuer Version

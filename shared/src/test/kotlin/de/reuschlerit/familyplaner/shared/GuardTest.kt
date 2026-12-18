@@ -69,4 +69,30 @@ class GuardTest {
         assertTrue(Guard.validPin("12345678"))
         assertEquals("1 Std. 30 Min.", Guard.minutesText(90))
     }
+
+    /** 0.14.1: Bildschirmsperre gilt für alles (auch „Immer erlaubt“, auch pausiert) und endet mit der Eltern-PIN. */
+    @Test
+    fun screenLock() {
+        val r = DeviceRulesData("kind", apps = listOf(AppRule("phone", mode = AppMode.ALWAYS)), screenLocked = true)
+        assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(r, "phone", mon, ms, 0).reason)
+        assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(r, null, mon, ms, 0).reason)
+        assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(r.copy(enabled = false), "browser", mon, ms, 0).reason)
+        val granted = r.copy(grants = listOf(Grant(GrantKind.UNLOCK_UNTIL, until = ms + 60_000, at = ms)))
+        assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(granted, "browser", mon, ms, 0).reason, "alte Freigabe hebt die Sperre nicht auf")
+        val unlocked = Guard.pinUnlock(r, "com.game", 30, mon.toLocalDate(), ms)
+        assertFalse(unlocked.screenLocked)
+        assertTrue(unlocked.grants.isEmpty(), "keine befristete Freigabe, nur Sperre weg")
+        assertTrue(Guard.decide(unlocked, "browser", mon, ms, 0).allowed)
+    }
+
+    /** 0.14.1: Status „bis Tagesende“ ohne LocalDate.ofInstant (gibt es erst ab Android 14). */
+    @Test
+    fun statusUntilEndOfDay() {
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        val set = java.time.ZonedDateTime.of(2027, 3, 1, 15, 0, 0, 0, zone).toInstant().toEpochMilli()
+        val s = MemberStatusData("m", "🏠", "ist zu Hause", set)
+        assertTrue(s.isCurrent(set + 8 * 3_600_000L, zone))
+        assertFalse(s.isCurrent(set + 10 * 3_600_000L, zone))
+    }
+
 }

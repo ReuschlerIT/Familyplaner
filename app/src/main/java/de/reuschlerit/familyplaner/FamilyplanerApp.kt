@@ -99,6 +99,7 @@ class SyncWorker @AssistedInject constructor(
     private val sync: SyncRepository,
     private val importer: de.reuschlerit.familyplaner.data.CalendarImporter,
     private val location: de.reuschlerit.familyplaner.location.LocationSharing,
+    private val updater: de.reuschlerit.familyplaner.update.AppUpdater,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         // Laufender Abgleich mit dem Samsung-/Gerätekalender (Abschnitt 3.8)
@@ -106,6 +107,9 @@ class SyncWorker @AssistedInject constructor(
         sync.sync()
         // Sicherheitsnetz: Standort-Dienst läuft noch? Gepufferte Punkte senden.
         runCatching { location.refresh(); location.submit(null) }
+        // Neue App-Version auf dem Server? Verwaltete Geräte installieren sie von selbst, alle anderen bekommen
+        // einmal je Version eine Benachrichtigung – auch ohne Push und ohne die App zu öffnen (0.14.2).
+        runCatching { updater.checkInBackground() }
         return if (sync.status.value == null) Result.success() else Result.retry()
     }
 

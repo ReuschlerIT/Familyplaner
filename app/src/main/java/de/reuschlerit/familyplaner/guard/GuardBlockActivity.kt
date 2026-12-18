@@ -137,7 +137,8 @@ class GuardBlockActivity : ComponentActivity() {
         var askOpen by remember { mutableStateOf(false) }
         var info by remember { mutableStateOf<String?>(null) }
         val rules = GuardEngine.rules.collectAsState().value
-        val always = rules?.apps?.filter { it.mode == AppMode.ALWAYS }.orEmpty()
+        val screen = reason == Guard.Reason.SCREEN_LOCKED
+        val always = if (screen) emptyList() else rules?.apps?.filter { it.mode == AppMode.ALWAYS }.orEmpty()
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF312E81), Color(0xFF1E1B4B)))), contentAlignment = Alignment.Center) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(when (reason) { Guard.Reason.BLOCKED_TIME -> "🌙"; Guard.Reason.DAILY_LIMIT, Guard.Reason.APP_LIMIT -> "⏳"; else -> "🔒" }, fontSize = 72.sp)
@@ -151,7 +152,7 @@ class GuardBlockActivity : ComponentActivity() {
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { askOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("🙋 Mama oder Papa fragen") }
                 OutlinedButton(onClick = { pinOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("🔑 Eltern-PIN eingeben") }
-                OutlinedButton(onClick = { home() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Zum Startbildschirm") }
+                if (!screen) OutlinedButton(onClick = { home() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Zum Startbildschirm") }
                 Text("Immer erlaubt", color = Color.White.copy(alpha = .7f), modifier = Modifier.padding(top = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { runCatching { startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, label = { Text("📞 Telefon", color = Color.White) })
@@ -170,7 +171,7 @@ class GuardBlockActivity : ComponentActivity() {
             scope.launch {
                 val r = GuardEngine.pinUnlock(pin, if (onlyApp) pkg else null, minutes)
                 done(r.message ?: if (r.ok) null else "Falsche PIN.")
-                if (r.ok) { pinOpen = false; info = "Freigegeben ✓" }
+                if (r.ok) { pinOpen = false; info = if (screen) "Entsperrt ✓" else "Freigegeben ✓" }
             }
         }
         if (askOpen) AskDialog(onDismiss = { askOpen = false }) { kind, minutes, text ->
@@ -195,11 +196,13 @@ class GuardBlockActivity : ComponentActivity() {
                     Text("Mama oder Papa geben hier die PIN ein.", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
-                    Text("Wie lange freigeben?", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                    if (reason != Guard.Reason.SCREEN_LOCKED) {
+                        Text("Wie lange freigeben?", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                        }
                     }
-                    if (pkg != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (pkg != null && reason != Guard.Reason.SCREEN_LOCKED) Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(onlyApp, { onlyApp = it }); Text("Nur ${label ?: "diese App"}")
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -209,7 +212,7 @@ class GuardBlockActivity : ComponentActivity() {
                 TextButton(enabled = !busy && Guard.validPin(pin), onClick = {
                     busy = true; error = null
                     onSubmit(pin, minutes, onlyApp) { e -> busy = false; error = e; pin = "" }
-                }) { Text("Freigeben") }
+                }) { Text(if (reason == Guard.Reason.SCREEN_LOCKED) "Entsperren" else "Freigeben") }
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
         )

@@ -283,7 +283,9 @@ fun NotificationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, memb
                     // App-Anrufe: Anrufbildschirm statt nur Benachrichtigung
                     val fullScreen = remember(tick) { de.reuschlerit.familyplaner.call.CallNotifier.canFullScreen(context) }
                     val overlay = remember(tick) { Settings.canDrawOverlays(context) }
-                    StatusRow(fullScreen, "Anrufbildschirm bei gesperrtem Handy", if (fullScreen) "Erlaubt" else "Aus – Anrufe erscheinen nur als Benachrichtigung", if (fullScreen) null else "Erlauben") {
+                    StatusRow(fullScreen || overlay, "Anrufbildschirm bei gesperrtem Handy",
+                        if (fullScreen) "Erlaubt" else if (overlay) "Erlaubt über „Über anderen Apps einblenden“"
+                        else "Aus – Anrufe erscheinen nur als Benachrichtigung", if (fullScreen || overlay) null else "Erlauben") {
                         runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallNotifier.fullScreenSettings(context)) }
                     }
                     StatusRow(overlay, "Anrufbildschirm bei entsperrtem Handy", if (overlay) "Erlaubt" else "„Über anderen Apps einblenden“ erlauben, sonst nur Banner", if (overlay) null else "Erlauben") {

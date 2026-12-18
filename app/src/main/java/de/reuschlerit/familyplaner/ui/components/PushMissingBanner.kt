@@ -32,7 +32,10 @@ fun PushMissingBanner(modifier: Modifier = Modifier) {
         // Mit eigener Dauerverbindung ist ntfy nicht nötig; dafür muss die App von der Akku-Optimierung ausgenommen sein
         missing = !live && UnifiedPush.distributors(context).isEmpty()
         batteryBlocks = live && !context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
-        fullScreenOff = !de.reuschlerit.familyplaner.call.CallNotifier.canFullScreen(context)
+        // Android 14+ setzt „Vollbild-Benachrichtigungen“ bei jedem App-Update außerhalb des Play Store zurück.
+        // „Über anderen Apps einblenden“ bleibt dagegen erhalten und öffnet den Anrufbildschirm ebenfalls
+        // (auch über dem Sperrbildschirm) – dann ist keine Warnung nötig (0.14.1).
+        fullScreenOff = !de.reuschlerit.familyplaner.call.CallNotifier.canFullScreen(context) && !android.provider.Settings.canDrawOverlays(context)
         if (!missing && UnifiedPush.endpoint(context) == null) UnifiedPush.register(context)
         dnd = de.reuschlerit.familyplaner.call.CallNotifier.blockedByDnd(context)
         android.util.Log.i("FpPush", "Push-Verteiler fehlt: $missing, Bitte-nicht-stören blockiert Anrufe: $dnd")
@@ -68,9 +71,10 @@ fun PushMissingBanner(modifier: Modifier = Modifier) {
         WarnCard(
             modifier,
             "⚠ Anrufbildschirm ist ausgeschaltet",
-            "Bei gesperrtem Handy erscheint ein Anruf sonst nur als kleine Benachrichtigung. Bitte „Vollbild-Benachrichtigungen“ für den Familyplaner erlauben.",
+            "Ein Anruf erscheint sonst nur als kleine Benachrichtigung. Bitte „Über anderen Apps einblenden“ für den Familyplaner erlauben – " +
+                "das bleibt auch nach App-Updates erhalten.",
             "Erlauben",
-        ) { runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallNotifier.fullScreenSettings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        ) { runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallNotifier.overlaySettings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         return
     }
     if (!missing) return

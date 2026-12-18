@@ -80,6 +80,11 @@ data class DeviceRulesData(
     /** Gerät sofort gesperrt (nur „Immer erlaubt“-Apps). */
     val locked: Boolean = false,
     val lockMessage: String? = null,
+    /**
+     * 0.14.1: „Bildschirm sperren“ aus der Eltern-App – alles gesperrt (auch „Immer erlaubt“-Apps, außer Telefon/Notruf
+     * und Familyplaner), bis jemand die Eltern-PIN eingibt oder ein Elternteil entsperrt. Gilt auch bei pausiertem Kinderschutz.
+     */
+    val screenLocked: Boolean = false,
     val apps: List<AppRule> = emptyList(),
     /** Neu installierte Apps sind gesperrt, bis Eltern sie freigeben. */
     val newAppsBlocked: Boolean = false,
@@ -266,6 +271,7 @@ object Guard {
     enum class Reason(val label: String) {
         NONE(""),
         LOCKED("Dein Handy ist gerade gesperrt."),
+        SCREEN_LOCKED("Mama oder Papa haben dein Handy gesperrt. Entsperren nur mit der Eltern-PIN."),
         BLOCKED_TIME("Jetzt ist Sperrzeit."),
         DAILY_LIMIT("Deine Bildschirmzeit für heute ist aufgebraucht."),
         APP_LIMIT("Die Zeit für diese App ist für heute aufgebraucht."),
@@ -321,7 +327,9 @@ object Guard {
      * [pkg] = null prüft nur das Gerät (gesperrt, Sperrzeit, Zeit aufgebraucht).
      */
     fun decide(rules: DeviceRulesData?, pkg: String?, now: LocalDateTime, nowMs: Long, usedTotal: Int, usedApp: Int = 0): Decision {
-        if (rules == null || !rules.enabled) return Decision(true)
+        if (rules == null) return Decision(true)
+        if (rules.screenLocked) return Decision(false, Reason.SCREEN_LOCKED)
+        if (!rules.enabled) return Decision(true)
         val app = pkg?.let { p -> rules.apps.firstOrNull { it.pkg == p } }
         if (app?.mode == AppMode.ALWAYS) return Decision(true)
         if (unlockedUntil(rules, nowMs) != null) return Decision(true)
@@ -355,7 +363,7 @@ object Guard {
         val base = prune(rules, today, nowMs)
         return when (req.kind) {
             GuardRequestKind.MORE_TIME -> base.copy(grants = base.grants + Grant(GrantKind.EXTRA_MINUTES, date = today.toString(), minutes = m.coerceAtLeast(1), by = by, at = nowMs))
-            GuardRequestKind.UNLOCK -> base.copy(grants = base.grants + Grant(GrantKind.UNLOCK_UNTIL, until = nowMs + m.coerceAtLeast(1) * 60_000L, by = by, at = nowMs))
+            GuardRequestKind.UNLOCK -> base.copy(screenLocked = false, grants = base.grants + Grant(GrantKind.UNLOCK_UNTIL, until = nowMs + m.coerceAtLeast(1) * 60_000L, by = by, at = nowMs))
             GuardRequestKind.APP -> {
                 val pkg = req.pkg ?: return base
                 if (m == 0) {
@@ -376,6 +384,8 @@ object Guard {
     /** Freigabe mit Eltern-PIN am Kindgerät: alles oder nur eine App. */
     fun pinUnlock(rules: DeviceRulesData, pkg: String?, minutes: Int, today: LocalDate, nowMs: Long): DeviceRulesData {
         val base = prune(rules, today, nowMs)
+        // Bildschirmsperre: die PIN hebt sie ganz auf (keine befristete Freigabe nötig)
+        if (base.screenLocked) return base.copy(screenLocked = false)
         val until = nowMs + minutes.coerceIn(1, 24 * 60) * 60_000L
         val g = if (pkg != null) Grant(GrantKind.APP_UNTIL, pkg = pkg, until = until, by = "PIN", at = nowMs)
         else Grant(GrantKind.UNLOCK_UNTIL, until = until, by = "PIN", at = nowMs)

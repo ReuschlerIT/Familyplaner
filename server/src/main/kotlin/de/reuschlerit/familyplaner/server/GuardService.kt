@@ -129,6 +129,11 @@ class GuardService(
         val updated = Guard.pinUnlock(rules, pkg, minutes, today, now)
         val owner = sync.recordOwner(f, rulesId) ?: caller.memberId
         sync.systemUpsert(f, RecordTypes.GUARD_RULES, rulesId, owner, FamilyJson.encodeToString(DeviceRulesData.serializer(), updated))
+        if (rules.screenLocked) {
+            notifications.emit(f, parents(f), NotificationKind.GUARD_REQUEST, "🔑 Bildschirmsperre mit Eltern-PIN aufgehoben",
+                "Handy von ${name(f, caller.memberId)} ist wieder entsperrt.", "familyplaner://open/guard/${caller.memberId}", actorId = caller.memberId)
+            return GuardUnlockResult(true, message = "Entsperrt ✓")
+        }
         notifications.emit(f, parents(f), NotificationKind.GUARD_REQUEST, "🔑 Mit Eltern-PIN freigegeben",
             "Handy von ${name(f, caller.memberId)}: ${Guard.minutesText(minutes)} ${if (pkg != null) "für eine App" else "alles"} frei.",
             "familyplaner://open/guard/${caller.memberId}", actorId = caller.memberId)
