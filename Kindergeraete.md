@@ -247,6 +247,12 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 
 ---
 
+### „Immer erlaubt“ und Notruf auf dem Sperrbildschirm (ab 0.14.6)
+
+- Was auf dem Sperrbildschirm nutzbar ist, legt ihr fest: Apps mit **„Immer erlaubt“** erscheinen dort als Knöpfe und dürfen trotz Sperre laufen (Geräteeigentümer: im Sperrmodus freigeschaltet).
+- **Notruf 112 und Polizei 110** sind immer da, dazu die Telefon-App.
+- Einstellungen nicht auf „Immer erlaubt“ stellen, wenn die Sperre dicht sein soll.
+
 ### Regeln kommen nicht oder verspätet an (0.14.5)
 
 - Änderungen weckt der Server per Push (ntfy). ntfy muss am Kindgerät laufen und darf nicht akku-optimiert sein.

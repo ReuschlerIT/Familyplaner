@@ -74,7 +74,7 @@ class GuardTest {
     @Test
     fun screenLock() {
         val r = DeviceRulesData("kind", apps = listOf(AppRule("phone", mode = AppMode.ALWAYS)), screenLocked = true)
-        assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(r, "phone", mon, ms, 0).reason)
+        assertTrue(Guard.decide(r, "phone", mon, ms, 0).allowed, "„Immer erlaubt“ bleibt auch bei Bildschirmsperre nutzbar (0.14.6)")
         assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(r, null, mon, ms, 0).reason)
         assertEquals(Guard.Reason.SCREEN_LOCKED, Guard.decide(r.copy(enabled = false), "browser", mon, ms, 0).reason)
         val granted = r.copy(grants = listOf(Grant(GrantKind.UNLOCK_UNTIL, until = ms + 60_000, at = ms)))

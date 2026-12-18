@@ -1,3 +1,26 @@
+# Update: Version 0.14.6
+
+Datum: 18. Dezember 2026 · „Immer erlaubt“ auf dem Sperrbildschirm, Notruf 112/110
+
+## Deutsch
+
+### Neu
+- Apps mit „Immer erlaubt“ lassen sich bei Bildschirmsperre, „Gesperrt“ und Sperrzeit vom Sperrbildschirm aus öffnen – sonst nichts.
+- Notruf-Knöpfe 112 und 110 auf dem Sperrbildschirm.
+
+### Getestet
+- Automatische Tests bestanden; Installation auf dem Kindgerät.
+
+## English
+
+Version 0.14.6 (18 December 2026): "Always allowed" apps can be opened from the lock screen during screen lock, lock and blocked times; emergency buttons 112/110 always available.
+
+## Français
+
+Version 0.14.6 (18 décembre 2026) : les applications « Toujours autorisées » restent accessibles depuis l’écran de verrouillage ; boutons d’urgence 112/110.
+
+---
+
 # Update: Version 0.14.5
 
 Datum: 18. Dezember 2026 · Kinderschutz-Regeln greifen zuverlässig, Absturz Offline-Karte behoben

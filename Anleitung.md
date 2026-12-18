@@ -398,14 +398,20 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.5
+### 4.3 Neu in Version 0.8.0 bis 0.14.6
+
+**„Immer erlaubt“ auch auf dem Sperrbildschirm, Notruf immer erreichbar (0.14.6)**
+
+- Apps, die ihr unter *Kindergeräte → Kind → Apps* auf **„Immer erlaubt“** stellt, lassen sich bei Bildschirmsperre, „Gesperrt“ und Sperrzeit direkt vom Sperrbildschirm aus öffnen. Alles andere bleibt gesperrt. Mit *Zurück* kommt das Kind wieder auf den Sperrbildschirm.
+- Auf dem Sperrbildschirm gibt es immer die Knöpfe **🚑 Notruf 112** und **🚓 Polizei 110** (öffnen die Telefon-App mit der Nummer, Anruf mit dem grünen Hörer) sowie *📞 Telefon*.
+- Den Familyplaner selbst kann das Kind während der Sperre nicht öffnen; „Mama oder Papa fragen“ und „Eltern-PIN eingeben“ gehen direkt auf dem Sperrbildschirm.
 
 **Kinderschutz-Regeln greifen zuverlässig (0.14.5)**
 
 - Fehler behoben: Die App *Einstellungen* wurde bei „Gesperrt“ oder in Sperrzeiten mit angehalten, obwohl sie auf „Immer erlaubt“ stand. Android-Einstellungen enthalten eine Ersatz-Startseite, deshalb galten sie fälschlich als Launcher.
 - Änderungen der Eltern (App sperren, Bildschirm sperren) kommen per Push sofort am Kindgerät an, auch wenn die App dort nicht geöffnet ist. Voraussetzung ist ein laufendes ntfy. Bis 0.14.3 wurde ntfy vom Kinderschutz selbst angehalten, dadurch kamen Änderungen erst beim nächsten Abgleich (bis zu 15 Minuten) oder beim Öffnen der App an.
 - **„Jetzt sperren“** in der Kindergeräte-Übersicht macht jetzt dasselbe wie *Gerät → Bildschirm → Sperren*: Sperrbildschirm mit Eltern-PIN, Tasten und Power-Menü gesperrt. „Entsperren“ hebt beides auf.
-- **Sperrzeiten** (*Zeiten*, z. B. Schlafenszeit) und „Gesperrt“ wirken genauso: Zu Beginn legt sich der Sperrbildschirm sofort über jede App, auch über Familyplaner und Apps mit „Immer erlaubt“. Tasten, Statusleiste und Power-Menü sind gesperrt (Geräteeigentümer). Frei bleibt nur ein laufendes Telefonat. Mit der Eltern-PIN lässt sich das Gerät für eine gewählte Zeit freigeben; am Ende der Sperrzeit verschwindet der Sperrbildschirm von selbst.
+- **Sperrzeiten** (*Zeiten*, z. B. Schlafenszeit) und „Gesperrt“ wirken genauso: Zu Beginn legt sich der Sperrbildschirm sofort über jede App (ab 0.14.6 außer „Immer erlaubt“). Tasten, Statusleiste und Power-Menü sind gesperrt (Geräteeigentümer). Frei bleibt nur ein laufendes Telefonat. Mit der Eltern-PIN lässt sich das Gerät für eine gewählte Zeit freigeben; am Ende der Sperrzeit verschwindet der Sperrbildschirm von selbst.
 - Absturz behoben: *Standort teilen → Offline-Karte herunterladen*, wenn die Karte vorher noch nicht geöffnet war.
 
 **Gesperrte Apps werden wieder zuverlässig freigegeben (0.14.4)**
@@ -1121,9 +1127,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
+### Bekannte Einschränkungen (Version 0.14.6)
+
+- Steht *Einstellungen* auf „Immer erlaubt“, kann das Kind sie auch während der Sperre öffnen. Für eine dichte Sperre die Einstellungen besser auf „Gesperrt“ stellen.
+- Die Notruf-Knöpfe wählen die Nummer vor; den Anruf startet das Kind mit dem grünen Hörer (Android erlaubt Apps keinen direkten Notruf).
+
 ### Bekannte Einschränkungen (Version 0.14.5)
 
-- Während Sperrzeiten sind auch Apps mit „Immer erlaubt“ (z. B. Wecker) gesperrt. Ein Wecker klingelt trotzdem, lässt sich aber nur über die Benachrichtigung bedienen, soweit Android das zulässt.
+- Während Sperrzeiten waren in 0.14.5 auch Apps mit „Immer erlaubt“ gesperrt – ab 0.14.6 vom Sperrbildschirm aus nutzbar.
 - Ohne Internet oder ohne laufendes ntfy übernimmt das Kindgerät Änderungen erst beim nächsten Abgleich (spätestens nach etwa 15 Minuten) oder beim Öffnen der App.
 
 ### Bekannte Einschränkungen (Version 0.14.4)

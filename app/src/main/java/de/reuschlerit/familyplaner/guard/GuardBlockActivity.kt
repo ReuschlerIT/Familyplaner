@@ -100,12 +100,14 @@ class GuardBlockActivity : ComponentActivity() {
     private var hardLock = false
 
     private fun enterHardLock() {
-        if (hardLock || !GuardEngine.isDeviceOwner(this)) return
+        if (!GuardEngine.isDeviceOwner(this)) return
         runCatching {
             val d = getSystemService(android.app.admin.DevicePolicyManager::class.java)
             val a = android.content.ComponentName(this, de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver::class.java)
-            val dialer = runCatching { getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage }.getOrNull()
-            d.setLockTaskPackages(a, listOfNotNull(packageName, dialer).toTypedArray())
+            // Telefon/Notruf und die von den Eltern als „Immer erlaubt“ markierten Apps (bei jedem Anzeigen neu, 0.14.6)
+            val allowed = GuardEngine.lockTaskAllowed().filter { p -> p == packageName || runCatching { packageManager.getPackageInfo(p, 0) }.isSuccess }
+            d.setLockTaskPackages(a, allowed.toTypedArray())
+            if (hardLock) return@runCatching
             if (android.os.Build.VERSION.SDK_INT >= 28) d.setLockTaskFeatures(a, android.app.admin.DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
             d.setStatusBarDisabled(a, true)
             startLockTask()
@@ -180,6 +182,7 @@ class GuardBlockActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun BlockScreen() {
         val scope = rememberCoroutineScope()
@@ -188,7 +191,7 @@ class GuardBlockActivity : ComponentActivity() {
         var info by remember { mutableStateOf<String?>(null) }
         val rules = GuardEngine.rules.collectAsState().value
         val screen = Guard.hardLock(reason)
-        val always = if (screen) emptyList() else rules?.apps?.filter { it.mode == AppMode.ALWAYS }.orEmpty()
+        val always = rules?.apps?.filter { it.mode == AppMode.ALWAYS }.orEmpty()
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF312E81), Color(0xFF1E1B4B)))), contentAlignment = Alignment.Center) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(when (reason) { Guard.Reason.BLOCKED_TIME -> "🌙"; Guard.Reason.DAILY_LIMIT, Guard.Reason.APP_LIMIT -> "⏳"; else -> "🔒" }, fontSize = 72.sp)
@@ -203,15 +206,23 @@ class GuardBlockActivity : ComponentActivity() {
                 Button(onClick = { askOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("🙋 Mama oder Papa fragen") }
                 OutlinedButton(onClick = { pinOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("🔑 Eltern-PIN eingeben") }
                 if (!screen) OutlinedButton(onClick = { home() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Zum Startbildschirm") }
+                // Notruf immer erreichbar (0.14.6)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("112" to "🚑 Notruf 112", "110" to "🚓 Polizei 110").forEach { (nr, text) ->
+                        Button(onClick = { runCatching { startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$nr")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)), modifier = Modifier.weight(1f)) { Text(text, maxLines = 1, softWrap = false) }
+                    }
+                }
                 Text("Immer erlaubt", color = Color.White.copy(alpha = .7f), modifier = Modifier.padding(top = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { runCatching { startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, label = { Text("📞 Telefon", color = Color.White) })
                     if (!screen) AssistChip(onClick = { startActivity(Intent(this@GuardBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() },
                         label = { Text("🏠 Familyplaner", color = Color.White) })
                 }
-                if (always.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    always.take(4).forEach { a ->
-                        AssistChip(onClick = { packageManager.getLaunchIntentForPackage(a.pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() } },
+                if (always.isNotEmpty()) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    always.forEach { a ->
+                        // Bei harter Sperre bleibt der Sperrbildschirm darunter (Zurück führt wieder hierher)
+                        AssistChip(onClick = { packageManager.getLaunchIntentForPackage(a.pkg)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); if (!screen) finish() } },
                             label = { Text(a.label ?: a.pkg.substringAfterLast('.'), color = Color.White) })
                     }
                 }

@@ -157,6 +157,10 @@ object GuardEngine {
         return pkg == dialer()
     }
 
+    /** Pakete, die während der harten Sperre starten dürfen: Telefon, Notruf, „Immer erlaubt“-Apps. */
+    fun lockTaskAllowed(): List<String> = (listOfNotNull(app.packageName, dialer(), "com.android.phone", "com.android.server.telecom", "com.android.emergency") +
+        (_rules.value?.apps?.filter { it.mode == AppMode.ALWAYS }?.map { it.pkg } ?: emptyList())).distinct()
+
     private fun dialer(): String? = runCatching { app.getSystemService(TelecomManager::class.java).defaultDialerPackage }.getOrNull()
 
     fun isLauncher(pkg: String) = pkg in homes
@@ -226,7 +230,9 @@ object GuardEngine {
         // Bildschirmsperre, „Gesperrt“ und Sperrzeit (0.14.5): über jeder App sofort sperren, auch ohne bekannte
         // Vordergrund-App (z. B. direkt nach dem Entsperren) – nur ein laufendes Telefonat bleibt frei.
         val dev = if (_rules.value != null) decide(null) else null
-        if (dev != null && !dev.allowed && Guard.hardLock(dev.reason) && fg != dialer()) {
+        // Frei bleiben: „Immer erlaubt“-Apps, Telefon/Notruf, Tastatur, Systemdialoge (nicht der Familyplaner selbst)
+        val fgFree = fg != null && fg != app.packageName && !isLauncher(fg) && decide(fg).allowed
+        if (dev != null && !dev.allowed && Guard.hardLock(dev.reason) && !fgFree) {
             if (!GuardBlockActivity.visible) {
                 val now = System.currentTimeMillis()
                 if (lastBlock?.let { now - it.second < 3_000 } != true) { lastBlock = "" to now; GuardBlockActivity.show(app, null, null, dev.reason) }

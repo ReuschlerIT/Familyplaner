@@ -557,7 +557,7 @@ private fun AppRuleDialog(app: InstalledApp, rule: AppRule?, onDismiss: () -> Un
         Triple(AppMode.LIMITED.name, AppMode.LIMITED.label, "Eigenes Tageslimit (zusätzlich zur Bildschirmzeit)"),
         Triple(AppMode.BLOCKED.name, AppMode.BLOCKED.label, "Lässt sich nicht öffnen"),
         Triple("PIN", "Gesperrt mit PIN", "Öffnet sich erst nach Eingabe der Eltern-PIN am Kindgerät (PIN unter Kindergeräte → Eltern-PIN änderbar)"),
-        Triple(AppMode.ALWAYS.name, AppMode.ALWAYS.label, "Auch bei Sperre und Sperrzeit, zählt nicht zur Zeit"),
+        Triple(AppMode.ALWAYS.name, AppMode.ALWAYS.label, "Auch bei Bildschirmsperre, „Gesperrt“ und Sperrzeit vom Sperrbildschirm aus nutzbar, zählt nicht zur Zeit"),
     )
     AlertDialog(
         onDismissRequest = onDismiss,

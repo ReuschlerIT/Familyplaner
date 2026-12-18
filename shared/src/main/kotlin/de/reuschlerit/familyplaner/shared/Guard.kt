@@ -342,10 +342,11 @@ object Guard {
      */
     fun decide(rules: DeviceRulesData?, pkg: String?, now: LocalDateTime, nowMs: Long, usedTotal: Int, usedApp: Int = 0): Decision {
         if (rules == null) return Decision(true)
+        val app = pkg?.let { p -> rules.apps.firstOrNull { it.pkg == p } }
+        // 0.14.6: „Immer erlaubt“ gilt auch bei Bildschirmsperre, Sperrzeit und „Gesperrt“ (von den Eltern festgelegt)
+        if (app?.mode == AppMode.ALWAYS) return Decision(true)
         if (rules.screenLocked) return Decision(false, Reason.SCREEN_LOCKED)
         if (!rules.enabled) return Decision(true)
-        val app = pkg?.let { p -> rules.apps.firstOrNull { it.pkg == p } }
-        if (app?.mode == AppMode.ALWAYS) return Decision(true)
         if (unlockedUntil(rules, nowMs) != null) return Decision(true)
         if (pkg != null && appUnlockedUntil(rules, pkg, nowMs) != null) return Decision(true)
         if (rules.locked) return Decision(false, Reason.LOCKED)
