@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -43,7 +44,12 @@ private fun menuColor(title: String): Long = when (title) {
     "Angemeldete Geräte" -> 0xFF475569
     "Benachrichtigungen" -> 0xFFD97706
     "Standort teilen" -> 0xFF16A34A
-    "Sicherheitszonen" -> 0xFF0F766E
+    "Sicherheitszonen & Läden" -> 0xFF0F766E
+    "Kacheln anordnen" -> 0xFF7C3AED
+    "Infoscreens" -> 0xFF334155
+    "Handy suchen" -> 0xFF0891B2
+    "SOS-Alarm-PIN" -> 0xFFDC2626
+    "Sicherung" -> 0xFF475569
     "Mein Profil" -> 0xFF2563EB
     "Design" -> 0xFFDB2777
     "Von diesem Gerät abmelden" -> 0xFFDC2626
@@ -95,15 +101,46 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
         }
         item { AppSearchBar { nav.navigate("search") } }
         item { de.reuschlerit.familyplaner.update.AppUpdateCard(vm.updater, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        // Zuletzt geöffnet: die Bereiche, die man gerade oft braucht, ganz oben
+        item {
+            val recent by UsageStore.recentAreas.collectAsStateWithLifecycle()
+            val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
+            val mods = recent.mapNotNull { k -> catalog.all.firstOrNull { it.key == k } }
+                .filter { (vm.canSee(it.module) && (!it.parentOnly || vm.isParent)) && !it.tab }.take(6)
+            if (mods.isNotEmpty()) {
+                MenuSection("Zuletzt geöffnet")
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    mods.forEach { m ->
+                        Surface(onClick = { nav.navigate(m.route) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                            Column(Modifier.width(88.dp).padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(androidx.compose.ui.graphics.Color(m.color)), contentAlignment = Alignment.Center) {
+                                    Icon(m.icon, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
+                                }
+                                Text(m.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item {
             val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
             val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
             val mods = catalog.arrange(catalog.visible({ vm.canSee(it) }, vm.isParent, includeTabs = false), design.tileOrder, design.groupTiles)
+            MenuSection("Alle Bereiche")
             Box(Modifier.padding(horizontal = 16.dp)) {
                 de.reuschlerit.familyplaner.ui.home.ModuleSections(mods, design.tiles, grouped = design.groupTiles, wide = design.wideTiles) { m -> nav.navigate(m.route) }
             }
+            Text("Reihenfolge, Farben und Kachel- oder Listenansicht: unten unter „Kacheln anordnen“ und „Design“.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
-        if (vm.canWrite(Module.CALENDAR)) item { MenuSection("Werkzeuge") }
+        item {
+            Text("EINSTELLUNGEN", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 20.dp, top = 28.dp))
+        }
+        if (vm.canWrite(Module.CALENDAR) || vm.isParent) item { MenuSection("Werkzeuge") }
         if (vm.isParent) item { MenuRow(Icons.Default.PhonelinkRing, "Handy suchen", "Handy eines Familienmitglieds klingeln lassen") { findPhone = true } }
         if (vm.isParent) item { MenuRow(Icons.Default.Pin, "SOS-Alarm-PIN", if (alarmPin.isEmpty()) "Noch nicht festgelegt – Alarm lässt sich ohne PIN beenden" else "Festgelegt · zum Ändern tippen") { pinDialog = true } }
         if (vm.canWrite(Module.CALENDAR)) item { MenuRow(Icons.Default.Download, "Kalender importieren", "Samsung Kalender und andere Handy-Kalender") { nav.navigate("calendar-import") } }
@@ -113,22 +150,26 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             }
             return@LazyColumn
         }
-        item { MenuSection("Familie") }
-        item { MenuRow(Icons.Default.Groups, "Familienmitglieder") { nav.navigate("members") } }
+        item { MenuSection("Familie verwalten") }
+        item { MenuRow(Icons.Default.Groups, "Familienmitglieder", "Rechte, Kinder-Modus, Profile") { nav.navigate("members") } }
         item { MenuRow(Icons.Default.Home, "Familie & Wohnort", "Name, Wohnort fürs Wetter, Beitritte") { nav.navigate("family") } }
         if (vm.isParent) {
             item { MenuRow(Icons.Default.PersonAdd, "Mitglied einladen", "Einladungs-ID und QR-Code erzeugen") { nav.navigate("invite") } }
             item { MenuRow(Icons.Default.HowToReg, "Beitrittsanfragen", badge = requests.size) { nav.navigate("requests") } }
         }
-        item { MenuRow(Icons.Default.Devices, "Angemeldete Geräte") { nav.navigate("devices") } }
+        item { MenuRow(Icons.Default.Devices, "Angemeldete Geräte", "Welche Handys verbunden sind") { nav.navigate("devices") } }
         if (vm.isParent) item { MenuRow(Icons.Default.Tv, "Infoscreens", "Tablet an der Wand: Termine, Aufgaben, Wetter für alle") { nav.navigate("infoscreens") } }
         item { MenuSection("Benachrichtigungen & Standort") }
         item { MenuRow(Icons.Default.Notifications, "Benachrichtigungen", "Was, wann, Ruhezeit, Selbsttest") { nav.navigate("notification-settings") } }
         item { MenuRow(Icons.Default.LocationOn, "Standort teilen", "Freigabe, Berechtigungen, Offline-Karte") { nav.navigate("location-settings") } }
-        item { MenuRow(Icons.Default.Shield, "Sicherheitszonen") { nav.navigate("zones") } }
-        item { MenuSection("Konto") }
-        item { MenuRow(Icons.Default.Person, "Mein Profil") { nav.navigate("profile") } }
-        item { MenuRow(Icons.Default.Palette, "Design", "Hell oder dunkel, Farbe, Schriftgröße") { nav.navigate("design") } }
+        item { MenuRow(Icons.Default.Shield, "Sicherheitszonen & Läden", "Ankunft melden, Läden für die Einkaufsliste") { nav.navigate("zones") } }
+        item { MenuSection("Mein Konto & Aussehen") }
+        item { MenuRow(Icons.Default.Person, "Mein Profil", "Name, Foto, Passwort") { nav.navigate("profile") } }
+        item { MenuRow(Icons.Default.Palette, "Design", "Hell oder dunkel, Farbe, Schriftgröße, Hintergrund") { nav.navigate("design") } }
+        run {
+            val locked = !vm.isParent && vm.homeLayouts.value.any { it.data.memberId == vm.myId && it.data.locked }
+            if (!locked) item { MenuRow(Icons.Default.Dashboard, "Kacheln anordnen", "Reihenfolge, Farben, nach Themen gruppieren") { nav.navigate("tiles-edit") } }
+        }
         item { MenuRow(Icons.Default.Backup, "Sicherung", "Alles als JSON-Datei exportieren und wieder importieren") { nav.navigate("backup") } }
         item { MenuRow(Icons.AutoMirrored.Filled.Logout, "Von diesem Gerät abmelden") { confirmLogout = true } }
         item {

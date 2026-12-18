@@ -100,6 +100,13 @@ class FamilyViewModel @Inject constructor(
     val isParent: Boolean get() = me.value?.member?.role == Role.PARENT
     val myId: String? get() = me.value?.member?.id
 
+    /** Inhalte für die App-Suche: nur Bereiche, die diese Person sehen darf. */
+    suspend fun searchContent(query: String): List<ContentSearch.Hit> {
+        val modules = RecordTypes.all.mapValues { it.value.module }
+        val records = sync.searchable().filter { (type, _, _) -> modules[type]?.let { canSee(it) } ?: false }
+        return ContentSearch.search(records, query)
+    }
+
     fun level(module: Module): PermissionLevel = me.value?.permissions?.get(module) ?: PermissionLevel.NONE
     fun canWrite(module: Module) = level(module) == PermissionLevel.WRITE
     fun canSee(module: Module) = level(module) != PermissionLevel.NONE

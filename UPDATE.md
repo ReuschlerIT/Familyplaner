@@ -1,3 +1,57 @@
+# Update: Version 0.12.0
+
+Datum: 18. Dezember 2026 · Tickets & Fahrkarten der Familie, auch für die Kinder
+
+## Deutsch
+
+### Neu
+- **Tickets & Fahrkarten:** Deutschlandticket, Monats-/Schülerkarte, Bahn- oder Flugticket aus Screenshot, PDF oder per Kamera übernehmen. QR-, Aztec- und PDF417-Codes werden auf dem Handy erkannt, das Original wird mitgespeichert.
+- **Für wen?** Das Kind, für das ein Ticket ist, sieht es in seiner eigenen App. Andere Eltern lassen sich dazu freigeben.
+- Großanzeige mit voller Helligkeit, „Gleiches Ticket für den nächsten Monat“, Erinnerung 2 Tage vor Ablauf.
+
+### Getestet
+- Automatische Tests bestanden (Gültigkeit, Sichtbarkeit nur für Inhaber und Freigegebene, Erinnerung), App gebaut. Nicht getestet: Erkennung echter Tickets und Bedienung am Handy.
+
+## English
+
+Version 0.12.0 (18 December 2026):
+- New **Tickets** area: store Deutschlandticket, passes and train or flight tickets from a screenshot, PDF or camera scan (QR, Aztec, PDF417). The child a ticket belongs to sees it in their own app. Full-brightness display, “same ticket next month”, reminder two days before it expires.
+
+## Français
+
+Version 0.12.0 (18 décembre 2026) :
+- Nouvelle rubrique **Billets** : enregistrer le Deutschlandticket, abonnements, billets de train ou d'avion depuis une capture d'écran, un PDF ou la caméra (QR, Aztec, PDF417). L'enfant titulaire voit son billet dans sa propre application. Affichage plein écran lumineux, « même billet le mois prochain », rappel deux jours avant l'expiration.
+
+---
+
+# Update: Version 0.11.0
+
+Datum: 18. Dezember 2026 · Suche in allen Inhalten, übersichtlichere Bereiche und Mehr-Seite
+
+## Deutsch
+
+### Neu
+- **Suche findet Inhalte:** Termine, Aufgaben, Einkauf, Vorrat, Rezepte, Chat-Nachrichten, Pinnwand, Geburtstage, Urlaub, Fotos, Medikamente, Abos und mehr – dazu Personen, alle Bereiche und Einstellungen. Treffer öffnen direkt, Filter nach Art, „Zuletzt gesucht“.
+- **Lupe auf der Startseite** öffnet die Suche.
+- **Neue Themen** für die Bereiche: Alltag planen, Haushalt & Zuhause, Familie & Kontakt, Spiel & Erinnerungen, Freizeit & Unterwegs, Gesundheit & Sicherheit, Geld & Verwaltung.
+- **Mehr** mit „Zuletzt geöffnet“, klaren Einstellungsgruppen und Beschreibungen.
+- Datenschutz: Periodenkalender und Geheimnisse aus Karten & Codes werden nie durchsucht; die Suche läuft nur auf dem Handy.
+
+### Getestet
+- Alle automatischen Tests bestanden (neue Tests für die Inhaltssuche), App gebaut. Nicht getestet: Bedienung am Handy.
+
+## English
+
+Version 0.11.0 (18 December 2026):
+- Search now finds content (events, tasks, shopping, pantry, recipes, chat messages, pinboard, birthdays, trips, photos and more) plus people, areas and settings; search button on the home screen; areas regrouped into clearer topics; tidier "More" page with recently opened areas.
+
+## Français
+
+Version 0.11.0 (18 décembre 2026) :
+- La recherche trouve désormais les contenus (rendez-vous, tâches, courses, garde-manger, recettes, messages, tableau d'affichage, anniversaires, voyages, photos …) ainsi que les personnes, rubriques et réglages ; loupe sur l'écran d'accueil ; rubriques regroupées par thèmes plus clairs ; page « Plus » réorganisée avec les rubriques ouvertes récemment.
+
+---
+
 # Update: Version 0.10.0
 
 Datum: 18. Dezember 2026 · Szenen, Vorrat, Läden, Tagesablauf, Abfahrten, Bewegungsmelder, Server-Zustand

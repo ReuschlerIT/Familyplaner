@@ -21,7 +21,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Essensplan** mit Rezepten, Kochmodus, Essenswünschen der Kinder und Rezeptvorschlägen zum Importieren.
 - **Chat** mit Fotos, Sprachnachrichten und **App-Anrufen** über WLAN oder mobile Daten, ohne Telefonnummer, mit Anrufbildschirm und Klingelton.
 - **Anrufe** als eigene Kachel; Kinder und Gäste rufen nur nach Freigabe durch einen Elternteil an.
-- **Suche** unter „Mehr“: Bereiche, Spiele und Einstellungen per Stichwort finden.
+- **Suche** (Lupe auf der Startseite oder unter „Mehr“): findet Bereiche, Einstellungen, Personen und Inhalte wie Termine, Rezepte, Einkauf, Chat-Nachrichten oder Geburtstage – direkt auf dem Handy. Die Bereiche sind nach klaren Themen sortiert, „Zuletzt geöffnet“ bringt oft Gebrauchtes nach oben.
 - **Startseite „Heute“ für Kinder** von den Eltern einrichten: Kacheln und Karten auswählen und anordnen.
 - **Infoscreen** als eigenes Gerät für ein Tablet an der Wand: Termine, Aufgaben, Essensplan, Wetter und mehr groß für alle, im Kioskmodus ohne Einstellungen; Eltern legen Kacheln (Größe, Reihenfolge, Abhaken, Einkauf ergänzen, Bilder), Person, Design, Hintergrund und Nachtruhe in ihrer App fest. Mit Karte (auch auf alten Tablets), Anrufen, Stundenplan und jedem Bereich als eigener Kachel (z. B. Müllabfuhr, Familienrat, Kindermund, Smart-Home, Geburtstage, Countdowns). Kacheln rasten bündig ins Raster ein, kleine stapeln sich neben großen; Farbe von Uhr und Datum frei wählbar. Den Infoscreen gibt es auch im Browser (`/infoscreen`) für den PC mit Windows, Linux oder Mac – mit denselben Kacheln, Karte, Abhaken und Anrufen über das Mikrofon des PCs.
 - **Wetter** als eigener Bereich: 48 Stunden, bis 16 Tage, Regenradar, Luftqualität und Pollen, UV, Wind, Luftdruck, Sonne und Mond. Dazu das Design **Wetter-Blau** für die ganze App.
@@ -43,7 +43,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Familienspiele**: Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe (auch gegen den Computer) und die Familieninsel (gemeinsam bauen, basteln, Bauernhof, ohne Verlierer). Alle spielen abwechselnd, mit Schwierigkeitsstufen, Punkten und Animationen.
 - **Level & Sticker**: XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern (10 je Level).
 - **Eigener Hintergrund**: Farbe, Verlauf, eigenes Bild oder das aktuelle Wetter als realistischer Himmel. Wetter auf der Startseite als Kachel oder neben der Begrüßung, für heute, 3 Tage oder die Woche, mit oder ohne Animation.
-- Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Widgets.
+- Pinnwand, Galerie (Fotos und Videos), Stundenplan, Fahrdienst, Ferien und Betreuung, Urlaub mit Packlisten, Medikamente und Arzttermine, Haushaltsbuch, Karten & Codes, Tickets & Fahrkarten (z. B. Deutschlandticket – das Kind sieht sein eigenes Ticket), Widgets.
 - **Rechte pro Mitglied**, geprüft auf dem Server. Sensible Daten werden verschlüsselt gespeichert.
 - **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto. App-Anrufe klingeln dank eigener Dauerverbindung auch bei gesperrtem Handy und geschlossener App, auch ohne ntfy.
 

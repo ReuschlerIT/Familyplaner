@@ -160,4 +160,30 @@ class LivingServerTest {
         assertTrue(lenaN.any { "Oma" in it.title || "Oma" in it.text }, lenaN.toString())
         assertFalse(c.inbox(c.max.accessToken).items.any { it.kind == NotificationKind.WASTE && ("Oma" in it.title || "Oma" in it.text) })
     }
+
+    @Test
+    fun ticketsForChildVisibleAndRemind() = withFamily { c ->
+        val today = LocalDate.now(berlin)
+        val id = UUID.randomUUID().toString()
+        val (f, _) = Tickets.month(today)
+        val t = CodeData(CodeKind.TICKET, "Deutschlandticket", "AQID", CodeFormat.AZTEC, holderId = c.lena.memberId, ticketType = "Deutschlandticket",
+            validFrom = f, validTo = today.plusDays(1).toString(), binary = true, sharedWith = listOf("fremd"))
+        assertTrue(c.push(c.parent.accessToken, RecordTypes.CODE, CodeData.serializer(), t, id).accepted)
+        // Lena (Inhaberin) sieht ihr Ticket, Max nicht; fremde IDs werden entfernt
+        val lenas = c.pulled(c.lena.accessToken, RecordTypes.CODE, CodeData.serializer())[id]!!
+        assertEquals("AQID", lenas.value); assertTrue(lenas.binary); assertTrue(lenas.sharedWith.isEmpty())
+        assertNull(c.pulled(c.max.accessToken, RecordTypes.CODE, CodeData.serializer())[id])
+        // Lena darf es nicht ändern
+        assertFalse(c.push(c.lena.accessToken, RecordTypes.CODE, CodeData.serializer(), t.copy(title = "x"), id).accepted)
+        // Erinnerung am Vortag um 18 Uhr an Papa und Lena, nicht an Max – nur einmal
+        c.setTime(today.atTime(18, 30).atZone(berlin))
+        c.services.living.monitor(); c.services.living.monitor()
+        assertEquals(1, c.inbox(c.lena.accessToken).items.count { it.kind == NotificationKind.TICKET })
+        assertEquals(1, c.inbox(c.parent.accessToken).items.count { it.kind == NotificationKind.TICKET })
+        assertFalse(c.inbox(c.max.accessToken).items.any { it.kind == NotificationKind.TICKET })
+        // Bei anderen Arten werden Ticket-Felder verworfen
+        val cardId = UUID.randomUUID().toString()
+        assertTrue(c.push(c.parent.accessToken, RecordTypes.CODE, CodeData.serializer(), CodeData(CodeKind.CARD, "dm", "123", holderId = c.lena.memberId), cardId).accepted)
+        assertNull(c.pulled(c.lena.accessToken, RecordTypes.CODE, CodeData.serializer())[cardId])
+    }
 }

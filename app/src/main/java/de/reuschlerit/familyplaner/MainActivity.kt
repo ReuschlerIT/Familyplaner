@@ -30,6 +30,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         de.reuschlerit.familyplaner.ui.theme.DesignStore.init(this)
+        de.reuschlerit.familyplaner.ui.screens.UsageStore.init(this)
         enableEdgeToEdge()
         incomingIntent.value = intent
         startAlarmFrom(intent)

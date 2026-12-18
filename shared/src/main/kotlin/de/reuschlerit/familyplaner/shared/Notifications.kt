@@ -57,6 +57,7 @@ enum class NotificationKind(
     TIME_CAPSULE("Zeitkapsel", "Ein Brief aus der Zeitkapsel ist freigeschaltet", true, true),
     SHOP_NEARBY("Einkaufsliste", "Beim Laden: Das steht auf der Liste", true, true),
     PANTRY("Vorrat", "Lebensmittel laufen bald ab", true, false),
+    TICKET("Tickets", "Ticket läuft bald ab", true, true),
     SMART_AUTOMATION("Smart-Home", "Automatik hat geschaltet", true, false, parentsOnly = true),
     TEST("System", "Test-Benachrichtigung", true, true, mandatory = true);
 

@@ -193,6 +193,14 @@ class SyncRepository @Inject constructor(
             else runCatching { Item(e.id, e.ownerId, FamilyJson.decodeFromString(serializer, e.data), e.updatedAt, e.dirty) }.getOrNull()
         }
 
+    /** Alle lokalen Datensätze als JSON für die Suche (neueste zuerst). */
+    suspend fun searchable(): List<Triple<String, String, kotlinx.serialization.json.JsonObject>> =
+        db.records().allActive().sortedByDescending { it.updatedAt }.mapNotNull { e ->
+            if (e.type in ContentSearch.SKIP) return@mapNotNull null
+            val obj = e.data?.let { runCatching { FamilyJson.parseToJsonElement(it) as? kotlinx.serialization.json.JsonObject }.getOrNull() } ?: return@mapNotNull null
+            Triple(e.type, e.id, obj)
+        }
+
     /** Aktueller lokaler Stand aller Datensätze eines Typs. */
     suspend fun <T> items(type: String, serializer: KSerializer<T>): List<Item<T>> =
         db.records().byType(type).mapNotNull { e ->

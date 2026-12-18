@@ -125,7 +125,8 @@ object Household {
 
 @Serializable
 enum class CodeKind(val label: String, val emoji: String) {
-    CARD("Kundenkarte", "💳"), WIFI("WLAN", "📶"), CODE("Code / PIN", "🔢"), LOGIN("Zugangsdaten", "🔑"), NOTE("Notiz", "📝")
+    CARD("Kundenkarte", "💳"), WIFI("WLAN", "📶"), CODE("Code / PIN", "🔢"), LOGIN("Zugangsdaten", "🔑"), NOTE("Notiz", "📝"),
+    TICKET("Ticket / Fahrkarte", "🎫"),
 }
 
 /** Barcode-Formate, die die App anzeigen kann (Namen wie bei ZXing). */
@@ -152,15 +153,65 @@ data class CodeData(
     val color: String? = null,
     val shareAll: Boolean = false,
     val sharedWith: List<String> = emptyList(),
+    // ---- Tickets (0.12.0) ----
+    /** Für wen das Ticket ist (Inhaberin/Inhaber). Sieht es immer. */
+    val holderId: String? = null,
+    /** Art, z. B. „Deutschlandticket“. */
+    val ticketType: String? = null,
+    /** Gültig von/bis (yyyy-MM-dd). */
+    val validFrom: String? = null,
+    val validTo: String? = null,
+    /** Bild des Original-Tickets (Screenshot, Foto, PDF-Seite). */
+    val mediaId: String? = null,
+    /** [value] ist Base64 der Rohdaten des Barcodes (Tickets mit Binär-Inhalt, z. B. VDV/UIC-Aztec). */
+    val binary: Boolean = false,
+    /** Erinnerung, bevor das Ticket abläuft. */
+    val remind: Boolean = true,
 )
 
 object Codes {
-    fun visibleTo(c: CodeData, ownerId: String, memberId: String): Boolean = c.shareAll || ownerId == memberId || memberId in c.sharedWith
+    fun visibleTo(c: CodeData, ownerId: String, memberId: String): Boolean =
+        c.shareAll || ownerId == memberId || memberId in c.sharedWith || (c.kind == CodeKind.TICKET && c.holderId == memberId)
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace(":", "\\:").replace("\"", "\\\"")
 
     /** QR-Inhalt zum WLAN-Verbinden (Standardformat, von Android und iOS lesbar). */
     fun wifiQr(c: CodeData): String = "WIFI:T:${c.security ?: "WPA"};S:${esc(c.ssid ?: "")};P:${esc(c.value)};;"
+}
+
+/** Tickets & Fahrkarten (0.12.0). */
+object Tickets {
+    val TYPES = listOf("Deutschlandticket", "Deutschlandticket Jugend / Schüler", "Monatskarte", "Schülerticket", "Einzelfahrschein",
+        "Bahnticket", "Flugticket", "Eintrittskarte", "Sonstiges")
+
+    enum class State(val label: String) { NOT_YET("noch nicht gültig"), VALID("gültig"), EXPIRES_SOON("läuft bald ab"), EXPIRED("abgelaufen") }
+
+    fun state(c: CodeData, today: java.time.LocalDate): State {
+        val from = c.validFrom?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        val to = c.validTo?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        return when {
+            from != null && today.isBefore(from) -> State.NOT_YET
+            to != null && today.isAfter(to) -> State.EXPIRED
+            to != null && !today.plusDays(3).isBefore(to) -> State.EXPIRES_SOON
+            else -> State.VALID
+        }
+    }
+
+    /** Gültigkeit eines Monatstickets (z. B. Deutschlandticket): 1. bis letzter Tag des Monats. */
+    fun month(date: java.time.LocalDate): Pair<String, String> {
+        val first = date.withDayOfMonth(1)
+        return first.toString() to first.plusMonths(1).minusDays(1).toString()
+    }
+
+    /** Das gleiche Ticket für den Folgemonat (Abo verlängert sich, Code bleibt oft gleich). */
+    fun nextMonth(c: CodeData): CodeData {
+        val base = c.validTo?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }?.plusDays(1) ?: java.time.LocalDate.now()
+        val (f, t) = month(base)
+        return c.copy(validFrom = f, validTo = t)
+    }
+
+    /** Wer das Ticket sehen darf: Inhaber, Freigegebene und wer es angelegt hat. */
+    fun viewers(c: CodeData, ownerId: String): Set<String> = (setOf(ownerId) + c.sharedWith + listOfNotNull(c.holderId)).toSet()
 }
 
 // ====================== Ferien & Feiertage ======================

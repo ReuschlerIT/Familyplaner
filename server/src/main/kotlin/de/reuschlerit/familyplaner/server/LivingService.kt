@@ -20,6 +20,7 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -162,6 +163,7 @@ class LivingService(
         val now = clock.now()
         db.tx { Families.selectAll().map { it[Families.id] } }.forEach { familyId ->
             runCatching { pantryExpiry(familyId, Instant.ofEpochMilli(now).atZone(zone(familyId))) }.onFailure { log.warn("Haltbarkeit", it) }
+            runCatching { ticketExpiry(familyId, Instant.ofEpochMilli(now).atZone(zone(familyId))) }.onFailure { log.warn("Tickets", it) }
         }
     }
 
@@ -176,6 +178,29 @@ class LivingService(
                 val d = Pantry.daysLeft(p, today) ?: 0
                 p.name + " (" + when { d < 0 -> "abgelaufen"; d == 0L -> "heute"; d == 1L -> "morgen"; else -> "in $d Tagen" } + ")"
             }, "familyplaner://open/pantry")
+    }
+
+    /**
+     * Tickets: 2 Tage vor Ablauf um 18 Uhr eine Erinnerung an alle, die das Ticket sehen dürfen
+     * (wer es angelegt hat, Inhaber, Freigegebene) – je Ticket und Ablaufdatum nur einmal.
+     */
+    private fun ticketExpiry(familyId: String, local: java.time.ZonedDateTime) {
+        if (local.hour < 18) return
+        val today = local.toLocalDate()
+        sync.recordsWithOwner(familyId, RecordTypes.CODE, CodeData.serializer()).forEach { (id, owner, c) ->
+            if (c.kind != CodeKind.TICKET || !c.remind) return@forEach
+            val to = c.validTo?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@forEach
+            val days = java.time.temporal.ChronoUnit.DAYS.between(today, to)
+            if (days !in 0..2 || !setFlag("ticket:$id:${c.validTo}")) return@forEach
+            val viewers = Tickets.viewers(c, owner)
+            val to2 = notifications.readersOf(familyId, Module.CARDS).filter { it.memberId in viewers }
+            if (to2.isEmpty()) return@forEach
+            val holder = c.holderId?.let { family.memberNames(familyId)[it] }
+            notifications.emit(familyId, to2, NotificationKind.TICKET,
+                "🎫 ${c.title} läuft ${when (days) { 0L -> "heute"; 1L -> "morgen"; else -> "übermorgen" }} ab",
+                listOfNotNull(holder?.let { "Ticket von $it" }, "Neues Ticket in der App hinterlegen oder den Zeitraum verlängern.").joinToString(". "),
+                "familyplaner://open/tickets")
+        }
     }
 
     // ====================== Barcode ======================

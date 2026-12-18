@@ -417,14 +417,20 @@ private fun BudgetTab(vm: Phase3ViewModel, entries: List<Item<BookEntryData>>, b
 
 /** Barcode als Bild (QR, EAN, Code 128 …). */
 @Composable
-fun BarcodeImage(content: String, format: CodeFormat, modifier: Modifier = Modifier) {
-    val bmp = remember(content, format) {
+fun BarcodeImage(content: String, format: CodeFormat, modifier: Modifier = Modifier, binary: Boolean = false) {
+    val bmp = remember(content, format, binary) {
         runCatching {
             val f = BarcodeFormat.valueOf(format.name)
             val square = format in setOf(CodeFormat.QR_CODE, CodeFormat.AZTEC, CodeFormat.DATA_MATRIX)
             val w = if (square) 600 else 900
             val h = if (square) 600 else if (format == CodeFormat.PDF_417) 300 else 260
-            val m = MultiFormatWriter().encode(content, f, w, h, mapOf(EncodeHintType.MARGIN to 2))
+            // Binär-Inhalt (Tickets): Bytes 1:1 als ISO-8859-1-Zeichen kodieren
+            val text = if (binary) String(android.util.Base64.decode(content, android.util.Base64.DEFAULT), Charsets.ISO_8859_1) else content
+            val hints = buildMap<EncodeHintType, Any> {
+                put(EncodeHintType.MARGIN, 2)
+                if (binary) put(EncodeHintType.CHARACTER_SET, "ISO-8859-1")
+            }
+            val m = MultiFormatWriter().encode(text, f, w, h, hints)
             val out = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.RGB_565)
             for (x in 0 until m.width) for (y in 0 until m.height) out.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
             out.asImageBitmap()
@@ -469,9 +475,18 @@ fun CodesScreen(nav: NavHostController, vm: Phase3ViewModel = hiltViewModel()) {
             }
             return@SubScaffold
         }
-        val list = codes.filter { query.isBlank() || it.data.title.contains(query, true) }.sortedWith(compareBy({ it.data.kind.ordinal }, { it.data.title.lowercase() }))
+        // Tickets haben einen eigenen Bereich (0.12.0)
+        val list = codes.filter { it.data.kind != CodeKind.TICKET && (query.isBlank() || it.data.title.contains(query, true)) }.sortedWith(compareBy({ it.data.kind.ordinal }, { it.data.title.lowercase() }))
+        val tickets = codes.count { it.data.kind == CodeKind.TICKET }
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { OutlinedTextField(query, { query = it }, placeholder = { Text("Suchen") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item {
+                FpCard(onClick = { nav.navigate("tickets") }) {
+                    Text("🎫 Tickets & Fahrkarten", fontWeight = FontWeight.SemiBold)
+                    Text(if (tickets == 0) "Deutschlandticket, Monatskarte, Bahnticket … mit QR-Code, auch für die Kinder" else "$tickets Ticket(s) – antippen",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (list.isEmpty()) item { EmptyHint("Noch nichts gespeichert. Kundenkarten, WLAN, Alarmanlage, Fahrradschloss … Verschlüsselt auf eurem Server.") }
             items(list, key = { it.id }) { c ->
                 val color = c.data.color?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: MaterialTheme.colorScheme.secondaryContainer
@@ -582,7 +597,7 @@ private fun CodeDialog(vm: Phase3ViewModel, initial: CodeData?, onDismiss: () ->
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    CodeKind.entries.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text("${k.emoji} ${k.label}") }) }
+                    CodeKind.entries.filter { it != CodeKind.TICKET }.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text("${k.emoji} ${k.label}") }) }
                 }
                 OutlinedTextField(title, { title = it.take(80) }, label = { Text(when (kind) { CodeKind.CARD -> "Name (z. B. dm Payback)"; CodeKind.WIFI -> "Name (z. B. WLAN Zuhause)"; else -> "Titel (z. B. Alarmanlage)" }) }, singleLine = true)
                 when (kind) {

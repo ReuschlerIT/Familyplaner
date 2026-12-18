@@ -205,7 +205,7 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
             de.reuschlerit.familyplaner.ui.home.HomeHeader(
                 greeting = greeting, name = me?.member?.name ?: "", dateText = today.format(dayFmt),
                 me = me?.member, members = members, unread = unread,
-                onBell = { nav.navigate("notifications") }, onAvatar = { nav.navigate("profile") }, onRefresh = { vm.refresh() },
+                onBell = { nav.navigate("notifications") }, onAvatar = { nav.navigate("profile") }, onRefresh = { vm.refresh() }, onSearch = { nav.navigate("search") },
                 weatherSlot = weather?.takeIf { design.showWeather && design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.HEADER }
                     ?.let { w -> { de.reuschlerit.familyplaner.ui.home.HeaderWeather(w, design) } },
             )

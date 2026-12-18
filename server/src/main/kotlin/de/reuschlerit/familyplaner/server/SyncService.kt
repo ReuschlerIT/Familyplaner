@@ -152,6 +152,12 @@ class SyncService(
             .mapNotNull { row -> row.recordData()?.let { d -> runCatching { row[Records.id] to FamilyJson.decodeFromString(serializer, d) }.getOrNull() } }
     }
 
+    /** Wie [recordsOfType], zusätzlich mit Besitzer (id, ownerId, Daten). */
+    fun <T> recordsWithOwner(familyId: String, type: String, serializer: kotlinx.serialization.KSerializer<T>): List<Triple<String, String, T>> = db.tx {
+        Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq type) and (Records.deleted eq false) }
+            .mapNotNull { row -> row.recordData()?.let { d -> runCatching { Triple(row[Records.id], row[Records.ownerId], FamilyJson.decodeFromString(serializer, d)) }.getOrNull() } }
+    }
+
     private fun nextTask(t: TaskData, rule: Recurrence, zone: ZoneId): TaskData {
         val base = t.dueAt ?: t.doneAt!!
         var due = Recurrences.next(base, rule, zone)
@@ -713,10 +719,27 @@ class SyncService(
             RecordTypes.CODE -> {
                 // Anlegen braucht Schreibrecht; ändern und löschen darf nur, wer den Eintrag angelegt hat.
                 requireLevel(level, PermissionLevel.WRITE)
-                if (!isOwner) throw forbidden("Nur wer den Eintrag angelegt hat, kann ihn ändern.")
+                // Tickets: auch Eltern, denen das Ticket freigegeben ist, dürfen es ändern (z. B. neuen Monat eintragen)
+                val stored = decodeStored<CodeData>(existing)
+                val parentMayEdit = stored != null && stored.kind == CodeKind.TICKET && caller.isParent && caller.memberId in stored.sharedWith
+                if (!isOwner && !parentMayEdit) throw forbidden("Nur wer den Eintrag angelegt hat, kann ihn ändern.")
                 val c = data?.let { FamilyJson.decodeFromJsonElement<CodeData>(it) } ?: return null
                 if (c.title.isBlank()) throw badRequest("bad_title", "Titel fehlt.")
-                return FamilyJson.encodeToJsonElement(c.copy(title = c.title.trim().take(80), value = c.value.take(2000), sharedWith = c.sharedWith.distinct() - caller.memberId))
+                fun day(s: String?) = s?.takeIf { runCatching { java.time.LocalDate.parse(it) }.isSuccess }
+                val ticket = c.kind == CodeKind.TICKET
+                val members = Members.selectAll().where { Members.familyId eq caller.familyId }.map { it[Members.id] }.toSet()
+                // Wer es angelegt hat, bleibt Besitzer; Freigaben nur an Familienmitglieder
+                val owner = existing?.get(Records.ownerId) ?: caller.memberId
+                return FamilyJson.encodeToJsonElement(c.copy(
+                    title = c.title.trim().take(80), value = c.value.take(if (ticket) 8000 else 2000),
+                    sharedWith = c.sharedWith.distinct().filter { it in members } - owner,
+                    holderId = if (ticket) c.holderId?.takeIf { it in members } else null,
+                    ticketType = if (ticket) c.ticketType?.trim()?.take(60) else null,
+                    validFrom = if (ticket) day(c.validFrom) else null,
+                    validTo = if (ticket) day(c.validTo) else null,
+                    mediaId = c.mediaId?.takeIf { Regex("[0-9a-f-]{36}").matches(it) },
+                    binary = ticket && c.binary,
+                ))
             }
 
             RecordTypes.XP_ENTRY -> throw forbidden("Punkte vergibt nur der Server.")

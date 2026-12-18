@@ -45,7 +45,7 @@ object Kiosk {
     private val BLOCKED = listOf(
         "more", "design", "profile", "devices", "members", "member", "invite", "requests", "family", "notification",
         "location", "zones", "zone", "infoscreen", "home-layout", "permissions", "tiles", "search", "calendar-import",
-        "sos", "history", "map", "chat", "calls", "cycle", "household", "codes", "games", "game", "level", "stickers", "settings",
+        "sos", "history", "map", "chat", "calls", "cycle", "household", "codes", "tickets", "games", "game", "level", "stickers", "settings",
         "notifications", "backup",
     )
 

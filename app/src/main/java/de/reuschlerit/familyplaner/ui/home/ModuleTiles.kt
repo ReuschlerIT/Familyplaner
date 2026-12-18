@@ -38,57 +38,66 @@ data class AppModule(
 )
 
 object ModuleCatalog {
-    const val PLAN = "Planen"
-    const val FAMILY = "Familie"
-    const val TRAVEL = "Freizeit & Reisen"
+    // Themen (0.11.0 neu geordnet): vom Alltag zum Seltenen
+    const val PLAN = "Alltag planen"
+    const val HOME = "Haushalt & Zuhause"
+    const val FAMILY = "Familie & Kontakt"
+    const val FUN = "Spiel & Erinnerungen"
+    const val TRAVEL = "Freizeit & Unterwegs"
     const val HEALTH = "Gesundheit & Sicherheit"
-    const val MONEY = "Geld & Codes"
+    const val MONEY = "Geld & Verwaltung"
 
     val all = listOf(
         AppModule("calendar", "Kalender", Icons.Default.CalendarMonth, 0xFF3B6FE0, "calendar", Module.CALENDAR, PLAN, "Termine der Familie", tab = true),
         AppModule("tasks", "Aufgaben", Icons.Default.TaskAlt, 0xFF1F8A5B, "tasks", Module.TASKS, PLAN, "Wer macht was?", tab = true),
         AppModule("routines", "Routinen", Icons.Default.Alarm, 0xFFD97706, "routines", Module.TASKS, PLAN, "Jeden Tag erinnert werden"),
-        AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, PLAN, "Gemeinsam einkaufen"),
-        AppModule("meals", "Essensplan", Icons.Default.Restaurant, 0xFFC2410C, "meals", Module.MEALS, PLAN, "Wochenplan, Rezepte"),
+        AppModule("dayplans", "Tagesablauf", Icons.Default.Checklist, 0xFF0891B2, "dayplans", Module.TASKS, PLAN, "Bildplan für Kinder zum Abhaken"),
         AppModule("timetable", "Stundenplan", Icons.Default.School, 0xFF0E7490, "timetable", Module.TIMETABLE, PLAN, "Schule und A/B-Wochen"),
         AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
         AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.CALENDAR, PLAN, "Brief abfotografieren → Termin"),
-        AppModule("waste", "Müllabfuhr", Icons.Default.DeleteOutline, 0xFF65A30D, "waste", Module.WASTE, PLAN, "Abfuhrtermine, wer stellt raus"),
-        AppModule("smarthome", "Smart-Home", Icons.Default.Power, 0xFF0D9488, "smarthome", Module.SMART_HOME, PLAN, "Szenen, Steckdosen & Licht"),
-        AppModule("pantry", "Vorrat", Icons.Default.Kitchen, 0xFFB45309, "pantry", Module.PANTRY, PLAN, "Was ist da, was läuft ab?"),
-        AppModule("dayplans", "Tagesablauf", Icons.Default.Checklist, 0xFF0891B2, "dayplans", Module.TASKS, PLAN, "Bildplan für Kinder zum Abhaken"),
-        AppModule("departures", "Abfahrten", Icons.Default.DirectionsBus, 0xFF1D4ED8, "departures", Module.DEPARTURES, TRAVEL, "Bus & Bahn vor der Haustür"),
+
+        AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, HOME, "Gemeinsam einkaufen, nach Läden"),
+        AppModule("pantry", "Vorrat", Icons.Default.Kitchen, 0xFFB45309, "pantry", Module.PANTRY, HOME, "Was ist da, was läuft ab?"),
+        AppModule("meals", "Essensplan", Icons.Default.Restaurant, 0xFFC2410C, "meals", Module.MEALS, HOME, "Wochenplan, Rezepte, Wünsche"),
+        AppModule("waste", "Müllabfuhr", Icons.Default.DeleteOutline, 0xFF65A30D, "waste", Module.WASTE, HOME, "Abfuhrtermine, wer stellt raus"),
+        AppModule("smarthome", "Smart-Home", Icons.Default.Power, 0xFF0D9488, "smarthome", Module.SMART_HOME, HOME, "Szenen, Steckdosen & Licht"),
 
         AppModule("chat", "Chat", Icons.Default.Forum, 0xFF6D4BD8, "chat", Module.CHAT, FAMILY, "Nachrichten", tab = true),
         AppModule("calls", "Anrufe", Icons.Default.Call, 0xFF16A34A, "calls", Module.CALLS, FAMILY, "App-Anruf an die Familie"),
-        AppModule("pinboard", "Pinnwand", Icons.Default.PushPin, 0xFFD97706, "pinboard", Module.PINBOARD, FAMILY, "Zettel für alle"),
         AppModule("map", "Karte", Icons.Default.Map, 0xFF15803D, "map", Module.MAP, FAMILY, "Wo ist wer?", tab = true),
-        AppModule("gallery", "Galerie", Icons.Default.PhotoLibrary, 0xFFDB2777, "gallery", Module.GALLERY, FAMILY, "Alben, Fotos, Videos"),
+        AppModule("pinboard", "Pinnwand", Icons.Default.PushPin, 0xFFD97706, "pinboard", Module.PINBOARD, FAMILY, "Zettel für alle"),
+        AppModule("polls", "Familienrat", Icons.Default.HowToVote, 0xFF2563EB, "polls", Module.POLLS, FAMILY, "Gemeinsam abstimmen"),
         AppModule("birthdays", "Geburtstage", Icons.Default.Cake, 0xFFBE185D, "birthdays", Module.BIRTHDAYS, FAMILY, "mit Geschenkideen"),
         AppModule("wishlist", "Wunschzettel", Icons.Default.CardGiftcard, 0xFF9333EA, "wishlist", Module.WISHLIST, FAMILY, "Wünsche aller"),
-        AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FAMILY, "Quiz, Vier in einer Reihe, Insel …"),
-        AppModule("level", "Level & Sticker", Icons.Default.EmojiEvents, 0xFFF59E0B, "level", Module.HOME, FAMILY, "Rangliste, Stickeralbum"),
-        AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FAMILY, "Worauf wir uns freuen"),
-        AppModule("polls", "Familienrat", Icons.Default.HowToVote, 0xFF2563EB, "polls", Module.POLLS, FAMILY, "Gemeinsam abstimmen"),
-        AppModule("memories", "Zeitkapsel", Icons.Default.AutoStories, 0xFFC026D3, "memories", Module.MEMORIES, FAMILY, "Kindermund, Briefe an später"),
         AppModule("sizes", "Kleidergrößen", Icons.Default.Checkroom, 0xFF0284C7, "sizes", Module.SIZES, FAMILY, "Größen der Kinder"),
 
+        AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FUN, "Quiz, Vier in einer Reihe, Insel …"),
+        AppModule("level", "Level & Sticker", Icons.Default.EmojiEvents, 0xFFF59E0B, "level", Module.HOME, FUN, "Rangliste, Stickeralbum"),
+        AppModule("gallery", "Galerie", Icons.Default.PhotoLibrary, 0xFFDB2777, "gallery", Module.GALLERY, FUN, "Alben, Fotos, Videos"),
+        AppModule("memories", "Zeitkapsel", Icons.Default.AutoStories, 0xFFC026D3, "memories", Module.MEMORIES, FUN, "Kindermund, Briefe an später"),
+        AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FUN, "Worauf wir uns freuen"),
+
+        AppModule("weather", "Wetter", Icons.Default.WbSunny, 0xFFEAB308, "weather", Module.WEATHER, TRAVEL, "Vorhersage, Regenradar, Pollen"),
+        AppModule("departures", "Abfahrten", Icons.Default.DirectionsBus, 0xFF1D4ED8, "departures", Module.DEPARTURES, TRAVEL, "Bus & Bahn vor der Haustür"),
         AppModule("holidays", "Ferien & Betreuung", Icons.Default.BeachAccess, 0xFF0891B2, "holidays", Module.HOLIDAYS, TRAVEL, "Schulferien, wer betreut"),
         AppModule("trips", "Urlaub", Icons.Default.Luggage, 0xFF2563EB, "trips", Module.TRIPS, TRAVEL, "Reisen, Packlisten"),
-        AppModule("weather", "Wetter", Icons.Default.WbSunny, 0xFFEAB308, "weather", Module.WEATHER, TRAVEL, "Vorhersage, Regenradar, Pollen, Urlaubsorte"),
+        AppModule("tickets", "Tickets", Icons.Default.ConfirmationNumber, 0xFF0D47A1, "tickets", Module.CARDS, TRAVEL, "Deutschlandticket, Fahrkarten"),
 
-        AppModule("cycle", "Periodenkalender", Icons.Default.WaterDrop, 0xFFE91E63, "cycle", Module.CYCLE, HEALTH, "Zyklus, Vorhersage – privat"),
-        AppModule("medication", "Medikamente", Icons.Default.Medication, 0xFFDC2626, "medication", Module.MEDICATION, HEALTH, "Einnahme, Arzttermine"),
         AppModule("emergency", "Notfall-Infos", Icons.Default.LocalHospital, 0xFFB91C1C, "emergency", Module.EMERGENCY, HEALTH, "Allergien, Ärzte – offline"),
+        AppModule("medication", "Medikamente", Icons.Default.Medication, 0xFFDC2626, "medication", Module.MEDICATION, HEALTH, "Einnahme, Arzttermine"),
+        AppModule("cycle", "Periodenkalender", Icons.Default.WaterDrop, 0xFFE91E63, "cycle", Module.CYCLE, HEALTH, "Zyklus, Vorhersage – privat"),
 
         AppModule("allowance", "Taschengeld", Icons.Default.Savings, 0xFF16A34A, "allowance", Module.ALLOWANCE, MONEY, "Konto und Sparziele"),
         AppModule("household", "Haushaltsbuch", Icons.Default.AccountBalanceWallet, 0xFF0F766E, "household", Module.HOUSEHOLD_BOOK, MONEY, "Einnahmen, Ausgaben", parentOnly = true),
-        AppModule("serverhealth", "Server-Zustand", Icons.Default.Dns, 0xFF334155, "serverhealth", Module.HOME, MONEY, "Sicherung, Speicher, Updates", parentOnly = true),
         AppModule("subscriptions", "Abos & Verträge", Icons.Default.Autorenew, 0xFF7C2D12, "subscriptions", Module.SUBSCRIPTIONS, MONEY, "Kündigungsfristen im Blick", parentOnly = true),
         AppModule("codes", "Karten & Codes", Icons.Default.QrCode2, 0xFF334155, "codes", Module.CARDS, MONEY, "Kundenkarten, WLAN"),
+        AppModule("serverhealth", "Server-Zustand", Icons.Default.Dns, 0xFF334155, "serverhealth", Module.HOME, MONEY, "Sicherung, Speicher, Updates", parentOnly = true),
     )
 
-    val sections = listOf(PLAN, FAMILY, TRAVEL, HEALTH, MONEY)
+    val sections = listOf(PLAN, HOME, FAMILY, FUN, TRAVEL, HEALTH, MONEY)
+
+    /** Bereich zu einer Route (für „Zuletzt geöffnet“). */
+    fun byRoute(route: String?): AppModule? = route?.let { r -> all.firstOrNull { it.route == r } }
 
     fun visible(canSee: (Module) -> Boolean, isParent: Boolean, includeTabs: Boolean = true) =
         all.filter { canSee(it.module) && (!it.parentOnly || isParent) && (includeTabs || !it.tab) }

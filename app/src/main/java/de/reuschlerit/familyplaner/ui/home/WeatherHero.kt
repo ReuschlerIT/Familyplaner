@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -82,6 +83,7 @@ fun HomeHeader(
     onAvatar: () -> Unit,
     onRefresh: () -> Unit,
     weatherSlot: (@Composable () -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -94,6 +96,7 @@ fun HomeHeader(
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = { if (it.hasVisualOverflow && size.value > 18f) size = (size.value * 0.92f).sp })
             }
+            onSearch?.let { FilledTonalIconButton(onClick = it) { Icon(Icons.Default.Search, "Suchen") } }
             FilledTonalIconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "Aktualisieren") }
             FilledTonalIconButton(onClick = onBell) {
                 if (unread > 0) BadgedBox(badge = { Badge { Text(if (unread > 99) "99+" else "$unread") } }) { Icon(Icons.Default.Notifications, "Benachrichtigungen") }

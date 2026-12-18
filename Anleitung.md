@@ -367,7 +367,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Benachrichtigungsverlauf leeren:** in der Benachrichtigungszentrale oben rechts das Besen-Symbol. Löscht nur deine eigenen Benachrichtigungen, auf all deinen Geräten.
 - **SOS-Fenster beim Kind:** neben „Telefon“ gibt es je Elternteil den Knopf **App** – ruft über WLAN an, auch ohne Handyempfang.
 - **Handy suchen** (nur Eltern, *Mehr → Handy suchen* oder auf der Karte bei einer Person „Klingeln“): Das Handy klingelt laut und vibriert, auch wenn es lautlos ist. Es hört auf, wenn dort „Gefunden – Ton aus“ gedrückt wird, spätestens nach 3 Minuten. Ohne die ntfy-App kann es bis zu 15 Minuten dauern, bis das Handy die Anfrage bekommt. Damit es sofort klingelt, auf dem gesuchten Handy: ntfy installiert und verbunden (*Einstellungen → Benachrichtigungen → Selbsttest*), Familyplaner und ntfy bei der Akku-Optimierung **ausgenommen** (Samsung: *Akku → Hintergrundnutzungslimits*, beide nicht unter „Schlafende Apps“), und „Wecker und Erinnerungen“ erlaubt.
-- **Routinen** (*Planen → Routinen*): Wiederkehrende Erinnerungen, z. B. jeden Morgen um 7:00 „Schwimmsachen einpacken“ oder So–Do um 19:30 „Hausaufgabenheft vorschreiben“. Wochentage und Personen wählst du aus; jede gewählte Person wird auf dem eigenen Handy erinnert, auch Kinder. Für Erinnerungen genau auf die Minute fragt die App einmal nach der Erlaubnis „Alarme & Erinnerungen“.
+- **Routinen** (*Alltag planen → Routinen*): Wiederkehrende Erinnerungen, z. B. jeden Morgen um 7:00 „Schwimmsachen einpacken“ oder So–Do um 19:30 „Hausaufgabenheft vorschreiben“. Wochentage und Personen wählst du aus; jede gewählte Person wird auf dem eigenen Handy erinnert, auch Kinder. Für Erinnerungen genau auf die Minute fragt die App einmal nach der Erlaubnis „Alarme & Erinnerungen“.
 - **Karte:** Sie ist immer hell und gut lesbar. Nur wer das dunkle Design nutzt und *Design → Karte auch dunkel* einschaltet, bekommt eine dunkle Karte.
 - **Offline:** Alles funktioniert auch ohne Netz. Änderungen werden übertragen, sobald der Server wieder erreichbar ist.
 - **Benachrichtigungen** stellst du unter **Mehr → Benachrichtigungen** ein: was du bekommst, eine Ruhezeit, und ein **Selbsttest** prüft, ob Push funktioniert.
@@ -397,7 +397,28 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.10.0
+### 4.3 Neu in Version 0.8.0 bis 0.12.0
+
+**Tickets & Fahrkarten (0.12.0)**
+
+- Neuer Bereich **Tickets** (*Mehr → Freizeit & Unterwegs → Tickets*, auch über *Karten & Codes*): Deutschlandticket, Monats- und Schülerkarten, Bahn- und Flugtickets oder Eintrittskarten der ganzen Familie an einem Ort.
+- **+** → Art wählen → **Für wen?** → Ticket übernehmen: **Screenshot / Foto**, **PDF** (z. B. aus der Mail) oder **Code scannen**. Der QR-, Aztec- oder PDF417-Code wird auf dem Handy erkannt; das Bild wird zusätzlich als Original gespeichert.
+- **Gültig ab/bis**: Beim Deutschlandticket und bei Monatskarten wird der laufende Monat vorgeschlagen.
+- **Das Kind sieht sein Ticket:** Wer als Inhaberin oder Inhaber gewählt ist, sieht das Ticket in der eigenen App – ganz ohne weitere Freigabe. Unter *Wer darf es außerdem sehen?* lassen sich z. B. die anderen Eltern hinzufügen (Standard). Geschwister sehen fremde Tickets nicht.
+- Antippen zeigt das Ticket **groß mit voller Helligkeit** zum Vorzeigen – als Original oder nur der Code groß.
+- **Gleiches Ticket für den nächsten Monat**: ein Tipp, wenn sich das Abo verlängert und der Code gleich bleibt. Ändern dürfen die Person, die das Ticket angelegt hat, und freigegebene Eltern; Kinder nur ansehen.
+- **Erinnerung** 2 Tage vor Ablauf um 18 Uhr an alle, die das Ticket sehen (abschaltbar je Ticket und unter *Benachrichtigungen → Tickets*).
+- Kinder brauchen dafür das Recht **Karten & Codes: Lesen** (bei Kindern Standard). Tickets erscheinen nie am Infoscreen.
+
+**Übersichtlicher und besser suchen (0.11.0)**
+
+- **Suche findet jetzt auch Inhalte:** Lupe oben auf der Startseite oder Suchfeld unter *Mehr*. Neben Bereichen und Einstellungen findet sie **Personen** und **Inhalte**: Termine (auch Ort und Notiz), Aufgaben, Routinen, Tagesabläufe, Einkaufsliste, Vorrat, Rezepte (auch Zutaten und Schritte), Essensplan, Chat-Nachrichten, Pinnwand, Geburtstage und Geschenkideen, Wunschzettel, Urlaub und Packlisten, Fotos und Alben, Medikamente und Arzttermine, Abos, Zeitkapsel, Familienrat, Haltestellen, Smart-Home-Geräte und mehr.
+- Ein Tipp auf einen Treffer öffnet ihn direkt (z. B. den Termin, das Rezept, den Chat). Bei vielen Treffern filtern Knöpfe nach Art („Termin“, „Rezept“ …).
+- Mehrere Wörter grenzen ein („zahn lena“). Umlaute dürfen fehlen („mueller“ findet „Müller“). Treffer im Titel stehen oben.
+- **Zuletzt gesucht** steht als Knöpfe im leeren Suchfeld. Ohne Eingabe zeigt die Suche alle Bereiche nach Themen und alle Einstellungen.
+- Nie durchsucht werden Periodenkalender, die Nummern, Passwörter und Notizen von *Karten & Codes* (nur deren Namen) und alles, was die Person nicht sehen darf. Die Suche läuft nur auf dem Handy.
+- **Neue Themen:** Die Bereiche sind sortiert nach *Alltag planen*, *Haushalt & Zuhause*, *Familie & Kontakt*, *Spiel & Erinnerungen*, *Freizeit & Unterwegs*, *Gesundheit & Sicherheit* und *Geld & Verwaltung*. Eigene Reihenfolgen bleiben erhalten.
+- **Mehr** ist aufgeräumt: oben **Zuletzt geöffnet** (die letzten Bereiche zum schnellen Wiederfinden), dann *Alle Bereiche*, darunter die **Einstellungen** in klaren Gruppen (*Werkzeuge*, *Familie verwalten*, *Benachrichtigungen & Standort*, *Mein Konto & Aussehen*) – jetzt mit kurzer Beschreibung je Eintrag und *Kacheln anordnen* direkt erreichbar.
 
 **Smart-Home-Szenen und Automatik nach Ort (0.10.0)**
 
@@ -434,7 +455,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 
 **Abfahrten Bus & Bahn (0.10.0)**
 
-- Neuer Bereich **Abfahrten** (unter Freizeit & Reisen): Haltestelle anlegen (mit Fußweg in Minuten), Linie und Richtung eintragen.
+- Neuer Bereich **Abfahrten** (unter Freizeit & Unterwegs): Haltestelle anlegen (mit Fußweg in Minuten), Linie und Richtung eintragen.
 - **Fahrplanaushang abfotografieren:** bei der Linie je Spalte (Montag–Freitag, Samstag, Sonn- und Feiertag) *📷 Aushang* oder *Aus Galerie*. Die Uhrzeiten werden auf dem Handy erkannt – auch die übliche Form „6 | 05 25 45“. Bitte danach kurz prüfen.
 - Die App und die Infoscreen-Kachel **🚌 Abfahrten** zeigen die nächsten Abfahrten, die man zu Fuß noch erreicht, mit „in 4 Min.“.
 
@@ -489,7 +510,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 **Neue Bereiche und „Unterwegs“ (0.9.0)**
 
 - **„Unterwegs“:** Teilt eine Person ihren Standort und ist in keiner angelegten Zone, zeigt „Wer ist wo“ jetzt **🚶 Unterwegs** (vorher: nichts). Ein von Hand gesetzter Status hat weiterhin Vorrang. Ist der letzte Standort älter als 6 Stunden, steht dort weiter nichts.
-- **Zettel-Scanner** (*Mehr → Planen → Zettel-Scanner*): Elternbrief, Einladung zum Kindergeburtstag oder Terminkarte vom Arzt fotografieren (oder aus der Galerie wählen). Die App erkennt **Datum, Uhrzeit und Ort**, zeigt alles zum Prüfen an und trägt es mit **In den Kalender** als Termin ein, oder heftet es mit **Als Notiz** samt Foto an die Pinnwand. Die Texterkennung läuft **nur auf dem Handy** (Google ML Kit, offline); das Foto verlässt das Handy nur, wenn ihr es als Notiz oder Beleg speichert.
+- **Zettel-Scanner** (*Mehr → Alltag planen → Zettel-Scanner*): Elternbrief, Einladung zum Kindergeburtstag oder Terminkarte vom Arzt fotografieren (oder aus der Galerie wählen). Die App erkennt **Datum, Uhrzeit und Ort**, zeigt alles zum Prüfen an und trägt es mit **In den Kalender** als Termin ein, oder heftet es mit **Als Notiz** samt Foto an die Pinnwand. Die Texterkennung läuft **nur auf dem Handy** (Google ML Kit, offline); das Foto verlässt das Handy nur, wenn ihr es als Notiz oder Beleg speichert.
 - **Kassenbon-Scanner** (Eltern; *Haushaltsbuch* → Scanner-Symbol oben, oder im Zettel-Scanner „Kassenbon“): Summe, Datum und Geschäft werden erkannt, die Kategorie vorgeschlagen (z. B. REWE → Lebensmittel, dm → Drogerie). Speichern legt eine Ausgabe im Haushaltsbuch an, auf Wunsch mit dem Foto als Beleg.
 - **Abos & Verträge** (nur Eltern, *Mehr → Geld*): Streaming, Musikschule, Sportverein, Handy … mit Betrag, Beginn, Mindestlaufzeit, Verlängerung und Kündigungsfrist. Die App rechnet den **letzten Kündigungstag** aus und zeigt die Tage bis dahin; der Server erinnert die Eltern **X Tage vorher** (Standard 14) und am letzten Tag. Oben stehen die monatlichen und jährlichen Gesamtkosten. „0 Monate Laufzeit und Verlängerung“ heißt monatlich kündbar. Ist ein Vertrag gekündigt, „Schon gekündigt“ einschalten – dann kommt keine Erinnerung mehr.
 - **Kleidergrößen** (*Mehr → Familie*): pro Kind Körpergröße, Kleidung, Schuhe, Hose, Oberteil, Jacke, Mütze, Handschuhe und Notizen. Jede Änderung wird mit Datum gemerkt („Zuletzt: Schuhe 30 → 31“). Mit **Teilen** schickt ihr die Größen z. B. an Oma vor dem Geburtstag. Mit ＋ lassen sich auch Personen ohne eigenes Konto eintragen. Kinder sehen die Größen, ändern dürfen nur Mitglieder mit Schreibrecht.
@@ -498,10 +519,10 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
   - **Kindermund:** lustige Sprüche mit Alter oder Anlass, auch Fotos. Sieht die ganze Familie.
   - **Zeitkapsel** (Eltern): **Briefe** oder **Sprachnachrichten** an ein Kind mit einem Öffnungsdatum, vorgeschlagen ist der **18. Geburtstag** (aus dem Geburtsdatum im Profil). Bis dahin sieht das Kind höchstens einen verschlossenen Umschlag („Verschlossen bis …“), ohne Inhalt; mit „Verschlossenen Umschlag vorher zeigen“ aus sieht es gar nichts. Am Öffnungstag schaltet der Server den Inhalt frei und das Kind bekommt eine Benachrichtigung. Andere Kinder sehen fremde Briefe nie. Briefe und Sprachnachrichten werden auf dem Server verschlüsselt gespeichert.
 - **Familienrat** (*Mehr → Familie*): Abstimmung mit Frage und 2 bis 12 Antworten starten, z. B. „Was machen wir am Sonntag?“. Alle bekommen eine Benachrichtigung und tippen ihre Antwort an (nochmal tippen nimmt die Stimme zurück). Einstellbar: mehrere Antworten, Ergebnis erst nach der eigenen Stimme, automatisches Ende nach 1 Tag, 2 Tagen oder 1 Woche. Am Ende bekommen alle das Ergebnis 🏆. Kinder unter 10 dürfen abstimmen, Kinder ab 10 auch Fragen stellen. Jede Person kann nur ihre eigene Stimme abgeben.
-- **Müllabfuhr** (*Mehr → Planen*): Elternteil tippt auf ⚙ und trägt den **Link zum Abfuhrkalender** ein. Fast jeder Abfallbetrieb bietet ihn auf seiner Website an (meist „Abfuhrkalender“ → Straße wählen → „Kalender exportieren / abonnieren / iCal“). Der Link endet oft auf `.ics` oder beginnt mit `webcal://` – beides geht. Der Server holt die Termine **täglich** und erkennt Restmüll, Bio, Papier, Gelber Sack, Glas, Sperrmüll usw. Es geht auch ohne Link: **ICS-Datei** importieren.
+- **Müllabfuhr** (*Mehr → Haushalt & Zuhause*): Elternteil tippt auf ⚙ und trägt den **Link zum Abfuhrkalender** ein. Fast jeder Abfallbetrieb bietet ihn auf seiner Website an (meist „Abfuhrkalender“ → Straße wählen → „Kalender exportieren / abonnieren / iCal“). Der Link endet oft auf `.ics` oder beginnt mit `webcal://` – beides geht. Der Server holt die Termine **täglich** und erkennt Restmüll, Bio, Papier, Gelber Sack, Glas, Sperrmüll usw. Es geht auch ohne Link: **ICS-Datei** importieren.
   - **Wer stellt raus?** Pro Tonne eine feste Person, oder **reihum** (wechselt jede Woche). 🔕 schaltet die Erinnerung für eine Tonne ab.
   - **Erinnerung am Vorabend** zur eingestellten Uhrzeit (Standard 18 Uhr): Die zuständige Person bekommt „Du bist dran: Gelber Sack rausstellen“, alle anderen „Morgen: Gelber Sack · Max stellt raus“.
-- **Smart-Home über Home Assistant** (*Mehr → Planen*): Steckdosen (z. B. Smart Life/Tuya), Lichter, Ventilatoren und Szenen aus Home Assistant schalten.
+- **Smart-Home über Home Assistant** (*Mehr → Haushalt & Zuhause*): Steckdosen (z. B. Smart Life/Tuya), Lichter, Ventilatoren und Szenen aus Home Assistant schalten.
   1. Home Assistant: *Profil* (unten links) → *Sicherheit* → **Langlebige Zugriffstoken** → *Token erstellen*, Namen „Familyplaner“, Token kopieren. Smart-Life-Geräte vorher in Home Assistant einbinden (Integration „Tuya“).
   2. Auf dem Server in `deploy/.env` eintragen: `HA_URL=http://<adresse-von-home-assistant>:8123` und `HA_TOKEN=<token>`, dann `cd /opt/familyplaner/deploy && sudo docker compose up -d` (ohne Docker: `FP_HA_URL`/`FP_HA_TOKEN` in der env-Datei, Dienst neu starten). Der Server muss Home Assistant erreichen; die Handys nicht.
   3. In der App als Elternteil *Smart-Home* → ＋ → Geräte aus der Liste **freigeben**. Nur freigegebene Geräte erscheinen und lassen sich schalten. Antippen: Name, Raum, Symbol und **Kinder dürfen schalten**.
@@ -663,7 +684,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 
 **Suche unter „Mehr“**
 
-- Oben unter *Mehr* steht das Feld **„In der App suchen …“**. Einfach ein Wort eingeben, zum Beispiel *Periode*, *Spiele*, *Anruf*, *Taschengeld*, *Ruhezeit* oder *Vier gewinnt*.
+- Oben unter *Mehr* (und über die Lupe auf der Startseite) steht das Suchfeld. Einfach ein Wort eingeben, zum Beispiel *Periode*, *Spiele*, *Anruf*, *Taschengeld*, *Ruhezeit* oder *Vier gewinnt*.
 - Gefunden werden alle Bereiche, die einzelnen Spiele und die Einstellungen (Benachrichtigungen, Design, Standort, Mitglieder …). Antippen öffnet den Bereich.
 - Die Suche kennt auch andere Wörter für dasselbe (z. B. *Zyklus* oder *Menstruation* → Periodenkalender, *telefonieren* → Anrufe). Sie zeigt nur, was die Person auch öffnen darf.
 
@@ -795,6 +816,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 - **WLAN:** Netzname und Passwort eintragen. Gäste scannen den angezeigten QR-Code mit ihrer Kamera und sind verbunden.
 - **Code / Zugang / Notiz:** zum Beispiel Alarmanlage, Fahrradschloss oder Router-Passwort.
 - **Wer darf das sehen?** Pro Eintrag: nur ich, ausgewählte Mitglieder oder alle. Nur wer den Eintrag angelegt hat, kann ihn ändern.
+- **Tickets & Fahrkarten** haben einen eigenen Bereich (Karte oben in der Liste oder *Mehr → Tickets*), siehe Abschnitt 4.3 „Tickets & Fahrkarten“. Er öffnet sich ohne Fingerabdruck, damit ein Kind das Ticket schnell vorzeigen kann.
 
 **Ferien & Betreuung** (*Mehr → Ferien & Betreuung*)
 
@@ -924,9 +946,27 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Ticket-Code wird nicht erkannt | Screenshot nur vom Code machen oder näher heranzoomen, PDF direkt auswählen statt Foto vom Bildschirm. Ohne erkannten Code wird das Bild selbst als Ticket gezeigt. |
+| Kind sieht sein Ticket nicht | Im Ticket bei *Für wen?* das Kind wählen und prüfen, ob das Kind das Recht *Karten & Codes* (Lesen) hat. Danach in der Kinder-App kurz aktualisieren. |
+| Suche findet einen Eintrag nicht | Kürzeres Wort probieren (z. B. „Zahn“ statt „Zahnarzttermin“). Gesucht wird in dem, was auf dem Handy schon abgeglichen ist; nach dem Neuverbinden kurz warten. Periodenkalender und Geheimnisse aus *Karten & Codes* werden bewusst nie durchsucht. |
+| Bereich ist nicht mehr unter „Planen“ | Die Themen heißen seit 0.11.0 anders, z. B. Einkauf, Vorrat, Essensplan, Müll und Smart-Home unter *Haushalt & Zuhause*. Oder einfach suchen. |
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.12.0)
+
+- Ob Kontrolleure ein Ticket aus der Familyplaner-App akzeptieren, entscheidet der Verkehrsbetrieb. Manche Tickets (z. B. personalisierte Handy-Tickets mit Sicherheitsmerkmalen oder Animationen) gelten nur in der App des Anbieters – dann dort vorzeigen.
+- Ein PDF wird nur mit der ersten Seite übernommen.
+- Ticket-Daten (Code, Gültigkeit) liegen verschlüsselt auf dem Server; das gespeicherte Original-Bild liegt wie Fotos im Medienordner des Servers und ist nicht zusätzlich verschlüsselt.
+- Ändert der Anbieter den Code jeden Monat, muss das neue Ticket neu übernommen werden („Gleiches Ticket für den nächsten Monat“ passt nur bei gleichbleibendem Code).
+
+### Bekannte Einschränkungen (Version 0.11.0)
+
+- Die Inhaltssuche findet nur, was schon auf dem Handy liegt. Fotos und Sprachnachrichten werden nur über Bildunterschrift bzw. Dateiname gefunden, nicht über ihren Inhalt.
+- Termine öffnen direkt; Aufgaben, Einkauf, Vorrat und einige andere Treffer öffnen den Bereich, nicht den einzelnen Eintrag.
+- „Zuletzt geöffnet“ und „Zuletzt gesucht“ merkt sich jedes Handy für sich; sie werden nicht mit der Familie geteilt und nicht gesichert.
+- Wiederkehrende Termine erscheinen in der Suche einmal (die Serie), nicht je Termin.
 
 ### Bekannte Einschränkungen (Version 0.10.0)
 
