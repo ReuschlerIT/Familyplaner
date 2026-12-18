@@ -87,8 +87,52 @@ class GuardBlockActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
 
-    override fun onResume() { super.onResume(); visible = true }
+    override fun onResume() { super.onResume(); visible = true; if (reason == Guard.Reason.SCREEN_LOCKED && message == null) enterHardLock() }
     override fun onPause() { super.onPause(); visible = false }
+
+    // ---------------- Harte Bildschirmsperre (0.14.3) ----------------
+    // Als Geräteeigentümer: Sperrmodus (Lock Task) ohne Home, Übersicht, Statusleiste, Benachrichtigungen und
+    // ohne Power-Menü (langer Druck: kein Neustart/Ausschalten). Der Powerknopf schaltet das Display weiter an/aus.
+    // Erlaubt bleibt nur die Telefon-App (Notruf).
+    private var hardLock = false
+
+    private fun enterHardLock() {
+        if (hardLock || !GuardEngine.isDeviceOwner(this)) return
+        runCatching {
+            val d = getSystemService(android.app.admin.DevicePolicyManager::class.java)
+            val a = android.content.ComponentName(this, de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver::class.java)
+            val dialer = runCatching { getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage }.getOrNull()
+            d.setLockTaskPackages(a, listOfNotNull(packageName, dialer).toTypedArray())
+            if (android.os.Build.VERSION.SDK_INT >= 28) d.setLockTaskFeatures(a, android.app.admin.DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+            d.setStatusBarDisabled(a, true)
+            startLockTask()
+            hardLock = true
+        }
+    }
+
+    private fun leaveHardLock() {
+        if (!hardLock) return
+        hardLock = false
+        runCatching { stopLockTask() }
+        runCatching {
+            val d = getSystemService(android.app.admin.DevicePolicyManager::class.java)
+            val a = android.content.ComponentName(this, de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver::class.java)
+            d.setStatusBarDisabled(a, false)
+            // Infoscreen-Kiosk nicht stören: nur zurücksetzen, wenn kein Kiosk die Geräteverwaltung nutzt
+            if (!getSharedPreferences("kiosk", MODE_PRIVATE).getBoolean("kioskOwner", false)) d.setLockTaskPackages(a, emptyArray())
+        }
+    }
+
+    override fun finish() { leaveHardLock(); super.finish() }
+    override fun onDestroy() { leaveHardLock(); super.onDestroy() }
+
+    /** Während der Bildschirmsperre alle Tasten schlucken (Lautstärke, Kamera, Assistent …) – Power regelt Android selbst. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean =
+        if (reason == Guard.Reason.SCREEN_LOCKED && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyDown(keyCode, event)
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent?): Boolean =
+        if (reason == Guard.Reason.SCREEN_LOCKED && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyUp(keyCode, event)
+    override fun onKeyLongPress(keyCode: Int, event: android.view.KeyEvent?): Boolean =
+        if (reason == Guard.Reason.SCREEN_LOCKED && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyLongPress(keyCode, event)
 
     private fun home() {
         runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -98,7 +142,10 @@ class GuardBlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         read(intent)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = home() })
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            // Bei der Bildschirmsperre führt Zurück nirgendwohin
+            override fun handleOnBackPressed() { if (reason != Guard.Reason.SCREEN_LOCKED) home() }
+        })
         setContent {
             FamilyplanerTheme {
                 val tick by GuardEngine.tick.collectAsState()
@@ -156,7 +203,7 @@ class GuardBlockActivity : ComponentActivity() {
                 Text("Immer erlaubt", color = Color.White.copy(alpha = .7f), modifier = Modifier.padding(top = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { runCatching { startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, label = { Text("📞 Telefon", color = Color.White) })
-                    AssistChip(onClick = { startActivity(Intent(this@GuardBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() },
+                    if (!screen) AssistChip(onClick = { startActivity(Intent(this@GuardBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() },
                         label = { Text("🏠 Familyplaner", color = Color.White) })
                 }
                 if (always.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -181,6 +228,7 @@ class GuardBlockActivity : ComponentActivity() {
         }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun PinDialog(onDismiss: () -> Unit, onSubmit: (String, Int, Boolean, (String?) -> Unit) -> Unit) {
         var pin by remember { mutableStateOf("") }
@@ -198,11 +246,11 @@ class GuardBlockActivity : ComponentActivity() {
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
                     if (reason != Guard.Reason.SCREEN_LOCKED) {
                         Text("Wie lange freigeben?", style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                         }
                     }
-                    if (pkg != null && reason != Guard.Reason.SCREEN_LOCKED) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (pkg != null && reason != Guard.Reason.SCREEN_LOCKED && reason != Guard.Reason.APP_PIN) Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(onlyApp, { onlyApp = it }); Text("Nur ${label ?: "diese App"}")
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -218,10 +266,11 @@ class GuardBlockActivity : ComponentActivity() {
         )
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun AskDialog(onDismiss: () -> Unit, onSend: (GuardRequestKind, Int, String) -> Unit) {
         val defaultKind = when (reason) {
-            Guard.Reason.APP_BLOCKED, Guard.Reason.NEW_APP, Guard.Reason.APP_LIMIT -> GuardRequestKind.APP
+            Guard.Reason.APP_BLOCKED, Guard.Reason.APP_PIN, Guard.Reason.NEW_APP, Guard.Reason.APP_LIMIT -> GuardRequestKind.APP
             Guard.Reason.DAILY_LIMIT -> GuardRequestKind.MORE_TIME
             else -> GuardRequestKind.UNLOCK
         }
@@ -233,13 +282,13 @@ class GuardBlockActivity : ComponentActivity() {
             title = { Text("Freigabe anfragen") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         GuardRequestKind.entries.filter { it != GuardRequestKind.APP || pkg != null }.forEach { k ->
-                            FilterChip(kind == k, { kind = k }, label = { Text(if (k == GuardRequestKind.APP) (label ?: k.label) else k.label) })
+                            FilterChip(kind == k, { kind = k }, label = { Text(if (k == GuardRequestKind.APP) (label ?: k.label) else k.label, maxLines = 1, softWrap = false) })
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(15, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(15, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                     }
                     OutlinedTextField(text, { text = it.take(200) }, label = { Text("Warum? (optional)") })
                 }

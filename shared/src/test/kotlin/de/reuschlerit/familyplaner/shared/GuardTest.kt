@@ -95,4 +95,20 @@ class GuardTest {
         assertFalse(s.isCurrent(set + 10 * 3_600_000L, zone))
     }
 
+
+    /** 0.14.3: „Gesperrt mit PIN“ – gesperrt, nach PIN-Freigabe für die App nutzbar; altes Format bleibt „Gesperrt“. */
+    @Test
+    fun appWithPin() {
+        val r = DeviceRulesData("kind", apps = listOf(AppRule("game", mode = AppMode.BLOCKED, pin = true), AppRule("tiktok", mode = AppMode.BLOCKED)))
+        assertEquals(Guard.Reason.APP_PIN, Guard.decide(r, "game", mon, ms, 0).reason)
+        assertEquals(Guard.Reason.APP_BLOCKED, Guard.decide(r, "tiktok", mon, ms, 0).reason)
+        val unlocked = Guard.pinUnlock(r, "game", 30, mon.toLocalDate(), ms)
+        assertTrue(Guard.decide(unlocked, "game", mon, ms + 60_000, 0).allowed)
+        assertEquals(Guard.Reason.APP_PIN, Guard.decide(unlocked, "game", mon, ms + 31 * 60_000, 0).reason, "nach Ablauf wieder gesperrt")
+        assertEquals(Guard.Reason.APP_BLOCKED, Guard.decide(unlocked, "tiktok", mon, ms + 60_000, 0).reason)
+        // Ältere Apps ohne das Feld „pin“ lesen die Regel als normal gesperrt
+        val old = FamilyJson.decodeFromString(AppRule.serializer(), """{"pkg":"game","mode":"BLOCKED"}""")
+        assertFalse(old.pinLocked)
+    }
+
 }

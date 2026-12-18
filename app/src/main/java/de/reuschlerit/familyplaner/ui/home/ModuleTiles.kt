@@ -9,9 +9,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -293,20 +296,60 @@ fun styledRows(
 /** Kleine Kachel nur mit Symbol und Namen (wie unter „Mehr“ → „Zuletzt geöffnet“). */
 @Composable
 fun ModuleIconTile(m: AppModule, badge: Int = 0, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val s = LocalDesign.current
-    val custom = s.tileColors[m.key]
+    val custom = LocalDesign.current.tileColors[m.key]
+    IconTile(m.icon, Color(m.color), m.title, badge, modifier,
+        container = if (custom != null && custom != 0L) pastelOf(Color(custom), isAppDark()) else null, onClick = onClick)
+}
+
+/**
+ * Symbol-Kachel: farbiges Symbol und Name darunter. Alle gleich hoch (Name immer zweizeilig reserviert)
+ * und – in einer Zeile mit weight(1f) – gleich breit (0.14.3).
+ */
+@Composable
+fun IconTile(icon: ImageVector, color: Color, title: String, badge: Int = 0, modifier: Modifier = Modifier, container: Color? = null, onClick: () -> Unit) {
     Surface(
         onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large,
-        color = if (custom != null && custom != 0L) pastelOf(Color(custom), isAppDark()) else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = container ?: MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(Color(m.color)), contentAlignment = Alignment.Center) {
-                if (badge > 0) BadgedBox(badge = { Badge { Text(if (badge > 99) "99+" else "$badge") } }) { Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
-                else Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(color), contentAlignment = Alignment.Center) {
+                if (badge > 0) BadgedBox(badge = { Badge { Text(if (badge > 99) "99+" else "$badge") } }) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+                else Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
-            Text(m.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            FitText(title, MaterialTheme.typography.labelMedium, Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+/**
+ * Einzeilig und vollständig: Passt der Text nicht in die Breite, wird die Schrift schrittweise verkleinert
+ * (bis höchstens 55 % der normalen Größe). Die Zeilenhöhe bleibt gleich, damit alle Kacheln gleich hoch sind.
+ */
+@Composable
+fun FitText(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+    val base = style.fontSize
+    var scale by androidx.compose.runtime.remember(text, base) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var ready by androidx.compose.runtime.remember(text, base) { androidx.compose.runtime.mutableStateOf(false) }
+    Text(
+        text, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        style = style.copy(fontSize = base * scale, lineHeight = style.lineHeight),
+        modifier = modifier.fillMaxWidth().drawWithContent { if (ready) drawContent() },
+        onTextLayout = { r ->
+            if (r.didOverflowWidth && scale > 0.56f) scale -= 0.05f else ready = true
+        },
+    )
+}
+
+/** Symbol-Kacheln in Zeilen zu je [columns], letzte Zeile links bündig (gleich breite Kacheln). */
+@Composable
+fun <T> IconTileGrid(items: List<T>, columns: Int, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(columns.coerceAtLeast(1)).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { tile(it, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }

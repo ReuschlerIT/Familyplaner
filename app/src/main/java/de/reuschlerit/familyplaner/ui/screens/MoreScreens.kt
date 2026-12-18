@@ -66,6 +66,9 @@ private fun MenuRow(icon: ImageVector, title: String, subtitle: String? = null, 
     }
 }
 
+/** Eintrag unter „Mehr“ → Einstellungen (als Symbol-Kachel oder Listenzeile). */
+private data class MenuEntry(val icon: ImageVector, val title: String, val subtitle: String? = null, val badge: Int = 0, val onClick: () -> Unit)
+
 /** Abschnitts-Überschrift wie bei den Kacheln (GROSS, gleicher Einzug). */
 @Composable
 private fun MenuSection(text: String) {
@@ -110,18 +113,10 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
                 .filter { (vm.canSee(it.module) && (!it.parentOnly || vm.isParent)) && !it.tab }.take(6)
             if (mods.isNotEmpty()) {
                 MenuSection("Zuletzt geöffnet")
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    mods.forEach { m ->
-                        Surface(onClick = { nav.navigate(m.route) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                            Column(Modifier.width(88.dp).padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(androidx.compose.ui.graphics.Color(m.color)), contentAlignment = Alignment.Center) {
-                                    Icon(m.icon, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
-                                }
-                                Text(m.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                            }
-                        }
+                val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    de.reuschlerit.familyplaner.ui.home.IconTileGrid(mods.take(design.iconColumns), design.iconColumns) { m, mod ->
+                        de.reuschlerit.familyplaner.ui.home.ModuleIconTile(m, modifier = mod) { nav.navigate(m.route) }
                     }
                 }
             }
@@ -138,43 +133,65 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             Text("Reihenfolge, Farben und Darstellung (Symbol, Liste, Kachel …): unten unter „Kacheln anordnen“ und „Design“.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
+        // Einstellungen: wie die Bereiche als Symbol-Kacheln (oder als Liste, je nach Design), 0.14.3
+        val tools = buildList {
+            if (vm.isParent) add(MenuEntry(Icons.Default.PhonelinkRing, "Handy suchen", "Handy eines Familienmitglieds klingeln lassen") { findPhone = true })
+            if (vm.isParent) add(MenuEntry(Icons.Default.Pin, "SOS-Alarm-PIN", if (alarmPin.isEmpty()) "Noch nicht festgelegt – Alarm lässt sich ohne PIN beenden" else "Festgelegt · zum Ändern tippen") { pinDialog = true })
+            if (vm.canWrite(Module.CALENDAR)) add(MenuEntry(Icons.Default.Download, "Kalender importieren", "Samsung Kalender und andere Handy-Kalender") { nav.navigate("calendar-import") })
+        }
+        val kid = me?.member?.kidMode == true
+        val sections = buildList {
+            if (tools.isNotEmpty()) add("Werkzeuge" to tools)
+            if (!kid) {
+                add("Familie verwalten" to buildList {
+                    add(MenuEntry(Icons.Default.Groups, "Familienmitglieder", "Rechte, Kinder-Modus, Profile") { nav.navigate("members") })
+                    add(MenuEntry(Icons.Default.Home, "Familie & Wohnort", "Name, Wohnort fürs Wetter, Beitritte") { nav.navigate("family") })
+                    if (vm.isParent) {
+                        add(MenuEntry(Icons.Default.PersonAdd, "Mitglied einladen", "Einladungs-ID und QR-Code erzeugen") { nav.navigate("invite") })
+                        add(MenuEntry(Icons.Default.HowToReg, "Beitrittsanfragen", badge = requests.size) { nav.navigate("requests") })
+                        add(MenuEntry(Icons.Default.PersonSearch, "Daten ehemaliger Mitglieder", "Stundenplan, Taschengeld … einem anderen Mitglied zuweisen") { nav.navigate("former-members") })
+                    }
+                    add(MenuEntry(Icons.Default.Devices, "Angemeldete Geräte", "Welche Handys verbunden sind") { nav.navigate("devices") })
+                    if (vm.isParent) add(MenuEntry(Icons.Default.Tv, "Infoscreens", "Tablet an der Wand: Termine, Aufgaben, Wetter für alle") { nav.navigate("infoscreens") })
+                })
+                add("Benachrichtigungen & Standort" to listOf(
+                    MenuEntry(Icons.Default.Notifications, "Benachrichtigungen", "Was, wann, Ruhezeit, Selbsttest") { nav.navigate("notification-settings") },
+                    MenuEntry(Icons.Default.LocationOn, "Standort teilen", "Freigabe, Berechtigungen, Offline-Karte") { nav.navigate("location-settings") },
+                    MenuEntry(Icons.Default.Shield, "Sicherheitszonen & Läden", "Ankunft melden, Läden für die Einkaufsliste") { nav.navigate("zones") },
+                ))
+                add("Mein Konto & Aussehen" to buildList {
+                    add(MenuEntry(Icons.Default.Person, "Mein Profil", "Name, Foto, Passwort") { nav.navigate("profile") })
+                    add(MenuEntry(Icons.Default.Palette, "Design", "Hell oder dunkel, Farbe, Schriftgröße, Hintergrund") { nav.navigate("design") })
+                    val locked = !vm.isParent && vm.homeLayouts.value.any { it.data.memberId == vm.myId && it.data.locked }
+                    if (!locked) add(MenuEntry(Icons.Default.Dashboard, "Kacheln anordnen", "Reihenfolge, Darstellung, Farben") { nav.navigate("tiles-edit") })
+                    add(MenuEntry(Icons.Default.Backup, "Sicherung", "Alles als JSON-Datei exportieren und wieder importieren") { nav.navigate("backup") })
+                    add(MenuEntry(Icons.AutoMirrored.Filled.Logout, "Abmelden", "Von diesem Gerät abmelden") { confirmLogout = true })
+                })
+            }
+        }
         item {
             Text("EINSTELLUNGEN", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 20.dp, top = 28.dp))
+                modifier = Modifier.padding(start = 20.dp, top = 28.dp, bottom = 8.dp))
         }
-        if (vm.canWrite(Module.CALENDAR) || vm.isParent) item { MenuSection("Werkzeuge") }
-        if (vm.isParent) item { MenuRow(Icons.Default.PhonelinkRing, "Handy suchen", "Handy eines Familienmitglieds klingeln lassen") { findPhone = true } }
-        if (vm.isParent) item { MenuRow(Icons.Default.Pin, "SOS-Alarm-PIN", if (alarmPin.isEmpty()) "Noch nicht festgelegt – Alarm lässt sich ohne PIN beenden" else "Festgelegt · zum Ändern tippen") { pinDialog = true } }
-        if (vm.canWrite(Module.CALENDAR)) item { MenuRow(Icons.Default.Download, "Kalender importieren", "Samsung Kalender und andere Handy-Kalender") { nav.navigate("calendar-import") } }
-        if (me?.member?.kidMode == true) {
-            item {
-                Text("🔒 Einstellungen sind im Kinder-Modus gesperrt. Frag Mama oder Papa.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        item {
+            val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
+            val asList = design.tileStyle == de.reuschlerit.familyplaner.ui.theme.TileStyle.LIST
+            val groups = if (design.groupTiles || asList) sections else listOf("" to sections.flatMap { it.second })
+            Column {
+                groups.forEach { (title, entries) ->
+                    if (title.isNotEmpty()) MenuSection(title)
+                    if (asList) entries.forEach { e -> MenuRow(e.icon, e.title, e.subtitle, e.badge, e.onClick) }
+                    else Box(Modifier.padding(horizontal = 16.dp)) {
+                        de.reuschlerit.familyplaner.ui.home.IconTileGrid(entries, design.iconColumns) { e, mod ->
+                            de.reuschlerit.familyplaner.ui.home.IconTile(e.icon, androidx.compose.ui.graphics.Color(menuColor(e.title)), e.title, e.badge, mod, onClick = e.onClick)
+                        }
+                    }
+                }
             }
-            return@LazyColumn
         }
-        item { MenuSection("Familie verwalten") }
-        item { MenuRow(Icons.Default.Groups, "Familienmitglieder", "Rechte, Kinder-Modus, Profile") { nav.navigate("members") } }
-        item { MenuRow(Icons.Default.Home, "Familie & Wohnort", "Name, Wohnort fürs Wetter, Beitritte") { nav.navigate("family") } }
-        if (vm.isParent) {
-            item { MenuRow(Icons.Default.PersonAdd, "Mitglied einladen", "Einladungs-ID und QR-Code erzeugen") { nav.navigate("invite") } }
-            item { MenuRow(Icons.Default.HowToReg, "Beitrittsanfragen", badge = requests.size) { nav.navigate("requests") } }
-            item { MenuRow(Icons.Default.PersonSearch, "Daten ehemaliger Mitglieder", "Stundenplan, Taschengeld … einem anderen Mitglied zuweisen") { nav.navigate("former-members") } }
+        if (kid) item {
+            Text("🔒 Einstellungen sind im Kinder-Modus gesperrt. Frag Mama oder Papa.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { MenuRow(Icons.Default.Devices, "Angemeldete Geräte", "Welche Handys verbunden sind") { nav.navigate("devices") } }
-        if (vm.isParent) item { MenuRow(Icons.Default.Tv, "Infoscreens", "Tablet an der Wand: Termine, Aufgaben, Wetter für alle") { nav.navigate("infoscreens") } }
-        item { MenuSection("Benachrichtigungen & Standort") }
-        item { MenuRow(Icons.Default.Notifications, "Benachrichtigungen", "Was, wann, Ruhezeit, Selbsttest") { nav.navigate("notification-settings") } }
-        item { MenuRow(Icons.Default.LocationOn, "Standort teilen", "Freigabe, Berechtigungen, Offline-Karte") { nav.navigate("location-settings") } }
-        item { MenuRow(Icons.Default.Shield, "Sicherheitszonen & Läden", "Ankunft melden, Läden für die Einkaufsliste") { nav.navigate("zones") } }
-        item { MenuSection("Mein Konto & Aussehen") }
-        item { MenuRow(Icons.Default.Person, "Mein Profil", "Name, Foto, Passwort") { nav.navigate("profile") } }
-        item { MenuRow(Icons.Default.Palette, "Design", "Hell oder dunkel, Farbe, Schriftgröße, Hintergrund") { nav.navigate("design") } }
-        run {
-            val locked = !vm.isParent && vm.homeLayouts.value.any { it.data.memberId == vm.myId && it.data.locked }
-            if (!locked) item { MenuRow(Icons.Default.Dashboard, "Kacheln anordnen", "Reihenfolge, Farben, nach Themen gruppieren") { nav.navigate("tiles-edit") } }
-        }
-        item { MenuRow(Icons.Default.Backup, "Sicherung", "Alles als JSON-Datei exportieren und wieder importieren") { nav.navigate("backup") } }
-        item { MenuRow(Icons.AutoMirrored.Filled.Logout, "Von diesem Gerät abmelden") { confirmLogout = true } }
         item {
             Text(
                 "Familyplaner ${BuildConfig.VERSION_NAME}",

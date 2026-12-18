@@ -96,7 +96,7 @@ data class DesignSettings(
     /** Kacheln über die volle Breite. */
     val wideTiles: Set<String> = emptySet(),
     /** Überschriften nach Themen; aus = völlig freie Anordnung. */
-    val groupTiles: Boolean = true,
+    val groupTiles: Boolean = false,
     /** Kacheln mit Inhalt (wie „Heute“, „Offene Aufgaben“, „Countdowns“) statt kompakt. */
     val detailTiles: Set<String> = DEFAULT_DETAIL_TILES,
     /** 0.14.0: Standard-Darstellung aller Kacheln (Startseite und „Mehr“) und Abweichungen je Kachel. */
@@ -150,6 +150,11 @@ object DesignStore {
         appContext = context.applicationContext
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         fun <E : Enum<E>> enumOr(values: Array<E>, key: String, def: E) = values.firstOrNull { it.name == p.getString(key, null) } ?: def
+        // 0.14.3: neuer Standard für alle – Symbol-Kacheln ohne Themen-Überschriften, 4 nebeneinander (einmalig umstellen)
+        if (!p.getBoolean("defaults_0143", false)) {
+            p.edit().putBoolean("defaults_0143", true).putBoolean("groupTiles", false).putInt("iconColumns", 4)
+                .putString("tileStyle", TileStyle.ICON.name).putString("tileStyles", "").apply()
+        }
         _settings.value = DesignSettings(
             mode = enumOr(ThemeMode.entries.toTypedArray(), "mode", ThemeMode.LIGHT),
             accent = enumOr(Accent.entries.toTypedArray(), "accent", Accent.GREEN),
@@ -162,7 +167,7 @@ object DesignStore {
             tileOrder = p.getString("tileOrder", "")!!.split(',').filter { it.isNotBlank() },
             hiddenTiles = p.getString("hiddenTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet(),
             wideTiles = p.getString("wideTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet(),
-            groupTiles = p.getBoolean("groupTiles", true),
+            groupTiles = p.getBoolean("groupTiles", false),
             detailTiles = if (p.contains("detailTiles")) p.getString("detailTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet() else DEFAULT_DETAIL_TILES,
             tileStyle = enumOr(TileStyle.entries.toTypedArray(), "tileStyle", TileStyle.ICON),
             tileStyles = p.getString("tileStyles", "")!!.split(';').mapNotNull { e ->

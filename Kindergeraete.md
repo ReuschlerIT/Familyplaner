@@ -247,6 +247,12 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 
 ---
 
+### App „Gesperrt mit PIN“ (ab 0.14.3)
+
+- Eltern-App → Kindergeräte → Kind → **Apps** → App antippen → **Gesperrt mit PIN**.
+- Am Kindgerät öffnet sich beim Start der App der Sperrbildschirm. Nach **🔑 Eltern-PIN eingeben** ist die App für 15 Min. bis 2 Std. nutzbar (Auswahl im PIN-Dialog), danach wieder gesperrt.
+- Die PIN ist die Eltern-PIN unter *Kindergeräte → Eltern-PIN*; dort lässt sie sich jederzeit ändern. Zum Prüfen braucht das Kindgerät Internet.
+
 ### Bildschirm sperren mit Eltern-PIN (ab 0.14.1)
 
 - Eltern-App → Kindergeräte → Kind → **Gerät** → **Sperren**.
@@ -254,6 +260,8 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 - **Entsperren:** am Kindgerät **🔑 Eltern-PIN eingeben** → *Entsperren*, oder in der Eltern-App **Entsperren** bzw. eine Bitte „Entsperren“ des Kindes annehmen. Die PIN hebt die Sperre ganz auf, ohne Zeitlimit.
 - Erreichbar bleiben: Telefon und Notruf sowie der Familyplaner selbst (SOS, Anrufe zu den Eltern).
 - Die Sperre gilt auch, wenn der Kinderschutz pausiert ist. Sie braucht die Bedienungshilfe „Familyplaner Kinderschutz“ und „Über anderen Apps einblenden“.
+- **Variante 2 (Geräteeigentümer, ab 0.14.3):** Der Sperrbildschirm überlagert alles. Home, Übersicht, Zurück, Statusleiste, Benachrichtigungen, Lautstärke- und andere Tasten sind ohne Wirkung. Der Powerknopf schaltet nur das Display an und aus; das Power-Menü (Neustart, Ausschalten) per langem Druck ist abgeschaltet. Nur die Telefon-App für Notrufe bleibt erreichbar.
+- **Variante 1:** Die Benachrichtigungsleiste wird sofort wieder geschlossen (ab Android 12), Systemtasten und Power-Menü kann Android dort aber nicht sperren.
 
 > **Updates bei „Keine Apps installieren“:** Ab 0.14.1 hebt der Familyplaner die Sperre nur für sein eigenes Update kurz auf (höchstens 3 Minuten). Ab 0.14.2 lädt und installiert das Kindgerät (Variante 2) neue Versionen vom Server **von selbst**, ohne Tippen. Bis 0.14.0 blockierte die Sperre auch das eigene Update. Für den Sprung von 0.14.0 oder älter den Schalter deshalb einmal aus- und nach dem Update wieder einschalten.
 

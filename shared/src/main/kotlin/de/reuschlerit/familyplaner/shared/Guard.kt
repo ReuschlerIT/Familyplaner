@@ -31,7 +31,14 @@ data class AppRule(
     val mode: AppMode = AppMode.ALLOWED,
     /** Bei [AppMode.LIMITED]: Minuten pro Tag. */
     val dailyMinutes: Int? = null,
-)
+    /**
+     * 0.14.3 „Gesperrt mit PIN“: zusammen mit [AppMode.BLOCKED] – die App öffnet sich nach Eingabe der Eltern-PIN.
+     * Ältere Apps kennen das Feld nicht und sperren sie einfach (sicherer Rückfall).
+     */
+    val pin: Boolean = false,
+) {
+    val pinLocked: Boolean get() = mode == AppMode.BLOCKED && pin
+}
 
 /** Sperrzeit, z. B. Schlafenszeit 20:00–07:00 (über Mitternacht) oder Schule 08:00–13:00. */
 @Serializable
@@ -276,6 +283,7 @@ object Guard {
         DAILY_LIMIT("Deine Bildschirmzeit für heute ist aufgebraucht."),
         APP_LIMIT("Die Zeit für diese App ist für heute aufgebraucht."),
         APP_BLOCKED("Diese App ist gesperrt."),
+        APP_PIN("Diese App ist mit der Eltern-PIN geschützt."),
         NEW_APP("Diese App muss erst freigegeben werden."),
     }
 
@@ -336,6 +344,7 @@ object Guard {
         if (pkg != null && appUnlockedUntil(rules, pkg, nowMs) != null) return Decision(true)
         if (rules.locked) return Decision(false, Reason.LOCKED)
         activeWindow(rules, now)?.let { return Decision(false, Reason.BLOCKED_TIME, window = it) }
+        if (app?.pinLocked == true) return Decision(false, Reason.APP_PIN)
         if (app?.mode == AppMode.BLOCKED) return Decision(false, Reason.APP_BLOCKED)
         if (pkg != null && app == null && rules.newAppsBlocked) return Decision(false, Reason.NEW_APP)
         val date = now.toLocalDate()

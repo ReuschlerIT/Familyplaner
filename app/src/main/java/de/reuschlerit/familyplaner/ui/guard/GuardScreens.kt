@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package de.reuschlerit.familyplaner.ui.guard
 
 import android.app.admin.DevicePolicyManager
@@ -239,8 +241,8 @@ private fun PinSettingsDialog(s: GuardSettingsData?, onDismiss: () -> Unit, onRe
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
                 if (pin.isNotEmpty() && pin2.isNotEmpty() && pin != pin2) Text("Die PINs stimmen nicht überein.", color = MaterialTheme.colorScheme.error)
                 Text("Freigabe per PIN gilt standardmäßig", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                 }
                 if (s?.pinSet == true) TextButton(onClick = onRemove) { Text("PIN entfernen", color = MaterialTheme.colorScheme.error) }
             }
@@ -379,7 +381,7 @@ private fun RequestCard(vm: GuardViewModel, q: Item<GuardRequestData>) {
         Text("Wünscht sich ${Guard.minutesText(q.data.minutes)} · ${ago(q.data.createdAt)}", style = MaterialTheme.typography.bodySmall)
         q.data.message?.let { Text("„$it“", style = MaterialTheme.typography.bodyMedium) }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+            listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
             if (q.data.kind == GuardRequestKind.APP) FilterChip(minutes == 0, { minutes = 0 }, label = { Text("Dauerhaft") })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -521,6 +523,7 @@ private fun AppsTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
                     }
                     val (txt, col) = when {
                         newApp -> "Neu – gesperrt" to MaterialTheme.colorScheme.error
+                        rule?.pinLocked == true -> "Gesperrt mit PIN" to MaterialTheme.colorScheme.error
                         rule?.mode == AppMode.BLOCKED -> "Gesperrt" to MaterialTheme.colorScheme.error
                         rule?.mode == AppMode.LIMITED -> "${Guard.minutesText(rule.dailyMinutes ?: 0)}/Tag" to Color(0xFFB45309)
                         rule?.mode == AppMode.ALWAYS -> "Immer erlaubt" to Color(0xFF15803D)
@@ -534,7 +537,7 @@ private fun AppsTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
     }
     editing?.let { app ->
         AppRuleDialog(app, r.apps.firstOrNull { it.pkg == app.pkg }, onDismiss = { editing = null }) { rule ->
-            vm.saveRules(r.copy(apps = r.apps.filter { it.pkg != app.pkg } + rule), "${app.label}: ${rule.mode.label}")
+            vm.saveRules(r.copy(apps = r.apps.filter { it.pkg != app.pkg } + rule), "${app.label}: ${if (rule.pinLocked) "Gesperrt mit PIN" else rule.mode.label}")
             editing = null
         }
     }
@@ -542,34 +545,39 @@ private fun AppsTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
 
 @Composable
 private fun AppRuleDialog(app: InstalledApp, rule: AppRule?, onDismiss: () -> Unit, onSave: (AppRule) -> Unit) {
-    var mode by remember { mutableStateOf(rule?.mode ?: AppMode.ALLOWED) }
+    // Auswahl: die vier Modi plus „Gesperrt mit PIN“ (= BLOCKED + pin), 0.14.3
+    var choice by remember { mutableStateOf(if (rule?.pinLocked == true) "PIN" else (rule?.mode ?: AppMode.ALLOWED).name) }
     var minutes by remember { mutableStateOf(rule?.dailyMinutes ?: 30) }
+    val options = listOf(
+        Triple(AppMode.ALLOWED.name, AppMode.ALLOWED.label, "Zählt zur Bildschirmzeit"),
+        Triple(AppMode.LIMITED.name, AppMode.LIMITED.label, "Eigenes Tageslimit (zusätzlich zur Bildschirmzeit)"),
+        Triple(AppMode.BLOCKED.name, AppMode.BLOCKED.label, "Lässt sich nicht öffnen"),
+        Triple("PIN", "Gesperrt mit PIN", "Öffnet sich erst nach Eingabe der Eltern-PIN am Kindgerät (PIN unter Kindergeräte → Eltern-PIN änderbar)"),
+        Triple(AppMode.ALWAYS.name, AppMode.ALWAYS.label, "Auch bei Sperre und Sperrzeit, zählt nicht zur Zeit"),
+    )
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(app.label) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                AppMode.entries.forEach { m ->
-                    Row(Modifier.fillMaxWidth().clickable { mode = m }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(mode == m, { mode = m })
-                        Column {
-                            Text(m.label)
-                            Text(when (m) {
-                                AppMode.ALLOWED -> "Zählt zur Bildschirmzeit"
-                                AppMode.LIMITED -> "Eigenes Tageslimit (zusätzlich zur Bildschirmzeit)"
-                                AppMode.BLOCKED -> "Lässt sich nicht öffnen"
-                                AppMode.ALWAYS -> "Auch bei Sperre und Sperrzeit, zählt nicht zur Zeit"
-                            }, style = MaterialTheme.typography.bodySmall)
-                        }
+                options.forEach { (key, label, hint) ->
+                    Row(Modifier.fillMaxWidth().clickable { choice = key }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(choice == key, { choice = key })
+                        Column { Text(label); Text(hint, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
-                if (mode == AppMode.LIMITED) {
+                if (choice == AppMode.LIMITED.name) {
                     Text("${Guard.minutesText(minutes)} pro Tag")
                     Slider(minutes.toFloat(), { minutes = ((it / 5).toInt() * 5).coerceAtLeast(5) }, valueRange = 5f..240f)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(AppRule(app.pkg, app.label, mode, if (mode == AppMode.LIMITED) minutes else null)) }) { Text("Speichern") } },
+        confirmButton = {
+            TextButton(onClick = {
+                val mode = if (choice == "PIN") AppMode.BLOCKED else AppMode.valueOf(choice)
+                onSave(AppRule(app.pkg, app.label, mode, if (mode == AppMode.LIMITED) minutes else null, pin = choice == "PIN"))
+            }) { Text("Speichern") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }
@@ -837,8 +845,8 @@ fun ChildGuardScreen(nav: NavHostController, vm: GuardViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
@@ -868,8 +876,8 @@ fun ChildGuardScreen(nav: NavHostController, vm: GuardViewModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(GuardRequestKind.MORE_TIME, GuardRequestKind.UNLOCK).forEach { k -> FilterChip(kind == k, { kind = k }, label = { Text(k.label) }) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(15, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m)) }) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(15, 30, 60).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                     }
                     OutlinedTextField(text, { text = it.take(200) }, label = { Text("Warum? (optional)") })
                 }

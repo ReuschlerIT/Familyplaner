@@ -15,11 +15,11 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.14.2**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.14.3**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
-- **Startseite frei gestalten:** Alle Bereiche erscheinen als kleine Symbol-Kacheln. Je Kachel wählbar: nur Symbol, Liste, Kachel, breit oder mit Inhalt (z. B. heutige Termine, offene Aufgaben). Dazu 3 bis 6 Symbole je Zeile, Reihenfolge per Ziehen, eigene Farbe, Ausblenden.
+- **Startseite frei gestalten:** Alle Bereiche und Einstellungen erscheinen als gleich große Symbol-Kacheln mit einzeiligem Namen, 4 nebeneinander, ohne Themen-Überschriften (abschaltbar). Je Kachel wählbar: nur Symbol, Liste, Kachel, breit oder mit Inhalt (z. B. heutige Termine, offene Aufgaben). Dazu 3 bis 6 Symbole je Zeile, Reihenfolge per Ziehen, eigene Farbe, Ausblenden.
 - **Suche** über alles: Bereiche, Einstellungen, Personen und Inhalte wie Termine, Rezepte, Einkauf, Chat-Nachrichten oder Geburtstage, direkt auf dem Handy. Unter „Mehr“ bringt „Zuletzt geöffnet“ oft Gebrauchtes nach oben.
 - **Design:** hell, dunkel, wie das Handy oder **Wetter-Blau**, Akzentfarbe, Schriftgröße, eigener Hintergrund (Farbe, Verlauf, Foto oder das aktuelle Wetter als Himmel). Wetter auf der Startseite als Kachel oder neben der Begrüßung.
 - **Startseite „Heute“ für Kinder:** Eltern wählen und ordnen Kacheln und Karten für jedes Kind.
@@ -54,9 +54,9 @@ Aktuelle Version: **0.14.2**. Was sich in welcher Version geändert hat, steht i
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
 - **Familienspiele:** Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe (auch gegen den Computer) und die Familieninsel.
 - **Kindergeräte** (wie Family Link), in zwei Varianten: normal eingerichtet oder als Geräteeigentümer mit harten Sperren. Siehe [Kindergeraete.md](Kindergeraete.md).
-  - Bildschirmzeit je Tag, Sperrzeiten, Freigabe einzelner Apps, neue Apps erst nach Freigabe;
+  - Bildschirmzeit je Tag, Sperrzeiten, Freigabe einzelner Apps (erlaubt, mit Zeitlimit, gesperrt, **gesperrt mit PIN**, immer erlaubt), neue Apps erst nach Freigabe;
   - Anfragen des Kindes per Push („mehr Zeit“, „App freigeben“), Freigabe am Kindgerät mit **Eltern-PIN**;
-  - aus der Ferne: Ton, Vibration, Lautlos, Lautstärke, Klingeln, Nachricht und **Bildschirm sperren**, bis die Eltern-PIN eingegeben wird;
+  - aus der Ferne: Ton, Vibration, Lautlos, Lautstärke, Klingeln, Nachricht und **Bildschirm sperren**, bis die Eltern-PIN eingegeben wird (als Geräteeigentümer ohne Systemtasten und Power-Menü);
   - Live-Ansicht von Bildschirm oder Kamera nur nach Zustimmung des Kindes;
   - als Geräteeigentümer zusätzlich: keine App-Installation, kein Deinstallieren, kein Zurücksetzen, Kamera aus. Updates des Familyplaners installieren sich trotzdem von selbst.
 

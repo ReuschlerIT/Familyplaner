@@ -1,3 +1,35 @@
+# Update: Version 0.14.3
+
+Datum: 18. Dezember 2026 · Einheitliche Symbol-Kacheln überall, harte Bildschirmsperre
+
+## Deutsch
+
+### Neu
+- Auch die Einstellungen unter „Mehr“ erscheinen als Symbol-Kacheln.
+- Alle kleinen Kacheln sind gleich groß; der Name steht einzeilig und vollständig darin.
+- Neuer Standard: ohne Themen-Überschriften, 4 Kacheln nebeneinander.
+- Bildschirmsperre am Kindgerät (Geräteeigentümer): Systemtasten, Statusleiste und Power-Menü sind gesperrt, der Powerknopf schaltet nur das Display.
+- Neue App-Regel **„Gesperrt mit PIN“**: Die App öffnet sich am Kindgerät nach Eingabe der Eltern-PIN für eine gewählte Zeit.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden. Nicht auf einem Handy getestet.
+
+## English
+
+Version 0.14.3 (18 December 2026):
+- Settings under "More" shown as icon tiles; all small tiles equal size with single-line labels; default: no section headings, 4 per row.
+- Child device screen lock (device owner): system keys, status bar and power menu disabled; power button only toggles the display.
+- New app rule "Locked with PIN": the app opens after the parent PIN is entered.
+
+## Français
+
+Version 0.14.3 (18 décembre 2026) :
+- Réglages sous « Plus » en petites tuiles ; toutes les tuiles de même taille, libellé sur une ligne ; par défaut sans rubriques, 4 par ligne.
+- Verrouillage de l’appareil enfant (propriétaire de l’appareil) : touches système, barre d’état et menu marche/arrêt désactivés.
+- Nouvelle règle « Verrouillée par PIN » : l’application s’ouvre après saisie du code PIN parental.
+
+---
+
 # Update: Version 0.14.2
 
 Datum: 18. Dezember 2026 · Kindergeräte und Infoscreens aktualisieren sich selbst, README überarbeitet

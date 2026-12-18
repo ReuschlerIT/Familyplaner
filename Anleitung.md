@@ -398,7 +398,17 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.2
+### 4.3 Neu in Version 0.8.0 bis 0.14.3
+
+**Einheitliche Symbol-Kacheln überall, harte Bildschirmsperre (0.14.3)**
+
+- **Mehr → Einstellungen** (Werkzeuge, Familie verwalten, Benachrichtigungen, Konto) erscheinen jetzt ebenfalls als Symbol-Kacheln, wie die Bereiche. Wer unter *Design* „Liste“ wählt, bekommt sie wieder als Zeilen.
+- Alle kleinen Kacheln sind **gleich hoch und gleich breit**. Der Name steht **einzeilig und vollständig** darin; lange Namen werden dafür kleiner geschrieben.
+- Neuer Standard für alle Handys (einmalig umgestellt): **ohne Themen-Überschriften**, **4 Kacheln nebeneinander**. Beides lässt sich unter *Kacheln anordnen* wieder ändern („Nach Themen gruppieren“, „Symbole je Zeile“).
+- **Bildschirmsperre ohne Hintertür** (Kindgerät mit Geräteeigentümer): Während der Sperre sind Home, Übersicht, Zurück, Statusleiste, Benachrichtigungen, Lautstärke- und andere Tasten ohne Wirkung. Der **Powerknopf** schaltet nur noch das Display an und aus; langes Drücken (Neustart, Ausschalten) ist abgeschaltet. Erreichbar bleibt nur die Telefon-App für Notrufe.
+- **App „Gesperrt mit PIN“:** In *Kindergeräte → Kind → Apps* eine App antippen → **Gesperrt mit PIN**. Am Kindgerät erscheint beim Öffnen der Sperrbildschirm; nach Eingabe der **Eltern-PIN** ist die App für die gewählte Zeit (15 Min. bis 2 Std.) nutzbar, danach wieder gesperrt. Die PIN legt ihr unter *Kindergeräte → Eltern-PIN* fest und könnt sie dort jederzeit ändern. Ältere Kinder-Apps behandeln die App als „Gesperrt“.
+- Die Zeit-Knöpfe (15 Min. bis 2 Std.) im PIN-Dialog und bei Freigaben brechen nicht mehr um, sondern rutschen bei Platzmangel als Ganzes in die nächste Zeile.
+- Kindgeräte ohne Geräteeigentümer (Variante 1): Die Benachrichtigungsleiste wird sofort wieder geschlossen (ab Android 12), der Sperrbildschirm kommt nach jedem anderen Fenster zurück. Power-Menü und Systemtasten lassen sich dort nicht abschalten.
 
 **Kindergeräte und Infoscreens aktualisieren sich selbst (0.14.2)**
 
@@ -1060,6 +1070,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
 | Nach jedem App-Update erscheint „Anrufbildschirm ist ausgeschaltet“ | Android setzt „Vollbild-Benachrichtigungen“ bei Updates außerhalb des Play Store zurück. Ab 0.14.1 einmal **„Über anderen Apps einblenden“** erlauben (Knopf im Hinweis), danach kommt der Hinweis nicht mehr. |
+| Kind kommt über Systemtasten (Home, Übersicht, Benachrichtigungen, Power lang) aus der Bildschirmsperre | Ab 0.14.3 sind diese Tasten bei Kindgeräten mit Geräteeigentümer (Variante 2) während der Sperre ohne Wirkung. Bei Variante 1 lässt Android das nicht zu – für eine sichere Sperre Variante 2 einrichten (Kindergeraete.md, Teil D). |
 | Kind entsperrt das Handy nach „Sperren“ einfach wieder | Ab 0.14.1 bleibt der Familyplaner-Sperrbildschirm, bis die Eltern-PIN eingegeben wird. Am Kindgerät müssen die Bedienungshilfe „Familyplaner Kinderschutz“ und „Über anderen Apps einblenden“ an sein (*Kindergeräte → Einrichtung*). |
 | Kindgerät installiert das Familyplaner-Update nicht („User restriction prevents installing“) | „Keine Apps installieren“ ist an. Bis 0.14.0 blockierte das auch das eigene Update: einmal ausschalten, Update installieren, wieder einschalten. Ab 0.14.1 klappt das Update von selbst. |
 | App stürzt auf dem Kindgerät beim Öffnen ab (Android 13 oder älter) | Behoben in 0.14.1 (Status-Anzeige „Wo ist …?“). App aktualisieren. |
@@ -1093,6 +1104,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.14.3)
+
+- Die harte Bildschirmsperre (Tasten aus, kein Power-Menü) gibt es nur bei Kindgeräten mit Geräteeigentümer.
+- Während der harten Sperre ist auch die Android-Displaysperre (Code/Muster) aus; der Familyplaner-Sperrbildschirm mit Eltern-PIN ersetzt sie bis zum Entsperren.
+- Sehr lange Kachelnamen werden bei 5 oder 6 Symbolen je Zeile deutlich kleiner geschrieben.
 
 ### Bekannte Einschränkungen (Version 0.14.2)
 

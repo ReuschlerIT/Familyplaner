@@ -200,6 +200,13 @@ object GuardEngine {
 
     /** Von der Bedienungshilfe: neue App im Vordergrund. */
     fun onForeground(pkg: String) {
+        // Bildschirmsperre ohne Geräteeigentümer (Variante 1): Benachrichtigungsleiste/Schnelleinstellungen sofort
+        // wieder schließen (nicht auf dem Android-Sperrbildschirm, damit das Entsperren mit Code möglich bleibt).
+        if (pkg == "com.android.systemui" && _rules.value?.screenLocked == true && !isDeviceOwner() && Build.VERSION.SDK_INT >= 31
+            && !app.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
+            service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+            return
+        }
         if (pkg == app.packageName && GuardBlockActivity.visible) return
         foreground = pkg
         check(pkg)

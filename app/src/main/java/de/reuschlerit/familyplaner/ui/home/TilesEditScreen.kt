@@ -59,9 +59,9 @@ fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
 
     SubScaffold("Kacheln anpassen", nav, actions = {
         TextButton(onClick = {
-            DesignStore.update { it.copy(tileOrder = emptyList(), hiddenTiles = emptySet(), wideTiles = emptySet(), groupTiles = true,
+            DesignStore.update { it.copy(tileOrder = emptyList(), hiddenTiles = emptySet(), wideTiles = emptySet(), groupTiles = false,
                 detailTiles = de.reuschlerit.familyplaner.ui.theme.DEFAULT_DETAIL_TILES, tileStyle = TileStyle.ICON, tileStyles = emptyMap(), iconColumns = 4) }
-            order = ModuleCatalog.arrange(visible, emptyList(), true).map { it.key }
+            order = ModuleCatalog.arrange(visible, emptyList(), false).map { it.key }
         }) { Text("Standard") }
     }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState(), enabled = dragKey == null).padding(horizontal = 16.dp)) {
