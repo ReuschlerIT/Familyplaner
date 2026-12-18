@@ -416,7 +416,7 @@ class FamilyService(
     }
 
     /** Rechte eines Mitglieds; Eltern haben immer alles. */
-    private val NEW_CHILD_READ = setOf(Module.SIZES, Module.MEMORIES, Module.POLLS, Module.WASTE)
+    private val NEW_CHILD_READ = setOf(Module.SIZES, Module.MEMORIES, Module.POLLS, Module.WASTE, Module.PANTRY, Module.DEPARTURES)
 
     fun permissionsOf(memberId: String, role: Role): Map<Module, PermissionLevel> {
         if (role == Role.PARENT) return Permissions.parent()

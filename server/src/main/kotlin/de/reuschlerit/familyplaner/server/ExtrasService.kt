@@ -150,75 +150,96 @@ class ExtrasService(
 
     private suspend fun wasteFetchIfDue(familyId: String, now: Long) {
         val s = sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: return
-        if (s.icsUrl.isNullOrBlank()) return
-        // Einmal am Tag; nach einem Fehler nach 6 Stunden erneut
-        val wait = if (s.lastError != null) 6 * 3_600_000L else 24 * 3_600_000L
-        if (s.lastFetchAt != null && now - s.lastFetchAt!! < wait) return
-        refreshWaste(familyId)
-    }
-
-    /** Kalender der Gemeinde neu laden. Liefert die Anzahl der Termine. */
-    suspend fun refreshWaste(familyId: String): Int {
-        val s = sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: throw badRequest("no_waste", "Zuerst den Link zum Abfallkalender eintragen.")
-        val url = s.icsUrl?.replaceFirst("webcal://", "https://") ?: throw badRequest("no_waste", "Zuerst den Link zum Abfallkalender eintragen.")
-        val text = runCatching { fetchIcs(url) }.getOrElse { e ->
-            saveWasteState(familyId, s.copy(lastFetchAt = clock.now(), lastError = "Abruf fehlgeschlagen: ${e.message?.take(120) ?: "unbekannt"}"))
-            throw ApiException(HttpStatusCode.BadGateway, "waste_fetch", "Der Abfallkalender konnte nicht geladen werden.")
+        Waste.places(s).forEach { p ->
+            if (p.icsUrl.isNullOrBlank()) return@forEach
+            // Einmal am Tag; nach einem Fehler nach 6 Stunden erneut
+            val wait = if (p.lastError != null) 6 * 3_600_000L else 24 * 3_600_000L
+            if (p.lastFetchAt != null && now - p.lastFetchAt!! < wait) return@forEach
+            runCatching { refreshWaste(familyId, p.id) }
         }
-        return importWaste(familyId, text, s)
     }
 
-    /** ICS-Text übernehmen (aus dem Link oder als Datei hochgeladen). */
-    fun importWaste(familyId: String, text: String, settings: WasteSettingsData? = null): Int {
+    /** Kalender neu laden: einen Wohnort ([placeId]) oder alle mit Link (null). Liefert die Anzahl der Termine. */
+    suspend fun refreshWaste(familyId: String, placeId: String? = null): Int {
+        val s = sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: throw badRequest("no_waste", "Zuerst den Link zum Abfallkalender eintragen.")
+        val targets = Waste.places(s).filter { (placeId == null || it.id == placeId) && !it.icsUrl.isNullOrBlank() }
+        if (targets.isEmpty()) throw badRequest("no_waste", "Zuerst den Link zum Abfallkalender eintragen.")
+        var total = 0
+        var failed: ApiException? = null
+        targets.forEach { p ->
+            val url = p.icsUrl!!.replaceFirst("webcal://", "https://")
+            val text = runCatching { fetchIcs(url) }.getOrElse { e ->
+                saveWastePlace(familyId, p.copy(lastFetchAt = clock.now(), lastError = "Abruf fehlgeschlagen: ${e.message?.take(120) ?: "unbekannt"}"))
+                failed = ApiException(HttpStatusCode.BadGateway, "waste_fetch", "Der Abfallkalender „${p.name}“ konnte nicht geladen werden.")
+                return@forEach
+            }
+            total += runCatching { importWaste(familyId, text, p.id) }.getOrElse { if (it is ApiException) { failed = it; 0 } else throw it }
+        }
+        if (total == 0) failed?.let { throw it }
+        return total
+    }
+
+    /** ICS-Text für einen Wohnort übernehmen (aus dem Link oder als Datei hochgeladen). */
+    fun importWaste(familyId: String, text: String, placeId: String? = null): Int {
         if (text.length > 3_000_000) throw badRequest("too_large", "Der Kalender ist zu groß.")
-        val s = settings ?: sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: WasteSettingsData()
+        val s = sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: WasteSettingsData()
+        val place = Waste.place(s, placeId) ?: throw notFound("Wohnort nicht gefunden.")
+        val pid = place.id.ifEmpty { null }
         val today = Instant.ofEpochMilli(clock.now()).atZone(zone(familyId)).toLocalDate()
         if (!text.contains("BEGIN:VEVENT", ignoreCase = true)) {
-            saveWasteState(familyId, s.copy(lastFetchAt = clock.now(), lastError = "Keine Termine gefunden (kein iCal/ICS-Kalender)."))
+            saveWastePlace(familyId, place.copy(lastFetchAt = clock.now(), lastError = "Keine Termine gefunden (kein iCal/ICS-Kalender)."))
             throw badRequest("bad_ics", "Das ist kein iCal/ICS-Kalender.")
         }
-        val pickups = Waste.fromIcs(text, today.minusDays(7), today.plusDays(400))
-        val keep = pickups.associateBy { WastePickupData.idFor(it.date, it.kind, it.title) }
-        // künftige Termine, die nicht mehr im Kalender stehen, entfernen
+        val pickups = Waste.fromIcs(text, today.minusDays(7), today.plusDays(400), pid)
+        val keep = pickups.associateBy { WastePickupData.idFor(it.date, it.kind, it.title, it.placeId) }
+        // künftige Termine dieses Wohnorts, die nicht mehr im Kalender stehen, entfernen
         sync.recordsOfType(familyId, RecordTypes.WASTE_PICKUP, WastePickupData.serializer()).forEach { (id, p) ->
-            if (id !in keep && !LocalDate.parse(p.date).isBefore(today)) sync.systemUpsert(familyId, RecordTypes.WASTE_PICKUP, id, "", null, deleted = true, notify = false)
+            if (p.placeId == pid && id !in keep && !LocalDate.parse(p.date).isBefore(today)) sync.systemUpsert(familyId, RecordTypes.WASTE_PICKUP, id, "", null, deleted = true, notify = false)
         }
         val existing = sync.recordsOfType(familyId, RecordTypes.WASTE_PICKUP, WastePickupData.serializer()).toMap()
         keep.forEach { (id, p) ->
             if (existing[id] != p) sync.systemUpsert(familyId, RecordTypes.WASTE_PICKUP, id, "", FamilyJson.encodeToString(WastePickupData.serializer(), p), notify = false)
         }
-        saveWasteState(familyId, s.copy(lastFetchAt = clock.now(), lastError = if (pickups.isEmpty()) "Keine künftigen Abholtermine im Kalender." else null, count = pickups.size))
+        saveWastePlace(familyId, place.copy(lastFetchAt = clock.now(), lastError = if (pickups.isEmpty()) "Keine künftigen Abholtermine im Kalender." else null, count = pickups.size))
         return pickups.size
     }
 
-    private fun saveWasteState(familyId: String, s: WasteSettingsData) {
-        sync.systemUpsert(familyId, RecordTypes.WASTE_SETTINGS, WasteSettingsData.ID, "", FamilyJson.encodeToString(WasteSettingsData.serializer(), s))
+    private fun saveWastePlace(familyId: String, p: WastePlace) {
+        val s = sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: WasteSettingsData()
+        sync.systemUpsert(familyId, RecordTypes.WASTE_SETTINGS, WasteSettingsData.ID, "", FamilyJson.encodeToString(WasteSettingsData.serializer(), Waste.withPlace(s, p)))
     }
 
     private fun wasteReminder(familyId: String, local: ZonedDateTime) {
         val s = sync.record(familyId, WasteSettingsData.ID, WasteSettingsData.serializer()) ?: return
         if (local.hour < s.remindHour) return
         val tomorrow = local.toLocalDate().plusDays(1)
-        val due = sync.recordsOfType(familyId, RecordTypes.WASTE_PICKUP, WastePickupData.serializer())
-            .filter { it.second.date == tomorrow.toString() && it.second.kind !in s.muted }
-        if (due.isEmpty() || !setFlag("waste:$familyId:$tomorrow")) return
-        val readers = notifications.readersOf(familyId, Module.WASTE)
-        val names = family.memberNames(familyId)
-        val what = due.joinToString(", ") { "${it.second.kind.emoji} ${it.second.title}" }
-        // Zuständige bekommen eine persönliche Nachricht, alle anderen den Hinweis, wer dran ist
-        val byPerson = due.groupBy { Waste.responsibleFor(s, it.second.kind, tomorrow) }
-        notifications.emit(familyId, readers, NotificationKind.WASTE, "🗑️ Morgen: $what",
-            byPerson.entries.joinToString(" · ") { (who, list) ->
-                (who?.let { names[it] } ?: "Jemand") + " stellt " + list.joinToString(" und ") { it.second.title } + " raus"
-            }, "familyplaner://open/waste", groupKey = "waste:$tomorrow",
-            textFor = { r ->
-                val mine = byPerson[r.memberId]
-                if (mine != null) "🗑️ Du bist dran: ${mine.joinToString(" und ") { it.second.title }} rausstellen" to
-                    "Abholung morgen, ${tomorrow.format(dayFmt)}."
-                else "🗑️ Morgen: $what" to byPerson.entries.joinToString(" · ") { (who, list) ->
-                    (who?.let { names[it] } ?: "Noch niemand eingeteilt") + ": " + list.joinToString(" und ") { it.second.title }
-                }
-            })
+        val all = sync.recordsOfType(familyId, RecordTypes.WASTE_PICKUP, WastePickupData.serializer()).filter { it.second.date == tomorrow.toString() }
+        val several = Waste.places(s).size > 1
+        Waste.places(s).forEach { place ->
+            val due = all.filter { (it.second.placeId ?: Waste.MAIN) == place.id && it.second.kind !in place.muted }
+            // Erster Wohnort: alter Schlüssel, damit nach dem Update nicht doppelt erinnert wird
+            val flag = if (place.id == Waste.MAIN) "waste:$familyId:$tomorrow" else "waste:$familyId:${place.id}:$tomorrow"
+            if (due.isEmpty() || !setFlag(flag)) return@forEach
+            val readers = notifications.readersOf(familyId, Module.WASTE).filter { place.memberIds.isEmpty() || it.memberId in place.memberIds }
+            if (readers.isEmpty()) return@forEach
+            val names = family.memberNames(familyId)
+            val at = if (several) " (${place.name})" else ""
+            val what = due.joinToString(", ") { "${it.second.kind.emoji} ${it.second.title}" }
+            // Zuständige bekommen eine persönliche Nachricht, alle anderen den Hinweis, wer dran ist
+            val byPerson = due.groupBy { Waste.responsibleFor(place, it.second.kind, tomorrow) }
+            notifications.emit(familyId, readers, NotificationKind.WASTE, "🗑️ Morgen$at: $what",
+                byPerson.entries.joinToString(" · ") { (who, list) ->
+                    (who?.let { names[it] } ?: "Jemand") + " stellt " + list.joinToString(" und ") { it.second.title } + " raus"
+                }, "familyplaner://open/waste", groupKey = "waste:${place.id}:$tomorrow",
+                textFor = { r ->
+                    val mine = byPerson[r.memberId]
+                    if (mine != null) "🗑️ Du bist dran$at: ${mine.joinToString(" und ") { it.second.title }} rausstellen" to
+                        "Abholung morgen, ${tomorrow.format(dayFmt)}."
+                    else "🗑️ Morgen$at: $what" to byPerson.entries.joinToString(" · ") { (who, list) ->
+                        (who?.let { names[it] } ?: "Noch niemand eingeteilt") + ": " + list.joinToString(" und ") { it.second.title }
+                    }
+                })
+        }
     }
 
     // ====================== Smart-Home (Home Assistant) ======================
@@ -292,6 +313,67 @@ class ExtrasService(
             .mapNotNull { (it as? JsonObject)?.let(::parseState) }.firstOrNull { it.entityId == entityId }
         val state = changed?.state ?: runCatching { ha("GET", "/api/states/$entityId").second.let { parseState(FamilyJson.parseToJsonElement(it).jsonObject)?.state } }.getOrNull() ?: "unknown"
         return SmartEntityDto(entityId, d.name, state, domain, emoji = d.emoji, room = d.room, canSwitch = true, power = changed?.power)
+    }
+
+    // ---------- 0.10.0: Szenen, Bewegungsmelder, Erreichbarkeit ----------
+
+    /** Aktionen ausführen (Szene/Automatik). „light.*“ schaltet alle Lichter. Liefert die Zahl der Fehlschläge. */
+    suspend fun runActions(actions: List<SmartAction>): Int {
+        if (!smartHomeConfigured) throw badRequest("no_ha", "Home Assistant ist auf dem Server nicht eingerichtet.")
+        var failed = 0
+        actions.filter { SmartScenes.validAction(it) }.forEach { a ->
+            val domain = SmartHome.domainOf(a.entityId)
+            val service = when (domain) {
+                "scene", "script" -> "turn_on"
+                "cover" -> when (a.action) { "on" -> "open_cover"; "off" -> "close_cover"; else -> "toggle" }
+                "lock" -> if (a.action == "on") "unlock" else "lock"
+                else -> when (a.action) { "on" -> "turn_on"; "off" -> "turn_off"; else -> "toggle" }
+            }
+            val target = if (a.entityId.endsWith(".*")) "all" else a.entityId
+            val ok = runCatching { ha("POST", "/api/services/$domain/$service", "{\"entity_id\":\"$target\"}").first in 200..299 }.getOrDefault(false)
+            if (!ok) failed++
+        }
+        return failed
+    }
+
+    /** Bewegungs- und Anwesenheitsmelder aus Home Assistant (für Eltern, Infoscreen-Einstellung). */
+    suspend fun motionSensors(caller: Caller): List<SmartEntityDto> {
+        if (!caller.isParent) throw forbidden()
+        val (status, body) = runCatching { ha("GET", "/api/states") }.getOrElse { throw ApiException(HttpStatusCode.BadGateway, "ha_unreachable", "Home Assistant ist nicht erreichbar.") }
+        if (status !in 200..299) throw ApiException(HttpStatusCode.BadGateway, "ha_error", "Home Assistant antwortet mit Fehler $status.")
+        return (FamilyJson.parseToJsonElement(body) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.filter { o ->
+            val id = o["entity_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val cls = (o["attributes"] as? JsonObject)?.get("device_class")?.jsonPrimitive?.contentOrNull
+            id.startsWith("binary_sensor.") && (cls in setOf("motion", "occupancy", "presence", "moving") || "motion" in id || "bewegung" in id)
+        }.mapNotNull(::parseState).sortedBy { it.name.lowercase() }
+    }
+
+    private val motionCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, MotionState>>()
+
+    /** Zustand eines Bewegungsmelders (2 Sekunden zwischengespeichert, damit mehrere Tablets HA nicht überlasten). */
+    suspend fun motion(entityId: String): MotionState {
+        if (!smartHomeConfigured) return MotionState(false, false, error = "Home Assistant ist nicht eingerichtet.")
+        val now = clock.now()
+        motionCache[entityId]?.let { (at, m) -> if (now - at < 2_000) return m }
+        val m = runCatching {
+            val (status, body) = ha("GET", "/api/states/$entityId")
+            if (status !in 200..299) MotionState(true, false, error = "Home Assistant: $status")
+            else {
+                val o = FamilyJson.parseToJsonElement(body).jsonObject
+                val changed = o["last_changed"]?.jsonPrimitive?.contentOrNull?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
+                MotionState(true, o["state"]?.jsonPrimitive?.contentOrNull == "on", changed)
+            }
+        }.getOrElse { MotionState(true, false, error = "Home Assistant ist nicht erreichbar.") }
+        motionCache[entityId] = now to m
+        return m
+    }
+
+    /** Für den Server-Zustand: „ok“, „nicht eingerichtet“ oder Fehlertext. */
+    suspend fun haHealth(): String {
+        if (!smartHomeConfigured) return "nicht eingerichtet"
+        return runCatching {
+            when (val st = ha("GET", "/api/").first) { in 200..299 -> "ok"; 401 -> "Zugangsschlüssel abgelehnt"; else -> "Fehler $st" }
+        }.getOrElse { "nicht erreichbar" }
     }
 
     companion object {

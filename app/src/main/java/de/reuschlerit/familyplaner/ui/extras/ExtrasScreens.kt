@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,17 +100,18 @@ class ExtrasViewModel @Inject constructor(
     fun loadSmart() = viewModelScope.launch {
         runCatching { api.smartHome() }.onSuccess { _smart.value = it; _smartError.value = null }.onFailure { _smartError.value = it.message }
     }
-    fun switch(entityId: String, action: String) = viewModelScope.launch {
+    fun switch(entityId: String, action: String, onDone: (Boolean) -> Unit = {}) = viewModelScope.launch {
         runCatching { api.smartSwitch(entityId, action) }
+            .also { onDone(it.isSuccess) }
             .onSuccess { r -> _smart.value = _smart.value?.let { s -> s.copy(devices = s.devices.map { if (it.entityId == entityId) it.copy(state = r.state, power = r.power ?: it.power) else it }) } }
             .onFailure { Feedback.show(it.message ?: "Schalten fehlgeschlagen") }
     }
 
-    fun wasteRefresh() = viewModelScope.launch {
-        runCatching { api.wasteRefresh() }.onSuccess { Feedback.show("${it.count} Abholtermine geladen ✓"); refresh() }.onFailure { Feedback.show(it.message ?: "Fehler") }
+    fun wasteRefresh(place: String? = null) = viewModelScope.launch {
+        runCatching { api.wasteRefresh(place) }.onSuccess { Feedback.show("${it.count} Abholtermine geladen ✓"); refresh() }.onFailure { Feedback.show(it.message ?: "Fehler") }
     }
-    fun wasteImport(text: String) = viewModelScope.launch {
-        runCatching { api.wasteImport(text) }.onSuccess { Feedback.show("${it.count} Abholtermine übernommen ✓"); refresh() }.onFailure { Feedback.show(it.message ?: "Fehler") }
+    fun wasteImport(text: String, place: String? = null) = viewModelScope.launch {
+        runCatching { api.wasteImport(text, place) }.onSuccess { Feedback.show("${it.count} Abholtermine übernommen ✓"); refresh() }.onFailure { Feedback.show(it.message ?: "Fehler") }
     }
 }
 
@@ -627,61 +629,88 @@ fun WasteScreen(nav: NavHostController, vm: ExtrasViewModel = hiltViewModel()) {
     val pickups by vm.pickups.collectAsStateWithLifecycle()
     vm.members.collectAsStateWithLifecycle()
     val settings = settingsList.firstOrNull()?.data ?: WasteSettingsData()
+    val places = Waste.places(settings)
     val context = LocalContext.current
-    var setup by remember { mutableStateOf(false) }
+    // null = alle Wohnorte
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val current = selected?.let { id -> places.firstOrNull { it.id == id } }
+    var setup by remember { mutableStateOf<WastePlace?>(null) }
     val today = LocalDate.now()
-    val upcoming = pickups.map { it.data }.filter { it.date.day()?.isBefore(today) == false }.sortedBy { it.date }
+    val upcoming = pickups.map { it.data }.filter { it.date.day()?.isBefore(today) == false }
+        .filter { selected == null || (it.placeId ?: Waste.MAIN) == selected }.sortedBy { it.date }
+    val noLink = places.all { it.icsUrl == null }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }
-            .onSuccess { vm.wasteImport(it) }.onFailure { Feedback.show("Datei konnte nicht gelesen werden.") }
+            .onSuccess { vm.wasteImport(it, selected ?: Waste.MAIN) }.onFailure { Feedback.show("Datei konnte nicht gelesen werden.") }
     }
     SubScaffold("Müllabfuhr", nav, actions = {
         if (vm.isParent) {
-            IconButton(onClick = { vm.wasteRefresh() }) { Icon(Icons.Default.Refresh, "Neu laden") }
-            IconButton(onClick = { setup = true }) { Icon(Icons.Default.Settings, "Einrichten") }
+            IconButton(onClick = { vm.wasteRefresh(selected) }) { Icon(Icons.Default.Refresh, "Neu laden") }
+            IconButton(onClick = { setup = current ?: places.first() }) { Icon(Icons.Default.Settings, "Einrichten") }
         }
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (settings.icsUrl == null && pickups.isEmpty()) item {
+            if (places.size > 1 || vm.isParent) item {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (places.size > 1) FilterChip(selected == null, { selected = null }, label = { Text("Alle") })
+                    if (places.size > 1) places.forEach { p -> FilterChip(selected == p.id, { selected = p.id }, label = { Text("🏠 ${p.name}") }) }
+                    if (vm.isParent) AssistChip(onClick = { setup = WastePlace(java.util.UUID.randomUUID().toString().take(8), "") },
+                        label = { Text("Wohnort hinzufügen") }, leadingIcon = { Icon(Icons.Default.Add, null) })
+                }
+            }
+            if (noLink && pickups.isEmpty()) item {
                 FpCard {
                     Text("Abfuhrtermine automatisch", fontWeight = FontWeight.SemiBold)
                     Text("Fast jeder Abfallbetrieb bietet einen Kalender zum Abonnieren (iCal/ICS) – meist auf der Website unter „Abfuhrkalender“ → „Kalender exportieren“. " +
-                        "Den Link hier eintragen; der Server holt die Termine täglich und erinnert am Vorabend, wer die Tonne rausstellt.", style = MaterialTheme.typography.bodySmall)
+                        "Den Link hier eintragen; der Server holt die Termine täglich und erinnert am Vorabend, wer die Tonne rausstellt. " +
+                        "Wer an mehreren Orten wohnt (z. B. zweiter Haushalt, Großeltern), legt für jeden Wohnort einen eigenen Kalender an.", style = MaterialTheme.typography.bodySmall)
                     if (vm.isParent) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        Button(onClick = { setup = true }) { Text("Link eintragen") }
+                        Button(onClick = { setup = places.first() }) { Text("Link eintragen") }
                         OutlinedButton(onClick = { importFile.launch("*/*") }) { Text("ICS-Datei") }
                     } else Text("Ein Elternteil richtet den Kalender ein.", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            settings.lastError?.let { e -> item { Text("⚠ $e", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) } }
-            if (settings.icsUrl != null && upcoming.isEmpty() && settings.lastError == null) item { EmptyHint("Noch keine Termine geladen.") }
-            items(upcoming.take(60), key = { it.date + it.kind + it.title }) { p ->
+            places.filter { selected == null || it.id == selected }.forEach { p ->
+                p.lastError?.let { e -> item { Text("⚠ ${if (places.size > 1) p.name + ": " else ""}$e", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) } }
+            }
+            if (!noLink && upcoming.isEmpty()) item { EmptyHint("Noch keine Termine geladen.") }
+            items(upcoming.take(80), key = { (it.placeId ?: "") + it.date + it.kind + it.title }) { p ->
                 val date = p.date.day()!!
                 val days = ChronoUnit.DAYS.between(today, date)
-                val who = Waste.responsibleFor(settings, p.kind, date)?.let { vm.member(it) }
+                val who = Waste.responsibleFor(settings, p, date)?.let { vm.member(it) }
+                val where = if (selected == null && places.size > 1) Waste.place(settings, p.placeId)?.name else null
                 FpCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(Color(p.kind.color).copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { WasteBin(p.kind, 28.dp) }
                         Column(Modifier.padding(start = 12.dp).weight(1f)) {
                             Text(p.title, fontWeight = FontWeight.SemiBold)
-                            Text(date.format(dayFmt) + (who?.let { " · ${it.name} stellt raus" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                            Text(listOfNotNull(date.format(dayFmt), where?.let { "🏠 $it" }, who?.let { "${it.name} stellt raus" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                         }
                         Text(when (days) { 0L -> "Heute"; 1L -> "Morgen"; else -> "in $days T." }, fontWeight = if (days <= 1) FontWeight.Bold else FontWeight.Normal,
                             color = if (days <= 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            if (vm.isParent && settings.icsUrl != null) item {
-                TextButton(onClick = { importFile.launch("*/*") }) { Text("Stattdessen ICS-Datei importieren") }
+            if (vm.isParent && !noLink) item {
+                TextButton(onClick = { importFile.launch("*/*") }) { Text("Stattdessen ICS-Datei importieren" + (current?.let { " (${it.name})" } ?: "")) }
             }
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
-    if (setup) WasteSetupDialog(vm, settings, upcoming.map { it.kind }.distinct(), onDismiss = { setup = false }) { s ->
-        vm.save(RecordTypes.WASTE_SETTINGS, WasteSettingsData.serializer(), s, WasteSettingsData.ID, "Gespeichert ✓")
-        setup = false
-        if (s.icsUrl != null && s.icsUrl != settings.icsUrl) vm.viewModelScopeLaunch { kotlinx.coroutines.delay(1500); vm.wasteRefresh() }
+    setup?.let { place ->
+        WasteSetupDialog(vm, place, settings.remindHour, upcoming.map { it.kind }.distinct(), isNew = places.none { it.id == place.id },
+            onDelete = if (place.id != Waste.MAIN && places.any { it.id == place.id }) ({
+                vm.save(RecordTypes.WASTE_SETTINGS, WasteSettingsData.serializer(), Waste.withoutPlace(settings, place.id), WasteSettingsData.ID, "Wohnort entfernt")
+                pickups.filter { it.data.placeId == place.id }.forEach { vm.delete(it.id, "Wohnort entfernt") }
+                selected = null; setup = null
+            }) else null,
+            onDismiss = { setup = null }) { p, hour ->
+            vm.save(RecordTypes.WASTE_SETTINGS, WasteSettingsData.serializer(), Waste.withPlace(settings, p).copy(remindHour = hour), WasteSettingsData.ID, "Gespeichert ✓")
+            setup = null
+            val old = places.firstOrNull { it.id == p.id }
+            if (p.icsUrl != null && p.icsUrl != old?.icsUrl) vm.viewModelScopeLaunch { kotlinx.coroutines.delay(1500); vm.wasteRefresh(p.id) }
+        }
     }
 }
 
@@ -694,21 +723,29 @@ fun WasteBin(kind: WasteKind, size: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-private fun WasteSetupDialog(vm: ExtrasViewModel, s: WasteSettingsData, kinds: List<WasteKind>, onDismiss: () -> Unit, onSave: (WasteSettingsData) -> Unit) {
+private fun WasteSetupDialog(vm: ExtrasViewModel, s: WastePlace, remindHour: Int, kinds: List<WasteKind>, isNew: Boolean, onDelete: (() -> Unit)?,
+                             onDismiss: () -> Unit, onSave: (WastePlace, Int) -> Unit) {
+    var name by remember { mutableStateOf(s.name) }
     var url by remember { mutableStateOf(s.icsUrl ?: "") }
-    var hour by remember { mutableIntStateOf(s.remindHour) }
+    var hour by remember { mutableIntStateOf(remindHour) }
     val responsible = remember { mutableStateMapOf<WasteKind, String>().apply { putAll(s.responsible) } }
     var rotation by remember { mutableStateOf(s.rotation) }
     var muted by remember { mutableStateOf(s.muted.toSet()) }
+    var residents by remember { mutableStateOf(s.memberIds.toSet()) }
     val shownKinds = (kinds + s.responsible.keys).distinct().ifEmpty { listOf(WasteKind.REST, WasteKind.BIO, WasteKind.PAPER, WasteKind.YELLOW) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Müllabfuhr einrichten") },
+        title = { Text(if (isNew) "Wohnort hinzufügen" else "Müllabfuhr: ${s.name.ifBlank { "einrichten" }}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name des Wohnorts (z. B. Zuhause, Papa, Oma)") }, singleLine = true)
                 OutlinedTextField(url, { url = it.trim().take(1000) }, label = { Text("Link zum Abfuhrkalender (iCal/ICS)") }, singleLine = true,
                     placeholder = { Text("https://…/abfuhrkalender.ics") })
-                Text("Erinnerung am Vorabend um", style = MaterialTheme.typography.labelLarge)
+                Text("Wer wohnt hier? (bekommt die Erinnerung; keine Auswahl = alle)", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    vm.people.forEach { m -> FilterChip(m.id in residents, { residents = if (m.id in residents) residents - m.id else residents + m.id }, label = { Text(m.name) }) }
+                }
+                Text("Erinnerung am Vorabend um (gilt für alle Wohnorte)", style = MaterialTheme.typography.labelLarge)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(16, 17, 18, 19, 20, 21).forEach { h -> FilterChip(hour == h, { hour = h }, label = { Text("$h Uhr") }) }
                 }
@@ -728,10 +765,14 @@ private fun WasteSetupDialog(vm: ExtrasViewModel, s: WasteSettingsData, kinds: L
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     vm.people.forEach { m -> FilterChip(m.id in rotation, { rotation = if (m.id in rotation) rotation - m.id else rotation + m.id }, label = { Text(m.name) }) }
                 }
+                onDelete?.let { del -> TextButton(onClick = del) { Text("Wohnort entfernen", color = MaterialTheme.colorScheme.error) } }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(s.copy(icsUrl = url.ifEmpty { null }, remindHour = hour, responsible = responsible.toMap(), rotation = rotation, muted = muted.toList())) }) { Text("Speichern") }
+            TextButton(enabled = name.isNotBlank() || s.id == Waste.MAIN, onClick = {
+                onSave(s.copy(name = name.trim().ifEmpty { "Zuhause" }, icsUrl = url.ifEmpty { null }, responsible = responsible.toMap(), rotation = rotation,
+                    muted = muted.toList(), memberIds = residents.toList()), hour)
+            }) { Text("Speichern") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
@@ -748,15 +789,23 @@ fun SmartHomeScreen(nav: NavHostController, vm: ExtrasViewModel = hiltViewModel(
     val released by vm.smartDevices.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Item<SmartDeviceData>?>(null) }
+    val ctx = LocalContext.current
+    // Vibration: kurz beim Antippen, Doppelklick wenn Home Assistant geschaltet hat, Brummen bei Fehler
+    fun switch(entityId: String, action: String) {
+        Haptics.tap(ctx)
+        vm.switch(entityId, action) { ok -> if (ok) Haptics.success(ctx) else Haptics.error(ctx) }
+    }
     LaunchedEffect(released.size) { vm.loadSmart() }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(20_000); vm.loadSmart() } }
     SubScaffold("Smart-Home", nav, actions = {
+        if (vm.isParent && status?.configured == true) IconButton(onClick = { nav.navigate("smarthome/rules") }) { Icon(Icons.Default.AutoMode, "Szenen & Automatik") }
         IconButton(onClick = { vm.loadSmart() }) { Icon(Icons.Default.Refresh, "Aktualisieren") }
     }, fab = { if (vm.isParent && status?.configured == true) FloatingActionButton(onClick = { adding = true }) { Icon(Icons.Default.Add, "Gerät freigeben") } }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             error?.let { item { Text("⚠ $it", color = MaterialTheme.colorScheme.error) } }
             status?.error?.let { item { FpCard { Text(it); if (status?.configured == false && vm.isParent) Text("Anleitung: Abschnitt „Smart-Home“ in der Anleitung (Home Assistant: Adresse und Langzeit-Token in die .env des Servers).", style = MaterialTheme.typography.bodySmall) } } }
             if (status == null && error == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (status?.configured == true) item { de.reuschlerit.familyplaner.ui.living.SceneBar() }
             val devices = status?.devices.orEmpty()
             if (status?.configured == true && devices.isEmpty()) item {
                 EmptyHint(if (vm.isParent) "Noch keine Geräte freigegeben. Mit ＋ Steckdosen, Lichter usw. aus Home Assistant auswählen." else "Noch keine Geräte freigegeben.")
@@ -775,8 +824,8 @@ fun SmartHomeScreen(nav: NavHostController, vm: ExtrasViewModel = hiltViewModel(
                                 Text(listOfNotNull(if (unavailable) "nicht erreichbar" else if (on) "an" else "aus", d.power).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                             }
                             when {
-                                d.domain == "scene" || d.domain == "script" -> FilledTonalButton(enabled = d.canSwitch, onClick = { vm.switch(d.entityId, "on") }) { Text("Start") }
-                                else -> Switch(on, { vm.switch(d.entityId, if (it) "on" else "off") }, enabled = d.canSwitch && !unavailable)
+                                d.domain == "scene" || d.domain == "script" -> FilledTonalButton(enabled = d.canSwitch, onClick = { switch(d.entityId, "on") }) { Text("Start") }
+                                else -> Switch(on, { switch(d.entityId, if (it) "on" else "off") }, enabled = d.canSwitch && !unavailable)
                             }
                         }
                     }

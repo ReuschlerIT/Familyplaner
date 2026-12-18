@@ -44,6 +44,9 @@ services:
       # 0.9.0: Smart-Home über Home Assistant (leer = aus)
       FP_HA_URL: ${HA_URL:-}
       FP_HA_TOKEN: ${HA_TOKEN:-}
+      # 0.10.0: Produktsuche per Barcode (aus = keine), Versionsprüfung für „Server-Zustand“ (aus = keine)
+      FP_PRODUCT_LOOKUP_URL: ${PRODUCT_LOOKUP_URL:-https://world.openfoodfacts.org}
+      FP_UPDATE_CHECK_URL: ${UPDATE_CHECK_URL:-aus}
     volumes:
       - ./data/server:/data
 

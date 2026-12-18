@@ -34,6 +34,33 @@ class InfoAppsViewModel @Inject constructor(
     val emergency = flow(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer())
     val medications = flow(RecordTypes.MEDICATION, MedicationData.serializer())
     val photos = flow(RecordTypes.PHOTO, PhotoData.serializer())
+    val scenes = flow(RecordTypes.SMART_SCENE, SmartSceneData.serializer())
+    val pantry = flow(RecordTypes.PANTRY_ITEM, PantryItemData.serializer())
+    val stops = flow(RecordTypes.STOP_TIMETABLE, StopTimetableData.serializer())
+    val dayPlans = flow(RecordTypes.DAY_PLAN, DayPlanData.serializer())
+
+    /** Abhaken am Tablet: Server lässt nur das Ändern der Häkchen von heute/gestern zu. */
+    fun toggleStep(plan: Item<DayPlanData>, stepId: String) = viewModelScope.launch {
+        sync.save(RecordTypes.DAY_PLAN, DayPlanData.serializer(), DayPlans.toggle(plan.data, java.time.LocalDate.now(), stepId), plan.id)
+    }
+
+    fun runScene(id: String, onDone: (Boolean) -> Unit = {}) = viewModelScope.launch {
+        onDone(runCatching { api.runScene(id) }.map { it.failed == 0 }.getOrDefault(false))
+        loadSmart()
+    }
+
+    // Bewegungsmelder: Zeitpunkt der letzten Bewegung (jetzt, solange der Melder „an“ ist)
+    private val _lastMotion = MutableStateFlow<Long?>(null)
+    val lastMotion: StateFlow<Long?> = _lastMotion.asStateFlow()
+    suspend fun pollMotion() {
+        val m = runCatching { api.motion() }.getOrNull() ?: return
+        if (!m.configured) return
+        val t = if (m.motion) System.currentTimeMillis() else m.lastChangedAt
+        if (t != null && (t > (_lastMotion.value ?: 0L))) _lastMotion.value = t
+    }
+    fun wake() { _lastMotion.value = System.currentTimeMillis() }
+
+    suspend fun motionSensors(): List<SmartEntityDto> = runCatching { api.motionSensors() }.getOrDefault(emptyList())
 
     private val _smart = MutableStateFlow<SmartHomeStatus?>(null)
     val smart: StateFlow<SmartHomeStatus?> = _smart.asStateFlow()
@@ -42,8 +69,8 @@ class InfoAppsViewModel @Inject constructor(
         _smart.value = runCatching { api.smartHome() }.getOrElse { SmartHomeStatus(configured = true, reachable = false, devices = emptyList(), error = it.message ?: "Smart-Home nicht erreichbar.") }
     }
 
-    fun switch(entityId: String, on: Boolean) = viewModelScope.launch {
-        runCatching { api.smartSwitch(entityId, if (on) "on" else "off") }
+    fun switch(entityId: String, on: Boolean, onDone: (Boolean) -> Unit = {}) = viewModelScope.launch {
+        onDone(runCatching { api.smartSwitch(entityId, if (on) "on" else "off") }.isSuccess)
         loadSmart()
     }
 }

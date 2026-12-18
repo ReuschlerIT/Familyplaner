@@ -45,6 +45,7 @@ import de.reuschlerit.familyplaner.ui.theme.Accent
 import de.reuschlerit.familyplaner.ui.theme.CornerStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.withContext
 
 /**
@@ -176,6 +177,10 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
     var error by remember { mutableStateOf<String?>(null) }
     var uploading by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf(false) }
+    val avm: InfoAppsViewModel = hiltViewModel()
+    val wasteSettings by avm.wasteSettings.collectAsStateWithLifecycle()
+    val wastePlaces = Waste.places(wasteSettings.firstOrNull()?.data ?: WasteSettingsData())
+    var sensors by remember { mutableStateOf<List<SmartEntityDto>?>(null) }
 
     fun draft() = HomeLayoutData(
         memberId = memberId,
@@ -301,6 +306,27 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
             }
 
             item {
+                Section("Bewegungsmelder")
+                Text("Mit einem Bewegungsmelder aus Home Assistant wacht der Bildschirm auf, wenn jemand vorbeigeht, und wird nach einer Weile ohne Bewegung dunkel.",
+                    style = MaterialTheme.typography.bodySmall)
+                SwitchRow("Bewegungsmelder benutzen", cfg.motionEntity != null) { v ->
+                    if (v) scope.launch {
+                        val list = avm.motionSensors(); sensors = list
+                        if (list.isEmpty()) error = "Keine Bewegungsmelder in Home Assistant gefunden (oder Home Assistant nicht eingerichtet)."
+                        else upd { it.copy(motionEntity = list.first().entityId) }
+                    } else upd { it.copy(motionEntity = null) }
+                }
+                if (cfg.motionEntity != null) {
+                    LaunchedEffect(Unit) { if (sensors == null) sensors = avm.motionSensors() }
+                    Labeled("Melder")
+                    Chips((sensors ?: emptyList()).map { it.entityId to it.name }.ifEmpty { listOf(cfg.motionEntity!! to cfg.motionEntity!!) }, cfg.motionEntity!!) { id -> upd { it.copy(motionEntity = id) } }
+                    Labeled("Dunkel nach ${cfg.motionMinutes} Min. ohne Bewegung")
+                    Slider(cfg.motionMinutes.toFloat(), { v -> upd { it.copy(motionMinutes = v.toInt()) } }, valueRange = 1f..30f, steps = 28)
+                    Chips(listOf("NIGHT" to "Nur während der Nachtruhe", "ALWAYS" to "Den ganzen Tag"), cfg.motionMode) { m -> upd { it.copy(motionMode = m) } }
+                }
+            }
+
+            item {
                 Section("Kioskmodus")
                 Text(
                     "Das Tablet zeigt nur den Infoscreen, ohne Einstellungen. Beim ersten Start fragt Android, ob die App angeheftet werden darf: „OK“ tippen. " +
@@ -315,7 +341,7 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
     editCard?.let { key ->
         val idx = rows.indexOfFirst { it.key == key }
         if (idx >= 0) CardDialog(
-            row = rows[idx], cfg = cfg, first = idx == 0, last = idx == rows.lastIndex,
+            row = rows[idx], cfg = cfg, first = idx == 0, last = idx == rows.lastIndex, wastePlaces = wastePlaces,
             onVisible = { v -> rows = rows.toMutableList().also { it[idx] = it[idx].copy(visible = v) }; info = null },
             onMove = { d -> val j = idx + d; if (j in rows.indices) rows = rows.toMutableList().also { val x = it[idx]; it[idx] = it[j]; it[j] = x }; info = null },
             onConfig = { change -> upd(change) },
@@ -439,7 +465,7 @@ private fun TileGrid(rows: List<CardRow>, cfg: InfoscreenConfig, onTap: (String)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CardDialog(
-    row: CardRow, cfg: InfoscreenConfig, first: Boolean, last: Boolean,
+    row: CardRow, cfg: InfoscreenConfig, first: Boolean, last: Boolean, wastePlaces: List<WastePlace>,
     onVisible: (Boolean) -> Unit, onMove: (Int) -> Unit, onConfig: ((InfoscreenConfig) -> InfoscreenConfig) -> Unit, onDismiss: () -> Unit,
 ) {
     val o = cfg.card(row.key)
@@ -493,6 +519,18 @@ private fun CardDialog(
                         Text("Geschaltet werden nur Geräte, bei denen unter Smart-Home „Kinder dürfen schalten“ an ist.", style = MaterialTheme.typography.bodySmall)
                     }
                     InfoApps.key(Module.MEMORIES), InfoApps.key(Module.GALLERY) -> SwitchRow("Bilder zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                    "dayplan" -> {
+                        SwitchRow("Profilbilder zeigen", o.images) { v -> setCard { it.copy(images = v) } }
+                        SwitchRow("Abhaken am Infoscreen erlauben", o.interact) { v -> setCard { it.copy(interact = v) } }
+                        Text("Die Abläufe legen Eltern unter Tagesablauf an. Ist der Infoscreen einer Person zugeordnet, zeigt er nur deren Abläufe.",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    InfoApps.key(Module.WASTE) -> if (wastePlaces.size > 1) {
+                        Labeled("Wohnort")
+                        Chips(listOf("" to "Alle") + wastePlaces.map { it.id.ifEmpty { "main" } to it.name }, o.place?.ifEmpty { "main" } ?: "") { v ->
+                            setCard { it.copy(place = when (v) { "" -> null; "main" -> Waste.MAIN; else -> v }) }
+                        }
+                    }
                 }
                 InfoApps.moduleOf(row.key)?.let {
                     Text("Am Tablet öffnet ein Tipp auf die Kachel den Bereich (nur ansehen). Chat, Periodenkalender, Haushaltsbuch, Abos, Karten & Codes und Spiele gibt es am Infoscreen nie.",

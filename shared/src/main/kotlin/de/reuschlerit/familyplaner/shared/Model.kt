@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.9.4"
+    const val VERSION_NAME = "0.10.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -47,6 +47,11 @@ enum class Module {
     WASTE,
     /** Smart-Home über Home Assistant. */
     SMART_HOME,
+    // 0.10.0
+    /** Vorrat (Kühlschrank, Keller …) mit Barcode und Haltbarkeit. */
+    PANTRY,
+    /** Abfahrten Bus & Bahn an der Haltestelle. */
+    DEPARTURES,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */
@@ -87,6 +92,8 @@ object Permissions {
             Module.MEMORIES to read,
             Module.POLLS to read,
             Module.WASTE to read,
+            Module.PANTRY to read,
+            Module.DEPARTURES to read,
         )
         val older = young + mapOf(
             Module.CALENDAR to write,
@@ -95,6 +102,7 @@ object Permissions {
             Module.BIRTHDAYS to write,
             Module.COUNTDOWNS to write,
             Module.POLLS to write,
+            Module.PANTRY to write,
         )
         val base = when (template) {
             PermissionTemplate.CHILD_UNDER_10 -> young

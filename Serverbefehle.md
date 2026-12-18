@@ -60,9 +60,9 @@ Werte ohne Leerzeichen und ohne Anführungszeichen eintragen. Eine Zeile mit `#`
 |---|---|---|---|
 | `DOMAIN` | `FP_PUBLIC_URL=https://<domain>` | – | Adresse des Servers |
 | `ACME_EMAIL` | (bei der Installation abgefragt, `/etc/familyplaner/acme-email`) | – | E-Mail für das HTTPS-Zertifikat |
-| `DB_PASSWORD` | `FP_DB_PASSWORD` | erzeugt | Datenbank-Passwort, **nicht ändern** |
+| `DB_PASSWORD` | `FP_DB_PASSWORD` | erzeugt | Datenbank-Passwort, nur mit dem Befehl aus Abschnitt 13 ändern |
 | – | `FP_DB_URL`, `FP_DB_USER` | lokale PostgreSQL | Datenbank-Verbindung |
-| `JWT_SECRET` | `FP_JWT_SECRET` | erzeugt | Schlüssel für Anmeldungen; ändern meldet alle Geräte ab |
+| `JWT_SECRET` | `FP_JWT_SECRET` | erzeugt | Signiert die kurzlebigen Zugangsmarken; Tausch (Abschnitt 13) meldet niemanden ab |
 | – | `FP_HOST`, `FP_PORT` | `127.0.0.1`, `8080` | Wo der Server lauscht (Caddy leitet dorthin) |
 | – | `FP_DATA_DIR` | `/var/lib/familyplaner` | Datenordner |
 | – | `FP_TRUST_PROXY` | `true` | Echte IP vom Proxy übernehmen |
@@ -80,6 +80,8 @@ Werte ohne Leerzeichen und ohne Anführungszeichen eintragen. Eine Zeile mit `#`
 | `HA_TOKEN` | `FP_HA_TOKEN` | leer = aus | Home Assistant, Langzeit-Token (ab 0.9.0) |
 | – | `FP_TURN_SECRET`, `FP_TURN_URLS`, `FP_STUN_URLS` | setzt `turn.sh` | Anrufe über TURN (siehe 10) |
 | – | `FP_TURN_HOME_NET` | leer | Eigene WLAN-Netze für TURN, z. B. `192.168.10.0/24` |
+| `PRODUCT_LOOKUP_URL` | `FP_PRODUCT_LOOKUP_URL` | Open Food Facts | Barcode-Abgleich für den Vorrat (ab 0.10.0); `aus` = nie nachschlagen |
+| `UPDATE_CHECK_URL` | `FP_UPDATE_CHECK_URL` | `info.json` aus `/etc/familyplaner/git` | Versionsprüfung für den Server-Zustand (ab 0.10.0); `aus` = keine Prüfung |
 
 Die Spalte „–“ bei Docker heißt: Der Wert ist in `docker-compose.yml` fest eingestellt bzw. nicht vorgesehen.
 
@@ -220,6 +222,9 @@ Notlösung, wenn das Update in einer alten App abbricht: am Handy im Browser `ht
 | Täglich um 3:15 (`sudo crontab -e`) | `15 3 * * *  /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup` | `15 3 * * *  /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup` |
 | Was wird gesichert | Datenbank + `deploy/data/server` (mit Schlüssel) | Datenbank + `/var/lib/familyplaner` + `/etc/familyplaner` |
 | Aufbewahrung | 14 Tage (`KEEP_DAYS=30 …backup.sh …` für länger) | 14 Tage (ebenso) |
+| Anzeige in der App (*Server-Zustand*, ab 0.10.0) | `deploy/data/server/last-backup.txt` | `/var/lib/familyplaner/last-backup.txt` |
+
+Nach jeder erfolgreichen Sicherung schreibt das Skript Zeitpunkt und Zielordner in `last-backup.txt`; daraus liest die App das Alter der Sicherung. Älter als 2 Tage → Warnung.
 
 **Wiederherstellen mit Docker**
 ```bash
@@ -281,3 +286,44 @@ sudo cat /var/lib/familyplaner/data-key.txt
 ```
 
 Den Inhalt zusätzlich an einem sicheren Ort aufbewahren (z. B. Passwort-Manager). Ohne ihn sind Karten & Codes, Haushaltsbuch, Gesundheitsdaten, Abos und die Zeitkapsel nicht mehr lesbar. Nie nachträglich ändern.
+
+
+---
+
+## 13. Zugangsdaten tauschen (ab 0.10.0)
+
+Wenn Passwörter oder Schlüssel auf einem Bildschirmfoto, in einem Chat oder in einer Datei zu sehen waren, erzeugt ein Befehl neue Werte. Die neuen Werte werden **nicht angezeigt**; eine Kopie der alten Einstellungen bleibt nur für root lesbar liegen (`*.bak-<datum>`, nach dem erfolgreichen Tausch löschen).
+
+| | Mit Docker | Ohne Docker |
+|---|---|---|
+| Alles tauschen | `cd /opt/familyplaner/deploy && sudo ./rotate-secrets.sh` | `sudo familyplaner-rotate-secrets` |
+| Nur einzelne Werte | – | `sudo familyplaner-rotate-secrets --db` (ebenso `--jwt`, `--turn`, kombinierbar) |
+| Was wird getauscht | `DB_PASSWORD`, `JWT_SECRET` | `FP_DB_PASSWORD`, `FP_JWT_SECRET`, `FP_TURN_SECRET` (auch in `/etc/turnserver.conf`) |
+
+- Handys und Infoscreens **bleiben angemeldet**: Die dauerhafte Anmeldung liegt als Prüfwert in der Datenbank; der JWT-Schlüssel signiert nur Zugangsmarken für 15 Minuten, die die App selbst erneuert.
+- **Nicht** getauscht wird der Datenschlüssel (`FP_DATA_KEY` / `DATA_KEY`): Mit einem neuen Schlüssel wären Codes, Haushaltsbuch und Gesundheitsdaten nicht mehr lesbar.
+- **Home-Assistant-Token** in Home Assistant erneuern: Profil → *Sicherheit* → *Langlebige Zugriffstoken* → neues Token anlegen, das alte löschen, dann in die Einstellungen eintragen (Abschnitt 4) und den Server neu starten.
+- Danach im Browser-Infoscreen und in den Apps nichts tun – alles läuft weiter. Laufende Anrufe brechen beim TURN-Tausch einmal ab.
+
+---
+
+## 14. Signierte Release-App mit eigenem Schlüssel (ab 0.10.0)
+
+Bisher wird die App als Debug-Version gebaut; der alte Signierschlüssel gilt als nicht mehr geheim. Für die Release-Version erzeugen die Eltern **selbst** einen neuen Schlüssel – auf dem eigenen PC, nicht auf dem Server, und **nie** im Repository (der Ordner `privat/` und `keystore.properties` sind von Git ausgenommen).
+
+1. Schlüssel erzeugen (Java/Android Studio nötig; Passwort sicher aufbewahren, z. B. im Passwortmanager):
+   ```powershell
+   keytool -genkeypair -v -keystore privat\familyplaner-release.jks -alias familyplaner -keyalg RSA -keysize 4096 -validity 10000
+   ```
+2. Im Projektordner die Datei `keystore.properties` anlegen:
+   ```properties
+   storeFile=privat/familyplaner-release.jks
+   storePassword=<Passwort>
+   keyAlias=familyplaner
+   keyPassword=<Passwort>
+   ```
+   Alternativ als Umgebungsvariablen: `FP_KEYSTORE`, `FP_KEYSTORE_PASSWORD`, `FP_KEY_ALIAS`, `FP_KEY_PASSWORD`.
+3. Bauen: `.\gradlew :app:assembleRelease` → `app/build/outputs/apk/release/app-release.apk`. Ohne Schlüssel bricht `deploy/apk/ins-repo.sh` bei unsignierten APKs ab.
+4. Schlüsseldatei und Passwort **doppelt sichern** (z. B. USB-Stick im Schrank). Ohne genau diesen Schlüssel lassen sich später keine Updates mehr installieren.
+
+**Wichtig beim Umstieg:** Die Release-App hat eine andere App-Kennung als die Debug-App. Sie wird **neben** der alten installiert, nicht darüber. Auf jedem Gerät (Handys, Infoscreen-Tablets) einmal: Release-App installieren → mit Code neu verbinden → alte App deinstallieren. Infoscreens im Kioskmodus vorher entsperren. Die Daten auf dem Server bleiben erhalten.

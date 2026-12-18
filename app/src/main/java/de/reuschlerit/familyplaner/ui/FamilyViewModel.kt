@@ -143,9 +143,9 @@ class FamilyViewModel @Inject constructor(
     fun canToggleTask(item: Item<TaskData>) = canWrite(Module.TASKS) || (canSee(Module.TASKS) && item.data.assigneeId == myId)
 
     // ---------- Einkaufsliste ----------
-    fun addShopping(name: String, category: String? = ShoppingCategories.guess(name)) = viewModelScope.launch {
+    fun addShopping(name: String, store: String? = null) = viewModelScope.launch {
         if (name.isNotBlank()) {
-            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(name.trim(), category = category))
+            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(name.trim(), category = ShoppingCategories.guess(name), store = store))
             de.reuschlerit.familyplaner.ui.components.Feedback.show("„${name.trim()}“ steht auf der Einkaufsliste ✓")
         }
     }
@@ -153,6 +153,16 @@ class FamilyViewModel @Inject constructor(
     fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
         sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(category = category), item.id)
     }
+
+    fun setShoppingStore(item: Item<ShoppingItemData>, store: String?) = viewModelScope.launch {
+        sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(store = store), item.id)
+    }
+
+    /** Läden: Zonen mit „Laden“-Haken und schon benutzte Laden-Namen. */
+    val stores: StateFlow<List<String>> = combine(
+        sync.observe(RecordTypes.ZONE, ZoneData.serializer()), sync.observe(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer()),
+    ) { z, s -> (Shops.names(z.map { it.data }) + s.mapNotNull { it.data.store?.trim()?.takeIf { n -> n.isNotEmpty() } }).distinctBy { it.lowercase() }.sorted() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun toggleShopping(item: Item<ShoppingItemData>) = viewModelScope.launch {
         sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(checked = !item.data.checked), item.id)

@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -516,9 +517,13 @@ private fun TaskDialog(initial: Item<TaskData>?, members: List<MemberDto>, onDis
 @Composable
 fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
     val items by vm.shopping.collectAsStateWithLifecycle()
+    val stores by vm.stores.collectAsStateWithLifecycle()
+    var storeFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
     val canWrite = vm.canWrite(Module.SHOPPING)
-    val open = items.filter { !it.data.checked }.sortedBy { it.data.name.lowercase() }
+    // Laden-Filter: dieser Laden und alles ohne Laden-Angabe
+    val open = items.filter { !it.data.checked && (storeFilter == null || it.data.store.isNullOrBlank() || it.data.store.equals(storeFilter, true)) }
+        .sortedBy { it.data.name.lowercase() }
     val checked = items.filter { it.data.checked }
     // Ansicht je Gerät: nach Kategorien, einfache Liste oder Bilder (kindgerecht; Kinder dort nur abhaken)
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -540,6 +545,8 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
         DropdownMenu(modeMenu, { modeMenu = false }) {
             DropdownMenuItem(leadingIcon = { Icon(Icons.Default.Category, null) }, text = { Text("Nach Kategorien") }, onClick = { setMode("grouped") },
                 trailingIcon = { if (mode == "grouped") Icon(Icons.Default.Check, null) })
+            DropdownMenuItem(leadingIcon = { Icon(Icons.Default.Store, null) }, text = { Text("Nach Läden") }, onClick = { setMode("stores") },
+                trailingIcon = { if (mode == "stores") Icon(Icons.Default.Check, null) })
             DropdownMenuItem(leadingIcon = { Icon(Icons.Default.ViewList, null) }, text = { Text("Einfache Liste") }, onClick = { setMode("list") },
                 trailingIcon = { if (mode == "list") Icon(Icons.Default.Check, null) })
             DropdownMenuItem(leadingIcon = { Icon(Icons.Default.GridView, null) }, text = { Text("Mit Bildern (für Kinder)") }, onClick = { setMode("pictures") },
@@ -552,9 +559,13 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
                     text, { text = it }, placeholder = { Text("Artikel hinzufügen (z. B. Milch, Äpfel) …") }, singleLine = true,
                     modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { vm.addShopping(text); text = "" }),
+                    keyboardActions = KeyboardActions(onDone = { vm.addShopping(text, storeFilter); text = "" }),
                 )
-                IconButton(onClick = { vm.addShopping(text); text = "" }) { Icon(Icons.Default.Add, "Hinzufügen") }
+                IconButton(onClick = { vm.addShopping(text, storeFilter); text = "" }) { Icon(Icons.Default.Add, "Hinzufügen") }
+            }
+            if (stores.isNotEmpty() && !pictures) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(storeFilter == null, { storeFilter = null }, label = { Text("Alle Läden") })
+                stores.forEach { s -> FilterChip(storeFilter.equals(s, true), { storeFilter = s }, label = { Text("🛒 $s") }) }
             }
             if (pictures) {
                 ShoppingPictureGrid(vm, open, checked, canCheck = canWrite || !vm.isParent)
@@ -566,11 +577,19 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
                 if (items.isEmpty()) item { EmptyHint("Die Einkaufsliste ist leer") }
                 if (mode == "grouped") groups.forEach { (category, list) ->
                     item(key = "c-$category") { SectionTitle(category) }
-                    items(list, key = { it.id }) { item -> ShoppingRow(vm, item, canWrite) }
-                } else items(open, key = { it.id }) { item -> ShoppingRow(vm, item, canWrite) }
+                    items(list, key = { it.id }) { item -> ShoppingRow(vm, item, canWrite, stores) }
+                } else if (mode == "stores") open.groupBy { it.data.store?.trim()?.ifEmpty { null } ?: "Egal wo" }
+                    .toSortedMap(compareBy { if (it == "Egal wo") "~" else it.lowercase() }).forEach { (store, list) ->
+                        item(key = "s-$store") { SectionTitle(if (store == "Egal wo") store else "🛒 $store") }
+                        // im Laden nach Gängen (Kategorien) sortiert
+                        items(list.sortedBy { ShoppingCategories.all.indexOf(it.data.category ?: "Sonstiges").let { i -> if (i < 0) 99 else i } }, key = { it.id }) { item ->
+                            ShoppingRow(vm, item, canWrite, stores, showStore = false)
+                        }
+                    }
+                else items(open, key = { it.id }) { item -> ShoppingRow(vm, item, canWrite, stores) }
                 if (checked.isNotEmpty()) {
                     item(key = "c-done") { SectionTitle("Im Wagen") }
-                    items(checked, key = { it.id }) { item -> ShoppingRow(vm, item, canWrite) }
+                    items(checked, key = { it.id }) { item -> ShoppingRow(vm, item, canWrite, stores) }
                 }
             }
         }
@@ -626,7 +645,7 @@ private fun ShoppingPictureTile(vm: FamilyViewModel, item: Item<ShoppingItemData
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun ShoppingRow(vm: FamilyViewModel, item: Item<ShoppingItemData>, canWrite: Boolean) {
+private fun ShoppingRow(vm: FamilyViewModel, item: Item<ShoppingItemData>, canWrite: Boolean, stores: List<String> = emptyList(), showStore: Boolean = true) {
     var menu by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -641,8 +660,19 @@ private fun ShoppingRow(vm: FamilyViewModel, item: Item<ShoppingItemData>, canWr
                 textDecoration = if (item.data.checked) TextDecoration.LineThrough else null,
                 color = if (item.data.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
+            if (showStore) item.data.store?.takeIf { it.isNotBlank() }?.let {
+                Text("  · $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         DropdownMenu(menu, { menu = false }) {
+            Text("Laden", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
+            DropdownMenuItem(text = { Text("Egal wo") }, onClick = { vm.setShoppingStore(item, null); menu = false },
+                trailingIcon = { if (item.data.store.isNullOrBlank()) Icon(Icons.Default.Check, null) })
+            stores.forEach { s ->
+                DropdownMenuItem(text = { Text(s) }, onClick = { vm.setShoppingStore(item, s); menu = false },
+                    trailingIcon = { if (item.data.store.equals(s, true)) Icon(Icons.Default.Check, null) })
+            }
+            HorizontalDivider()
             Text("Kategorie ändern", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
             ShoppingCategories.all.forEach { c ->
                 DropdownMenuItem(text = { Text(c) }, onClick = { vm.setShoppingCategory(item, c); menu = false })

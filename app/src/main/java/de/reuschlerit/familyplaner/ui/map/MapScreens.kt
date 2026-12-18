@@ -626,6 +626,7 @@ fun ZoneEditScreen(vm: FamilyViewModel, nav: NavHostController, zoneId: String?,
     var from by remember(existing) { mutableStateOf(existing?.fromMinute) }
     var to by remember(existing) { mutableStateOf(existing?.toMinute) }
     var arriveBy by remember(existing) { mutableStateOf(existing?.arriveByMinute) }
+    var store by remember(existing) { mutableStateOf(existing?.store ?: false) }
     var pickTime by remember { mutableStateOf<String?>(null) }
     var map by remember { mutableStateOf<Pair<MapLibreMap, Style>?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -653,7 +654,7 @@ fun ZoneEditScreen(vm: FamilyViewModel, nav: NavHostController, zoneId: String?,
             val data = ZoneData(
                 name.trim(), lat, lon, radius.toInt(), rules, days.sorted(),
                 fromMinute = if (from != null && to != null) from else null, toMinute = if (from != null && to != null) to else null,
-                arriveByMinute = arriveBy,
+                arriveByMinute = arriveBy, store = store,
             )
             mapVm.saveZone(zoneId, data) { nav.popBackStack() }
         }) { Text("Speichern") }
@@ -704,6 +705,14 @@ fun ZoneEditScreen(vm: FamilyViewModel, nav: NavHostController, zoneId: String?,
                 OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name (z. B. Zuhause, Schule, Oma)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text("Radius: ${radius.toInt()} m", style = MaterialTheme.typography.labelLarge)
                 Slider(radius, { radius = (it / 10).toInt() * 10f }, valueRange = 50f..1000f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Das ist ein Laden 🛒", style = MaterialTheme.typography.titleSmall)
+                        Text("Wer vorbeikommt, bekommt eine Nachricht, was für „${name.ifBlank { "diesen Laden" }}“ auf der Einkaufsliste steht.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(store, { store = it })
+                }
 
                 SectionTitle("Wen überwachen?")
                 if (children.isEmpty()) Text("Noch keine Kinder in der Familie.", color = MaterialTheme.colorScheme.onSurfaceVariant)

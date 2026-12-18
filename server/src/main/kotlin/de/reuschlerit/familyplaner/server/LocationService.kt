@@ -6,6 +6,7 @@ import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.neq
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -28,6 +29,10 @@ class LocationService(
     private val retentionDays: Int,
 ) {
     private val time = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** 0.10.0: Zonenwechsel melden (Smart-Home-Automatik, Laden-Erinnerung). [othersInside] = andere Personen in der Zone. */
+    var onZoneChange: (familyId: String, memberId: String, role: Role, zoneId: String, zone: ZoneData, inside: Boolean, at: Long, othersInside: Int) -> Unit =
+        { _, _, _, _, _, _, _, _ -> }
 
     // ---------------- Einstellungen ----------------
 
@@ -132,6 +137,8 @@ class LocationService(
             if (wasInside == null) return@forEach // erster bekannter Zustand: keine Meldung
             val kind = if (inside) ZoneEventKind.ENTER else ZoneEventKind.EXIT
             addEvent(familyId, memberId, kind, p.at, zoneId, z.name, p.lat, p.lon)
+            val others = db.tx { ZoneState.selectAll().where { (ZoneState.zoneId eq zoneId) and (ZoneState.memberId neq memberId) and (ZoneState.inside eq true) }.count().toInt() }
+            runCatching { onZoneChange(familyId, memberId, role, zoneId, z, inside, p.at, others) }
             val rule = z.rules[memberId] ?: return@forEach
             if (role == Role.PARENT) return@forEach
             val at = Instant.ofEpochMilli(p.at).atZone(tz)

@@ -167,6 +167,11 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("polls", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/polls" })) { de.reuschlerit.familyplaner.ui.extras.PollsScreen(nav) }
             composable("waste", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/waste" })) { de.reuschlerit.familyplaner.ui.extras.WasteScreen(nav) }
             composable("smarthome", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/smarthome" })) { de.reuschlerit.familyplaner.ui.extras.SmartHomeScreen(nav) }
+            composable("smarthome/rules") { de.reuschlerit.familyplaner.ui.living.SmartRulesScreen(nav) }
+            composable("pantry", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/pantry" })) { de.reuschlerit.familyplaner.ui.living.PantryScreen(nav) }
+            composable("departures", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/departures" })) { de.reuschlerit.familyplaner.ui.living.DeparturesScreen(nav) }
+            composable("dayplans", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/dayplans" })) { de.reuschlerit.familyplaner.ui.living.DayPlanScreen(nav) }
+            composable("serverhealth", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/serverhealth" })) { de.reuschlerit.familyplaner.ui.living.ServerHealthScreen(nav) }
             composable("scanner", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/scanner" })) { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav) }
             composable("scanner/receipt") { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav, receipt = true) }
             composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }

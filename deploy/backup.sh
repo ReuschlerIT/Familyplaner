@@ -10,6 +10,8 @@ STAMP=$(date +%Y-%m-%d_%H%M)
 
 docker compose exec -T db pg_dump -U familyplaner -Fc familyplaner > "$TARGET/db_$STAMP.dump"
 tar -czf "$TARGET/files_$STAMP.tar.gz" -C data server
+# Für „Server-Zustand“ in der App: Zeitpunkt der letzten Sicherung
+printf '%s\n%s\n' "$(date +%s)" "$TARGET" > data/server/last-backup.txt
 
 find "$TARGET" -name 'db_*.dump' -mtime +"$KEEP_DAYS" -delete
 find "$TARGET" -name 'files_*.tar.gz' -mtime +"$KEEP_DAYS" -delete

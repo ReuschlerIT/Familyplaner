@@ -103,6 +103,7 @@ zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.re
 # Texterkennung auf dem Handy (Zettel- und Kassenbon-Scanner). Modell kommt über die Google-Play-Dienste
 # (einmalig, danach offline) – die eingebaute Variante machte die App ~20 MB größer.
 mlkit-text = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version = "19.0.1" }
+code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version = "16.1.0" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

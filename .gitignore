@@ -11,6 +11,7 @@ deploy/data/
 server/data/
 *.keystore
 *.jks
+keystore.properties
 
 # Persönliche Notizen (echte Domain, IP-Adressen) – nicht hochladen
 privat/

@@ -191,7 +191,45 @@
     if (c.background === "COLOR" && dark && luminance(c.bgColor) >= 0.4) dim = 0.7;
     const d = $("dim");
     d.style.background = dim > 0 ? (dark ? `rgba(17,20,24,${dim})` : `rgba(255,255,255,${dim})`) : "transparent";
-    if (night && c.nightDim > 0) d.style.background = `rgba(0,0,0,${Math.max(dim, c.nightDim)})`;
+    if (!c.motionEntity && night && c.nightDim > 0) d.style.background = `rgba(0,0,0,${Math.max(dim, c.nightDim)})`;
+    applyMotion(night);
+  }
+
+  // ---------------- Bewegungsmelder (Home Assistant) ----------------
+  // Ohne Bewegung seit motionMinutes: fast schwarz. Bewegung, ein Tipp oder die Maus wecken den Bildschirm.
+  let lastMotion = Date.now(), motionTimer = null;
+  function isDark(night) {
+    const c = view.config;
+    if (!c.motionEntity) return false;
+    if (c.motionMode !== "ALWAYS" && !night) return false;
+    return Date.now() - lastMotion > (c.motionMinutes || 5) * 60_000;
+  }
+  function currentNight() {
+    const c = view.config;
+    const hour = Number(fmt(Date.now(), { hour: "2-digit", hourCycle: "h23" }));
+    return c.nightFrom >= 0 && c.nightTo >= 0 && (c.nightFrom <= c.nightTo ? hour >= c.nightFrom && hour < c.nightTo : hour >= c.nightFrom || hour < c.nightTo);
+  }
+  function applyMotion(night) {
+    const s = $("sleep");
+    if (!s || !view) return;
+    s.hidden = !isDark(night === undefined ? currentNight() : night);
+  }
+  function wake() { lastMotion = Date.now(); applyMotion(); }
+  async function pollMotion() {
+    if (!view || !view.config.motionEntity) return;
+    try {
+      const m = await api("/infoscreen/motion");
+      if (m.configured) {
+        const t = m.motion ? Date.now() : m.lastChangedAt;
+        if (t && t > lastMotion) lastMotion = t;
+      }
+    } catch (_) { /* nächster Versuch */ }
+    applyMotion();
+  }
+  function startMotion() {
+    if (motionTimer) return;
+    motionTimer = setInterval(pollMotion, 3000);
+    ["pointerdown", "keydown"].forEach((e) => document.addEventListener(e, wake, { passive: true }));
   }
 
   function skyGradient() {
@@ -418,6 +456,35 @@
       });
       return c;
     },
+    dayplan(k) {
+      const { c, body, images } = card(k, "Tagesablauf");
+      const plans = view.dayPlans || [];
+      const o = (view.config.cards || {})[k] || {};
+      if (!plans.length) { body.append(muted("Heute kein Tagesablauf.")); return c; }
+      plans.slice(0, 3).forEach((p) => {
+        const h = el("div", "row label");
+        if (!view.config.forMemberId) h.append(avatar(members.get(p.memberId), images));
+        h.append(el("span", "grow strong", p.emoji + " " + p.title));
+        if (p.complete) h.append(el("span", "icon", "🎉"));
+        body.append(h);
+        const wrap = el("div", "steps");
+        p.steps.forEach((s) => {
+          const b = el("button", "step" + (s.done ? " done" : ""));
+          b.type = "button";
+          b.append(el("span", "big", s.done ? "✅" : s.emoji), el("span", "small", s.text));
+          if (view.canCheckDayPlans && o.interact) {
+            b.addEventListener("click", () => {
+              b.disabled = true;
+              b.classList.toggle("done");
+              act("/infoscreen/dayplan/" + encodeURIComponent(p.id) + "/" + encodeURIComponent(s.id), undefined, s.done ? "Wieder offen" : "Geschafft! ✓");
+            });
+          } else b.disabled = true;
+          wrap.append(b);
+        });
+        body.append(wrap);
+      });
+      return c;
+    },
     calls(k) {
       const { c, body, images } = card(k, "Anrufen");
       if (!view.callTargets.length) { body.append(muted("Niemand zum Anrufen.")); return c; }
@@ -467,7 +534,14 @@
       if (l.text) t.append(el("div", (l.highlight ? "strong " : "") + "ellipsis", l.text));
       if (l.detail) t.append(el("div", "muted small", l.detail));
       r.append(t);
-      if (l.id && l.on != null) {
+      if (l.id && l.id.startsWith("scene:")) {
+        if (o.interact) {
+          const b = el("button", "tonal", "Start");
+          b.type = "button";
+          b.addEventListener("click", () => { b.disabled = true; act("/smarthome/scenes/" + encodeURIComponent(l.id.slice(6)) + "/run", undefined, (l.text || "Szene") + " gestartet ✓"); });
+          r.append(b);
+        }
+      } else if (l.id && l.on != null) {
         if (l.canSwitch && o.interact) {
           const b = el("button", "tonal", l.on ? "Ausschalten" : "Einschalten");
           b.type = "button";
@@ -720,6 +794,7 @@
     setInterval(() => { if (view) renderHeader(); }, 1000);
     setInterval(() => { if (view) applyTheme(); }, 60_000);
     setInterval(load, 120_000);
+    startMotion();
     connect();
   }
   function showSetup() {

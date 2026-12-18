@@ -257,8 +257,17 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
 
     // ---------------- 0.9.0: Müllabfuhr, Smart-Home ----------------
 
-    suspend fun wasteRefresh(): WasteImportResult = authed(HttpMethod.Post, "/waste/refresh")
-    suspend fun wasteImport(ics: String): WasteImportResult = parse(rawAuthed(HttpMethod.Post, "/waste/import", TextContent(ics, ContentType.Text.Plain)))
+    suspend fun wasteRefresh(place: String? = null): WasteImportResult =
+        authed(HttpMethod.Post, "/waste/refresh" + (place?.let { "?place=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""))
+    suspend fun wasteImport(ics: String, place: String? = null): WasteImportResult =
+        parse(rawAuthed(HttpMethod.Post, "/waste/import" + (place?.let { "?place=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""), TextContent(ics, ContentType.Text.Plain)))
+
+    // 0.10.0
+    suspend fun runScene(id: String): SceneRunResult = authed(HttpMethod.Post, "/smarthome/scenes/$id/run")
+    suspend fun motionSensors(): List<SmartEntityDto> = authed(HttpMethod.Get, "/smarthome/motion-sensors")
+    suspend fun motion(): MotionState = authed(HttpMethod.Get, "/infoscreen/motion")
+    suspend fun productLookup(code: String): ProductInfo = authed(HttpMethod.Get, "/pantry/lookup/$code")
+    suspend fun serverHealth(): ServerHealth = authed(HttpMethod.Get, "/admin/health")
     suspend fun smartHome(): SmartHomeStatus = authed(HttpMethod.Get, "/smarthome")
     suspend fun smartEntities(): List<SmartEntityDto> = authed(HttpMethod.Get, "/smarthome/entities")
     suspend fun smartSwitch(entityId: String, action: String): SmartEntityDto = authed(HttpMethod.Post, "/smarthome/$entityId/$action")

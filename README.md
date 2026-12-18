@@ -28,7 +28,10 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Zettel-Scanner**: Elternbrief, Einladung oder Arzttermin abfotografieren; Datum, Uhrzeit und Ort werden auf dem Handy erkannt (offline) und als Termin oder Pinnwand-Notiz übernommen. **Kassenbon-Scanner** für das Haushaltsbuch.
 - **Abos & Verträge** mit Kosten-Übersicht und Erinnerung vor der Kündigungsfrist; **Kleidergrößen** der Kinder zum Teilen; **Familien-Kochbuch** mit „Wer mag's?“ und Kochnotizen.
 - **Zeitkapsel & Kindermund**: Kindersprüche sammeln, Briefe und Sprachnachrichten an ein Kind, die sich erst z. B. zum 18. Geburtstag öffnen.
-- **Familienrat**: Abstimmungen für gemeinsame Entscheidungen. **Müllabfuhr** aus dem iCal-Link der Gemeinde mit Erinnerung am Vorabend, wer die Tonne rausstellt. **Smart-Home** über Home Assistant (Steckdosen, Licht, Szenen).
+- **Familienrat**: Abstimmungen für gemeinsame Entscheidungen. **Müllabfuhr** aus dem iCal-Link der Gemeinde mit Erinnerung am Vorabend, wer die Tonne rausstellt, auch für mehrere Wohnorte. **Smart-Home** über Home Assistant (Steckdosen, Licht, eigene Szenen auf einen Tipp, Automatik nach Ort wie „Licht an, wenn die erste Person heimkommt“).
+- **Vorrat** mit Barcode-Scan und Haltbarkeit; was leer ist, landet automatisch auf der Einkaufsliste. **Einkaufsliste nach Läden** mit Nachricht beim Vorbeigehen.
+- **Tagesablauf für Kinder** mit Bildern zum Abhaken (auch am Infoscreen) und **Abfahrten** von Bus und Bahn, Fahrplan per Foto vom Aushang.
+- **Server-Zustand** für Eltern (Sicherung, Speicher, Home Assistant, Updates) und ein Befehl, der die Zugangsdaten des Servers neu erzeugt.
 - **Vollständige Sicherung** aller Einträge (Kalender, Periodenkalender, Profilbilder, auf Wunsch Fotos) als JSON-Datei, Wiederherstellung in der App.
 - **App-Updates über den eigenen Server**: `familyplaner-update` stellt die App aus dem Repository bereit, die Handys melden das Update und installieren es direkt in der App.
 - **Mehrere Geräte pro Person**: weiteres Gerät per Code oder QR-Code verbinden; die Anmeldung bleibt dauerhaft bestehen.
@@ -123,7 +126,7 @@ Im Android-Emulator ist der lokale Server unter `http://10.0.2.2:8080` erreichba
 ## Datenschutz
 
 - Keine Werbung, kein Tracking, keine Analyse-Dienste.
-- Der Server spricht nur mit wenigen freien Diensten: Kartenkacheln (OpenFreeMap), Adresssuche (Nominatim/OpenStreetMap), Wetter, Schulferien (OpenHolidays), Bildersuche (Openverse), Rezeptvorschläge und auf Wunsch Satellitenbilder (Esri). Die einfache Infoscreen-Karte lädt Straßenkarten-Bilder von Esri, das Regenradar lädt Radarbilder direkt von RainViewer. Die Handys laden Karten- und Satellitenkacheln direkt, alles andere läuft über euren Server.
+- Der Server spricht nur mit wenigen freien Diensten: Kartenkacheln (OpenFreeMap), Adresssuche (Nominatim/OpenStreetMap), Wetter, Schulferien (OpenHolidays), Bildersuche (Openverse), Rezeptvorschläge und auf Wunsch Satellitenbilder (Esri). Die einfache Infoscreen-Karte lädt Straßenkarten-Bilder von Esri, das Regenradar lädt Radarbilder direkt von RainViewer. Für den Vorrat schlägt der Server Barcodes bei Open Food Facts nach (nur die Nummer, abschaltbar), und der Server-Zustand prüft auf GitHub, ob eine neue Version da ist (abschaltbar). Die Handys laden Karten- und Satellitenkacheln direkt, alles andere läuft über euren Server.
 - Positionen, Chats und Fotos liegen nur auf eurem Server. Sensible Bereiche (Codes, Haushaltsbuch, Gesundheit) werden mit AES-256-GCM verschlüsselt gespeichert.
 
 ## Lizenz

@@ -397,7 +397,65 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.9.4
+### 4.3 Neu in Version 0.8.0 bis 0.10.0
+
+**Smart-Home-Szenen und Automatik nach Ort (0.10.0)**
+
+- *Smart-Home* → Symbol oben **Szenen & Automatik** (nur Eltern). Eine **Szene** schaltet mehrere Geräte auf einen Tipp, zum Beispiel „🌙 Gute Nacht“: *Alle Lichter* aus und Fernseher aus. Sammel-Einträge gibt es für alle Lichter, Schalter, Lautsprecher/TVs und Rollläden.
+- Die Szenen erscheinen oben im Smart-Home als Knöpfe. Mit *Kinder und Infoscreen dürfen starten* starten auch Kinder (mit Schreibrecht für Smart-Home) und die Smart-Home-Kachel am Infoscreen sie.
+- **Automatik nach Ort:** Auslöser *Erste Person kommt an*, *Letzte Person geht*, *Bestimmte Person kommt an / geht* für eine Zone der Karte (z. B. „Zuhause“). Dazu optional ein Zeitfenster und *Nur wenn es dunkel ist*. Ausgeführt wird eine Szene und/oder einzelne Geräte. Beispiel: Erste Person kommt nach Hause, dunkel → Flurlicht an.
+- Es zählen alle, die ihren Standort teilen. Eine Automatik läuft höchstens alle 5 Minuten; auf Wunsch bekommen die Eltern eine Nachricht („Smart-Home“).
+
+**Vorrat mit Barcode (0.10.0)**
+
+- Neuer Bereich **Vorrat**: was zu Hause ist, wie viel und bis wann es haltbar ist, sortiert nach Ort (Kühlschrank, Tiefkühler, Vorratsschrank …). Oben steht, was bald aufgebraucht werden sollte.
+- **Barcode scannen:** Symbol oben rechts. Ist das Produkt schon im Vorrat, wird eins dazugezählt; sonst schlägt die App Name und Marke vor (über den Server bei Open Food Facts, abschaltbar).
+- **Leer → Einkaufsliste:** Fällt die Anzahl auf den Mindestbestand (0 = wenn leer), steht der Artikel automatisch auf der Einkaufsliste. Wird er im Laden abgehakt, zählt der Vorrat wieder hoch.
+- Erinnerung morgens um 9 Uhr, wenn etwas in den nächsten 2 Tagen abläuft (Benachrichtigungsart „Vorrat“).
+
+**Einkaufsliste nach Läden (0.10.0)**
+
+- Auf der Karte eine Zone anlegen (z. B. „Bäcker“, „Drogerie“) und **Das ist ein Laden** einschalten.
+- Einkaufsliste → Ansicht **Nach Läden**: Artikel stehen unter ihrem Laden, im Laden nach Gängen (Kategorien) sortiert. Laden eines Artikels: lange drücken → *Laden*. Oben filtern die Laden-Knöpfe; neue Artikel bekommen den gewählten Laden.
+- **Erinnerung beim Vorbeigehen:** Wer mit geteiltem Standort an einem Laden ankommt, bekommt eine Nachricht, was dort auf der Liste steht (höchstens alle 3 Stunden je Laden, Art „Einkaufsliste“).
+
+**Müllabfuhr für mehrere Wohnorte (0.10.0)**
+
+- *Müllabfuhr* → **Wohnort hinzufügen** (z. B. zweiter Haushalt oder Oma): eigener Kalender-Link (oder ICS-Datei), eigene Personen, die dort wohnen, und eigene Regeln, wer rausstellt.
+- Oben schalten Knöpfe zwischen *Alle* und den Wohnorten um. Die Erinnerung am Vorabend bekommen nur die Personen des Wohnorts (leer = alle) und sie nennt den Wohnort.
+- Am Infoscreen lässt sich die Müll-Kachel auf einen Wohnort festlegen (Kachel antippen → *Wohnort*).
+- Bisherige Termine bleiben unverändert beim ersten Wohnort „Zuhause“.
+
+**Tagesablauf für Kinder (0.10.0)**
+
+- Neuer Bereich **Tagesablauf**: Eltern legen je Kind Abläufe mit Bildern an, z. B. „🌅 Morgens“: 🪥 Zähne putzen, 👕 Anziehen, 🎒 Schultasche packen. Vorlagen für morgens, abends und nach der Schule; Wochentage und Zeitraum wählbar.
+- Kinder haken selbst ab, in ihrer App oder am Infoscreen. Sind alle Schritte erledigt, gibt es ein 🎉. Am nächsten Tag ist alles wieder offen.
+- Infoscreen: Kachel **Tagesablauf (Kinder)** einschalten und bei Bedarf *Abhaken am Infoscreen erlauben*. Gerade laufende Abläufe stehen oben.
+
+**Abfahrten Bus & Bahn (0.10.0)**
+
+- Neuer Bereich **Abfahrten** (unter Freizeit & Reisen): Haltestelle anlegen (mit Fußweg in Minuten), Linie und Richtung eintragen.
+- **Fahrplanaushang abfotografieren:** bei der Linie je Spalte (Montag–Freitag, Samstag, Sonn- und Feiertag) *📷 Aushang* oder *Aus Galerie*. Die Uhrzeiten werden auf dem Handy erkannt – auch die übliche Form „6 | 05 25 45“. Bitte danach kurz prüfen.
+- Die App und die Infoscreen-Kachel **🚌 Abfahrten** zeigen die nächsten Abfahrten, die man zu Fuß noch erreicht, mit „in 4 Min.“.
+
+**Bewegungsmelder am Infoscreen (0.10.0)**
+
+- *Mehr → Infoscreens → Gerät → Bewegungsmelder*: einen Bewegungs- oder Präsenzmelder aus Home Assistant wählen. Der Bildschirm wird nach der eingestellten Zeit ohne Bewegung dunkel und wacht auf, sobald jemand vorbeigeht (oder ihn antippt).
+- *Nur während der Nachtruhe* oder *Den ganzen Tag*. Funktioniert am Tablet und im Browser.
+
+**Server-Zustand für Eltern (0.10.0)**
+
+- Neue Kachel **Server-Zustand** (nur Eltern): letzte Sicherung, freier Speicher, ob Home Assistant erreichbar ist, Server-Version und ob ein Update verfügbar ist. Probleme stehen oben als Warnung.
+- Die Angabe zur Sicherung schreibt das Sicherungsskript (ab 0.10.0). Nach dem Update also einmal eine Sicherung laufen lassen.
+
+**Zugangsdaten tauschen und Release-Signatur (0.10.0)**
+
+- Neuer Befehl auf dem Server: `sudo familyplaner-rotate-secrets` (ohne Docker) bzw. `./rotate-secrets.sh` (Docker) erzeugt Datenbank-Passwort, Anmelde-Schlüssel und TURN-Schlüssel neu. Die Geräte bleiben angemeldet. Details: *Serverbefehle.md*, Abschnitt 13.
+- Die App kann jetzt als **signierte Release-Version** mit eigenem, neuem Schlüssel gebaut werden (Anleitung in *Serverbefehle.md*, Abschnitt 14). Achtung: Die Release-App ist eine **eigene App** neben der bisherigen. Alle Geräte müssen sie einmal neu installieren und neu verbinden; danach die alte App deinstallieren.
+
+**Vibration beim Schalten (0.9.5)**
+
+- Beim Schalten eines Smart-Home-Geräts vibriert das Handy: kurz beim Antippen, ein Doppelklick, sobald Home Assistant geschaltet hat, und ein längeres Brummen, wenn es nicht geklappt hat. Gilt in *Smart-Home* und an der Smart-Home-Kachel des Infoscreens.
 
 **Jeder Bereich als eigene Infoscreen-Kachel (0.9.4)**
 
@@ -856,11 +914,33 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Kind kann ein Gerät nicht schalten | Beim Gerät „Kinder dürfen schalten“ an und unter *Rechte* Smart-Home auf *Schreiben*. |
 | Abo-Erinnerung kommt nicht | Ist „Schon gekündigt“ an, gibt es keine Erinnerung. Benachrichtigungsart „Abos & Verträge“ unter *Mehr → Benachrichtigungen* prüfen. |
 | Neue Bereiche fehlen beim Kind | Eltern geben sie unter *Mehr → Familienmitglieder → Name → Rechte* frei. Familienrat, Zeitkapsel, Kleidergrößen und Müllabfuhr sind für Kinder schon zum Lesen frei. |
+| Keine Vibration beim Schalten | Handy nicht auf „Nicht stören“/ohne Vibration stellen; unter Android *Einstellungen → Töne und Vibration* die Vibrationsstärke prüfen. Tablets ohne Vibrationsmotor vibrieren nie. |
+| Barcode-Scanner öffnet nicht | Braucht die Google-Play-Dienste; beim ersten Mal wird das Scanner-Modul geladen (Internet nötig). |
+| Produkt wird beim Scannen nicht erkannt | Nicht jedes Produkt steht bei Open Food Facts. Namen selbst eintragen – beim nächsten Scan kennt die App es. Ist `FP_PRODUCT_LOOKUP_URL=aus` gesetzt, wird nie nachgeschlagen. |
+| Vorrat kommt nicht auf die Einkaufsliste | Beim Artikel *Automatisch auf die Einkaufsliste* an? Mindestbestand prüfen (0 = erst wenn leer). |
+| Keine Nachricht beim Laden | Zone mit *Das ist ein Laden* anlegen, Standort teilen, Benachrichtigungsart „Einkaufsliste“ an; es muss etwas für diesen Laden (oder ohne Laden) offen sein. |
+| Automatik schaltet nicht | Zone stimmt? Standort der Personen geteilt? Zeitfenster und „nur wenn dunkel“ prüfen; nach einem Lauf 5 Minuten Pause. |
+| Fahrplan-Foto erkennt keine Zeiten | Gerade, scharf und nur eine Spalte fotografieren; sonst Zeiten von Hand eintippen (z. B. „6:05 6:25“). |
+| Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
+| Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
+| Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
 
-### Bekannte Einschränkungen (Version 0.9.4)
+### Bekannte Einschränkungen (Version 0.10.0)
+
+- Abfahrten kommen aus dem eingetragenen Fahrplan, nicht live: Verspätungen und Ausfälle zeigt die App nicht. Gesetzliche Feiertage gelten am Infoscreen als Sonntag; in der App zeigt der Bereich an Feiertagen den Fahrplan des Wochentags.
+- Die Fahrplan-Erkennung liest gedruckte Zeiten; Fußnoten („nur an Schultagen“) erkennt sie nicht. Bitte nach dem Foto prüfen.
+- Der Barcode-Abgleich fragt über den Server bei Open Food Facts nach (nur die Barcode-Nummer). Wer das nicht möchte: `FP_PRODUCT_LOOKUP_URL=aus`.
+- „Dunkel“ für Automatiken ist eine grobe Schätzung nach Monat (Mitteleuropa), keine genaue Sonnenuntergangszeit.
+- Automatiken nach Ort hängen davon ab, wann die Handys ihren Standort melden; das kann einige Minuten dauern.
+- Der Bewegungsmelder wird alle 3 Sekunden abgefragt; der Bildschirm wacht also mit kurzer Verzögerung auf. Ein echtes Abschalten des Displays gibt es nicht, nur Schwarz.
+- Die Versionsprüfung im Server-Zustand fragt GitHub (die `info.json` des eingestellten Repositorys) höchstens einmal pro Stunde ab. Mit `FP_UPDATE_CHECK_URL=aus` abschaltbar.
+- Eine signierte Release-App ersetzt die bisherige Debug-App nicht, sondern wird daneben installiert (andere App-Kennung). Daten in der App (Anmeldung, Zwischenspeicher) müssen neu verbunden werden; die Daten auf dem Server bleiben.
+
+
+- Die Vibration beim Schalten braucht einen Vibrationsmotor; viele Tablets haben keinen und bleiben still. Ist das Handy auf „Lautlos ohne Vibration“ gestellt, kann Android die Vibration unterdrücken.
 
 - Bereichs-Kacheln zeigen eine Vorschau (bis zur eingestellten Anzahl Einträge); bearbeiten lässt sich dort nur Smart-Home (Ein/Aus). Im Browser öffnet ein Tipp keinen Bereich.
 - Die Smart-Home-Kachel fragt den Zustand am Tablet alle 30 Sekunden ab, im Browser bei jedem Neuladen der Seite.

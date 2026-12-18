@@ -402,6 +402,9 @@ private fun iconFor(kind: NotificationKind): ImageVector = when (kind) {
     NotificationKind.WASTE -> Icons.Default.DeleteOutline
     NotificationKind.POLL -> Icons.Default.HowToVote
     NotificationKind.TIME_CAPSULE -> Icons.Default.AutoStories
+    NotificationKind.SHOP_NEARBY -> Icons.Default.Store
+    NotificationKind.PANTRY -> Icons.Default.Kitchen
+    NotificationKind.SMART_AUTOMATION -> Icons.Default.AutoMode
     NotificationKind.JOIN_REQUEST -> Icons.Default.PersonAdd
     NotificationKind.TEST -> Icons.Default.Notifications
     NotificationKind.RIDE_TAKEN, NotificationKind.RIDE_OPEN, NotificationKind.RIDE_REMINDER -> Icons.Default.DirectionsCar

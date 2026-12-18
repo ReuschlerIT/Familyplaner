@@ -51,6 +51,12 @@ data class InfoAppInput(
     /** Neueste zuerst. */
     val photos: List<PhotoData> = emptyList(),
     val smart: SmartHomeStatus? = null,
+    val scenes: List<Pair<String, SmartSceneData>> = emptyList(),
+    val pantry: List<PantryItemData> = emptyList(),
+    val stops: List<StopTimetableData> = emptyList(),
+    val holidays: Set<LocalDate> = emptySet(),
+    /** Müllabfuhr: nur dieser Wohnort (null = alle). */
+    val wastePlace: String? = null,
     /** Infoscreen für eine Person (null = ganze Familie). */
     val forMemberId: String? = null,
 )
@@ -66,6 +72,8 @@ object InfoApps {
         Triple(Module.POLLS, "Familienrat", "🗳️"),
         Triple(Module.MEMORIES, "Kindermund", "💬"),
         Triple(Module.SMART_HOME, "Smart-Home", "🔌"),
+        Triple(Module.DEPARTURES, "Abfahrten", "🚌"),
+        Triple(Module.PANTRY, "Vorrat", "🥫"),
         Triple(Module.RIDES, "Fahrdienst", "🚗"),
         Triple(Module.TRIPS, "Urlaub", "🧳"),
         Triple(Module.SIZES, "Kleidergrößen", "👕"),
@@ -119,11 +127,14 @@ object InfoApps {
         val lines: List<InfoLine> = when (module) {
             Module.WASTE -> {
                 val s = input.wasteSettings ?: WasteSettingsData()
-                input.pickups.mapNotNull { p -> p.date.date()?.let { it to p } }
+                val several = Waste.places(s).size > 1 && input.wastePlace == null
+                input.pickups.filter { input.wastePlace == null || (it.placeId ?: Waste.MAIN) == input.wastePlace }
+                    .mapNotNull { p -> p.date.date()?.let { it to p } }
                     .filter { !it.first.isBefore(today) }.sortedBy { it.first }.take(max)
                     .map { (d, p) ->
-                        val who = Waste.responsibleFor(s, p.kind, d)?.let { names[it] }
-                        InfoLine("🗑️", p.title, listOfNotNull(day(d, today), who?.let { "$it stellt raus" }).joinToString(" · "),
+                        val who = Waste.responsibleFor(s, p, d)?.let { names[it] }
+                        val where = if (several) Waste.place(s, p.placeId)?.name else null
+                        InfoLine("🗑️", p.title, listOfNotNull(day(d, today), where, who?.let { "$it stellt raus" }).joinToString(" · "),
                             color = p.kind.color, highlight = ChronoUnit.DAYS.between(today, d) <= 1)
                     }
             }
@@ -164,7 +175,31 @@ object InfoApps {
                     InfoLine(if (m.kind == MemoryKind.QUOTE) "💬" else "📷", if (m.kind == MemoryKind.QUOTE) "„${m.text}“" else m.text,
                         who.ifEmpty { null }, mediaId = m.mediaId.takeIf { m.kind == MemoryKind.PHOTO })
                 }
-            Module.SMART_HOME -> input.smart?.devices.orEmpty().take(max * 2).map { d ->
+            Module.DEPARTURES -> {
+                val t = Instant.ofEpochMilli(now).atZone(zone).toLocalDateTime()
+                val several = input.stops.size > 1
+                Departures.next(input.stops, t, input.holidays, max).map { d ->
+                    val mins = Departures.inMinutes(d, t)
+                    InfoLine(d.emoji, "${d.line} → ${d.direction}", listOfNotNull(
+                        d.at.format(hm) + if (d.at.toLocalDate() != today) " (morgen)" else "",
+                        if (mins <= 60) "in $mins Min." else null, if (several) d.stop else null,
+                    ).joinToString(" · "), highlight = mins in 0..10)
+                }
+            }
+            Module.PANTRY -> {
+                val soon = Pantry.expiring(input.pantry, today, 3).map { p ->
+                    val left = Pantry.daysLeft(p, today) ?: 0
+                    InfoLine("⏰", p.name, listOfNotNull(when { left < 0 -> "abgelaufen"; left == 0L -> "läuft heute ab"; left == 1L -> "läuft morgen ab"; else -> "noch $left Tage" },
+                        p.place).joinToString(" · "), highlight = left <= 1)
+                }
+                val empty = input.pantry.filter { Pantry.isLow(it) }.map { p ->
+                    InfoLine("🛒", p.name, if (p.quantity <= 0) "leer" + (if (p.onShoppingList) " · steht auf der Einkaufsliste" else "") else "nur noch ${p.quantity}")
+                }
+                (soon + empty).take(max)
+            }
+            Module.SMART_HOME -> input.scenes.filter { it.second.kidsMayRun }.take(4).map { (id, sc) ->
+                InfoLine(sc.emoji, sc.name, "Szene", id = "scene:$id", on = false, canSwitch = true)
+            } + input.smart?.devices.orEmpty().take(max * 2).map { d ->
                 val on = SmartHome.isOn(d.state)
                 val off = d.state == "unavailable" || d.state == "unknown"
                 InfoLine(d.emoji, d.name, listOfNotNull(if (off) "nicht erreichbar" else if (on) "an" else "aus", d.power).joinToString(" · "),
@@ -220,6 +255,8 @@ object InfoApps {
             Module.POLLS -> "Gerade keine Abstimmung."
             Module.MEMORIES -> "Noch keine Sprüche gesammelt."
             Module.SMART_HOME -> input.smart?.error ?: "Keine Geräte freigegeben."
+            Module.DEPARTURES -> if (input.stops.isEmpty()) "Noch kein Fahrplan eingetragen." else "Heute keine Abfahrten mehr."
+            Module.PANTRY -> "Nichts läuft ab, nichts ist leer."
             Module.RIDES -> "Keine Fahrten in den nächsten Tagen."
             Module.TRIPS -> "Keine Reise geplant."
             Module.SIZES -> "Noch keine Größen eingetragen."

@@ -54,7 +54,10 @@ object ModuleCatalog {
         AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
         AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.CALENDAR, PLAN, "Brief abfotografieren → Termin"),
         AppModule("waste", "Müllabfuhr", Icons.Default.DeleteOutline, 0xFF65A30D, "waste", Module.WASTE, PLAN, "Abfuhrtermine, wer stellt raus"),
-        AppModule("smarthome", "Smart-Home", Icons.Default.Power, 0xFF0D9488, "smarthome", Module.SMART_HOME, PLAN, "Steckdosen & Licht schalten"),
+        AppModule("smarthome", "Smart-Home", Icons.Default.Power, 0xFF0D9488, "smarthome", Module.SMART_HOME, PLAN, "Szenen, Steckdosen & Licht"),
+        AppModule("pantry", "Vorrat", Icons.Default.Kitchen, 0xFFB45309, "pantry", Module.PANTRY, PLAN, "Was ist da, was läuft ab?"),
+        AppModule("dayplans", "Tagesablauf", Icons.Default.Checklist, 0xFF0891B2, "dayplans", Module.TASKS, PLAN, "Bildplan für Kinder zum Abhaken"),
+        AppModule("departures", "Abfahrten", Icons.Default.DirectionsBus, 0xFF1D4ED8, "departures", Module.DEPARTURES, TRAVEL, "Bus & Bahn vor der Haustür"),
 
         AppModule("chat", "Chat", Icons.Default.Forum, 0xFF6D4BD8, "chat", Module.CHAT, FAMILY, "Nachrichten", tab = true),
         AppModule("calls", "Anrufe", Icons.Default.Call, 0xFF16A34A, "calls", Module.CALLS, FAMILY, "App-Anruf an die Familie"),
@@ -80,6 +83,7 @@ object ModuleCatalog {
 
         AppModule("allowance", "Taschengeld", Icons.Default.Savings, 0xFF16A34A, "allowance", Module.ALLOWANCE, MONEY, "Konto und Sparziele"),
         AppModule("household", "Haushaltsbuch", Icons.Default.AccountBalanceWallet, 0xFF0F766E, "household", Module.HOUSEHOLD_BOOK, MONEY, "Einnahmen, Ausgaben", parentOnly = true),
+        AppModule("serverhealth", "Server-Zustand", Icons.Default.Dns, 0xFF334155, "serverhealth", Module.HOME, MONEY, "Sicherung, Speicher, Updates", parentOnly = true),
         AppModule("subscriptions", "Abos & Verträge", Icons.Default.Autorenew, 0xFF7C2D12, "subscriptions", Module.SUBSCRIPTIONS, MONEY, "Kündigungsfristen im Blick", parentOnly = true),
         AppModule("codes", "Karten & Codes", Icons.Default.QrCode2, 0xFF334155, "codes", Module.CARDS, MONEY, "Kundenkarten, WLAN"),
     )

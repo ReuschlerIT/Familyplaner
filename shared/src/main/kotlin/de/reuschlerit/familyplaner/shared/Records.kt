@@ -69,6 +69,12 @@ object RecordTypes {
     const val WASTE_SETTINGS = "waste_settings"
     const val WASTE_PICKUP = "waste_pickup"
     const val SMART_DEVICE = "smart_device"
+    // 0.10.0
+    const val SMART_SCENE = "smart_scene"
+    const val SMART_AUTOMATION = "smart_automation"
+    const val PANTRY_ITEM = "pantry_item"
+    const val DAY_PLAN = "day_plan"
+    const val STOP_TIMETABLE = "stop_timetable"
 
     /** Zyklusdaten: privat, auch Eltern sehen sie nur mit Freigabe. */
     val CYCLE: Set<String> by lazy { setOf(CYCLE_PERIOD, CYCLE_DAY, CYCLE_SETTINGS) }
@@ -133,6 +139,11 @@ object RecordTypes {
         Spec(WASTE_SETTINGS, Module.WASTE, WasteSettingsData.serializer()),
         Spec(WASTE_PICKUP, Module.WASTE, WastePickupData.serializer()),
         Spec(SMART_DEVICE, Module.SMART_HOME, SmartDeviceData.serializer()),
+        Spec(SMART_SCENE, Module.SMART_HOME, SmartSceneData.serializer()),
+        Spec(SMART_AUTOMATION, Module.SMART_HOME, SmartAutomationData.serializer()),
+        Spec(PANTRY_ITEM, Module.PANTRY, PantryItemData.serializer()),
+        Spec(DAY_PLAN, Module.TASKS, DayPlanData.serializer()),
+        Spec(STOP_TIMETABLE, Module.DEPARTURES, StopTimetableData.serializer()),
     ).associateBy { it.type }
 
     fun moduleOf(type: String): Module? = all[type]?.module
@@ -196,6 +207,10 @@ data class ShoppingItemData(
     val category: String? = null,
     val quantity: String? = null,
     val checked: Boolean = false,
+    /** Laden (0.10.0), z. B. „Aldi“; null = egal wo. */
+    val store: String? = null,
+    /** Vom Vorrat angelegt (ID des Vorrats-Eintrags). */
+    val pantryId: String? = null,
 )
 
 @Serializable

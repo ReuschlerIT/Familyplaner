@@ -23,6 +23,8 @@ class InfoscreenWebService(
     private val clock: AppClock,
     /** Smart-Home-Zustand für die Kachel (null = nicht eingerichtet bzw. kein Recht). */
     private val smartHome: suspend (Caller) -> SmartHomeStatus? = { null },
+    /** Feiertage (für Sonntagsfahrplan), 0.10.0. */
+    private val publicHolidays: (FamilyDto, LocalDate) -> Set<LocalDate> = { _, _ -> emptySet() },
 ) {
     private class Cached(val at: Long, val seq: Long, val view: InfoscreenView)
     private val cache = ConcurrentHashMap<String, Cached>()
@@ -89,6 +91,21 @@ class InfoscreenWebService(
         save(caller, id, RecordTypes.SHOPPING_ITEM, FamilyJson.encodeToJsonElement(ShoppingItemData.serializer(), s.copy(checked = true)))
     }
 
+    /** Schritt im Tagesablauf an- oder abhaken (nur mit „Abhaken erlauben“ bei der Kachel). */
+    fun toggleDayPlan(caller: Caller, id: String, stepId: String) {
+        device(caller)
+        val live = live(caller)
+        val (cfg, o) = options(caller, live, "dayplan")
+        if (!o.interact) throw forbidden("Abhaken ist für diesen Infoscreen nicht freigegeben.")
+        val rec = live.firstOrNull { it.id == id && it.type == RecordTypes.DAY_PLAN } ?: throw notFound("Tagesablauf nicht gefunden.")
+        val p = FamilyJson.decodeFromJsonElement(DayPlanData.serializer(), rec.data!!)
+        if (cfg.forMemberId != null && p.memberId != cfg.forMemberId) throw forbidden()
+        if (p.steps.none { it.id == stepId }) throw notFound("Schritt nicht gefunden.")
+        val zone = runCatching { ZoneId.of(family.family(caller).timezone) }.getOrDefault(ZoneId.of("Europe/Berlin"))
+        val today = Instant.ofEpochMilli(clock.now()).atZone(zone).toLocalDate()
+        save(caller, id, RecordTypes.DAY_PLAN, FamilyJson.encodeToJsonElement(DayPlanData.serializer(), DayPlans.toggle(p, today, stepId)))
+    }
+
     fun addShopping(caller: Caller, name: String) {
         device(caller)
         val n = name.trim().take(200)
@@ -125,6 +142,7 @@ class InfoscreenWebService(
                 "members", "map" -> sees(Module.MAP)
                 "timetable" -> sees(Module.TIMETABLE)
                 "calls" -> sees(Module.CALLS)
+                "dayplan" -> sees(Module.TASKS)
                 else -> InfoApps.moduleOf(key)?.let { sees(it) } ?: true
             }
         }
@@ -217,6 +235,11 @@ class InfoscreenWebService(
                 medications = data(RecordTypes.MEDICATION, MedicationData.serializer()),
                 photos = typed(RecordTypes.PHOTO, PhotoData.serializer()).sortedByDescending { it.second.takenAt ?: it.first.updatedAt }.map { it.second },
                 smart = if (Module.SMART_HOME in appModules) runCatching { smartHome(caller) }.getOrNull() else null,
+                scenes = typed(RecordTypes.SMART_SCENE, SmartSceneData.serializer()).map { it.first.id to it.second },
+                pantry = data(RecordTypes.PANTRY_ITEM, PantryItemData.serializer()),
+                stops = data(RecordTypes.STOP_TIMETABLE, StopTimetableData.serializer()),
+                holidays = if (Module.DEPARTURES in appModules) runCatching { publicHolidays(fam, today) }.getOrDefault(emptySet()) else emptySet(),
+                wastePlace = cfg.card(InfoApps.key(Module.WASTE)).place,
                 forMemberId = pid,
             )
             appModules.map { InfoApps.build(it, input, today, now, zone, max) }
@@ -243,6 +266,9 @@ class InfoscreenWebService(
             canEditShopping = cfg.card("shopping").interact && writes(Module.SHOPPING),
             callTargets = if ("calls" in cards) members.filter { it.id != pid }.map { it.id } else emptyList(),
             appCards = appCards,
+            dayPlans = if ("dayplan" in cards) DayPlanView.build(typed(RecordTypes.DAY_PLAN, DayPlanData.serializer()).map { it.first.id to it.second },
+                Instant.ofEpochMilli(now).atZone(zone).toLocalDateTime(), pid) else emptyList(),
+            canCheckDayPlans = cfg.card("dayplan").interact && writes(Module.TASKS),
             generatedAt = now,
         )
     }

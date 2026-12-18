@@ -51,7 +51,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Texterkennung auf dem Handy (ML Kit, offline): Foto → Text. */
-private suspend fun recognize(context: Context, uri: Uri): String = suspendCancellableCoroutine { cont ->
+internal suspend fun recognize(context: Context, uri: Uri): String = suspendCancellableCoroutine { cont ->
     val image = InputImage.fromFilePath(context, uri)
     val client = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     client.process(image)

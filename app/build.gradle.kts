@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,6 +9,14 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Release-Signatur (0.10.0): Schlüssel liegt NICHT im Repository. Angaben aus keystore.properties im Projektordner
+// (storeFile, storePassword, keyAlias, keyPassword; Datei ist in .gitignore) oder aus den Umgebungsvariablen
+// FP_KEYSTORE, FP_KEYSTORE_PASSWORD, FP_KEY_ALIAS, FP_KEY_PASSWORD. Ohne Angaben wird die Release-APK nicht signiert.
+val signingProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = signingProps.getProperty(key) ?: System.getenv(env)
+
 android {
     namespace = "de.reuschlerit.familyplaner"
     compileSdk = 35
@@ -15,15 +25,26 @@ android {
         applicationId = "de.reuschlerit.familyplaner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.9.4"
+        versionCode = 27
+        versionName = "0.10.0"
         // Nur echte Handy-Prozessoren (hält die APK trotz WebRTC/MapLibre kleiner)
         // (-Pfp.allAbis baut zusätzlich x86_64, z. B. für den Emulator)
         ndk { abiFilters += if (project.hasProperty("fp.allAbis")) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
     }
 
+    val releaseStore = signingValue("storeFile", "FP_KEYSTORE")?.let { rootProject.file(it) }?.takeIf { it.isFile }
+    signingConfigs {
+        if (releaseStore != null) create("release") {
+            storeFile = releaseStore
+            storePassword = signingValue("storePassword", "FP_KEYSTORE_PASSWORD")
+            keyAlias = signingValue("keyAlias", "FP_KEY_ALIAS") ?: "familyplaner"
+            keyPassword = signingValue("keyPassword", "FP_KEY_PASSWORD") ?: signingValue("storePassword", "FP_KEYSTORE_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -96,6 +117,8 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
     implementation(libs.mlkit.text)
+    // Barcode-Scanner der Play-Dienste (0.10.0): eigene Kameraansicht, keine Kamera-Berechtigung nötig
+    implementation(libs.code.scanner)
 
     testImplementation(libs.junit)
 }

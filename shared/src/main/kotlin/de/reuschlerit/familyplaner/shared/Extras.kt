@@ -246,20 +246,68 @@ data class WasteSettingsData(
     val lastFetchAt: Long? = null,
     val lastError: String? = null,
     val count: Int = 0,
+    /** 0.10.0: Name des ersten Wohnorts und wer dort wohnt (leer = alle). */
+    val homeName: String = "Zuhause",
+    val homeMemberIds: List<String> = emptyList(),
+    /** Weitere Wohnorte mit eigenem Abfuhrkalender (z. B. zweiter Haushalt, Ferienwohnung, Großeltern). */
+    val places: List<WastePlace> = emptyList(),
 ) {
     companion object { val ID: String = extrasId("waste-settings") }
 }
+
+/** Ein Wohnort mit eigenem Abfuhrkalender. Der erste Wohnort steht direkt in [WasteSettingsData] (ID [Waste.MAIN]). */
+@Serializable
+data class WastePlace(
+    val id: String,
+    val name: String,
+    val icsUrl: String? = null,
+    val responsible: Map<WasteKind, String> = emptyMap(),
+    val rotation: List<String> = emptyList(),
+    val muted: List<WasteKind> = emptyList(),
+    /** Wer wohnt dort (bekommt die Erinnerung)? Leer = alle. */
+    val memberIds: List<String> = emptyList(),
+    val lastFetchAt: Long? = null,
+    val lastError: String? = null,
+    val count: Int = 0,
+)
 
 @Serializable
 data class WasteImportResult(val count: Int)
 
 /** Ein Abholtermin (vom Server aus dem ICS-Kalender angelegt). */
 @Serializable
-data class WastePickupData(val date: String, val kind: WasteKind, val title: String) {
-    companion object { fun idFor(date: String, kind: WasteKind, title: String) = extrasId("waste:$date:$kind:${title.lowercase()}") }
+data class WastePickupData(val date: String, val kind: WasteKind, val title: String, val placeId: String? = null) {
+    companion object {
+        fun idFor(date: String, kind: WasteKind, title: String, placeId: String? = null) =
+            extrasId("waste:" + (if (placeId.isNullOrEmpty()) "" else "$placeId:") + "$date:$kind:${title.lowercase()}")
+    }
 }
 
 object Waste {
+    const val MAIN = ""
+
+    /** Alle Wohnorte; der erste kommt aus den bisherigen Einstellungen. */
+    fun places(s: WasteSettingsData): List<WastePlace> =
+        listOf(WastePlace(MAIN, s.homeName.ifBlank { "Zuhause" }, s.icsUrl, s.responsible, s.rotation, s.muted, s.homeMemberIds, s.lastFetchAt, s.lastError, s.count)) +
+            s.places.filter { it.id != MAIN }
+
+    fun place(s: WasteSettingsData, id: String?): WastePlace? = places(s).firstOrNull { it.id == (id ?: MAIN) }
+
+    /** Wohnort zurückschreiben (neu, geändert). */
+    fun withPlace(s: WasteSettingsData, p: WastePlace): WasteSettingsData =
+        if (p.id == MAIN) s.copy(homeName = p.name, icsUrl = p.icsUrl, responsible = p.responsible, rotation = p.rotation, muted = p.muted,
+            homeMemberIds = p.memberIds, lastFetchAt = p.lastFetchAt, lastError = p.lastError, count = p.count)
+        else s.copy(places = if (s.places.any { it.id == p.id }) s.places.map { if (it.id == p.id) p else it } else s.places + p)
+
+    fun withoutPlace(s: WasteSettingsData, id: String) = s.copy(places = s.places.filter { it.id != id })
+
+    fun responsibleFor(p: WastePlace, kind: WasteKind, date: LocalDate): String? =
+        p.responsible[kind] ?: p.rotation.takeIf { it.isNotEmpty() }?.let { r -> r[date.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR) % r.size] }
+
+    /** Zuständig für einen Abholtermin (am richtigen Wohnort). */
+    fun responsibleFor(s: WasteSettingsData, pickup: WastePickupData, date: LocalDate): String? =
+        place(s, pickup.placeId)?.let { responsibleFor(it, pickup.kind, date) }
+
     fun kindOf(summary: String): WasteKind {
         val s = summary.lowercase()
         return when {
@@ -277,10 +325,10 @@ object Waste {
     }
 
     /** Abholtermine aus einem ICS-Kalender (nur ganze Tage; Wiederholungen bis [until]). */
-    fun fromIcs(text: String, from: LocalDate, until: LocalDate): List<WastePickupData> =
+    fun fromIcs(text: String, from: LocalDate, until: LocalDate, placeId: String? = null): List<WastePickupData> =
         Ics.parse(text, from, until).map { ev ->
-            WastePickupData(ev.start.toLocalDate().toString(), kindOf(ev.summary), ev.summary.trim().ifEmpty { "Abfuhr" }.take(80))
-        }.distinctBy { WastePickupData.idFor(it.date, it.kind, it.title) }.sortedBy { it.date }
+            WastePickupData(ev.start.toLocalDate().toString(), kindOf(ev.summary), ev.summary.trim().ifEmpty { "Abfuhr" }.take(80), placeId?.ifEmpty { null })
+        }.distinctBy { WastePickupData.idFor(it.date, it.kind, it.title, it.placeId) }.sortedBy { it.date }
 
     /** Wer ist für diese Abfuhr zuständig? Feste Zuordnung vor Reihum (Reihum nach Kalenderwoche). */
     fun responsibleFor(s: WasteSettingsData, kind: WasteKind, date: LocalDate): String? =

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import org.jetbrains.exposed.sql.*
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -173,7 +174,7 @@ class SyncService(
      * Aufgaben abhaken (Punkte bekommt, wem die Aufgabe gehört) und Einträge der Einkaufsliste anlegen oder abhaken.
      * Löschen, Bearbeiten und alles andere ist verboten.
      */
-    private fun authorizeDevice(level: PermissionLevel, type: String, existing: ResultRow?, data: JsonElement?, deleting: Boolean): JsonElement? {
+    private fun Transaction.authorizeDevice(caller: Caller, level: PermissionLevel, type: String, existing: ResultRow?, data: JsonElement?, deleting: Boolean): JsonElement? {
         requireLevel(level, PermissionLevel.WRITE)
         if (deleting || data == null) throw forbidden()
         when (type) {
@@ -192,6 +193,12 @@ class SyncService(
                 }
                 if (new.copy(checked = old.checked) != old) throw forbidden()
                 return data
+            }
+            RecordTypes.DAY_PLAN -> {
+                // Infoscreen: nur abhaken (heute/gestern)
+                val old = decodeStored<DayPlanData>(existing) ?: throw forbidden()
+                val new = FamilyJson.decodeFromJsonElement<DayPlanData>(data)
+                return FamilyJson.encodeToJsonElement(DayPlans.mergeDone(old, new, java.time.Instant.ofEpochMilli(clock.now()).atZone(familyZone(caller.familyId)).toLocalDate()))
             }
             else -> throw forbidden()
         }
@@ -237,7 +244,7 @@ class SyncService(
         existing: ResultRow?, data: JsonElement?, deleting: Boolean,
     ): JsonElement? {
         requireLevel(level, PermissionLevel.READ)
-        if (caller.role == Role.DEVICE) return authorizeDevice(level, type, existing, data, deleting)
+        if (caller.role == Role.DEVICE) return authorizeDevice(caller, level, type, existing, data, deleting)
         val isOwner = existing == null || existing[Records.ownerId] == caller.memberId
         val now = clock.now()
 
@@ -463,12 +470,78 @@ class SyncService(
                 if (!caller.isParent) throw forbidden("Nur Eltern richten den Müllkalender ein.")
                 if (id != WasteSettingsData.ID) throw badRequest("bad_id", "Ungültige ID.")
                 val s = data?.let { FamilyJson.decodeFromJsonElement<WasteSettingsData>(it) } ?: return null
-                val url = s.icsUrl?.trim()?.ifEmpty { null }
-                if (url != null && !(url.startsWith("https://") || url.startsWith("http://") || url.startsWith("webcal://"))) throw badRequest("bad_url", "Bitte einen Link mit https:// angeben.")
+                fun cleanUrl(u: String?): String? {
+                    val url = u?.trim()?.ifEmpty { null } ?: return null
+                    if (!(url.startsWith("https://") || url.startsWith("http://") || url.startsWith("webcal://"))) throw badRequest("bad_url", "Bitte einen Link mit https:// angeben.")
+                    return url.take(1000)
+                }
+                if (s.places.size > 5) throw badRequest("too_many", "Höchstens 6 Wohnorte.")
                 val stored = decodeStored<WasteSettingsData>(existing)
-                return FamilyJson.encodeToJsonElement(s.copy(icsUrl = url?.take(1000), remindHour = s.remindHour.coerceIn(12, 22),
-                    // vom Server gepflegt
+                val storedPlaces = stored?.let { Waste.places(it) }.orEmpty().associateBy { it.id }
+                // Abrufstand pflegt der Server
+                val places = s.places.filter { it.id.isNotBlank() && it.id.length <= 40 }.distinctBy { it.id }.map { p ->
+                    val o = storedPlaces[p.id]
+                    p.copy(name = p.name.trim().take(40).ifEmpty { "Wohnort" }, icsUrl = cleanUrl(p.icsUrl),
+                        lastFetchAt = o?.lastFetchAt, lastError = o?.lastError, count = o?.count ?: 0)
+                }
+                return FamilyJson.encodeToJsonElement(s.copy(icsUrl = cleanUrl(s.icsUrl), remindHour = s.remindHour.coerceIn(12, 22),
+                    homeName = s.homeName.trim().take(40).ifEmpty { "Zuhause" }, places = places,
                     lastFetchAt = stored?.lastFetchAt, lastError = stored?.lastError, count = stored?.count ?: 0))
+            }
+
+            RecordTypes.SMART_SCENE -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern legen Szenen an.")
+                val sc = data?.let { FamilyJson.decodeFromJsonElement<SmartSceneData>(it) } ?: return null
+                if (sc.actions.isEmpty() || sc.actions.size > 30 || !sc.actions.all { SmartScenes.validAction(it) }) throw badRequest("bad_scene", "Die Szene braucht mindestens ein gültiges Gerät.")
+                return FamilyJson.encodeToJsonElement(sc.copy(name = sc.name.trim().take(40).ifEmpty { "Szene" }, emoji = sc.emoji.take(8)))
+            }
+
+            RecordTypes.SMART_AUTOMATION -> {
+                if (!caller.isParent) throw forbidden("Nur Eltern legen Automatiken an.")
+                val a = data?.let { FamilyJson.decodeFromJsonElement<SmartAutomationData>(it) } ?: return null
+                if (a.sceneId == null && a.actions.isEmpty()) throw badRequest("bad_automation", "Szene oder Geräte auswählen.")
+                if (!a.actions.all { SmartScenes.validAction(it) } || a.actions.size > 30) throw badRequest("bad_automation", "Unbekanntes Gerät.")
+                if ((a.trigger == SmartTrigger.MEMBER_ARRIVES || a.trigger == SmartTrigger.MEMBER_LEAVES) && a.memberId == null) throw badRequest("bad_automation", "Person auswählen.")
+                val stored = decodeStored<SmartAutomationData>(existing)
+                return FamilyJson.encodeToJsonElement(a.copy(name = a.name.trim().take(60).ifEmpty { "Automatik" },
+                    fromMinute = a.fromMinute?.coerceIn(0, 1439), toMinute = a.toMinute?.coerceIn(0, 1439), lastRunAt = stored?.lastRunAt))
+            }
+
+            RecordTypes.PANTRY_ITEM -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val p = data?.let { FamilyJson.decodeFromJsonElement<PantryItemData>(it) } ?: return null
+                if (p.name.isBlank()) throw badRequest("bad_name", "Wie heißt es?")
+                if (p.barcode != null && !Pantry.validBarcode(p.barcode!!)) throw badRequest("bad_barcode", "Ungültiger Barcode.")
+                val stored = decodeStored<PantryItemData>(existing)
+                return FamilyJson.encodeToJsonElement(p.copy(name = p.name.trim().take(80), brand = p.brand?.trim()?.take(60), unit = p.unit?.trim()?.take(20),
+                    place = p.place?.trim()?.take(40), store = p.store?.trim()?.take(40)?.ifEmpty { null }, category = p.category?.trim()?.take(40),
+                    quantity = p.quantity.coerceIn(0, 999), minQuantity = p.minQuantity.coerceIn(0, 99),
+                    expiresOn = p.expiresOn?.takeIf { runCatching { LocalDate.parse(it) }.isSuccess },
+                    onShoppingList = stored?.onShoppingList ?: false))
+            }
+
+            RecordTypes.DAY_PLAN -> {
+                val old = decodeStored<DayPlanData>(existing)
+                if (caller.isParent) {
+                    val p = data?.let { FamilyJson.decodeFromJsonElement<DayPlanData>(it) } ?: return null
+                    if (p.steps.size > 20) throw badRequest("too_many", "Höchstens 20 Schritte.")
+                    return FamilyJson.encodeToJsonElement(p.copy(title = p.title.trim().take(40).ifEmpty { "Tagesablauf" }, emoji = p.emoji.take(8),
+                        steps = p.steps.map { it.copy(id = it.id.take(20), text = it.text.trim().take(60), emoji = it.emoji.take(8)) }.distinctBy { it.id },
+                        days = p.days.filter { it in 1..7 }.distinct(), points = p.points.coerceIn(0, 50)))
+                }
+                // Kinder haken nur ihren eigenen Plan ab
+                if (data == null || old == null || old.memberId != caller.memberId) throw forbidden()
+                return FamilyJson.encodeToJsonElement(DayPlans.mergeDone(old, FamilyJson.decodeFromJsonElement<DayPlanData>(data), java.time.Instant.ofEpochMilli(clock.now()).atZone(familyZone(caller.familyId)).toLocalDate()))
+            }
+
+            RecordTypes.STOP_TIMETABLE -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val s = data?.let { FamilyJson.decodeFromJsonElement<StopTimetableData>(it) } ?: return null
+                if (s.stop.isBlank()) throw badRequest("bad_stop", "Name der Haltestelle fehlt.")
+                if (s.lines.size > 20) throw badRequest("too_many", "Höchstens 20 Linien je Haltestelle.")
+                return FamilyJson.encodeToJsonElement(s.copy(stop = s.stop.trim().take(60), walkMinutes = s.walkMinutes.coerceIn(0, 60), note = s.note?.take(200),
+                    lines = s.lines.map { l -> l.copy(line = l.line.trim().take(12), direction = l.direction.trim().take(60), emoji = l.emoji.take(8),
+                        times = l.times.mapValues { (_, t) -> Departures.normalize(t).take(300) }) }))
             }
 
             RecordTypes.WASTE_PICKUP -> {

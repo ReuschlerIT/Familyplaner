@@ -65,10 +65,11 @@ object HomeLayouts {
         "timetable" to "Stundenplan heute",
         "map" to "Karte mit Standorten",
         "calls" to "Anrufen",
+        "dayplan" to "Tagesablauf (Kinder)",
     ) + InfoApps.ALL.map { (m, title, icon) -> InfoApps.key(m) to "$icon $title" }
 
     /** Seit 0.8.8 neue Karten: erst sichtbar, wenn ein Elternteil sie einschaltet. Bereichs-Kacheln (0.9.4) ebenso. */
-    val INFO_DEFAULT_OFF = setOf("timetable", "map", "calls") + InfoApps.MODULES.map { InfoApps.key(it) }
+    val INFO_DEFAULT_OFF = setOf("timetable", "map", "calls", "dayplan") + InfoApps.MODULES.map { InfoApps.key(it) }
 
     const val INFO_PREFIX = "info:"
 
@@ -112,6 +113,9 @@ object HomeLayouts {
         if ("timetable" in cards) read(Module.TIMETABLE)
         if ("members" in cards || "map" in cards) read(Module.MAP)
         if ("calls" in cards) out[Module.CALLS] = PermissionLevel.WRITE
+        // Tagesablauf: Kinder haken am Infoscreen ab, wenn erlaubt (nur das Abhaken, siehe Server)
+        if ("dayplan" in cards) out[Module.TASKS] = if (cfg.card("dayplan").interact || out[Module.TASKS] == PermissionLevel.WRITE) PermissionLevel.WRITE else PermissionLevel.READ
+        if (cfg.motionEntity != null) read(Module.SMART_HOME)
         cards.mapNotNull { InfoApps.moduleOf(it) }.forEach { m ->
             // Smart-Home: schalten nur, wenn bei der Kachel „Bedienen erlaubt“ an ist
             if (m == Module.SMART_HOME && cfg.card(InfoApps.key(m)).interact) out[m] = PermissionLevel.WRITE else read(m)
@@ -181,6 +185,12 @@ data class InfoscreenConfig(
     val apps: List<String> = emptyList(),
     /** Karte: AUTO (moderne Karte, auf alten Tablets automatisch die einfache) oder SIMPLE (immer die einfache). */
     val mapMode: String = "AUTO",
+    /** 0.10.0: Bewegungsmelder aus Home Assistant (binary_sensor.…), der den Bildschirm aufweckt; null = aus. */
+    val motionEntity: String? = null,
+    /** So lange bleibt der Bildschirm nach der letzten Bewegung hell (Minuten). */
+    val motionMinutes: Int = 5,
+    /** NIGHT = nur in der Nachtruhe, ALWAYS = immer dunkel ohne Bewegung. */
+    val motionMode: String = "NIGHT",
 ) {
     fun card(key: String): InfoCardOptions = cards[key] ?: InfoCardOptions()
 
@@ -196,12 +206,26 @@ data class InfoscreenConfig(
             .mapValues { (_, o) -> o.copy(width = o.width.coerceIn(1, 6), height = o.height.coerceIn(0, 6)) },
         apps = apps.distinct().filter { n -> HomeLayouts.INFO_APPS.any { it.name == n } },
         mapMode = if (mapMode == "SIMPLE") "SIMPLE" else "AUTO",
+        motionEntity = motionEntity?.trim()?.takeIf { Regex("^binary_sensor\\.[a-z0-9_]+$").matches(it) },
+        motionMinutes = motionMinutes.coerceIn(1, 60),
+        motionMode = if (motionMode == "ALWAYS") "ALWAYS" else "NIGHT",
     )
 
     /** Ist gerade Nachtruhe (Stunde 0..23)? */
     fun isNight(hour: Int): Boolean {
         if (nightFrom < 0 || nightTo < 0 || nightFrom == nightTo) return false
         return if (nightFrom < nightTo) hour in nightFrom until nightTo else hour >= nightFrom || hour < nightTo
+    }
+
+    /**
+     * Bildschirm dunkel? Mit Bewegungsmelder: dunkel, solange seit [motionMinutes] niemand vorbeiging –
+     * im Modus NIGHT nur während der Nachtruhe, im Modus ALWAYS immer. Ohne Bewegungsmelder wie bisher die Nachtruhe.
+     */
+    fun isDark(hour: Int, lastMotionAt: Long?, now: Long): Boolean {
+        val night = isNight(hour)
+        if (motionEntity == null) return night
+        if (motionMode != "ALWAYS" && !night) return false
+        return lastMotionAt == null || now - lastMotionAt > motionMinutes * 60_000L
     }
 }
 
@@ -216,6 +240,8 @@ data class InfoCardOptions(
     val images: Boolean = true,
     /** Bedienen erlaubt: Aufgaben abhaken, Einkaufsliste ergänzen und abhaken. */
     val interact: Boolean = false,
+    /** Auswahl je Kachel (0.10.0): Wohnort bei der Müllabfuhr. null = alle. */
+    val place: String? = null,
 )
 
 

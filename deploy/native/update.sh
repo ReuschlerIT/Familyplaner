@@ -16,6 +16,7 @@ install -m 644 "$HERE/familyplaner.service" /etc/systemd/system/familyplaner.ser
 install -m 755 "$HERE/familyplaner-admin" /usr/local/bin/familyplaner-admin
 install -m 755 "$HERE/apk.sh" /usr/local/bin/familyplaner-apk
 install -m 755 "$HERE/familyplaner-update" /usr/local/bin/familyplaner-update
+install -m 755 "$HERE/familyplaner-rotate-secrets" /usr/local/bin/familyplaner-rotate-secrets
 systemctl daemon-reload
 
 # App-Update aus dem Repository bereitstellen (deploy/apk), wenn sie neuer ist als die bisher bereitgestellte

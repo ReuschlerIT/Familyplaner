@@ -45,6 +45,10 @@ data class ServerConfig(
     /** Smart-Home über Home Assistant: Adresse (z. B. http://192.168.1.10:8123) und Langzeit-Zugangstoken. */
     val homeAssistantUrl: String? = null,
     val homeAssistantToken: String? = null,
+    /** Produktsuche per Barcode (Open Food Facts); null = aus. */
+    val productLookupUrl: String? = "https://world.openfoodfacts.org",
+    /** info.json einer neueren Version; null = aus dem Git-Repository von familyplaner-update ableiten. */
+    val updateCheckUrl: String? = null,
 ) {
     companion object {
         const val DEFAULT_SATELLITE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -83,6 +87,8 @@ data class ServerConfig(
                 stunUrls = env["FP_STUN_URLS"]?.split(',')?.map { it.trim() }?.filter { it.startsWith("stun") }.orEmpty(),
                 homeAssistantUrl = env["FP_HA_URL"]?.trim()?.trimEnd('/')?.takeIf { it.startsWith("http://") || it.startsWith("https://") },
                 homeAssistantToken = env["FP_HA_TOKEN"]?.trim()?.takeIf { it.length >= 20 },
+                productLookupUrl = env["FP_PRODUCT_LOOKUP_URL"]?.trim()?.let { if (it == "aus" || it.isEmpty()) null else it.trimEnd('/') } ?: "https://world.openfoodfacts.org",
+                updateCheckUrl = env["FP_UPDATE_CHECK_URL"]?.trim(),
             )
         }
 

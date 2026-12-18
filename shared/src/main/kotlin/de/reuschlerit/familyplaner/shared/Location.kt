@@ -134,6 +134,8 @@ data class ZoneData(
     val toMinute: Int? = null,
     /** „Warnung bei Nicht-Ankunft“: bis zu dieser Uhrzeit soll das Kind in der Zone sein. */
     val arriveByMinute: Int? = null,
+    /** 0.10.0: Diese Zone ist ein Laden (Name = Laden) – Erinnerung an die Einkaufsliste beim Vorbeikommen. */
+    val store: Boolean = false,
 ) {
     fun contains(lat: Double, lon: Double): Boolean = Geo.distance(this.lat, this.lon, lat, lon) <= radius
 

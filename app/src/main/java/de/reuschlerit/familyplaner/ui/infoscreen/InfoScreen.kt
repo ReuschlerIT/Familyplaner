@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.FamilyViewModel
 import de.reuschlerit.familyplaner.ui.components.Avatar
+import de.reuschlerit.familyplaner.ui.components.Haptics
 import de.reuschlerit.familyplaner.ui.components.ServerImage
 import de.reuschlerit.familyplaner.ui.home.ModuleCatalog
 import de.reuschlerit.familyplaner.ui.modules.LessonRow
@@ -107,7 +108,8 @@ fun infoAppTitle(module: Module): String = ModuleCatalog.all.firstOrNull { it.mo
  * [preview] = Vorschau in der Eltern-App, [onOpen] öffnet einen freigegebenen Bereich (Route).
  */
 @Composable
-fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = false, onOpen: ((String) -> Unit)? = null, mvm: ModulesViewModel = hiltViewModel()) {
+fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = false, onOpen: ((String) -> Unit)? = null, mvm: ModulesViewModel = hiltViewModel(),
+               avm: InfoAppsViewModel = hiltViewModel()) {
     val cfg = layout?.info ?: InfoscreenConfig()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(cfg.showSeconds) { while (true) { now = System.currentTimeMillis(); delay(if (cfg.showSeconds) 1_000 else 15_000) } }
@@ -117,6 +119,12 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
 
     val weather by vm.weather.collectAsStateWithLifecycle()
     val night = cfg.isNight(now.local().hour)
+    // Bewegungsmelder (Home Assistant): alle 3 Sekunden fragen; der Bildschirm wacht bei Bewegung auf
+    val lastMotion by avm.lastMotion.collectAsStateWithLifecycle()
+    if (!preview && cfg.motionEntity != null) LaunchedEffect(cfg.motionEntity) { avm.wake(); while (true) { avm.pollMotion(); delay(3_000) } }
+    val dark = !preview && cfg.motionEntity != null && cfg.isDark(now.local().hour, lastMotion, System.currentTimeMillis())
+    // Nach Ablauf der Wartezeit dunkel werden, auch wenn die Uhr nur alle 15 Sekunden tickt
+    if (!preview && cfg.motionEntity != null) LaunchedEffect(lastMotion) { delay(cfg.motionMinutes * 60_000L + 500); now = System.currentTimeMillis() }
     val bgPath = if (cfg.background == "IMAGE") rememberInfoBackground(vm, cfg.bgImageMediaId) else null
     val design = remember(cfg, night, bgPath) { cfg.toDesign(night, bgPath) }
 
@@ -162,7 +170,12 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
                 LinearProgressIndicator(progress = { d.progress }, modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter))
             }
             // Nachtruhe: Bildschirm abdunkeln
-            if (night && cfg.nightDim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = cfg.nightDim)))
+            if (cfg.motionEntity == null || preview) {
+                if (night && cfg.nightDim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = cfg.nightDim)))
+            } else if (dark) {
+                // Ohne Bewegung: fast schwarz; ein Tipp weckt den Bildschirm ebenfalls
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = maxOf(cfg.nightDim, 0.92f))).clickable { avm.wake() })
+            } else if (night && cfg.nightDim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = cfg.nightDim / 2)))
         }
     }
 }
@@ -239,12 +252,13 @@ private fun InfoGrid(
             "members", "map" -> vm.canSee(Module.MAP)
             "timetable" -> vm.canSee(Module.TIMETABLE)
             "calls" -> vm.canSee(Module.CALLS)
+            "dayplan" -> vm.canSee(Module.TASKS)
             else -> InfoApps.moduleOf(key)?.let { vm.canSee(it) } ?: true
         }
     }
     val style = InfoCardStyle(cfg)
     val appCards = cards.mapNotNull { InfoApps.moduleOf(it) }
-    val appInput = if (appCards.isEmpty()) null else rememberInfoAppInput(avm, allMembers, pid, Module.SMART_HOME in appCards)
+    val appInput = if (appCards.isEmpty()) null else rememberInfoAppInput(avm, allMembers, pid, Module.SMART_HOME in appCards, cfg.card(InfoApps.key(Module.WASTE)).place)
     val gap = 16.dp
 
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -408,11 +422,48 @@ private fun InfoGrid(
                                 }
                             }
                         }
+                        "dayplan" -> InfoCard("Tagesablauf", style, size, fixed) {
+                            val plans by avm.dayPlans.collectAsStateWithLifecycle()
+                            val nowLocal = now.local()
+                            val todays = plans.filter { DayPlans.today(it.data, today) && (pid == null || it.data.memberId == pid) }
+                                .sortedWith(compareBy({ !DayPlans.current(it.data, nowLocal) }, { it.data.title }))
+                            val canCheck = o.interact && (preview || vm.canWrite(Module.TASKS))
+                            if (todays.isEmpty()) Muted("Heute kein Tagesablauf.")
+                            todays.take(3).forEach { p ->
+                                val done = DayPlans.doneOn(p.data, today)
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                                    if (pid == null) PersonAvatar(vm.member(p.data.memberId), 30.dp, o.images)
+                                    Text(" ${p.data.emoji} ${p.data.title}", fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    if (DayPlans.complete(p.data, today)) Text("🎉", fontSize = 26.sp)
+                                }
+                                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(top = 4.dp)) {
+                                    p.data.steps.forEach { s ->
+                                        val ok = s.id in done
+                                        Surface(
+                                            onClick = { if (canCheck && !preview) { Haptics.tap(context); avm.toggleStep(p, s.id) } },
+                                            enabled = canCheck, shape = RoundedCornerShape(16.dp),
+                                            color = if (ok) Color(0xFF2E7D32).copy(alpha = 0.25f) else LocalContentColor.current.copy(alpha = 0.08f),
+                                        ) {
+                                            Column(Modifier.padding(10.dp).widthIn(min = 92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text(if (ok) "✅" else s.emoji, fontSize = 40.sp)
+                                                Text(s.text, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.widthIn(max = 120.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         else -> InfoApps.moduleOf(key)?.let { mod ->
                             val data = InfoApps.build(mod, appInput ?: InfoAppInput(), today, now, ZoneId.systemDefault(), max)
                             val open = if (!preview && onOpen != null) infoAppRoute(mod) else null
                             InfoCard(data.icon + " " + data.title, style, size.then(if (open != null) Modifier.clickable { onOpen?.invoke(open) } else Modifier), fixed) {
-                                InfoAppContent(data, o, open != null, preview) { id, on -> avm.switch(id, on) }
+                                InfoAppContent(data, o, open != null, preview) { id, on ->
+                                    Haptics.tap(context)
+                                    val done: (Boolean) -> Unit = { ok -> if (ok) Haptics.success(context) else Haptics.error(context) }
+                                    if (id.startsWith("scene:")) avm.runScene(id.removePrefix("scene:"), done) else avm.switch(id, on, done)
+                                }
                             }
                         }
                     }
@@ -511,7 +562,7 @@ private fun EventLine(e: EventData, vm: FamilyViewModel, showDay: Boolean, avata
 
 /** Daten der Bereichs-Kacheln sammeln (nur wenn mindestens eine sichtbar ist). Smart-Home alle 30 Sekunden neu. */
 @Composable
-private fun rememberInfoAppInput(avm: InfoAppsViewModel, members: List<MemberDto>, pid: String?, smartHome: Boolean): InfoAppInput {
+private fun rememberInfoAppInput(avm: InfoAppsViewModel, members: List<MemberDto>, pid: String?, smartHome: Boolean, wastePlace: String?): InfoAppInput {
     val countdowns by avm.countdowns.collectAsStateWithLifecycle()
     val birthdayPeople by avm.birthdayPeople.collectAsStateWithLifecycle()
     val trips by avm.trips.collectAsStateWithLifecycle()
@@ -526,6 +577,9 @@ private fun rememberInfoAppInput(avm: InfoAppsViewModel, members: List<MemberDto
     val medications by avm.medications.collectAsStateWithLifecycle()
     val photos by avm.photos.collectAsStateWithLifecycle()
     val smart by avm.smart.collectAsStateWithLifecycle()
+    val scenes by avm.scenes.collectAsStateWithLifecycle()
+    val pantry by avm.pantry.collectAsStateWithLifecycle()
+    val stops by avm.stops.collectAsStateWithLifecycle()
     if (smartHome) LaunchedEffect(Unit) { while (true) { avm.loadSmart(); delay(30_000) } }
     return InfoAppInput(
         members = members, countdowns = countdowns.map { it.data }, birthdayPeople = birthdayPeople.map { it.data },
@@ -535,6 +589,7 @@ private fun rememberInfoAppInput(avm: InfoAppsViewModel, members: List<MemberDto
         emergency = emergency.map { it.data }, medications = medications.map { it.data },
         photos = photos.sortedByDescending { it.data.takenAt ?: it.updatedAt }.map { it.data },
         smart = if (smartHome) smart else null, forMemberId = pid,
+        scenes = scenes.map { it.id to it.data }, pantry = pantry.map { it.data }, stops = stops.map { it.data }, wastePlace = wastePlace,
     )
 }
 
@@ -566,7 +621,9 @@ private fun InfoAppContent(data: InfoAppCard, o: InfoCardOptions, canOpen: Boole
                 l.detail?.let { Text(it, fontSize = 15.sp, color = LocalContentColor.current.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             val id = l.id
-            if (id != null && l.on != null) {
+            if (id != null && id.startsWith("scene:")) {
+                if (o.interact) FilledTonalButton(onClick = { if (!preview) onSwitch(id, true) }) { Text("Start", fontSize = 16.sp) }
+            } else if (id != null && l.on != null) {
                 if (l.canSwitch && o.interact) Switch(l.on!!, { v -> if (!preview) onSwitch(id, v) })
                 else Text(if (l.on == true) "an" else "aus", fontSize = 16.sp)
             }

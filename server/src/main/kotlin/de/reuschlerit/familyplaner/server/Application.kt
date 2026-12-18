@@ -48,9 +48,15 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
     val extras = ExtrasService(db, family, sync, notifications, clock, config.homeAssistantUrl, config.homeAssistantToken)
     val updates = UpdateService(config.dataDir)
+    val living = LivingService(db, family, sync, notifications, extras, updates, config, clock).also { l ->
+        val url = LivingService.repoInfoUrl(config.updateCheckUrl)
+        if (url != null) l.latestInfo = { LivingService.fetchInfo(url) }
+    }
     val infoscreenWeb by lazy {
         InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock,
-            smartHome = { c -> extras.status(c) })
+            smartHome = { c -> extras.status(c) },
+            publicHolidays = { f, d -> holidays.holidays(f.bundesland, d, d.plusDays(2)).holidays.filter { it.type == HolidayType.PUBLIC }
+                .flatMap { h -> generateSequence(java.time.LocalDate.parse(h.start)) { it.plusDays(1) }.takeWhile { it <= java.time.LocalDate.parse(h.end) }.toList() }.toSet() })
     }
     var recipes = RecipeService(media, family, clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)
@@ -70,6 +76,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
             runCatching { modules.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Modul-Prüfung fehlgeschlagen", it) }
             runCatching { phase3.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Phase-3-Prüfung fehlgeschlagen", it) }
             runCatching { extras.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung 0.9.0 fehlgeschlagen", it) }
+            runCatching { living.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung 0.10.0 fehlgeschlagen", it) }
             runCatching { purge.runPending() }
         }
     }
@@ -81,7 +88,9 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
             phase3.onChange(caller, type, id, old, new, deleted)
             xp.onChange(caller, type, id, old, new, deleted)
             extras.onChange(caller, type, id, old, new, deleted)
+            living.onChange(caller, type, id, old, new, deleted)
         }
+        locations.onZoneChange = { f, m, r, zid, z, inside, at, others -> living.onZoneChange(f, m, r, zid, z, inside, at, others) }
         if (!admin) {
             runCatching { xp.backfill() }.onSuccess { if (it > 0) org.slf4j.LoggerFactory.getLogger("Xp").info("$it erledigte Aufgaben nachträglich mit XP gutgeschrieben") }
             runCatching { sync.sealExisting() }.onSuccess { if (it > 0) org.slf4j.LoggerFactory.getLogger("Crypto").info("$it sensible Datensätze nachträglich verschlüsselt") }
@@ -329,13 +338,13 @@ fun Application.familyplanerModule(services: Services) {
                     val caller = call.caller()
                     if (!caller.isParent) throw forbidden("Nur Eltern.")
                     services.rateLimiter.check("waste:" + caller.familyId, 10)
-                    call.respond(WasteImportResult(services.extras.refreshWaste(caller.familyId)))
+                    call.respond(WasteImportResult(services.extras.refreshWaste(caller.familyId, call.request.queryParameters["place"])))
                 }
                 post("/waste/import") {
                     val caller = call.caller()
                     if (!caller.isParent) throw forbidden("Nur Eltern.")
                     services.rateLimiter.check("waste:" + caller.familyId, 10)
-                    call.respond(WasteImportResult(services.extras.importWaste(caller.familyId, call.receiveText())))
+                    call.respond(WasteImportResult(services.extras.importWaste(caller.familyId, call.receiveText(), call.request.queryParameters["place"])))
                 }
 
                 // ---------- Smart-Home über Home Assistant (0.9.0) ----------
@@ -346,6 +355,27 @@ fun Application.familyplanerModule(services: Services) {
                     services.rateLimiter.check("smart:" + caller.memberId, 60)
                     val action = call.parameters["action"]!!.takeIf { it in setOf("toggle", "on", "off") } ?: throw badRequest("bad_action", "Unbekannte Aktion.")
                     call.respond(services.extras.switch(caller, call.parameters["entity"]!!, action))
+                }
+                // ---------- 0.10.0 ----------
+                post("/smarthome/scenes/{id}/run") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("smart:" + caller.memberId, 60)
+                    call.respond(SceneRunResult(services.living.runScene(caller, call.parameters["id"]!!)))
+                }
+                get("/smarthome/motion-sensors") { call.respond(services.extras.motionSensors(call.caller())) }
+                get("/infoscreen/motion") { call.respond(services.living.motion(call.caller())) }
+                get("/pantry/lookup/{code}") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("pantry:" + caller.memberId, 60)
+                    call.respond(services.living.lookup(caller, call.parameters["code"]!!))
+                }
+                get("/admin/health") { call.respond(services.living.health(call.caller())) }
+                post("/infoscreen/dayplan/{id}/{step}") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("infoact:" + caller.memberId, 120)
+                    services.infoscreenWeb.toggleDayPlan(caller, call.parameters["id"]!!, call.parameters["step"]!!)
+                    services.ws.notifyChanged(caller.familyId, services.sync.latestSeq(), null)
+                    call.respond(HttpStatusCode.NoContent)
                 }
                 post("/infoscreen/tasks/{id}/check") {
                     val caller = call.caller()

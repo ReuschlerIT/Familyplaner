@@ -1,3 +1,60 @@
+# Update: Version 0.10.0
+
+Datum: 18. Dezember 2026 · Szenen, Vorrat, Läden, Tagesablauf, Abfahrten, Bewegungsmelder, Server-Zustand
+
+## Deutsch
+
+### Neu
+- **Smart-Home-Szenen** auf einen Tipp (z. B. „Gute Nacht“: alle Lichter aus) und **Automatik nach Ort** (z. B. Licht an, wenn die erste Person heimkommt und es dunkel ist).
+- **Vorrat** mit Barcode-Scan und Haltbarkeit: was leer ist, kommt automatisch auf die Einkaufsliste; im Laden abgehakt, zählt der Vorrat wieder hoch.
+- **Einkaufsliste nach Läden** (Zonen mit „Das ist ein Laden“), im Laden nach Gängen sortiert, mit Nachricht beim Vorbeigehen.
+- **Müllabfuhr für mehrere Wohnorte** mit eigenem Kalender, eigenen Bewohnern und Regeln.
+- **Tagesablauf für Kinder** mit Bildern zum Abhaken, auch als Infoscreen-Kachel.
+- **Abfahrten Bus & Bahn** mit Erkennung abfotografierter Fahrplanaushänge, auch als Infoscreen-Kachel.
+- **Bewegungsmelder** (Home Assistant) weckt den Infoscreen, statt starrer Nachtruhe.
+- **Server-Zustand** für Eltern: Sicherung, Speicher, Home Assistant, Updates.
+- **Zugangsdaten tauschen:** `sudo familyplaner-rotate-secrets` (ohne Docker) bzw. `deploy/rotate-secrets.sh` (Docker).
+- **Signierte Release-App** vorbereitet (Schlüssel erzeugen die Eltern selbst, siehe Serverbefehle.md). Die Release-App muss einmal neu installiert werden.
+
+### Getestet
+- Alle automatischen Tests bestanden (neue Tests für Szenen, Automatik, Vorrat, Läden, Tagesablauf, Fahrplan-Erkennung, Wohnorte, Bewegungsmelder und Server-Zustand), App gebaut. Nicht getestet: Bedienung am Handy, Tablet und im Browser, Barcode-Scanner, Fotoerkennung, Home Assistant, Schlüsseltausch auf dem Server.
+
+## English
+
+Version 0.10.0 (18 December 2026):
+- Smart home scenes and location-based automations, pantry with barcode scanning and automatic shopping list, shopping list by store with nearby reminders, waste collection for several homes, picture routines for children, bus and train departures with timetable photo import, motion sensor wake-up for the info screen, server health for parents, a command to rotate server secrets and a prepared signed release build.
+
+## Français
+
+Version 0.10.0 (18 décembre 2026) :
+- Scènes et automatismes selon le lieu pour la maison connectée, garde-manger avec code-barres et liste de courses automatique, liste de courses par magasin avec rappel à proximité, collecte des déchets pour plusieurs domiciles, routines en images pour les enfants, départs de bus et de train avec import d'une photo d'horaire, réveil de l'écran d'information par détecteur de mouvement, état du serveur pour les parents, commande de renouvellement des secrets et version signée préparée.
+
+---
+
+# Update: Version 0.9.5
+
+Datum: 18. Dezember 2026 · Vibration beim Schalten von Smart-Home-Geräten
+
+## Deutsch
+
+### Neu
+- **Smart-Home:** Das Handy vibriert beim Schalten – kurz beim Antippen, Doppelklick wenn geschaltet, Brummen bei Fehler. Auch an der Smart-Home-Kachel des Infoscreens.
+
+### Getestet
+- Alle automatischen Tests bestanden, App gebaut. Nicht getestet: Vibration am Handy.
+
+## English
+
+Version 0.9.5 (18 December 2026):
+- Smart home: the phone vibrates when switching a device (tap, success double click, error buzz).
+
+## Français
+
+Version 0.9.5 (18 décembre 2026) :
+- Maison connectée : le téléphone vibre lors de la commutation d'un appareil (appui, double clic en cas de succès, vibration longue en cas d'erreur).
+
+---
+
 # Update: Version 0.9.4
 
 Datum: 17. Dezember 2026 · Jeder Bereich als eigene Infoscreen-Kachel

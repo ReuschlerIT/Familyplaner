@@ -13,6 +13,11 @@ runuser -u postgres -- pg_dump -Fc familyplaner > "$TARGET/db_$STAMP.dump"
 tar -czf "$TARGET/files_$STAMP.tar.gz" -C / var/lib/familyplaner etc/familyplaner
 chmod 600 "$TARGET/db_$STAMP.dump" "$TARGET/files_$STAMP.tar.gz"
 
+# Für „Server-Zustand“ in der App: Zeitpunkt der letzten Sicherung
+DATA_DIR=$(grep -E '^FP_DATA_DIR=' /etc/familyplaner/familyplaner.env 2>/dev/null | cut -d= -f2- || true)
+DATA_DIR=${DATA_DIR:-/var/lib/familyplaner}
+if [ -d "$DATA_DIR" ]; then printf '%s\n%s\n' "$(date +%s)" "$TARGET" > "$DATA_DIR/last-backup.txt"; chmod 644 "$DATA_DIR/last-backup.txt"; fi
+
 find "$TARGET" -name 'db_*.dump' -mtime +"$KEEP_DAYS" -delete
 find "$TARGET" -name 'files_*.tar.gz' -mtime +"$KEEP_DAYS" -delete
 echo "Sicherung fertig: $TARGET ($STAMP)"
