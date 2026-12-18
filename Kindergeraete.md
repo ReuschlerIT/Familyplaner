@@ -247,6 +247,14 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 
 ---
 
+### Regeln kommen nicht oder verspätet an (0.14.5)
+
+- Änderungen weckt der Server per Push (ntfy). ntfy muss am Kindgerät laufen und darf nicht akku-optimiert sein.
+- Kontrolle: `adb logcat -s FPGuard` – nach einer Änderung in der Eltern-App erscheint innerhalb weniger Sekunden „Regeln erhalten: …“, bei Befehlen „Befehl LOCK_SCREEN“ usw.
+- Sperrzeiten und „Gesperrt“ wirken ab 0.14.5 wie die Bildschirmsperre: Sperrbildschirm über allem, Tasten aus, Entsperren mit Eltern-PIN für eine gewählte Zeit.
+- „Jetzt sperren“ in der Übersicht sperrt ab 0.14.5 den Bildschirm wie *Gerät → Bildschirm → Sperren* (Eltern-PIN nötig).
+- Bis 0.14.4 galt die App *Einstellungen* als Launcher und wurde trotz „Immer erlaubt“ gesperrt – behoben in 0.14.5.
+
 ### Apps bleiben trotz Freigabe gesperrt (behoben in 0.14.4)
 
 - Bis 0.14.3 konnten angehaltene Apps (z. B. Einstellungen) gesperrt bleiben, obwohl sie freigegeben oder per Eltern-PIN entsperrt waren – erkennbar an „App nicht verfügbar“ und grauem Symbol.

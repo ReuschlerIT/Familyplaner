@@ -111,4 +111,31 @@ class GuardTest {
         assertFalse(old.pinLocked)
     }
 
+
+    /** 0.14.5: Sperrzeiten wie am Kindgerät eingestellt – Freitag 20:30 ist „Wochenende“ (Fr/Sa 20:10–10:00). */
+    @Test
+    fun blockedTimesFridayEvening() {
+        val r = DeviceRulesData("kind", blockedTimes = listOf(
+            TimeWindow("20:00", "07:00", listOf(1, 2, 3, 4, 7), "Schlafenszeit"),
+            TimeWindow("07:45", "14:30", listOf(1, 2, 3, 4, 5), "Schule"),
+            TimeWindow("20:10", "10:00", listOf(5, 6), "Wochenende"),
+        ), apps = listOf(AppRule("com.android.chrome", mode = AppMode.ALLOWED)))
+        val fri = java.time.LocalDateTime.of(2026, 12, 18, 20, 30)
+        val d = Guard.decide(r, "com.android.chrome", fri, 0, 0)
+        assertEquals(Guard.Reason.BLOCKED_TIME, d.reason)
+        assertEquals("Wochenende", d.window?.label)
+        assertTrue(Guard.hardLock(d.reason))
+        assertEquals(Guard.Reason.BLOCKED_TIME, Guard.decide(r, null, fri, 0, 0).reason, "auch fürs ganze Gerät")
+        // Samstag 09:59 noch gesperrt, 10:00 frei
+        assertFalse(Guard.decide(r, null, java.time.LocalDateTime.of(2026, 12, 19, 9, 59), 0, 0).allowed)
+        assertTrue(Guard.decide(r, null, java.time.LocalDateTime.of(2026, 12, 19, 10, 0), 0, 0).allowed)
+        // Freitag 20:05: Schlafenszeit gilt freitags nicht, Wochenende erst ab 20:10
+        assertTrue(Guard.decide(r, null, java.time.LocalDateTime.of(2026, 12, 18, 20, 5), 0, 0).allowed)
+        // Eltern-PIN-Freigabe hebt die Sperrzeit auf
+        val ms = fri.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val unlocked = r.copy(grants = listOf(Grant(GrantKind.UNLOCK_UNTIL, until = ms + 30 * 60_000L)))
+        assertTrue(Guard.decide(unlocked, null, fri, ms, 0).allowed)
+        assertFalse(Guard.hardLock(Guard.Reason.APP_BLOCKED))
+    }
+
 }

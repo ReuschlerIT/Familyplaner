@@ -287,6 +287,12 @@ object Guard {
         NEW_APP("Diese App muss erst freigegeben werden."),
     }
 
+    /**
+     * 0.14.5: Gerätesperren, die wie „Bildschirm sperren“ wirken – harter Sperrbildschirm über allem,
+     * Tasten aus, Entsperren nur mit Eltern-PIN: Bildschirmsperre, „Gesperrt“ und Sperrzeiten.
+     */
+    fun hardLock(r: Reason): Boolean = r == Reason.SCREEN_LOCKED || r == Reason.LOCKED || r == Reason.BLOCKED_TIME
+
     data class Decision(val allowed: Boolean, val reason: Reason = Reason.NONE, val remainingMinutes: Int? = null, val window: TimeWindow? = null)
 
     private fun time(s: String): LocalTime? = runCatching { LocalTime.parse(s) }.getOrNull()

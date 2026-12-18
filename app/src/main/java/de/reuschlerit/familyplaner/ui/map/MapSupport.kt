@@ -271,6 +271,8 @@ fun memberMarker(name: String, colorHex: String, avatar: Bitmap?, sizePx: Int, h
 object OfflineMaps {
     fun download(context: Context, styleUrl: String, lat: Double, lon: Double, onProgress: (String) -> Unit) {
         val bounds = LatLngBounds.from(lat + 0.036, lon + 0.057, lat - 0.036, lon - 0.057)
+        // 0.14.5: MapLibre vorher starten – sonst Absturz, wenn die Karte in dieser Sitzung noch nicht offen war
+        runCatching { MapLibre.getInstance(context.applicationContext) }.onFailure { onProgress("Karte konnte nicht starten: ${it.message}"); return }
         val definition = OfflineTilePyramidRegionDefinition(styleUrl, bounds, 10.0, 15.0, context.resources.displayMetrics.density)
         OfflineManager.getInstance(context).createOfflineRegion(definition, "Wohnort".toByteArray(), object : OfflineManager.CreateOfflineRegionCallback {
             override fun onCreate(offlineRegion: OfflineRegion) {

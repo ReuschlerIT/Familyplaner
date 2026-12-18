@@ -101,7 +101,9 @@ object GuardEngine {
                 if (mid == null) { clearOwnerPolicies(); return@collectLatest }
                 launch {
                     sync.observeOne(DeviceRulesData.idFor(mid), DeviceRulesData.serializer()).collect { item ->
+                        val prev = _rules.value
                         _rules.value = item?.data?.takeIf { it.memberId == mid }
+                        _rules.value?.takeIf { it != prev }?.let { android.util.Log.i("FPGuard", "Regeln erhalten: aktiv ${it.enabled}, gesperrt ${it.locked}, Bildschirm ${it.screenLocked}, Apps ${it.apps.size}") }
                         applyOwnerPolicies()
                         evaluate()
                         if (item != null && lastStatus == null) reportStatus(force = true)
@@ -110,7 +112,7 @@ object GuardEngine {
                 launch {
                     sync.observe(RecordTypes.GUARD_COMMAND, GuardCommandData.serializer()).collect { list ->
                         list.filter { it.data.memberId == mid && it.data.doneAt == null && it.id !in handled }
-                            .sortedBy { it.data.createdAt }.forEach { handled += it.id; execute(it) }
+                            .sortedBy { it.data.createdAt }.forEach { handled += it.id; android.util.Log.i("FPGuard", "Befehl ${it.data.kind}"); execute(it) }
                     }
                 }
                 launch {
@@ -137,8 +139,11 @@ object GuardEngine {
     private fun prefs() = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun zone(): ZoneId = ZoneId.systemDefault()
 
+    // 0.14.5: Die Einstellungen-App bringt eine Ersatz-Startseite (FallbackHome) mit und galt deshalb als Launcher –
+    // ihre App-Regel (z. B. „Immer erlaubt“) wurde ignoriert und sie bei „Gesperrt“ mit angehalten.
     private val homes: Set<String> by lazy {
-        app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }.toSet()
+        app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            .map { it.activityInfo.packageName }.filter { it != "com.android.settings" && it != "com.android.tv.settings" }.toSet()
     }
 
     /** Pakete, die nie gesperrt werden: Familyplaner, Systemoberfläche, Tastaturen, Berechtigungsdialoge, Telefon (Notruf). */
@@ -195,7 +200,8 @@ object GuardEngine {
         val r = _rules.value ?: return Guard.Decision(true)
         if (pkg != null && exempt(pkg)) return Guard.Decision(true)
         val usage = usageToday()
-        val effective = if (pkg != null && isLauncher(pkg)) null else pkg
+        // Startseite zählt als „Gerät“ – außer die Eltern haben für sie eine eigene Regel festgelegt
+        val effective = if (pkg != null && isLauncher(pkg) && r.apps.none { it.pkg == pkg }) null else pkg
         return Guard.decide(r, effective, LocalDateTime.now(zone()), System.currentTimeMillis(), usedMinutes(r, usage),
             effective?.let { ((usage[it] ?: 0) / 60_000L).toInt() } ?: 0)
     }
@@ -204,7 +210,7 @@ object GuardEngine {
     fun onForeground(pkg: String) {
         // Bildschirmsperre ohne Geräteeigentümer (Variante 1): Benachrichtigungsleiste/Schnelleinstellungen sofort
         // wieder schließen (nicht auf dem Android-Sperrbildschirm, damit das Entsperren mit Code möglich bleibt).
-        if (pkg == "com.android.systemui" && _rules.value?.screenLocked == true && !isDeviceOwner() && Build.VERSION.SDK_INT >= 31
+        if (pkg == "com.android.systemui" && _rules.value != null && decide(null).let { !it.allowed && Guard.hardLock(it.reason) } && !isDeviceOwner() && Build.VERSION.SDK_INT >= 31
             && !app.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) {
             service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
             return
@@ -217,10 +223,14 @@ object GuardEngine {
     private fun evaluate() {
         _tick.value = System.currentTimeMillis()
         val fg = foreground
-        // Bildschirmsperre: auch ohne bekannte Vordergrund-App (z. B. direkt nach dem Entsperren) sofort sperren
-        if (_rules.value?.screenLocked == true && (fg == null || isLauncher(fg)) && !GuardBlockActivity.visible) {
-            val now = System.currentTimeMillis()
-            if (lastBlock?.let { now - it.second < 3_000 } != true) { lastBlock = "" to now; GuardBlockActivity.show(app, null, null, Guard.Reason.SCREEN_LOCKED) }
+        // Bildschirmsperre, „Gesperrt“ und Sperrzeit (0.14.5): über jeder App sofort sperren, auch ohne bekannte
+        // Vordergrund-App (z. B. direkt nach dem Entsperren) – nur ein laufendes Telefonat bleibt frei.
+        val dev = if (_rules.value != null) decide(null) else null
+        if (dev != null && !dev.allowed && Guard.hardLock(dev.reason) && fg != dialer()) {
+            if (!GuardBlockActivity.visible) {
+                val now = System.currentTimeMillis()
+                if (lastBlock?.let { now - it.second < 3_000 } != true) { lastBlock = "" to now; GuardBlockActivity.show(app, null, null, dev.reason) }
+            }
             return
         }
         fg?.let { check(it) }
@@ -239,7 +249,9 @@ object GuardEngine {
         lastBlock?.let { (p, t) -> if (p == pkg && now - t < 3_000) return }
         lastBlock = pkg to now
         if (!isLauncher(pkg)) service?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-        GuardBlockActivity.show(app, if (isLauncher(pkg)) null else pkg, label(pkg), d.reason)
+        // Gerätesperre (Sperrzeit, „Gesperrt“, Bildschirmsperre): für das ganze Gerät, nicht nur für diese App
+        if (Guard.hardLock(d.reason)) GuardBlockActivity.show(app, null, null, d.reason)
+        else GuardBlockActivity.show(app, if (isLauncher(pkg)) null else pkg, label(pkg), d.reason)
     }
 
     fun label(pkg: String?): String? = pkg?.let { p ->

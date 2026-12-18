@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.4
+### 4.3 Neu in Version 0.8.0 bis 0.14.5
+
+**Kinderschutz-Regeln greifen zuverlässig (0.14.5)**
+
+- Fehler behoben: Die App *Einstellungen* wurde bei „Gesperrt“ oder in Sperrzeiten mit angehalten, obwohl sie auf „Immer erlaubt“ stand. Android-Einstellungen enthalten eine Ersatz-Startseite, deshalb galten sie fälschlich als Launcher.
+- Änderungen der Eltern (App sperren, Bildschirm sperren) kommen per Push sofort am Kindgerät an, auch wenn die App dort nicht geöffnet ist. Voraussetzung ist ein laufendes ntfy. Bis 0.14.3 wurde ntfy vom Kinderschutz selbst angehalten, dadurch kamen Änderungen erst beim nächsten Abgleich (bis zu 15 Minuten) oder beim Öffnen der App an.
+- **„Jetzt sperren“** in der Kindergeräte-Übersicht macht jetzt dasselbe wie *Gerät → Bildschirm → Sperren*: Sperrbildschirm mit Eltern-PIN, Tasten und Power-Menü gesperrt. „Entsperren“ hebt beides auf.
+- **Sperrzeiten** (*Zeiten*, z. B. Schlafenszeit) und „Gesperrt“ wirken genauso: Zu Beginn legt sich der Sperrbildschirm sofort über jede App, auch über Familyplaner und Apps mit „Immer erlaubt“. Tasten, Statusleiste und Power-Menü sind gesperrt (Geräteeigentümer). Frei bleibt nur ein laufendes Telefonat. Mit der Eltern-PIN lässt sich das Gerät für eine gewählte Zeit freigeben; am Ende der Sperrzeit verschwindet der Sperrbildschirm von selbst.
+- Absturz behoben: *Standort teilen → Offline-Karte herunterladen*, wenn die Karte vorher noch nicht geöffnet war.
 
 **Gesperrte Apps werden wieder zuverlässig freigegeben (0.14.4)**
 
@@ -1075,6 +1083,8 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
 | Nach jedem App-Update erscheint „Anrufbildschirm ist ausgeschaltet“ | Android setzt „Vollbild-Benachrichtigungen“ bei Updates außerhalb des Play Store zurück. Ab 0.14.1 einmal **„Über anderen Apps einblenden“** erlauben (Knopf im Hinweis), danach kommt der Hinweis nicht mehr. |
+| Regeln aus der Eltern-App (App sperren, Bildschirm sperren) wirken am Kindgerät erst nach Minuten | ntfy am Kindgerät prüfen (muss laufen, Akku „Nicht eingeschränkt“). Ab 0.14.4 sperrt der Kinderschutz ntfy nicht mehr. Kontrolle per adb: `adb logcat -s FPGuard` zeigt „Regeln erhalten …“ Sekunden nach der Änderung. |
+| Einstellungen stehen auf „Immer erlaubt“, sind am Kindgerät aber gesperrt | Fehler bis 0.14.4 (Einstellungen galten als Launcher). Auf 0.14.5 aktualisieren. |
 | Einstellungen (oder andere Apps) bleiben am Kindgerät trotz Freigabe/Eltern-PIN gesperrt, beim Antippen „App nicht verfügbar“ | Fehler bis 0.14.3: Die Liste der angehaltenen Apps wurde nicht gespeichert. Auf 0.14.4 aktualisieren – danach werden sie automatisch freigegeben. |
 | Kind kommt über Systemtasten (Home, Übersicht, Benachrichtigungen, Power lang) aus der Bildschirmsperre | Ab 0.14.3 sind diese Tasten bei Kindgeräten mit Geräteeigentümer (Variante 2) während der Sperre ohne Wirkung. Bei Variante 1 lässt Android das nicht zu – für eine sichere Sperre Variante 2 einrichten (Kindergeraete.md, Teil D). |
 | Kind entsperrt das Handy nach „Sperren“ einfach wieder | Ab 0.14.1 bleibt der Familyplaner-Sperrbildschirm, bis die Eltern-PIN eingegeben wird. Am Kindgerät müssen die Bedienungshilfe „Familyplaner Kinderschutz“ und „Über anderen Apps einblenden“ an sein (*Kindergeräte → Einrichtung*). |
@@ -1110,6 +1120,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.14.5)
+
+- Während Sperrzeiten sind auch Apps mit „Immer erlaubt“ (z. B. Wecker) gesperrt. Ein Wecker klingelt trotzdem, lässt sich aber nur über die Benachrichtigung bedienen, soweit Android das zulässt.
+- Ohne Internet oder ohne laufendes ntfy übernimmt das Kindgerät Änderungen erst beim nächsten Abgleich (spätestens nach etwa 15 Minuten) oder beim Öffnen der App.
 
 ### Bekannte Einschränkungen (Version 0.14.4)
 

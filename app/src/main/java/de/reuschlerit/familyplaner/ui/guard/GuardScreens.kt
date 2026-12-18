@@ -336,8 +336,12 @@ private fun OverviewTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatus
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (r.locked) Button(onClick = { vm.saveRules(r.copy(locked = false), "Entsperrt ✓") }) { Icon(Icons.Default.LockOpen, null); Spacer(Modifier.width(6.dp)); Text("Entsperren") }
-                else Button(onClick = { vm.saveRules(r.copy(locked = true), "Gesperrt 🔒") }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                // 0.14.5: „Jetzt sperren“ = Bildschirm sperren (wie Gerät → Bildschirm → Sperren): Eltern-PIN, Tasten aus
+                if (r.locked || r.screenLocked) Button(onClick = { vm.saveRules(r.copy(locked = false, screenLocked = false), "Entsperrt ✓") }) { Icon(Icons.Default.LockOpen, null); Spacer(Modifier.width(6.dp)); Text("Entsperren") }
+                else Button(onClick = {
+                    vm.saveRules(r.copy(screenLocked = true), "Gesperrt 🔒 – entsperren nur mit Eltern-PIN")
+                    vm.command(r.memberId, GuardCommandKind.LOCK_SCREEN)
+                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
                     Icon(Icons.Default.Lock, null); Spacer(Modifier.width(6.dp)); Text("Jetzt sperren")
                 }
                 listOf(15, 30, 60).forEach { m ->
@@ -675,7 +679,7 @@ private fun MoreTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
         item {
             FpCard {
                 Text("Sperrhinweis", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(lockMsg, { lockMsg = it.take(200) }, label = { Text("Text bei „Jetzt sperren“ (optional)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(lockMsg, { lockMsg = it.take(200) }, label = { Text("Text bei „Gesperrt“ (optional)") }, modifier = Modifier.fillMaxWidth())
                 TextButton(enabled = lockMsg != (r.lockMessage ?: ""), onClick = { vm.saveRules(r.copy(lockMessage = lockMsg.ifBlank { null }), "Gespeichert ✓") }) { Text("Speichern") }
             }
         }

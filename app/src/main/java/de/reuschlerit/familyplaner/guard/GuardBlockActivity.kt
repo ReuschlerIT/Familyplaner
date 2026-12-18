@@ -85,9 +85,12 @@ class GuardBlockActivity : ComponentActivity() {
         from = i.getStringExtra(EXTRA_FROM)
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent); setIntent(intent); read(intent)
+        if (Guard.hardLock(reason) && message == null && visible) enterHardLock()
+    }
 
-    override fun onResume() { super.onResume(); visible = true; if (reason == Guard.Reason.SCREEN_LOCKED && message == null) enterHardLock() }
+    override fun onResume() { super.onResume(); visible = true; if (Guard.hardLock(reason) && message == null) enterHardLock() }
     override fun onPause() { super.onPause(); visible = false }
 
     // ---------------- Harte Bildschirmsperre (0.14.3) ----------------
@@ -128,11 +131,11 @@ class GuardBlockActivity : ComponentActivity() {
 
     /** Während der Bildschirmsperre alle Tasten schlucken (Lautstärke, Kamera, Assistent …) – Power regelt Android selbst. */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean =
-        if (reason == Guard.Reason.SCREEN_LOCKED && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyDown(keyCode, event)
+        if (Guard.hardLock(reason) && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyDown(keyCode, event)
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent?): Boolean =
-        if (reason == Guard.Reason.SCREEN_LOCKED && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyUp(keyCode, event)
+        if (Guard.hardLock(reason) && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyUp(keyCode, event)
     override fun onKeyLongPress(keyCode: Int, event: android.view.KeyEvent?): Boolean =
-        if (reason == Guard.Reason.SCREEN_LOCKED && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyLongPress(keyCode, event)
+        if (Guard.hardLock(reason) && message == null && keyCode != android.view.KeyEvent.KEYCODE_POWER) true else super.onKeyLongPress(keyCode, event)
 
     private fun home() {
         runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -144,7 +147,7 @@ class GuardBlockActivity : ComponentActivity() {
         read(intent)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             // Bei der Bildschirmsperre führt Zurück nirgendwohin
-            override fun handleOnBackPressed() { if (reason != Guard.Reason.SCREEN_LOCKED) home() }
+            override fun handleOnBackPressed() { if (!Guard.hardLock(reason)) home() }
         })
         setContent {
             FamilyplanerTheme {
@@ -184,7 +187,7 @@ class GuardBlockActivity : ComponentActivity() {
         var askOpen by remember { mutableStateOf(false) }
         var info by remember { mutableStateOf<String?>(null) }
         val rules = GuardEngine.rules.collectAsState().value
-        val screen = reason == Guard.Reason.SCREEN_LOCKED
+        val screen = Guard.hardLock(reason)
         val always = if (screen) emptyList() else rules?.apps?.filter { it.mode == AppMode.ALWAYS }.orEmpty()
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF312E81), Color(0xFF1E1B4B)))), contentAlignment = Alignment.Center) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -244,13 +247,13 @@ class GuardBlockActivity : ComponentActivity() {
                     Text("Mama oder Papa geben hier die PIN ein.", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN") }, singleLine = true,
                         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
-                    if (reason != Guard.Reason.SCREEN_LOCKED) {
+                    if (!Guard.hardLock(reason)) {
                         Text("Wie lange freigeben?", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
                         }
                     }
-                    if (pkg != null && reason != Guard.Reason.SCREEN_LOCKED && reason != Guard.Reason.APP_PIN) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (pkg != null && !Guard.hardLock(reason) && reason != Guard.Reason.APP_PIN) Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(onlyApp, { onlyApp = it }); Text("Nur ${label ?: "diese App"}")
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -260,7 +263,7 @@ class GuardBlockActivity : ComponentActivity() {
                 TextButton(enabled = !busy && Guard.validPin(pin), onClick = {
                     busy = true; error = null
                     onSubmit(pin, minutes, onlyApp) { e -> busy = false; error = e; pin = "" }
-                }) { Text(if (reason == Guard.Reason.SCREEN_LOCKED) "Entsperren" else "Freigeben") }
+                }) { Text(if (Guard.hardLock(reason)) "Entsperren" else "Freigeben") }
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
         )

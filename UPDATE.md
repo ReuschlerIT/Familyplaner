@@ -1,3 +1,29 @@
+# Update: Version 0.14.5
+
+Datum: 18. Dezember 2026 · Kinderschutz-Regeln greifen zuverlässig, Absturz Offline-Karte behoben
+
+## Deutsch
+
+### Behoben
+- Die App „Einstellungen“ wurde trotz „Immer erlaubt“ gesperrt (galt als Launcher).
+- Absturz beim Herunterladen der Offline-Karte.
+- „Jetzt sperren“ in der Kindergeräte-Übersicht sperrt den Bildschirm wie „Gerät → Bildschirm → Sperren“ (Eltern-PIN, Tasten aus).
+- Sperrzeiten wirken ebenso: Sperrbildschirm sofort über jeder App, Entsperren nur mit Eltern-PIN.
+- Diagnose: Das Kindgerät protokolliert empfangene Regeln und Befehle (`adb logcat -s FPGuard`).
+
+### Getestet
+- Automatische Tests bestanden; am Kindgerät (moto e13) geprüft: Chrome gesperrt, Einstellungen frei.
+
+## English
+
+Version 0.14.5 (18 December 2026): Settings app was blocked despite "Always allowed" (treated as launcher) – fixed; offline map download crash fixed; rule/command logging on child devices; "Lock now" and blocked times now behave like the screen lock (parent PIN, keys disabled).
+
+## Français
+
+Version 0.14.5 (18 décembre 2026) : l’application Paramètres était bloquée malgré « Toujours autorisée » – corrigé ; plantage du téléchargement de la carte hors ligne corrigé.
+
+---
+
 # Update: Version 0.14.4
 
 Datum: 18. Dezember 2026 · Gesperrte Apps am Kindgerät werden wieder freigegeben
