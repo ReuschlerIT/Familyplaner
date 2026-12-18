@@ -156,6 +156,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
         if (vm.isParent) {
             item { MenuRow(Icons.Default.PersonAdd, "Mitglied einladen", "Einladungs-ID und QR-Code erzeugen") { nav.navigate("invite") } }
             item { MenuRow(Icons.Default.HowToReg, "Beitrittsanfragen", badge = requests.size) { nav.navigate("requests") } }
+            item { MenuRow(Icons.Default.PersonSearch, "Daten ehemaliger Mitglieder", "Stundenplan, Taschengeld … einem anderen Mitglied zuweisen") { nav.navigate("former-members") } }
         }
         item { MenuRow(Icons.Default.Devices, "Angemeldete Geräte", "Welche Handys verbunden sind") { nav.navigate("devices") } }
         if (vm.isParent) item { MenuRow(Icons.Default.Tv, "Infoscreens", "Tablet an der Wand: Termine, Aufgaben, Wetter für alle") { nav.navigate("infoscreens") } }
@@ -236,9 +237,124 @@ fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {
         AlertDialog(
             onDismissRequest = { remove = null },
             title = { Text("${m.name} entfernen?") },
-            text = { Text("Alle Geräte von ${m.name} werden sofort abgemeldet.") },
+            text = {
+                Text("Alle Geräte von ${m.name} werden sofort abgemeldet. Alle Einträge (Stundenplan, Taschengeld, Termine, Kinderschutz-Regeln …) bleiben erhalten " +
+                    "und lassen sich später unter Mehr → Familie → Daten ehemaliger Mitglieder einem anderen Mitglied zuweisen.")
+            },
             confirmButton = { TextButton(onClick = { vm.removeMember(m.id) { error = it }; remove = null }) { Text("Entfernen", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { remove = null }) { Text("Abbrechen") } },
+        )
+    }
+}
+
+// ====================== Daten ehemaliger Mitglieder (0.13.1) ======================
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FormerMembersScreen(vm: FamilyViewModel, nav: NavHostController) {
+    val members by vm.members.collectAsStateWithLifecycle()
+    var list by remember { mutableStateOf<List<FormerMemberDto>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var open by remember { mutableStateOf<FormerMemberDto?>(null) }
+    var forget by remember { mutableStateOf<FormerMemberDto?>(null) }
+    LaunchedEffect(reload) {
+        runCatching { vm.api.formerMembers() }.onSuccess { list = it; error = null }.onFailure { error = it.message ?: "Nicht erreichbar" }
+    }
+    fun name(f: FormerMemberDto) = f.name ?: "Gelöschtes Mitglied (…${f.id.takeLast(4)})"
+    SubScaffold("Daten ehemaliger Mitglieder", nav) { pad ->
+        LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Text("Wird ein Mitglied entfernt, bleiben alle seine Einträge erhalten. Hier lassen sie sich einem anderen Mitglied zuweisen, " +
+                    "z. B. der Stundenplan, das Taschengeld-Konto oder die Kinderschutz-Regeln an ein neues Kind.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item { ErrorText(error) }
+            val l = list
+            if (l == null && error == null) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            if (l != null && l.isEmpty()) item { EmptyHint("Keine Daten ehemaliger Mitglieder vorhanden.") }
+            items(l.orEmpty(), key = { it.id }) { f ->
+                FpCard(onClick = { open = f }) {
+                    Text(name(f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    f.role?.let { Text(it.label(), style = MaterialTheme.typography.bodySmall) }
+                    Text(f.counts.entries.sortedByDescending { it.value }.joinToString(" · ") { "${MemberTransfer.label(it.key)}: ${it.value}" },
+                        style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        Button(onClick = { open = f }) { Text("Zuweisen …") }
+                        TextButton(onClick = { forget = f }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        }
+    }
+    open?.let { f ->
+        val targets = members.filter { it.role != Role.DEVICE }
+        var to by remember(f.id) { mutableStateOf(targets.firstOrNull { it.role == (f.role ?: Role.CHILD) && it.id != vm.myId }?.id) }
+        var types by remember(f.id) { mutableStateOf(MemberTransfer.defaultTypes(f.counts).toSet()) }
+        var replace by remember(f.id) { mutableStateOf(false) }
+        var perms by remember(f.id) { mutableStateOf(f.role == Role.CHILD) }
+        var busy by remember(f.id) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { if (!busy) open = null },
+            title = { Text("${name(f)}: Daten zuweisen") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("An", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        targets.forEach { m -> FilterChip(to == m.id, { to = m.id }, label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 20.dp) }) }
+                    }
+                    Text("Was", style = MaterialTheme.typography.labelLarge)
+                    f.counts.keys.filter { it !in MemberTransfer.NEVER }.sortedBy { MemberTransfer.label(it) }.forEach { t ->
+                        Row(Modifier.fillMaxWidth().clickable { types = if (t in types) types - t else types + t }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(t in types, { types = if (t in types) types - t else types + t })
+                            Text("${MemberTransfer.label(t)} (${f.counts[t]})", Modifier.weight(1f))
+                        }
+                    }
+                    Text("Chatnachrichten, Fotos, Punkte und Verlauf sind vorab abgewählt, weil sie zur Person gehören, die sie erstellt hat.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Vorhandenes ersetzen")
+                            Text("Hat das Ziel schon z. B. einen Stundenplan oder ein Taschengeld-Konto, wird es durch das alte ersetzt. Sonst bleibt das alte hier liegen.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(replace, { replace = it })
+                    }
+                    if (f.role == Role.CHILD && members.firstOrNull { it.id == to }?.role == Role.CHILD) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Rechte (Bereiche) übernehmen", Modifier.weight(1f)); Switch(perms, { perms = it })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy && to != null && (types.isNotEmpty() || perms), onClick = {
+                    busy = true
+                    vm.transferMember(f.id, MemberTransferRequest(to!!, types.toList().ifEmpty { listOf("-") }, replace, perms)) { r, e ->
+                        busy = false
+                        if (r != null) {
+                            open = null; reload++
+                            Feedback.show(buildString {
+                                append("${r.moved + r.replaced} Einträge zugewiesen ✓")
+                                if (r.skipped > 0) append(" · ${r.skipped} übersprungen (schon vorhanden)")
+                                if (r.permissions) append(" · Rechte übernommen")
+                            })
+                        } else error = e
+                    }
+                }) { Text("Zuweisen") }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { open = null }) { Text("Abbrechen") } },
+        )
+    }
+    forget?.let { f ->
+        AlertDialog(
+            onDismissRequest = { forget = null },
+            title = { Text("Daten von ${name(f)} löschen?") },
+            text = { Text("Alle noch vorhandenen Einträge werden endgültig gelöscht (Chats, Fotos und Videos bleiben). Das lässt sich nicht rückgängig machen.") },
+            confirmButton = {
+                TextButton(onClick = { forget = null; vm.forgetMember(f.id) { e -> if (e != null) error = e else { Feedback.show("Gelöscht"); reload++ } } }) {
+                    Text("Endgültig löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { forget = null }) { Text("Abbrechen") } },
         )
     }
 }

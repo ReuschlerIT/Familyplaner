@@ -263,6 +263,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
                 arguments = listOf(navArgument("member") { type = NavType.StringType; nullable = true; defaultValue = null }),
             ) { entry -> ProfileScreen(vm, nav, entry.arguments?.getString("member")) }
             composable("members") { MembersScreen(vm, nav) }
+            composable("former-members") { FormerMembersScreen(vm, nav) }
             composable("invite") { InviteScreen(vm, nav) }
             composable("requests", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/requests" })) { JoinRequestsScreen(vm, nav) }
             composable("permissions/{id}") { entry -> PermissionsScreen(vm, nav, entry.arguments?.getString("id")!!) }

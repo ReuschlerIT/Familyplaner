@@ -256,7 +256,8 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 | **Eine Freigabe vorzeitig beenden** | Übersicht → **Freigabe beenden**. |
 | **Kinderschutz an einem Gerät ganz entfernen (Variante 1)** | Eltern-App: Kinderschutz pausieren. Am Kindgerät Bedienungshilfe, Nutzungszugriff und Geräteadministrator ausschalten. |
 | **Geräteeigentümer entfernen (Variante 2)** | Eltern-App: Kinderschutz pausieren (hebt alle harten Sperren auf), dann das Kindgerät zurücksetzen. Ein Geräteeigentümer lässt sich bei normalen Apps nur durch Zurücksetzen entfernen. |
-| **Kind ist aus der Familie raus** | Mitglied entfernen (*Mehr → Familie* oder `familyplaner-admin remove-member`, siehe [Serverbefehle.md](Serverbefehle.md)). Vorher Kinderschutz pausieren, sonst bleiben bei Variante 2 Pausen bestehen, bis das Gerät zurückgesetzt wird. |
+| **Kind ist aus der Familie raus** | Mitglied entfernen (*Mehr → Familie* oder `familyplaner-admin remove-member`, siehe [Serverbefehle.md](Serverbefehle.md)). Vorher Kinderschutz pausieren, sonst bleiben bei Variante 2 Pausen bestehen, bis das Gerät zurückgesetzt wird. Die Regeln bleiben gespeichert (ab 0.13.1). |
+| **Regeln eines entfernten Kindes für ein neues Kind übernehmen** | *Mehr → Familie → Daten ehemaliger Mitglieder* → altes Kind → **Zuweisen …** → neues Kind, „Kindergeräte: Regeln“ angekreuzt lassen. Hat das neue Kind schon Regeln, **Vorhandenes ersetzen** einschalten. |
 
 ---
 

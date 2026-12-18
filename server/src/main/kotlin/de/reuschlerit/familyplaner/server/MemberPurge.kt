@@ -35,7 +35,24 @@ class MemberPurge(private val db: Db, private val sync: SyncService, private val
     }
 
     /**
-     * Auftrag anlegen (Verwaltungsprogramm): Mitglied sofort sperren und abmelden.
+     * Nur entfernen (Standard ab 0.13.1, wie „Entfernen“ in der App): Mitglied sperren und abmelden,
+     * alle Einträge bleiben erhalten und lassen sich in der Eltern-App einem anderen Mitglied zuweisen.
+     */
+    fun deactivate(memberId: String): String? = db.tx {
+        val m = Members.selectAll().where { Members.id eq memberId }.singleOrNull() ?: return@tx "Kein Mitglied mit dieser ID."
+        if (m[Members.role] == Role.PARENT.name && m[Members.status] == MemberStatus.ACTIVE.name) {
+            val parents = Members.selectAll().where {
+                (Members.familyId eq m[Members.familyId]) and (Members.role eq Role.PARENT.name) and (Members.status eq MemberStatus.ACTIVE.name)
+            }.count()
+            if (parents <= 1) return@tx "Das ist der letzte Elternteil der Familie – er kann nicht entfernt werden."
+        }
+        Members.update({ Members.id eq memberId }) { it[status] = MemberStatus.REMOVED.name }
+        Devices.update({ Devices.memberId eq memberId }) { it[revoked] = true; it[refreshHash] = null; it[pollHash] = null }
+        null
+    }
+
+    /**
+     * Auftrag zum endgültigen Löschen anlegen (Verwaltungsprogramm, „--daten-loeschen“): Mitglied sofort sperren und abmelden.
      * Liefert eine Fehlermeldung oder null.
      */
     fun request(memberId: String): String? = db.tx {

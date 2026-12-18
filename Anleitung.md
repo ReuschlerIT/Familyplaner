@@ -164,7 +164,8 @@ Alle Befehle im Ordner `deploy` ausführen:
 | Mitglieder auflisten | `sudo docker compose exec server familyplaner-admin members` |
 | Elternteil hat das Passwort vergessen | `sudo docker compose exec server familyplaner-admin reset-password <e-mail> <neues-passwort>` (mindestens 10 Zeichen) |
 | Alle Geräte eines Mitglieds abmelden, z. B. bei verlorenem Handy | `sudo docker compose exec server familyplaner-admin logout-member <mitglieds-id>` (die ID zeigt `members`) |
-| Mitglied **endgültig löschen** (Konto und alle eigenen Daten; Chats und Medien bleiben) | `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id>`, dann `ja` eingeben (siehe 4.3) |
+| Mitglied **entfernen** (abmelden; alle Einträge bleiben und lassen sich in der App neu zuweisen) | `sudo docker compose exec server familyplaner-admin remove-member <mitglieds-id>` |
+| Mitglied **endgültig löschen** (Konto und alle eigenen Daten; Chats und Medien bleiben) | `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id> --daten-loeschen`, dann `ja` eingeben (siehe 4.3) |
 | Einrichtungs-Code erneut anzeigen, solange noch keine Familie angelegt ist | `sudo docker compose exec server familyplaner-admin setup-code` |
 
 ### 1.8 Server aktualisieren
@@ -239,7 +240,7 @@ Das Skript trägt außerdem `127.0.0.1 <deine-domain>` in `/etc/hosts` ein. Dami
 | Protokoll ansehen | `sudo journalctl -u familyplaner -f` |
 | Neu starten (z. B. nach Änderung der Einstellungen) | `sudo systemctl restart familyplaner` |
 | Einrichtungs-Code erneut anzeigen | `sudo journalctl -u familyplaner \| grep Einrichtungs-Code` oder `sudo familyplaner-admin setup-code` |
-| Verwaltung (wie in 1.7) | `sudo familyplaner-admin members`, `… reset-password <e-mail> <passwort>`, `… logout-member <id>`, `… remove-member <id>` (endgültig löschen, siehe 4.3) |
+| Verwaltung (wie in 1.7) | `sudo familyplaner-admin members`, `… reset-password <e-mail> <passwort>`, `… logout-member <id>`, `… remove-member <id>` (entfernen, Daten bleiben), `… remove-member <id> --daten-loeschen` (endgültig löschen, siehe 4.3) |
 
 **Sicherung ohne Docker**
 
@@ -397,7 +398,20 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.13.0
+### 4.3 Neu in Version 0.8.0 bis 0.13.1
+
+**Daten ehemaliger Mitglieder behalten und neu zuweisen (0.13.1)**
+
+- Wird ein Mitglied entfernt (*Mehr → Familie → Familienmitglieder → Entfernen* oder `familyplaner-admin remove-member`), werden nur seine Geräte abgemeldet. **Alle Einträge bleiben erhalten:** Stundenplan, Taschengeld-Konto und Buchungen, Termine, Aufgaben, Wünsche, Notfall-Infos, Kleidergrößen, Startseite, Kinderschutz-Regeln usw.
+- **Neu zuweisen:** *Mehr → Familie → Daten ehemaliger Mitglieder* (nur Eltern). Dort steht jedes entfernte Mitglied mit seinen Einträgen. **Zuweisen …** antippen:
+  - **An:** das Mitglied, das die Einträge bekommt (z. B. das neue Kind).
+  - **Was:** Bereiche ankreuzen. Chatnachrichten, Fotos, Punkte/Level, Periodenkalender und Verlauf sind vorab abgewählt, weil sie zur Person gehören, die sie erstellt hat.
+  - **Vorhandenes ersetzen:** Hat das Ziel schon einen eigenen Stundenplan, ein Taschengeld-Konto oder Kinderschutz-Regeln, werden sie nur mit diesem Schalter durch die alten ersetzt; sonst bleiben die alten Einträge liegen und lassen sich später noch zuweisen.
+  - **Rechte übernehmen** (Kind → Kind): Die freigegebenen Bereiche des alten Kindes gelten auch für das neue.
+- Überall, wo das alte Mitglied genannt war (Aufgabe zugewiesen, Termin-Teilnahme, Fahrdienst, Ticket-Inhaber …), steht danach das neue Mitglied.
+- **Löschen** entfernt die übrigen Einträge eines ehemaligen Mitglieds endgültig (Chats und Medien bleiben).
+- Endgültiges Löschen mit allen Daten per Server-Befehl geht weiterhin: `familyplaner-admin remove-member <mitglieds-id> --daten-loeschen` (siehe [Serverbefehle.md](Serverbefehle.md), Abschnitt 6).
+- Wurde ein Mitglied vor 0.13.1 per `remove-member` gelöscht, sind seine Daten schon weg; zurück nur über eine Sicherung (1.5). Wurde es in der App entfernt, sind die Daten noch da und erscheinen nach dem Update in der Liste.
 
 **Kindergeräte – Bildschirmzeit, Apps, Sperren und Fernsteuerung (0.13.0)**
 
@@ -748,13 +762,13 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 
 **Mitglied endgültig löschen (Server)**
 
-- Bisher setzte *Entfernen* ein Mitglied nur auf „entfernt“, die Daten blieben auf dem Server. Neu ist der Verwaltungsbefehl **`remove-member`**, der das Mitglied wirklich löscht.
+- *Entfernen* setzt ein Mitglied nur auf „entfernt“, die Daten bleiben auf dem Server (ab 0.13.1 lassen sie sich neu zuweisen, siehe oben). Der Verwaltungsbefehl **`remove-member … --daten-loeschen`** löscht das Mitglied wirklich (bis 0.13.0 ohne den Zusatz).
 - Ohne Docker auf dem Server:
   ```
   sudo familyplaner-admin members
-  sudo familyplaner-admin remove-member <mitglieds-id>
+  sudo familyplaner-admin remove-member <mitglieds-id> --daten-loeschen
   ```
-  Mit Docker: `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id>`.
+  Mit Docker: `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id> --daten-loeschen`.
 - Der Befehl zeigt den Namen und fragt nach. Erst nach Eingabe von **`ja`** wird gelöscht (für Skripte: `--ja` anhängen). Groß- und Kleinschreibung des Befehls ist egal.
 - **Gelöscht werden:** die Mitglieds-ID mit Name, E-Mail und Passwort, alle Geräte, Rechte, Standorte und Standortverlauf, Zonen-Ereignisse, Benachrichtigungen und deren Einstellungen sowie alle Datensätze, die der Person gehören oder ihr zugeordnet sind (z. B. XP, Periodenkalender, Taschengeldkonto, Wünsche, Notfall-Infos, eigene Termine).
 - **Erhalten bleiben:** Chats und Chatnachrichten (sie erscheinen als „Ehemaliges Mitglied“) sowie Medien (Fotos, Videos, Dateien, Alben). Aufgaben, Termine und Spiele, die anderen gehören, bleiben ebenfalls; dort steht dann kein Name mehr.
@@ -1004,6 +1018,8 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Nach dem Entfernen eines Kindes fehlt sein Stundenplan (oder Taschengeld, Termine …) | Die Einträge sind noch da: *Mehr → Familie → Daten ehemaliger Mitglieder* → **Zuweisen …** an das neue Kind. Hat das neue Kind schon einen eigenen Stundenplan, **Vorhandenes ersetzen** einschalten. |
+| Zugewiesener Eintrag erscheint nicht beim neuen Kind | Am Handy des Kindes einmal aktualisieren (nach unten ziehen). Wurde „übersprungen“ gemeldet, hatte das Kind schon einen eigenen Eintrag: erneut zuweisen mit **Vorhandenes ersetzen**. |
 | Kindergeräte: Bedienungshilfe lässt sich nicht einschalten („Eingeschränkte Einstellung“) | Am Kindgerät *Einstellungen → Apps → Familyplaner → ⋮ → „Eingeschränkte Einstellungen zulassen“*, dann erneut unter *Bedienungshilfen* einschalten. |
 | Kindergeräte: Sperren wirken nicht | Am Kindgerät *Kindergeräte → Mein Handy → Einrichtung* prüfen (alle Haken grün). In der Eltern-App unter *Kind → Mehr* steht, was fehlt. Manche Hersteller (Xiaomi, Huawei, Samsung) beenden Hintergrund-Apps: Akku-Optimierung für den Familyplaner ausschalten. |
 | Kindergeräte: Befehl bleibt bei „wartet auf das Gerät“ | Das Kindgerät ist offline oder schläft tief. Befehle werden beim nächsten Verbinden ausgeführt; ältere als 15 Minuten (Live-Ansicht: 2 Minuten) werden verworfen. |
@@ -1019,6 +1035,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.13.1)
+
+- Zuweisen ersetzt die Mitglieds-ID in den ausgewählten Bereichen vollständig. Einzelne Einträge (z. B. nur ein Termin) lassen sich nicht auswählen; das geht danach in den Bereichen selbst.
+- Punkte/Level (XP) und Spielstände werden auf Wunsch mit übertragen, zählen dann aber für das neue Kind ab dem nächsten Spiel teils neu.
+- Daten, die vor 0.13.1 per `remove-member` gelöscht wurden, lassen sich nur aus einer Sicherung wiederherstellen.
+- Infoscreen-Geräte erscheinen nicht unter „Daten ehemaliger Mitglieder“.
 
 ### Bekannte Einschränkungen (Version 0.13.0)
 

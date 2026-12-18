@@ -229,6 +229,18 @@ class FamilyViewModel @Inject constructor(
         onDone(err?.message)
     }
 
+    // ---------- Daten ehemaliger Mitglieder (0.13.1) ----------
+    fun transferMember(old: String, req: MemberTransferRequest, onDone: (MemberTransferResult?, String?) -> Unit) = viewModelScope.launch {
+        runCatching { api.transferMember(old, req) }
+            .onSuccess { r -> runCatching { account.refresh(); sync.sync() }; onDone(r, null) }
+            .onFailure { onDone(null, it.message) }
+    }
+
+    fun forgetMember(old: String, onDone: (String?) -> Unit) = viewModelScope.launch {
+        val err = runCatching { api.forgetMember(old); sync.sync() }.exceptionOrNull()
+        onDone(err?.message)
+    }
+
     // ---------- Profilbild ----------
     fun uploadAvatar(memberId: String, jpeg: ByteArray?, onDone: (String?) -> Unit) = viewModelScope.launch {
         val err = runCatching {

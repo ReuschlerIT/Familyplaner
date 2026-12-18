@@ -149,7 +149,8 @@ Hinweise:
 | Mitglieder auflisten (mit IDs) | `sudo docker compose exec server familyplaner-admin members` | `sudo familyplaner-admin members` |
 | Passwort eines Elternteils zurücksetzen (min. 10 Zeichen) | `sudo docker compose exec server familyplaner-admin reset-password <e-mail> <neues-passwort>` | `sudo familyplaner-admin reset-password <e-mail> <neues-passwort>` |
 | Alle Geräte eines Mitglieds abmelden | `sudo docker compose exec server familyplaner-admin logout-member <mitglieds-id>` | `sudo familyplaner-admin logout-member <mitglieds-id>` |
-| Mitglied endgültig löschen (danach `ja` eingeben) | `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id>` | `sudo familyplaner-admin remove-member <mitglieds-id>` |
+| Mitglied entfernen und abmelden – **alle Einträge bleiben** und lassen sich in der Eltern-App neu zuweisen (*Mehr → Familie → Daten ehemaliger Mitglieder*, ab 0.13.1) | `sudo docker compose exec server familyplaner-admin remove-member <mitglieds-id>` | `sudo familyplaner-admin remove-member <mitglieds-id>` |
+| Mitglied **endgültig** mit allen Daten löschen (danach `ja` eingeben; Chats und Medien bleiben) | `sudo docker compose exec -it server familyplaner-admin remove-member <mitglieds-id> --daten-loeschen` | `sudo familyplaner-admin remove-member <mitglieds-id> --daten-loeschen` |
 | Einrichtungs-Code anzeigen (solange keine Familie besteht) | `sudo docker compose exec server familyplaner-admin setup-code` | `sudo familyplaner-admin setup-code` oder `sudo journalctl -u familyplaner \| grep Einrichtungs-Code` |
 
 ---
@@ -400,5 +401,20 @@ sudo runuser -u postgres -- psql -d familyplaner -c "SELECT record_type, count(*
 | Kind ist ausgesperrt, Eltern-Handy nicht greifbar | Anderer Elternteil: *Kindergeräte → Kind → Entsperren*. Oder am Kindgerät die Eltern-PIN eingeben. Telefon und Notruf gehen immer. |
 | Alle Eltern-Handys weg | Passwort eines Elternteils zurücksetzen (Abschnitt 6, `reset-password`), auf einem neuen Handy anmelden, dann Kind → *Mehr → Kinderschutz aktiv* aus. |
 | Kindgerät verloren oder gestohlen | Eltern-App: *Gerät → Klingeln* zum Wiederfinden, *Sperren*. Danach das Gerät des Kindes abmelden: `familyplaner-admin logout-member <mitglieds-id>` (meldet **alle** Geräte des Kindes ab, Abschnitt 6) oder in der App *Mehr → Angemeldete Geräte*. |
-| Kind verlässt die Familie | Vorher Kinderschutz pausieren, dann `remove-member` (Abschnitt 6). Die Geräte des Kindes werden abgemeldet; seine Kinderschutz-Einträge bleiben in der Datenbank, wirken aber nicht mehr. |
+| Kind verlässt die Familie | Vorher Kinderschutz pausieren, dann `remove-member` (Abschnitt 6). Die Geräte des Kindes werden abgemeldet; seine Einträge samt Kinderschutz-Regeln bleiben und lassen sich in der Eltern-App einem anderen Kind zuweisen (*Mehr → Familie → Daten ehemaliger Mitglieder*). |
 | Server war lange aus | Kindgeräte arbeiten mit den zuletzt bekannten Regeln weiter. Die PIN-Freigabe geht erst wieder, wenn der Server läuft. |
+
+---
+
+## 16. Daten ehemaliger Mitglieder (ab 0.13.1)
+
+Beim Entfernen eines Mitglieds (App oder `remove-member` ohne `--daten-loeschen`) bleiben alle Einträge in der Datenbank. Zuweisen und Löschen geschieht in der Eltern-App unter *Mehr → Familie → Daten ehemaliger Mitglieder*; auf dem Server ist nichts einzustellen.
+
+| Aufgabe | Mit Docker (im Ordner `/opt/familyplaner/deploy`) | Ohne Docker |
+|---|---|---|
+| Entfernte Mitglieder anzeigen (Status `REMOVED`) | `sudo docker compose exec server familyplaner-admin members` | `sudo familyplaner-admin members` |
+| Protokoll zum Zuweisen | `sudo docker compose logs caddy \| grep /members/former` | `sudo journalctl -u caddy \| grep /members/former` |
+
+Schnittstellen (nur Eltern): `GET /api/v1/members/former` (Liste mit Anzahl je Bereich), `POST /api/v1/members/former/<id>/transfer` (zuweisen), `DELETE /api/v1/members/former/<id>` (übrige Einträge endgültig löschen).
+
+Vor größeren Zuweisungen empfiehlt sich eine Sicherung (Abschnitt 9). Rückgängig machen lässt sich eine Zuweisung, indem man das Ziel-Mitglied entfernt und die Einträge zurück zuweist; dabei wandern aber auch dessen eigene Einträge mit.

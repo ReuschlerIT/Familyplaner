@@ -9,7 +9,7 @@ import org.jetbrains.exposed.sql.update
  *   familyplaner-admin setup-code
  *   familyplaner-admin reset-password <email> <neues-passwort>
  *   familyplaner-admin logout-member <member-id>
- *   familyplaner-admin remove-member <member-id> [--ja]
+ *   familyplaner-admin remove-member <member-id> [--daten-loeschen [--ja]]
  */
 object AdminCli {
     fun run(args: List<String>) {
@@ -46,6 +46,14 @@ object AdminCli {
                     val id = args.getOrNull(1) ?: return usage()
                     val name = services.db.tx { Members.selectAll().where { Members.id eq id }.singleOrNull()?.get(Members.name) }
                     if (name == null) { println("Kein Mitglied mit dieser ID. Liste: familyplaner-admin members"); return }
+                    if ("--daten-loeschen" !in args) {
+                        services.purge.deactivate(id)?.let { println(it); return }
+                        println("„$name“ ist entfernt und auf allen Geräten abgemeldet.")
+                        println("Alle Einträge (Stundenplan, Taschengeld, Termine …) bleiben erhalten. Zuweisen an ein anderes Mitglied:")
+                        println("Eltern-App → Mehr → Familie → Daten ehemaliger Mitglieder.")
+                        println("Endgültig mit allen Daten löschen: familyplaner-admin remove-member $id --daten-loeschen")
+                        return
+                    }
                     println("„$name“ ($id) wird endgültig gelöscht: Konto, Geräte, Rechte, Standorte, Benachrichtigungen")
                     println("und alle eigenen Daten (Aufgaben-XP, Periodenkalender, Taschengeld …). Chats und Medien bleiben.")
                     println("Das lässt sich nicht rückgängig machen.")
@@ -78,7 +86,10 @@ object AdminCli {
               setup-code                            neuen Einrichtungs-Code erzeugen (nur vor der Einrichtung)
               reset-password <email> <passwort>     Passwort eines Elternteils neu setzen
               logout-member <member-id>             alle Geräte eines Mitglieds abmelden
-              remove-member <member-id> [--ja]      Mitglied und seine Daten endgültig löschen
+              remove-member <member-id>             Mitglied entfernen und abmelden; seine Daten bleiben
+                                                    erhalten und lassen sich in der App neu zuweisen
+              remove-member <member-id> --daten-loeschen [--ja]
+                                                    Mitglied und seine Daten endgültig löschen
                                                     (Chats und Medien bleiben erhalten)
             """.trimIndent(),
         )

@@ -1,3 +1,33 @@
+# Update: Version 0.13.1
+
+Datum: 18. Dezember 2026 · Daten entfernter Mitglieder bleiben erhalten und lassen sich neu zuweisen
+
+## Deutsch
+
+### Neu
+- Beim Entfernen eines Mitglieds bleiben alle Einträge erhalten (Stundenplan, Taschengeld, Termine, Aufgaben, Notfall-Infos, Kinderschutz-Regeln …).
+- **Mehr → Familie → Daten ehemaliger Mitglieder** (Eltern): Einträge eines entfernten Mitglieds einem anderen Mitglied zuweisen – Bereiche auswählbar, auf Wunsch vorhandene Einträge ersetzen und Rechte übernehmen – oder endgültig löschen.
+- Server-Befehl `familyplaner-admin remove-member <id>` entfernt jetzt nur noch (Daten bleiben). Endgültig löschen: `… remove-member <id> --daten-loeschen`.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden (neu: Behalten, Zuweisen mit und ohne Ersetzen, Löschen, nur Eltern). Nicht getestet: auf echten Geräten.
+
+## English
+
+Version 0.13.1 (18 December 2026):
+- Removing a family member now keeps all their entries (timetable, allowance, events, tasks, child-device rules …).
+- New “Former members' data” screen for parents: assign those entries to another member (selectable areas, optional replace and permission copy) or delete them.
+- `familyplaner-admin remove-member <id>` now only removes; add `--daten-loeschen` to delete everything.
+
+## Français
+
+Version 0.13.1 (18 décembre 2026) :
+- La suppression d'un membre conserve désormais toutes ses entrées (emploi du temps, argent de poche, rendez-vous, tâches, règles des appareils enfants …).
+- Nouvel écran « Données des anciens membres » pour les parents : attribuer ces entrées à un autre membre (domaines au choix, remplacement et reprise des droits en option) ou les supprimer.
+- `familyplaner-admin remove-member <id>` ne fait plus que retirer le membre ; `--daten-loeschen` supprime tout.
+
+---
+
 # Update: Version 0.13.0
 
 Datum: 18. Dezember 2026 · Kindergeräte: Bildschirmzeit, App-Freigaben, Sperren, PIN-Freigabe und Fernsteuerung

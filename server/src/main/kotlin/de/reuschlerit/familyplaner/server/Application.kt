@@ -45,6 +45,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val modules = ModulesService(db, family, sync, notifications, clock)
     val xp = XpService(db, family, sync, notifications, clock)
     val purge = MemberPurge(db, sync, clock)
+    val former = FormerMembersService(db, family, sync)
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
     val extras = ExtrasService(db, family, sync, notifications, clock, config.homeAssistantUrl, config.homeAssistantToken)
     val updates = UpdateService(config.dataDir)
@@ -242,6 +243,15 @@ fun Application.familyplanerModule(services: Services) {
                 }
                 patch("/members/{id}") {
                     call.respond(services.family.updateMember(call.caller(), call.parameters["id"]!!, call.receive()))
+                }
+                // 0.13.1: Daten ehemaliger Mitglieder behalten und neu zuweisen
+                get("/members/former") { call.respond(services.former.list(call.caller())) }
+                post("/members/former/{id}/transfer") {
+                    call.respond(services.former.transfer(call.caller(), call.parameters["id"]!!, call.receive<MemberTransferRequest>()))
+                }
+                delete("/members/former/{id}") {
+                    services.former.forget(call.caller(), call.parameters["id"]!!)
+                    call.respond(HttpStatusCode.NoContent)
                 }
                 delete("/members/{id}") {
                     services.family.removeMember(call.caller(), call.parameters["id"]!!)

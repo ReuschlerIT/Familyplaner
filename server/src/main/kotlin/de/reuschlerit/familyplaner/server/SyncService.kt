@@ -1141,6 +1141,85 @@ class SyncService(
         return count
     }
 
+    /**
+     * Einträge ehemaliger Mitglieder zählen (0.13.1): je Mitglieds-ID die Anzahl je Typ.
+     * Berücksichtigt entfernte Mitglieder ([removed]) und IDs, die in keinem Mitglied mehr vorkommen
+     * (vor 0.13.1 endgültig gelöscht; erkannt über Eigentümer und „memberId“).
+     */
+    fun formerScan(familyId: String, allMembers: Set<String>, removed: Set<String>): Map<String, Map<String, Int>> {
+        val uuid = Regex("[0-9a-fA-F-]{36}")
+        val out = HashMap<String, HashMap<String, Int>>()
+        db.tx {
+            Records.selectAll().where { (Records.familyId eq familyId) and (Records.deleted eq false) }.forEach { row ->
+                val type = row[Records.type]
+                if (type in MemberTransfer.NEVER) return@forEach
+                val json = runCatching { row.recordData()?.let { FamilyJson.parseToJsonElement(it) } }.getOrNull()
+                val ids = HashSet<String>()
+                removed.forEach { if (MemberTransfer.references(row[Records.ownerId], json, it)) ids += it }
+                val owner = row[Records.ownerId]
+                if (owner.matches(uuid) && owner !in allMembers) ids += owner
+                ((json as? kotlinx.serialization.json.JsonObject)?.get("memberId") as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    ?.takeIf { it.matches(uuid) && it !in allMembers }?.let { ids += it }
+                ids.forEach { id -> out.getOrPut(id) { HashMap() }.merge(type, 1, Int::plus) }
+            }
+        }
+        return out
+    }
+
+    /**
+     * Einträge von [old] auf [new] übertragen (0.13.1): Eigentümer und jede Nennung der ID werden ersetzt.
+     * Einträge mit fester Mitglieds-ID (Stundenplan …) bekommen die ID des neuen Mitglieds; hat das schon
+     * einen solchen Eintrag, wird er nur mit [replace] überschrieben, sonst bleibt der alte liegen.
+     */
+    fun transferMember(familyId: String, old: String, new: String, types: Set<String>, replace: Boolean): MemberTransferResult {
+        var moved = 0; var replaced = 0; var skipped = 0; var last = 0L
+        db.tx {
+            Records.selectAll().where { (Records.familyId eq familyId) and (Records.deleted eq false) and (Records.type inList types.toList()) }.toList().forEach { row ->
+                val type = row[Records.type]
+                if (type in MemberTransfer.NEVER) return@forEach
+                val raw = runCatching { row.recordData() }.getOrNull()
+                val json = raw?.let { runCatching { FamilyJson.parseToJsonElement(it) }.getOrNull() }
+                if (!MemberTransfer.references(row[Records.ownerId], json, old)) return@forEach
+                val newJson = json?.let { MemberTransfer.rewrite(it, old, new) }
+                val newData = newJson?.toString() ?: raw
+                val owner = row[Records.ownerId].let { if (it == old) new else it }
+                val id = row[Records.id]
+                val newId = MemberTransfer.rekey(type, id, newJson as? kotlinx.serialization.json.JsonObject, old, new)
+                val now = clock.now()
+                if (newId == null || newId == id) {
+                    val s = seq.incrementAndGet()
+                    Records.update({ Records.id eq id }) {
+                        it[data] = DataCipher.seal(type, newData); it[ownerId] = owner; it[Records.seq] = s; it[updatedAt] = now
+                    }
+                    last = s; moved++
+                    return@forEach
+                }
+                val target = Records.selectAll().where { Records.id eq newId }.singleOrNull()
+                if (target != null && target[Records.familyId] != familyId) { skipped++; return@forEach }
+                if (target != null && !target[Records.deleted] && !replace) { skipped++; return@forEach }
+                val s1 = seq.incrementAndGet()
+                if (target == null) {
+                    Records.insert {
+                        it[Records.id] = newId; it[Records.familyId] = familyId; it[Records.type] = type; it[module] = row[Records.module]
+                        it[ownerId] = owner; it[data] = DataCipher.seal(type, newData); it[deleted] = false; it[Records.seq] = s1
+                        it[updatedAt] = now; it[updatedBy] = row[Records.updatedBy]
+                    }
+                    moved++
+                } else {
+                    if (!target[Records.deleted]) replaced++ else moved++
+                    Records.update({ Records.id eq newId }) {
+                        it[ownerId] = owner; it[data] = DataCipher.seal(type, newData); it[deleted] = false; it[Records.seq] = s1; it[updatedAt] = now
+                    }
+                }
+                val s2 = seq.incrementAndGet()
+                Records.update({ Records.id eq id }) { it[data] = null; it[deleted] = true; it[Records.seq] = s2; it[updatedAt] = now }
+                last = s2
+            }
+        }
+        if (last > 0) onChanged(familyId, last, "")
+        return MemberTransferResult(moved, replaced, skipped)
+    }
+
     /** Einmalig beim Start: ältere, noch unverschlüsselte sensible Datensätze verschlüsseln. */
     fun sealExisting(): Int = db.tx {
         var n = 0
