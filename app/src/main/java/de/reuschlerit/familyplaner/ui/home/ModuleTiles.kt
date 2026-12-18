@@ -233,16 +233,19 @@ fun IconRow(icon: ImageVector, color: Color, title: String, subtitle: String?, b
     )
 }
 
-/** Kacheln (2 Spalten, breite Kacheln über die ganze Zeile) oder Listenzeilen; optional mit Themen-Überschriften. */
+/**
+ * Bereiche als Kacheln, je Kachel in eigener Darstellung ([TileStyle]): Symbole stehen zu mehreren in einer Zeile
+ * (wie „Zuletzt geöffnet“), kleine Kacheln paarweise, Listenzeilen, breite Kacheln und Kacheln mit Inhalt allein.
+ * Optional mit Themen-Überschriften.
+ */
 @Composable
 fun ModuleSections(
     modules: List<AppModule>,
-    tiles: Boolean,
+    styleOf: (String) -> de.reuschlerit.familyplaner.ui.theme.TileStyle,
     subtitles: Map<String, String> = emptyMap(),
     badges: Map<String, Int> = emptyMap(),
     grouped: Boolean = true,
-    wide: Set<String> = emptySet(),
-    detail: Set<String> = emptySet(),
+    iconColumns: Int = 4,
     content: Map<String, @Composable ColumnScope.() -> Unit> = emptyMap(),
     onOpen: (AppModule) -> Unit,
 ) {
@@ -253,24 +256,57 @@ fun ModuleSections(
         groups.forEach { (section, list) ->
             if (section != null) Text(section.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp, start = 4.dp))
-            if (tiles) {
-                tileRows(list, wide + detail).forEach { row ->
-                    val single = row.singleOrNull()
-                    if (single != null && single.key in detail) {
-                        ModuleDetailCard(single, subtitles[single.key], badges[single.key] ?: 0, content[single.key]) { onOpen(single) }
-                    } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            styledRows(list, styleOf, iconColumns).forEach { (style, row) ->
+                when (style) {
+                    de.reuschlerit.familyplaner.ui.theme.TileStyle.ICON -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { m -> ModuleIconTile(m, badges[m.key] ?: 0, Modifier.weight(1f)) { onOpen(m) } }
+                        repeat(iconColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                    de.reuschlerit.familyplaner.ui.theme.TileStyle.SMALL -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         row.forEach { m -> ModuleTile(m, subtitles[m.key], badges[m.key] ?: 0, Modifier.weight(1f)) { onOpen(m) } }
-                        if (row.size == 1 && row[0].key !in wide) Spacer(Modifier.weight(1f))
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    list.forEach { m ->
-                        if (m.key in detail) ModuleDetailCard(m, subtitles[m.key], badges[m.key] ?: 0, content[m.key]) { onOpen(m) }
-                        else ModuleRow(m, subtitles[m.key], badges[m.key] ?: 0) { onOpen(m) }
-                    }
+                    de.reuschlerit.familyplaner.ui.theme.TileStyle.WIDE -> row.forEach { m -> ModuleTile(m, subtitles[m.key], badges[m.key] ?: 0, Modifier.fillMaxWidth()) { onOpen(m) } }
+                    de.reuschlerit.familyplaner.ui.theme.TileStyle.DETAIL -> row.forEach { m -> ModuleDetailCard(m, subtitles[m.key], badges[m.key] ?: 0, content[m.key]) { onOpen(m) } }
+                    de.reuschlerit.familyplaner.ui.theme.TileStyle.LIST -> row.forEach { m -> ModuleRow(m, subtitles[m.key], badges[m.key] ?: 0) { onOpen(m) } }
                 }
             }
+        }
+    }
+}
+
+/** Aufeinanderfolgende Symbole bzw. kleine Kacheln zu Zeilen bündeln, alles andere einzeln. */
+fun styledRows(
+    list: List<AppModule>, styleOf: (String) -> de.reuschlerit.familyplaner.ui.theme.TileStyle, iconColumns: Int,
+): List<Pair<de.reuschlerit.familyplaner.ui.theme.TileStyle, List<AppModule>>> {
+    val out = mutableListOf<Pair<de.reuschlerit.familyplaner.ui.theme.TileStyle, List<AppModule>>>()
+    for (m in list) {
+        val st = styleOf(m.key)
+        val max = when (st) { de.reuschlerit.familyplaner.ui.theme.TileStyle.ICON -> iconColumns; de.reuschlerit.familyplaner.ui.theme.TileStyle.SMALL -> 2; else -> 1 }
+        val last = out.lastOrNull()
+        if (last != null && last.first == st && last.second.size < max) out[out.lastIndex] = st to (last.second + m)
+        else out += st to listOf(m)
+    }
+    return out
+}
+
+/** Kleine Kachel nur mit Symbol und Namen (wie unter „Mehr“ → „Zuletzt geöffnet“). */
+@Composable
+fun ModuleIconTile(m: AppModule, badge: Int = 0, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val s = LocalDesign.current
+    val custom = s.tileColors[m.key]
+    Surface(
+        onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large,
+        color = if (custom != null && custom != 0L) pastelOf(Color(custom), isAppDark()) else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(Color(m.color)), contentAlignment = Alignment.Center) {
+                if (badge > 0) BadgedBox(badge = { Badge { Text(if (badge > 99) "99+" else "$badge") } }) { Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+                else Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+            Text(m.title, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

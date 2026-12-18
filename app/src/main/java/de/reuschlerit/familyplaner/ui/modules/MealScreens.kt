@@ -228,6 +228,8 @@ private fun MealSlotTile(vm: ModulesViewModel, slot: MealSlot, item: Item<MealDa
                     .clickable { vm.rateMeal(item, 1) }.padding(4.dp), style = MaterialTheme.typography.labelSmall)
                 Text("👎${if (down > 0) down else ""}", Modifier.clip(RoundedCornerShape(6.dp)).background(if (mine == -1) MaterialTheme.colorScheme.errorContainer else Color.Transparent)
                     .clickable { vm.rateMeal(item, -1) }.padding(4.dp), style = MaterialTheme.typography.labelSmall)
+                // Aus einem Rezept: Antippen öffnet das Gericht mit dem Knopf „Rezept öffnen“
+                if (item.data.recipeId != null) Icon(Icons.Default.MenuBook, "Mit Rezept", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -270,7 +272,9 @@ fun MealEditDialog(
                 DishImage(imageId, null, title.ifBlank { "?" }, Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(12.dp)), emojiSize = 56)
                 if (!canEdit) {
                     Text(title, style = MaterialTheme.typography.titleLarge)
-                    recipeId?.let { id -> TextButton(onClick = { onOpenRecipe(id) }) { Text("Rezept ansehen") } }
+                    recipeId?.takeIf { id -> recipes.any { it.id == id } }?.let { id ->
+                        FilledTonalButton(onClick = { onOpenRecipe(id) }) { Icon(Icons.Default.MenuBook, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Rezept öffnen") }
+                    }
                     return@Column
                 }
                 OutlinedTextField(title, { title = it; if (recipeId != null && recipes.firstOrNull { r -> r.id == recipeId }?.data?.title != it) recipeId = null }, label = { Text("Gericht") }, singleLine = true)
@@ -281,7 +285,14 @@ fun MealEditDialog(
                         modifier = Modifier.clickable { title = r.data.title; recipeId = r.id; imageId = r.data.imageMediaId ?: imageId },
                     )
                 }
-                if (recipeId != null) Text("✓ mit Rezept verknüpft", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                recipeId?.let { id ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("✓ mit Rezept verknüpft", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                        if (recipes.any { it.id == id }) FilledTonalButton(onClick = { onOpenRecipe(id) }) {
+                            Icon(Icons.Default.MenuBook, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Rezept öffnen")
+                        }
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AssistChip(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, label = { Text("Foto", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Default.Image, null) })
                     AssistChip(onClick = { camera.launch(null) }, label = { Text("Kamera", maxLines = 1, softWrap = false) }, leadingIcon = { Icon(Icons.Default.PhotoCamera, null) })
@@ -390,7 +401,8 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
     val item = recipes.firstOrNull { it.id == id }
     var servings by remember(item?.data?.servings) { mutableIntStateOf(item?.data?.servings ?: 4) }
     var planning by remember { mutableStateOf(false) }
-    var added by remember { mutableStateOf(false) }
+    var added by remember { mutableStateOf(0) }
+    var picking by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     if (item == null) {
         SubScaffold("Rezept", nav) { pad -> Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text("Rezept nicht gefunden.") } }
@@ -448,9 +460,9 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
                 Text("• " + Meals.format(ing), color = if (hit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, fontWeight = if (hit) FontWeight.SemiBold else null)
             }
             if (ingredients.isNotEmpty() && vm.canSee(Module.SHOPPING)) item {
-                OutlinedButton(onClick = { vm.addToShopping(ingredients); added = true }, enabled = !added) {
+                OutlinedButton(onClick = { picking = true }) {
                     Icon(Icons.Default.AddShoppingCart, null); Spacer(Modifier.width(6.dp))
-                    Text(if (added) "Auf der Einkaufsliste ✓" else "Zutaten auf die Einkaufsliste")
+                    Text(if (added > 0) "$added auf der Einkaufsliste ✓ – weitere …" else "Zutaten auf die Einkaufsliste …")
                 }
             }
             if (r.steps.isNotEmpty()) item { SectionTitle("Zubereitung") }
@@ -471,6 +483,10 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
+    if (picking) IngredientPickDialog(vm, ingredients, onDismiss = { picking = false }) { chosen ->
+        picking = false
+        vm.addToShopping(chosen); added += chosen.size
+    }
     if (planning) PlanPicker(onDismiss = { planning = false }) { day, slot ->
         planning = false
         vm.setMeal(vm.meals.value.firstOrNull { it.data.date == day.toString() && it.data.slot == slot }?.id,
@@ -485,6 +501,53 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
 }
 
 /** Tag und Mahlzeit für „Zum Essensplan hinzufügen“ wählen. */
+/**
+ * Zutaten per Häkchen auswählen, bevor sie auf die Einkaufsliste kommen (0.14.0).
+ * Was schon offen auf der Liste steht, ist anfangs nicht angehakt.
+ */
+@Composable
+fun IngredientPickDialog(vm: ModulesViewModel, ingredients: List<Ingredient>, onDismiss: () -> Unit, onAdd: (List<Ingredient>) -> Unit) {
+    val shopping by vm.shopping.collectAsStateWithLifecycle()
+    val onList = remember(shopping) { shopping.filter { !it.data.checked }.map { it.data.name.trim().lowercase() }.toSet() }
+    val list = remember(ingredients) { ingredients.filter { it.name.isNotBlank() } }
+    var chosen by remember(list) { mutableStateOf(list.indices.filter { list[it].name.trim().lowercase() !in onList }.toSet()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Was soll auf die Einkaufsliste?") },
+        text = {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { chosen = list.indices.toSet() }) { Text("Alle") }
+                    TextButton(onClick = { chosen = emptySet() }) { Text("Keine") }
+                }
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(list.size) { i ->
+                        val ing = list[i]
+                        val already = ing.name.trim().lowercase() in onList
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                .clickable { chosen = if (i in chosen) chosen - i else chosen + i }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(i in chosen, { chosen = if (it) chosen + i else chosen - i })
+                            Column(Modifier.weight(1f)) {
+                                Text(Meals.format(ing))
+                                if (already) Text("steht schon auf der Liste", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = chosen.isNotEmpty(), onClick = { onAdd(chosen.sorted().map { list[it] }) }) {
+                Text(if (chosen.isEmpty()) "Hinzufügen" else "${chosen.size} hinzufügen")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
 @Composable
 fun PlanPicker(onDismiss: () -> Unit, onPick: (LocalDate, MealSlot) -> Unit) {
     var day by remember { mutableStateOf(LocalDate.now()) }

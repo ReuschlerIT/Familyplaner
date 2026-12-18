@@ -255,7 +255,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
                 de.reuschlerit.familyplaner.ui.automation.RoutinesScreen(nav)
             }
             composable("family") { FamilySettingsScreen(vm, nav) }
-            composable("more") { MoreScreen(vm, nav) }
+            composable("more", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/update/{code}" })) { MoreScreen(vm, nav) }
             composable("design") { de.reuschlerit.familyplaner.ui.screens.DesignScreen(nav) }
             composable("tiles-edit") { de.reuschlerit.familyplaner.ui.home.TilesEditScreen(vm, nav) }
             composable(

@@ -62,6 +62,7 @@ enum class NotificationKind(
     GUARD_ALERT("Kindergeräte", "Kinderschutz ausgeschaltet oder falsche Eltern-PIN", true, false, parentsOnly = true),
     GUARD_ANSWER("Kindergeräte", "Antwort auf meine Anfrage", false, true),
     SMART_AUTOMATION("Smart-Home", "Automatik hat geschaltet", true, false, parentsOnly = true),
+    APP_UPDATE("System", "Neue App-Version zum Herunterladen", true, true),
     TEST("System", "Test-Benachrichtigung", true, true, mandatory = true);
 
     fun default(role: Role) = if (role == Role.PARENT) parentDefault else childDefault

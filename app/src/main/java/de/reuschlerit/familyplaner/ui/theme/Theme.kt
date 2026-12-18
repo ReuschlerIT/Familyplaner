@@ -99,6 +99,11 @@ data class DesignSettings(
     val groupTiles: Boolean = true,
     /** Kacheln mit Inhalt (wie „Heute“, „Offene Aufgaben“, „Countdowns“) statt kompakt. */
     val detailTiles: Set<String> = DEFAULT_DETAIL_TILES,
+    /** 0.14.0: Standard-Darstellung aller Kacheln (Startseite und „Mehr“) und Abweichungen je Kachel. */
+    val tileStyle: TileStyle = TileStyle.ICON,
+    val tileStyles: Map<String, TileStyle> = emptyMap(),
+    /** Symbole je Zeile bei „Nur Symbol“. */
+    val iconColumns: Int = 4,
     /** Wetter-Kachel auf der Startseite und ob sie animiert ist. */
     val showWeather: Boolean = true,
     val animateWeather: Boolean = true,
@@ -120,6 +125,18 @@ data class DesignSettings(
 )
 
 val DEFAULT_DETAIL_TILES = setOf("calendar", "tasks", "countdowns", "meals")
+
+/** Darstellung einer Kachel (0.14.0): nur Symbol (wie „Zuletzt geöffnet“), Listenzeile, kleine Kachel, breit oder mit Inhalt. */
+enum class TileStyle(val label: String, val hint: String) {
+    ICON("Nur Symbol", "Klein mit Namen, mehrere nebeneinander"),
+    LIST("Liste", "Zeile mit kurzer Info"),
+    SMALL("Kachel", "Halbe Breite, zwei nebeneinander"),
+    WIDE("Breit", "Ganze Zeile, kurze Info"),
+    DETAIL("Mit Inhalt", "Ganze Zeile mit Terminen, Aufgaben …"),
+}
+
+/** Darstellung einer Kachel: eigene Wahl oder die Standard-Darstellung. */
+fun DesignSettings.styleOf(key: String): TileStyle = tileStyles[key] ?: tileStyle
 
 /** Speichert das Design auf dem Gerät (pro Handy, nicht in der Familie). */
 object DesignStore {
@@ -147,6 +164,12 @@ object DesignStore {
             wideTiles = p.getString("wideTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet(),
             groupTiles = p.getBoolean("groupTiles", true),
             detailTiles = if (p.contains("detailTiles")) p.getString("detailTiles", "")!!.split(',').filter { it.isNotBlank() }.toSet() else DEFAULT_DETAIL_TILES,
+            tileStyle = enumOr(TileStyle.entries.toTypedArray(), "tileStyle", TileStyle.ICON),
+            tileStyles = p.getString("tileStyles", "")!!.split(';').mapNotNull { e ->
+                val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+                TileStyle.entries.firstOrNull { it.name == v }?.let { k to it }
+            }.toMap(),
+            iconColumns = p.getInt("iconColumns", 4).coerceIn(3, 6),
             showWeather = p.getBoolean("showWeather", true),
             animateWeather = p.getBoolean("animateWeather", true),
             colorTiles = p.getBoolean("colorTiles", true),
@@ -175,6 +198,8 @@ object DesignStore {
             ?.putBoolean("darkMap", s.darkMap)?.putString("tileOrder", s.tileOrder.joinToString(","))
             ?.putString("hiddenTiles", s.hiddenTiles.joinToString(","))?.putString("wideTiles", s.wideTiles.joinToString(","))
             ?.putBoolean("groupTiles", s.groupTiles)?.putString("detailTiles", s.detailTiles.joinToString(","))
+            ?.putString("tileStyle", s.tileStyle.name)?.putString("tileStyles", s.tileStyles.entries.joinToString(";") { "${it.key}=${it.value.name}" })
+            ?.putInt("iconColumns", s.iconColumns)
             ?.putBoolean("showWeather", s.showWeather)?.putBoolean("animateWeather", s.animateWeather)
             ?.putBoolean("colorTiles", s.colorTiles)?.putString("tileColors", s.tileColors.entries.joinToString(";") { "${it.key}=${it.value.toString(16)}" })
             ?.putString("background", s.background.name)?.putLong("bgColor", s.bgColor)?.putLong("bgColor2", s.bgColor2)
@@ -185,7 +210,8 @@ object DesignStore {
 
     /** Farben/Schrift zurücksetzen; Kalenderansicht und Kachel-Anordnung bleiben. */
     fun reset() = update { DesignSettings(calendarView = it.calendarView, tileOrder = it.tileOrder, hiddenTiles = it.hiddenTiles,
-        wideTiles = it.wideTiles, groupTiles = it.groupTiles, detailTiles = it.detailTiles, showWeather = it.showWeather,
+        wideTiles = it.wideTiles, groupTiles = it.groupTiles, detailTiles = it.detailTiles,
+        tileStyle = it.tileStyle, tileStyles = it.tileStyles, iconColumns = it.iconColumns, showWeather = it.showWeather,
         colorTiles = it.colorTiles, tileColors = it.tileColors, animateWeather = it.animateWeather, weatherStyle = it.weatherStyle,
         weatherRange = it.weatherRange, weatherPlace = it.weatherPlace, bgImage = it.bgImage) }
 }

@@ -113,7 +113,7 @@ object Notifications {
         NotificationKind.EVENT_CHANGED -> CHANNEL_CALENDAR
         NotificationKind.ZONE, NotificationKind.NOT_ARRIVED, NotificationKind.BATTERY_LOW -> CHANNEL_LOCATION
         NotificationKind.SOS -> CHANNEL_SOS
-        NotificationKind.TEST -> CHANNEL_SYSTEM
+        NotificationKind.TEST, NotificationKind.APP_UPDATE -> CHANNEL_SYSTEM
         NotificationKind.RIDE_REMINDER, NotificationKind.MED_REMINDER, NotificationKind.APPOINTMENT -> CHANNEL_REMINDERS
         else -> CHANNEL_FAMILY
     }

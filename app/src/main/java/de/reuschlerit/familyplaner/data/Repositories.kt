@@ -157,6 +157,9 @@ class AccountRepository @Inject constructor(
 /** Änderungen je Push-Anfrage (Server-Grenze: 500). */
 internal const val PUSH_CHUNK = 400
 
+/** Deep-Link der Server-Meldung „Neue Familyplaner-Version“ (Art kommt als TEST, siehe Server). */
+private const val UPDATE_LINK = "familyplaner://open/update/"
+
 @Singleton
 class SyncRepository @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -166,6 +169,8 @@ class SyncRepository @Inject constructor(
     private val scope: CoroutineScope,
     private val account: AccountRepository,
     private val calls: de.reuschlerit.familyplaner.call.CallManager,
+    /** Für die Push-Meldung „Neue Version“ (0.14.0). */
+    private val updater: dagger.Lazy<de.reuschlerit.familyplaner.update.AppUpdater>,
 ) {
     /** App im Vordergrund? Dann keine Benachrichtigungen für neue Chat-Nachrichten. */
     @Volatile var foreground = false
@@ -384,6 +389,13 @@ class SyncRepository @Inject constructor(
                     calls.incoming(callId, n.actorId, name, avatar)
                     if (foreground) runCatching { context.startActivity(de.reuschlerit.familyplaner.call.CallActivity.showIntent(context, callId)) }
                 }
+                runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
+                return@forEach
+            }
+            // Neue App-Version: selbst beim Server nachsehen. Nur wenn die eigene Version älter ist, erscheint
+            // die Meldung „Neue Familyplaner-Version …“ (einmal je Version) – sonst bleibt es still.
+            if (n.kind == NotificationKind.APP_UPDATE || n.deepLink.startsWith(UPDATE_LINK)) {
+                runCatching { updater.get().check() }
                 runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
                 return@forEach
             }

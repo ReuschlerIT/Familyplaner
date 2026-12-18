@@ -89,17 +89,18 @@ fun DesignScreen(nav: NavHostController) {
             }
 
             SectionTitle("Bereiche anzeigen als")
+            val styles = listOf(de.reuschlerit.familyplaner.ui.theme.TileStyle.ICON, de.reuschlerit.familyplaner.ui.theme.TileStyle.LIST, de.reuschlerit.familyplaner.ui.theme.TileStyle.SMALL)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(true to "Kacheln", false to "Liste").forEachIndexed { i, (v, label) ->
+                styles.forEachIndexed { i, v ->
                     SegmentedButton(
-                        selected = s.tiles == v,
-                        onClick = { DesignStore.update { it.copy(tiles = v) } },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2),
-                        icon = { SegmentedButtonDefaults.Icon(s.tiles == v) { Icon(if (v) Icons.Default.GridView else Icons.Default.ViewList, null, Modifier.size(18.dp)) } },
-                    ) { Text(label) }
+                        selected = s.tileStyle == v && s.tileStyles.isEmpty(),
+                        onClick = { DesignStore.update { it.copy(tileStyle = v, tileStyles = emptyMap()) } },
+                        shape = SegmentedButtonDefaults.itemShape(i, styles.size),
+                        icon = { SegmentedButtonDefaults.Icon(s.tileStyle == v && s.tileStyles.isEmpty()) { Icon(when (v) { de.reuschlerit.familyplaner.ui.theme.TileStyle.ICON -> Icons.Default.Apps; de.reuschlerit.familyplaner.ui.theme.TileStyle.LIST -> Icons.Default.ViewList; else -> Icons.Default.GridView }, null, Modifier.size(18.dp)) } },
+                    ) { Text(if (v == de.reuschlerit.familyplaner.ui.theme.TileStyle.ICON) "Symbole" else v.label, maxLines = 1, softWrap = false) }
                 }
             }
-            Text("Gilt für die Startseite und „Mehr“.", style = MaterialTheme.typography.bodySmall,
+            Text("Gilt für alle Kacheln auf der Startseite und unter „Mehr“. Einzelne Kacheln anders darstellen: „Kacheln anpassen“.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             OutlinedButton(onClick = { nav.navigate("tiles-edit") }, modifier = Modifier.padding(top = 8.dp)) {
                 Icon(Icons.Default.Dashboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Kacheln anpassen")

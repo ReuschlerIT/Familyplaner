@@ -35,6 +35,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 - **Vollständige Sicherung** aller Einträge (Kalender, Periodenkalender, Profilbilder, auf Wunsch Fotos) als JSON-Datei, Wiederherstellung in der App.
 - **App-Updates über den eigenen Server**: `familyplaner-update` stellt die App aus dem Repository bereit, die Handys melden das Update und installieren es direkt in der App.
 - **Mehrere Geräte pro Person**: weiteres Gerät per Code oder QR-Code verbinden; die Anmeldung bleibt dauerhaft bestehen.
+- **Startseite frei gestalten:** Bereiche als Symbole (Standard), Liste, Kacheln, breit oder mit Inhalt – je Kachel wählbar, Reihenfolge und Farben frei. Rezept-Zutaten per Häkchen auf die Einkaufsliste, Rezept direkt aus dem Essensplan öffnen, Push-Meldung bei neuer App-Version.
 - **Mitglieder entfernen ohne Datenverlust:** Stundenplan, Taschengeld, Termine, Kinderschutz-Regeln usw. bleiben erhalten und lassen sich einem anderen Mitglied (z. B. einem neuen Kind) zuweisen. Mitglieder lassen sich mit neuem Code **erneut einladen** (gleiche ID, z. B. für ein neues Handy). Endgültig löschen auf dem Server mit `familyplaner-admin remove-member <id> --daten-loeschen`; Chats und Medien bleiben.
 - **Karte**: Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf.
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und **SOS-Knopf** (Eltern benachrichtigen oder lauter Alarm), auch als **Widget** auf dem Startbildschirm.

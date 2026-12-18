@@ -53,6 +53,8 @@ class ModulesViewModel @Inject constructor(
     private fun <T> flow(type: String, ser: KSerializer<T>) = sync.observe(type, ser).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val recipes = flow(RecordTypes.RECIPE, RecipeData.serializer())
+    /** Offene Einkaufsliste (für „steht schon drauf“ bei den Rezept-Zutaten). */
+    val shopping = flow(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer())
     val meals = flow(RecordTypes.MEAL, MealData.serializer())
     val mealWishes = flow(RecordTypes.MEAL_WISH, MealWishData.serializer())
     val timetables = flow(RecordTypes.TIMETABLE, TimetableData.serializer())

@@ -128,14 +128,15 @@ class AppUpdater @Inject constructor(
     private fun notify(info: AppUpdateInfo) {
         val open = PendingIntent.getActivity(
             context, 4900,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(Intent.ACTION_VIEW, Uri.parse("familyplaner://open/update/${info.versionCode}"), context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(context, Notifications.CHANNEL_SYSTEM)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Neue Familyplaner-Version ${info.versionName}")
-            .setContentText(info.notes.ifBlank { "Auf „Heute“ oder unter „Mehr“ herunterladen und installieren." })
-            .setStyle(NotificationCompat.BigTextStyle().bigText((info.notes + "\nAuf „Heute“ oder unter „Mehr“ herunterladen und installieren.").trim()))
+            .setContentText(info.notes.ifBlank { "Antippen, dann unter „Mehr“ herunterladen und installieren." })
+            .setStyle(NotificationCompat.BigTextStyle().bigText((info.notes + "\nAntippen, dann unter „Mehr“ herunterladen und installieren.").trim()))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

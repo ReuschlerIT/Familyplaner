@@ -1,5 +1,6 @@
 package de.reuschlerit.familyplaner.ui.screens
 
+import de.reuschlerit.familyplaner.ui.theme.styleOf
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -131,9 +132,10 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             val mods = catalog.arrange(catalog.visible({ vm.canSee(it) }, vm.isParent, includeTabs = false), design.tileOrder, design.groupTiles)
             MenuSection("Alle Bereiche")
             Box(Modifier.padding(horizontal = 16.dp)) {
-                de.reuschlerit.familyplaner.ui.home.ModuleSections(mods, design.tiles, grouped = design.groupTiles, wide = design.wideTiles) { m -> nav.navigate(m.route) }
+                de.reuschlerit.familyplaner.ui.home.ModuleSections(mods, { k -> design.styleOf(k).let { st -> if (st == de.reuschlerit.familyplaner.ui.theme.TileStyle.DETAIL) de.reuschlerit.familyplaner.ui.theme.TileStyle.WIDE else st } },
+                    grouped = design.groupTiles, iconColumns = design.iconColumns) { m -> nav.navigate(m.route) }
             }
-            Text("Reihenfolge, Farben und Kachel- oder Listenansicht: unten unter „Kacheln anordnen“ und „Design“.",
+            Text("Reihenfolge, Farben und Darstellung (Symbol, Liste, Kachel …): unten unter „Kacheln anordnen“ und „Design“.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         item {

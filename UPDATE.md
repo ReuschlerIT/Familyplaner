@@ -1,3 +1,36 @@
+# Update: Version 0.14.0
+
+Datum: 18. Dezember 2026 · Startseite frei gestalten, Zutaten auswählen, Rezept aus dem Essensplan, Push bei neuer Version
+
+## Deutsch
+
+### Neu
+- **Startseite:** Bereiche standardmäßig als kleine Symbol-Kacheln (wie „Zuletzt geöffnet“). Je Kachel wählbar: Nur Symbol, Liste, Kachel, Breit oder Mit Inhalt; Symbole je Zeile 3 bis 6; Reihenfolge, Farben und Ausblenden wie bisher.
+- **Rezept → Einkaufsliste:** Zutaten per Häkchen auswählen; was schon auf der Liste steht, ist nicht angehakt.
+- **Essensplan:** Gerichte aus einem Rezept haben ein Buch-Symbol und den Knopf „Rezept öffnen“.
+- **Push bei neuer Version:** Benachrichtigung auf allen Handys mit älterer App, sobald eine neue Version auf dem Server liegt.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden (neu: Update-Meldung einmal je Version, nicht für ältere Versionen). Nicht auf einem echten Handy getestet.
+
+## English
+
+Version 0.14.0 (18 December 2026):
+- Home screen: areas shown as small icon tiles by default; per tile choose icon, list, tile, wide or with content.
+- Pick recipe ingredients with checkboxes before adding them to the shopping list.
+- Meal plan: open the linked recipe directly.
+- Push notification when a new app version is available on the server.
+
+## Français
+
+Version 0.14.0 (18 décembre 2026) :
+- Écran d’accueil : petites icônes par défaut ; pour chaque tuile, au choix icône, liste, tuile, large ou avec contenu.
+- Choisir les ingrédients d’une recette par cases à cocher avant de les ajouter à la liste de courses.
+- Menu de la semaine : ouvrir directement la recette liée.
+- Notification push lorsqu’une nouvelle version de l’application est disponible.
+
+---
+
 # Update: Version 0.13.3
 
 Datum: 18. Dezember 2026 · Mitglied erneut einladen – gleiche ID, alles bleibt erhalten

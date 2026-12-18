@@ -49,6 +49,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val calls = CallService(family, notifications, clock, config.turnSecret, config.turnUrls, config.stunUrls)
     val extras = ExtrasService(db, family, sync, notifications, clock, config.homeAssistantUrl, config.homeAssistantToken)
     val updates = UpdateService(config.dataDir)
+    val appUpdateNotifier by lazy { AppUpdateNotifier(db, family, notifications, updates) }
     val living = LivingService(db, family, sync, notifications, extras, updates, config, clock).also { l ->
         val url = LivingService.repoInfoUrl(config.updateCheckUrl)
         if (url != null) l.latestInfo = { LivingService.fetchInfo(url) }
@@ -80,6 +81,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
             runCatching { extras.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung 0.9.0 fehlgeschlagen", it) }
             runCatching { living.monitor() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Prüfung 0.10.0 fehlgeschlagen", it) }
             runCatching { purge.runPending() }
+            runCatching { appUpdateNotifier.check() }.onFailure { org.slf4j.LoggerFactory.getLogger("Monitor").warn("Update-Meldung fehlgeschlagen", it) }
         }
     }
 

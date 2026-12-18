@@ -361,8 +361,8 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Unten** sind die Hauptbereiche: Heute, Kalender, Aufgaben, Karte, Chat und **Mehr**. Unter „Mehr“ liegen alle Module und Einstellungen.
 - **Startseite:** Oben stehen Datum, Begrüßung, Aktualisieren, Benachrichtigungen und dein Profilbild, darunter die Familie. Es folgt die Wetter-Kachel mit animiertem Himmel (Sonne, Wolken, Regen, Schnee, Gewitter, nachts Mond und Sterne), Temperatur, Kleidungstipp und 6-Tage-Vorschau. Darunter liegen alle Bereiche als Kacheln. Die Animation läuft auch, wenn am Handy „Animationen entfernen“ aktiv ist; abschalten kannst du sie unter *Mehr → Design*.
 - **Kalender:** Oben wählst du die Ansicht **Monat**, **Woche**, **Tag** oder **Liste**. Die Woche beginnt am Montag, im Monat stehen die Kalenderwochen links. Mit den Pfeilen oder durch Wischen nach links/rechts blätterst du. In der Wochenansicht öffnet ein Tipp auf den Tag die Tagesansicht mit Zeitleiste. Die Farbe eines Termins ist die Farbe des Familienmitglieds. Die App merkt sich die zuletzt gewählte Ansicht.
-- **Design** (*Mehr → Design*, gilt nur für dieses Handy): Hell, Dunkel oder wie das Handy, Akzentfarbe, Farben vom Hintergrundbild (ab Android 12), Schriftgröße, Ecken und ob die Bereiche als **Kacheln** oder als **Liste** erscheinen. „Zurücksetzen“ stellt das helle Standard-Design wieder her.
-- **Kacheln anpassen** (Startseite unten oder *Mehr → Design*): Am Griff ⠿ ziehen verschiebt eine Kachel. Über das Symbol rechts wählst du je Kachel **Klein** (zwei nebeneinander), **Breit** (ganze Zeile) oder **Mit Inhalt** (ganze Zeile mit Inhalt: heutige Termine, offene Aufgaben, Einkaufsliste, Chats, Countdowns, Essen heute, Fahrten, Geburtstage). Das Auge blendet eine Kachel auf der Startseite aus, unter „Mehr“ bleibt sie erreichbar. „Nach Themen gruppieren“ aus erlaubt eine völlig freie Reihenfolge. „Standard“ stellt die ursprüngliche Anordnung wieder her.
+- **Design** (*Mehr → Design*, gilt nur für dieses Handy): Hell, Dunkel oder wie das Handy, Akzentfarbe, Farben vom Hintergrundbild (ab Android 12), Schriftgröße, Ecken und ob die Bereiche als **Symbole** (Standard ab 0.14.0), **Liste** oder **Kacheln** erscheinen. „Zurücksetzen“ stellt das helle Standard-Design wieder her.
+- **Kacheln anpassen** (Startseite unten oder *Mehr → Design*): Am Griff ⠿ ziehen verschiebt eine Kachel. Oben stellst du **alle Kacheln** auf eine Darstellung und wählst, wie viele Symbole in einer Zeile stehen (3 bis 6). Über das Symbol rechts wählst du je Kachel **Nur Symbol** (klein mit Namen, wie unter „Zuletzt geöffnet“), **Liste** (Zeile mit kurzer Info), **Kachel** (zwei nebeneinander), **Breit** (ganze Zeile) oder **Mit Inhalt** (ganze Zeile mit Inhalt: heutige Termine, offene Aufgaben, Einkaufsliste, Chats, Countdowns, Essen heute, Fahrten, Geburtstage). Das Auge blendet eine Kachel auf der Startseite aus, unter „Mehr“ bleibt sie erreichbar. „Nach Themen gruppieren“ aus erlaubt eine völlig freie Reihenfolge. „Standard“ stellt die ursprüngliche Anordnung wieder her.
 - **Farbige Kacheln:** Die Kacheln sind hell eingefärbt, passend zur Farbe ihres Symbols. Unter *Kacheln anpassen* wählst du über die Palette je Kachel eine andere Pastellfarbe, „Ohne“ (weiß) oder „Automatisch“. Der Schalter „Farbige Kacheln“ schaltet alle Farben ab.
 - **Schnell-Status:** Oben auf der Startseite setzt ein Tipp z. B. „ist auf dem Heimweg“. Über „Status setzen“ gibt es weitere Vorschläge oder einen eigenen Text. Die Familie sieht den Status, Kinder unter „Wo ist …?“. Er läuft nach einigen Stunden ab, eigene Texte am Ende des Tages.
 - **Benachrichtigungsverlauf leeren:** in der Benachrichtigungszentrale oben rechts das Besen-Symbol. Löscht nur deine eigenen Benachrichtigungen, auf all deinen Geräten.
@@ -398,7 +398,20 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.13.3
+### 4.3 Neu in Version 0.8.0 bis 0.14.0
+
+**Startseite frei gestalten, Zutaten auswählen, Rezept aus dem Essensplan, Push bei neuer Version (0.14.0)**
+
+- **Startseite:** Alle Bereiche erscheinen jetzt standardmäßig als kleine **Symbol-Kacheln** mit Namen, wie unter *Mehr → Zuletzt geöffnet*. Das gilt auch für *Mehr → Alle Bereiche*.
+- **Eigene Anordnung:** *Kacheln anordnen und Darstellung wählen* (unten auf der Startseite) bzw. *Mehr → Design → Kacheln anpassen*:
+  - Reihenfolge per Ziehen am Griff ⠿, Kacheln ausblenden, eigene Farbe je Kachel;
+  - **Alle Kacheln als:** Nur Symbol, Liste, Kachel, Breit oder Mit Inhalt;
+  - je Kachel eine eigene Darstellung, z. B. Kalender und Aufgaben *Mit Inhalt*, alles andere als Symbol;
+  - **Symbole je Zeile:** 3 bis 6.
+- Die Einstellung gilt nur für dieses Handy. *Standard* stellt alles auf Symbole zurück. Wer vorher breite Kacheln oder Kacheln mit Inhalt hatte, sieht nach dem Update erst einmal Symbole und kann sie wieder einstellen.
+- **Zutaten auf die Einkaufsliste:** Im Rezept *Zutaten auf die Einkaufsliste …* öffnet eine Liste mit Häkchen. Nur die angehakten Zutaten kommen auf die Liste. Was schon offen auf der Einkaufsliste steht, ist anfangs nicht angehakt („steht schon auf der Liste“). *Alle* und *Keine* setzen alle Häkchen auf einmal.
+- **Rezept aus dem Essensplan öffnen:** Gerichte aus einem Rezept tragen im Wochenplan ein kleines Buch-Symbol. Antippen → **Rezept öffnen** zeigt das Rezept mit Zutaten und Zubereitung. Das geht auch für Kinder, die den Plan nur ansehen dürfen.
+- **Push bei neuer Version:** Sobald nach `sudo familyplaner-update` eine neuere App auf dem Server liegt, bekommt jedes Handy eine Benachrichtigung „Neue Familyplaner-Version …“. Nur Handys mit älterer App zeigen sie an, einmal je Version. Antippen öffnet *Mehr* mit dem Knopf zum Herunterladen. Abschaltbar unter *Benachrichtigungen → System → Neue App-Version zum Herunterladen*.
 
 **Mitglied erneut einladen – gleiche ID, alles bleibt (0.13.3)**
 
@@ -1032,6 +1045,8 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Keine Benachrichtigung „Neue Familyplaner-Version“ | Kommt erst ab 0.14.0 und nur, wenn die App auf dem Handy älter ist als die auf dem Server. ntfy muss eingerichtet sein (Startseite zeigt sonst „Push fehlt“). Unter *Benachrichtigungen → System* prüfen, ob „Neue App-Version“ an ist. |
+| Startseite zeigt nach dem Update nur noch kleine Symbole | Neuer Standard ab 0.14.0. *Kacheln anordnen und Darstellung wählen* → „Alle Kacheln als“ bzw. je Kachel die alte Darstellung (Kachel, Breit, Mit Inhalt) wählen. |
 | Kind hat ein neues Handy und soll sein bisheriges Konto behalten | *Familienmitglieder* → QR-Symbol **Erneut einladen** (Bisherige Geräte abmelden an) → am neuen Handy mit dem Code beitreten, Namen leer lassen. |
 | Erneute Einladung: „Einladung ungültig“ | Code schon benutzt, widerrufen oder abgelaufen, oder das Mitglied wurde inzwischen endgültig gelöscht (`--daten-loeschen`). Neuen Code erzeugen. |
 | Kindgerät ist nach dem Öffnen des Familyplaners nicht mehr Geräteeigentümer (`dpm list-owners` leer) | Fehler bis 0.13.1. Auf 0.13.2 aktualisieren und `dpm set-device-owner` erneut ausführen (siehe Kindergeraete.md, D.4). |
@@ -1052,6 +1067,15 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.14.0)
+
+- Die Darstellung der Startseite wird je Handy gespeichert, nicht im Konto. Auf einem zweiten Gerät muss man sie erneut einstellen.
+- Kinder mit einer Eltern-Vorgabe für „Heute“ bekommen Reihenfolge und Auswahl von den Eltern, die Darstellung (Symbol, Liste …) richtet sich nach dem Kinderhandy selbst.
+- Die Push-Meldung zur neuen Version kommt nur auf Handys an, die per ntfy erreichbar sind oder den Familyplaner gerade offen haben. Ohne Push erscheint der Hinweis wie bisher beim nächsten Öffnen der App.
+- Zutaten werden beim Abgleich mit der Einkaufsliste nur über den Namen erkannt („Milch“ ≠ „Vollmilch“).
+- Handys mit App bis 0.13.3 zeigen die Update-Meldung als normale System-Benachrichtigung; abschalten lässt sie sich erst ab 0.14.0.
+- In der Benachrichtigungsliste trägt die Update-Meldung das allgemeine Glocken-Symbol.
 
 ### Bekannte Einschränkungen (Version 0.13.3)
 

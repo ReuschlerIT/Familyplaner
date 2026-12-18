@@ -180,4 +180,29 @@ class FormerMembersTest {
         assertEquals(TimetableData.idFor(new), MemberTransfer.rekey(RecordTypes.TIMETABLE, TimetableData.idFor(old), null, old, new))
         assertNull(MemberTransfer.rekey(RecordTypes.TIMETABLE, UUID.randomUUID().toString(), null, old, new))
     }
+
+    /** 0.14.0: Neue APK auf dem Server → alle Mitglieder bekommen einmal je Version eine Benachrichtigung. */
+    @Test
+    fun appUpdatePush() = withFamily { c ->
+        assertEquals(0, c.services.appUpdateNotifier.check(), "ohne APK keine Meldung")
+        val dir = java.io.File(c.services.config.dataDir, "apk").apply { mkdirs() }
+        java.io.File(dir, "app.apk").writeBytes(ByteArray(10) { 1 })
+        fun info(code: Int, name: String) = java.io.File(dir, "info.json").writeText(
+            FamilyJson.encodeToString(AppUpdateInfo.serializer(), AppUpdateInfo(name, code, "Neue Startseite")))
+        info(40, "0.14.0")
+        assertEquals(3, c.services.appUpdateNotifier.check(), "Papa, Lena und Max")
+        assertEquals(0, c.services.appUpdateNotifier.check(), "nur einmal je Version")
+        val inbox = c.client.get("$base/notifications") { bearerAuth(c.lena.accessToken) }.body<NotificationList>()
+        // Auf der Leitung als TEST, damit ältere Apps die Liste weiter lesen können
+        val n = inbox.items.single { it.deepLink.startsWith("familyplaner://open/update/") }
+        assertEquals(NotificationKind.TEST, n.kind)
+        assertEquals("Neue Familyplaner-Version 0.14.0", n.title)
+        assertTrue(n.text.startsWith("Neue Startseite"))
+        assertEquals("familyplaner://open/update/40", n.deepLink)
+        info(39, "0.13.9")
+        assertEquals(0, c.services.appUpdateNotifier.check(), "ältere Version: keine Meldung")
+        info(41, "0.14.1")
+        assertEquals(3, c.services.appUpdateNotifier.check())
+    }
+
 }

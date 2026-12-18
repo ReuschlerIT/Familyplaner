@@ -1,5 +1,6 @@
 package de.reuschlerit.familyplaner.ui.screens
 
+import de.reuschlerit.familyplaner.ui.theme.styleOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -239,11 +240,11 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
             val mods = catalog.arrange(catalog.visible({ vm.canSee(it) }, vm.isParent), tileOrder, grouped)
                 .filter { it.key !in hiddenTiles }
             de.reuschlerit.familyplaner.ui.home.ModuleSections(
-                mods, design.tiles, subtitles, mapOf("chat" to chatUnread),
-                grouped = grouped, wide = design.wideTiles, detail = design.detailTiles, content = content,
+                mods, { k -> design.styleOf(k) }, subtitles, mapOf("chat" to chatUnread),
+                grouped = grouped, iconColumns = design.iconColumns, content = content,
             ) { m -> if (m.tab) nav.navigateTab(m.route) else nav.navigate(m.route) }
             if (layout?.locked != true) TextButton(onClick = { nav.navigate("tiles-edit") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Icon(Icons.Default.Dashboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Kacheln anpassen")
+                Icon(Icons.Default.Dashboard, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Kacheln anordnen und Darstellung wählen")
             }
         }
     }

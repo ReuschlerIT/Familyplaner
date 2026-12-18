@@ -26,6 +26,8 @@ import de.reuschlerit.familyplaner.ui.FamilyViewModel
 import de.reuschlerit.familyplaner.ui.screens.SubScaffold
 import de.reuschlerit.familyplaner.ui.theme.DesignStore
 import de.reuschlerit.familyplaner.ui.theme.isAppDark
+import de.reuschlerit.familyplaner.ui.theme.TileStyle
+import de.reuschlerit.familyplaner.ui.theme.styleOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +35,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 
-/** Kacheln der Startseite anordnen: ziehen, Breite wählen, ausblenden. */
+/** Kacheln der Startseite anordnen: ziehen, Darstellung wählen (Symbol, Liste, Kachel, breit, mit Inhalt), ausblenden. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
     val s by DesignStore.settings.collectAsState()
@@ -57,14 +60,27 @@ fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
     SubScaffold("Kacheln anpassen", nav, actions = {
         TextButton(onClick = {
             DesignStore.update { it.copy(tileOrder = emptyList(), hiddenTiles = emptySet(), wideTiles = emptySet(), groupTiles = true,
-                detailTiles = de.reuschlerit.familyplaner.ui.theme.DEFAULT_DETAIL_TILES) }
+                detailTiles = de.reuschlerit.familyplaner.ui.theme.DEFAULT_DETAIL_TILES, tileStyle = TileStyle.ICON, tileStyles = emptyMap(), iconColumns = 4) }
             order = ModuleCatalog.arrange(visible, emptyList(), true).map { it.key }
         }) { Text("Standard") }
     }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState(), enabled = dragKey == null).padding(horizontal = 16.dp)) {
-            Text("Am Griff ⠿ ziehen zum Verschieben. Über das Symbol rechts wählst du je Kachel: klein (zwei nebeneinander), breit oder mit Inhalt (z. B. die heutigen Termine). " +
-                "Ausgeblendete Kacheln findest du weiter unter „Mehr“.",
+            Text("Am Griff ⠿ ziehen zum Verschieben. Über das Symbol rechts wählst du je Kachel die Darstellung: nur Symbol, Liste, Kachel, breit oder mit Inhalt " +
+                "(z. B. die heutigen Termine). Ausgeblendete Kacheln findest du weiter unter „Mehr“.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Alle Kacheln als", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TileStyle.entries.forEach { st ->
+                    FilterChip(s.tileStyle == st && s.tileStyles.isEmpty(), { DesignStore.update { it.copy(tileStyle = st, tileStyles = emptyMap()) } },
+                        label = { Text(st.label) }, leadingIcon = { Icon(styleIcon(st), null, Modifier.size(18.dp)) })
+                }
+            }
+            if (s.tileStyles.isNotEmpty()) Text("${s.tileStyles.size} Kachel(n) weichen ab. Ein Tipp oben stellt alle gleich.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Symbole je Zeile", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                (3..6).forEach { n -> FilterChip(s.iconColumns == n, { DesignStore.update { it.copy(iconColumns = n) } }, label = { Text("$n") }) }
+            }
             ListItem(
                 headlineContent = { Text("Nach Themen gruppieren") },
                 supportingContent = { Text(if (s.groupTiles) "Verschieben innerhalb eines Themas" else "Völlig freie Reihenfolge") },
@@ -87,8 +103,7 @@ fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
                 }
                 key(key) {
                 val hidden = key in s.hiddenTiles
-                val wide = key in s.wideTiles
-                val detail = key in s.detailTiles
+                val style = s.styleOf(key)
                 var menu by remember { mutableStateOf(false) }
                 var colorDialog by remember { mutableStateOf(false) }
                 val dragging = dragKey == key
@@ -123,33 +138,21 @@ fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(m.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (hidden) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface)
-                        Text(if (hidden) "Ausgeblendet" else if (detail) "Mit Inhalt" else if (wide) "Breit" else "Klein", style = MaterialTheme.typography.bodySmall,
+                        Text(if (hidden) "Ausgeblendet" else style.label + if (key in s.tileStyles) "" else " (Standard)", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Box {
-                        IconButton(onClick = { menu = true }) {
-                            Icon(when { detail -> Icons.Default.ViewAgenda; wide -> Icons.Default.ViewStream; else -> Icons.Default.GridView }, "Darstellung",
-                                tint = MaterialTheme.colorScheme.primary)
-                        }
+                        IconButton(onClick = { menu = true }) { Icon(styleIcon(style), "Darstellung", tint = MaterialTheme.colorScheme.primary) }
                         DropdownMenu(menu, { menu = false }) {
-                            listOf(
-                                Triple("Klein", "Halbe Breite, zwei nebeneinander", Icons.Default.GridView),
-                                Triple("Breit", "Ganze Zeile, kurze Info", Icons.Default.ViewStream),
-                                Triple("Mit Inhalt", "Ganze Zeile mit Terminen, Aufgaben …", Icons.Default.ViewAgenda),
-                            ).forEachIndexed { i, (label, hint, icon) ->
-                                val sel = i == (if (detail) 2 else if (wide) 1 else 0)
+                            TileStyle.entries.forEach { st ->
+                                val sel = st == style
                                 DropdownMenuItem(
-                                    text = { Column { Text(label, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal); Text(hint, style = MaterialTheme.typography.bodySmall) } },
-                                    leadingIcon = { Icon(icon, null) },
+                                    text = { Column { Text(st.label, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal); Text(st.hint, style = MaterialTheme.typography.bodySmall) } },
+                                    leadingIcon = { Icon(styleIcon(st), null) },
                                     trailingIcon = { if (sel) Icon(Icons.Default.Check, null) },
                                     onClick = {
                                         menu = false
-                                        DesignStore.update {
-                                            it.copy(
-                                                wideTiles = if (i == 1) it.wideTiles + key else it.wideTiles - key,
-                                                detailTiles = if (i == 2) it.detailTiles + key else it.detailTiles - key,
-                                            )
-                                        }
+                                        DesignStore.update { it.copy(tileStyles = if (st == it.tileStyle) it.tileStyles - key else it.tileStyles + (key to st)) }
                                     },
                                 )
                             }
@@ -174,6 +177,14 @@ fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
     }
 }
 
+
+private fun styleIcon(st: TileStyle) = when (st) {
+    TileStyle.ICON -> Icons.Default.Apps
+    TileStyle.LIST -> Icons.Default.ViewList
+    TileStyle.SMALL -> Icons.Default.GridView
+    TileStyle.WIDE -> Icons.Default.ViewStream
+    TileStyle.DETAIL -> Icons.Default.ViewAgenda
+}
 
 /** Farbwahl für eine Kachel: Automatisch (Symbolfarbe), Ohne Farbe oder eine der Grundfarben (als Pastell). */
 @OptIn(ExperimentalLayoutApi::class)

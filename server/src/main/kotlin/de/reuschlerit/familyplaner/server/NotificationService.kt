@@ -181,7 +181,10 @@ class NotificationService(
 
     private fun ResultRow.toDto() = NotificationDto(
         id = this[NotificationsTable.id],
-        kind = runCatching { NotificationKind.valueOf(this[NotificationsTable.kind]) }.getOrDefault(NotificationKind.TEST),
+        // APP_UPDATE geht als TEST hinaus: Apps bis 0.13.3 kennen die Art nicht und könnten sonst die ganze Liste
+        // nicht lesen. Sie zeigen die Meldung dann ganz normal an; neuere Apps erkennen sie am Deep-Link.
+        kind = runCatching { NotificationKind.valueOf(this[NotificationsTable.kind]) }.getOrDefault(NotificationKind.TEST)
+            .let { if (it == NotificationKind.APP_UPDATE) NotificationKind.TEST else it },
         title = this[NotificationsTable.title],
         text = this[NotificationsTable.body],
         deepLink = this[NotificationsTable.deepLink],
