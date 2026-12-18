@@ -1,3 +1,28 @@
+# Update: Version 0.12.2
+
+Datum: 18. Dezember 2026 · App-Anrufe erscheinen auch auf der Smartwatch
+
+## Deutsch
+
+### Neu
+- Eingehende App-Anrufe werden jetzt an verbundene Uhren gemeldet (z. B. Amazfit über Zepp): „📞 Anruf von …“. Bisher kam nichts an, weil Uhren-Apps dauerhafte Anruf-Benachrichtigungen nicht weiterleiten.
+- Am Handy ist die zusätzliche Meldung still; sie verschwindet beim Annehmen, Ablehnen oder Auflegen.
+
+### Getestet
+- App gebaut, automatische Tests bestanden. Nicht getestet: Anzeige an einer echten Uhr.
+
+## English
+
+Version 0.12.2 (18 December 2026):
+- Incoming app calls now also reach connected smartwatches (e.g. Amazfit via Zepp) as a notification “📞 Call from …”. Watch apps don't forward ongoing call notifications, so an extra, silent-on-phone notification is posted.
+
+## Français
+
+Version 0.12.2 (18 décembre 2026) :
+- Les appels de l'application sont désormais aussi signalés aux montres connectées (p. ex. Amazfit via Zepp) : « 📞 Appel de … ». Les applications de montre ne transmettent pas les notifications d'appel permanentes ; une notification supplémentaire, silencieuse sur le téléphone, est donc envoyée.
+
+---
+
 # Update: Version 0.12.1
 
 Datum: 18. Dezember 2026 · Profilbilder am Web-Infoscreen wieder scharf

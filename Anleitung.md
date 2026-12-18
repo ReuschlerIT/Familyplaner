@@ -397,7 +397,14 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.12.1
+### 4.3 Neu in Version 0.8.0 bis 0.12.2
+
+**App-Anrufe an der Smartwatch (0.12.2)**
+
+- Eingehende App-Anrufe erscheinen jetzt auch auf verbundenen Uhren (z. B. Amazfit über die Zepp-App, Galaxy Watch, Huawei/Honor). Die Uhr zeigt **„📞 Anruf von …“** wie eine Nachricht und vibriert so, wie sie es bei Nachrichten tut.
+- Grund: Uhren-Apps leiten die dauerhafte Anruf-Benachrichtigung von Apps nicht weiter. Der Familyplaner schickt deshalb zusätzlich eine normale, am Handy stille Benachrichtigung. Sie verschwindet beim Annehmen, Ablehnen oder Auflegen.
+- Annehmen geht nur am Handy. Auf Uhren, die Knöpfe aus Benachrichtigungen zeigen (z. B. Wear OS), gibt es *Ablehnen*.
+- In der Uhren-App muss der **Familyplaner für Benachrichtigungen freigegeben** sein (Zepp: *Profil → Gerät → Benachrichtigungen → App-Benachrichtigungen*). Abschalten lässt sich das am Handy unter *Einstellungen → Apps → Familyplaner → Benachrichtigungen → „App-Anrufe an der Smartwatch“*.
 
 **Korrektur (0.12.1)**
 
@@ -950,6 +957,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| App-Anruf kommt nicht an der Uhr an | Ab 0.12.2 kommt eine eigene Benachrichtigung. In der Uhren-App (z. B. Zepp → *App-Benachrichtigungen*) den Familyplaner einschalten und am Handy den Kanal *App-Anrufe an der Smartwatch* nicht abschalten. Bei Zepp außerdem prüfen, ob „Nur bei gesperrtem Handy“/„Bei Bildschirm an nicht senden“ aktiv ist. |
 | Profilbilder am Web-Infoscreen verschwommen | Ab 0.12.1 behoben. Server aktualisieren (`sudo familyplaner-update`) und die Seite im Browser mit F5 neu laden. |
 | Ticket-Code wird nicht erkannt | Screenshot nur vom Code machen oder näher heranzoomen, PDF direkt auswählen statt Foto vom Bildschirm. Ohne erkannten Code wird das Bild selbst als Ticket gezeigt. |
 | Kind sieht sein Ticket nicht | Im Ticket bei *Für wen?* das Kind wählen und prüfen, ob das Kind das Recht *Karten & Codes* (Lesen) hat. Danach in der Kinder-App kurz aktualisieren. |
@@ -958,6 +966,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.12.2)
+
+- Die Uhr zeigt App-Anrufe als Benachrichtigung, nicht mit dem eigenen Anrufbildschirm der Uhr. Den Anrufbildschirm (Annehmen/Ablehnen, Klingeln) zeigen Uhren wie Amazfit/Zepp nur für echte Telefonanrufe über die SIM-Karte; Apps können sich dort nicht als Telefonanruf melden.
+- Viele Uhren-Apps senden nichts an die Uhr, solange das Handy entsperrt und in Benutzung ist (Einstellung in der Uhren-App).
 
 ### Bekannte Einschränkungen (Version 0.12.0)
 

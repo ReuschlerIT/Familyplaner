@@ -19,8 +19,11 @@ object CallNotifier {
     const val CHANNEL_INCOMING = "calls_ringing"
     private const val CHANNEL_INCOMING_OLD = "calls_incoming"
     const val CHANNEL_ONGOING = "calls_ongoing"
+    /** Normale (nicht dauerhafte) Benachrichtigung für Smartwatches (0.12.2). */
+    const val CHANNEL_WATCH = "calls_watch"
     const val ID_INCOMING = 4801
     const val ID_ONGOING = 4802
+    const val ID_WATCH = 4803
 
     /** „Bitte nicht stören“ ist an und der Anruf-Kanal darf es nicht übergehen: Anrufe bleiben stumm und unsichtbar. */
     fun blockedByDnd(context: Context): Boolean {
@@ -59,6 +62,37 @@ object CallNotifier {
             description = "Wird angezeigt, solange ein Gespräch läuft"
             setSound(null, null)
         })
+        // Smartwatch-Apps (z. B. Zepp, Galaxy Wearable, Huawei Health) leiten dauerhafte Anruf-Benachrichtigungen
+        // meist nicht weiter. Diese normale Benachrichtigung erreicht die Uhr; am Handy ist sie still.
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_WATCH, "App-Anrufe an der Smartwatch", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Meldet eingehende App-Anrufe auch an verbundene Uhren. Am Handy still – dort klingelt der Anrufbildschirm."
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+        })
+    }
+
+    /**
+     * Zusätzliche, normale Benachrichtigung für die Uhr: nicht dauerhaft, kein CallStyle, ohne Vollbild –
+     * so behandeln Uhren-Apps sie wie eine Nachricht und zeigen sie an. Wird beim Annehmen, Ablehnen oder Ende entfernt.
+     */
+    private fun showWatch(context: Context, callId: String, name: String, avatar: Bitmap?, show: PendingIntent, decline: PendingIntent) {
+        val n = NotificationCompat.Builder(context, CHANNEL_WATCH)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("📞 Anruf von $name")
+            .setContentText("Familyplaner-Anruf – am Handy annehmen")
+            .setLargeIcon(avatar)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(show)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setGroup("calls_watch")
+            .setTimeoutAfter(Calls.RING_TIMEOUT_MS)
+            .addAction(0, "Ablehnen", decline)
+            .build()
+        runCatching { context.getSystemService(NotificationManager::class.java).notify(ID_WATCH, n) }
     }
 
     private var last: Triple<String, String, Bitmap?>? = null
@@ -92,6 +126,8 @@ object CallNotifier {
                     .addAction(0, "Ablehnen", decline).addAction(0, "Annehmen", answer).setTimeoutAfter(Calls.RING_TIMEOUT_MS).build()
             }
         runCatching { context.getSystemService(NotificationManager::class.java).notify(ID_INCOMING, n) }
+        // Nur beim ersten Klingeln (nicht beim Wiederherstellen nach Verlassen des Anrufbildschirms)
+        if (openScreen) showWatch(context, callId, name, avatar, show, decline)
         // Anrufbildschirm direkt öffnen, wo Android das erlaubt (App offen oder „Über anderen Apps einblenden“).
         // Sonst übernimmt das die Vollbild-Benachrichtigung (gesperrtes Handy) bzw. die Klingel-Benachrichtigung.
         if (openScreen && canOpenDirectly(context)) runCatching { context.startActivity(CallActivity.showIntent(context, callId)) }
@@ -127,6 +163,8 @@ object CallNotifier {
 
     fun cancelIncoming(context: Context) {
         last = null
-        context.getSystemService(NotificationManager::class.java).cancel(ID_INCOMING)
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.cancel(ID_INCOMING)
+        nm.cancel(ID_WATCH)
     }
 }
