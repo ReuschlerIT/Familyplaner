@@ -247,6 +247,12 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 
 ---
 
+### Apps bleiben trotz Freigabe gesperrt (behoben in 0.14.4)
+
+- Bis 0.14.3 konnten angehaltene Apps (z. B. Einstellungen) gesperrt bleiben, obwohl sie freigegeben oder per Eltern-PIN entsperrt waren – erkennbar an „App nicht verfügbar“ und grauem Symbol.
+- Ab 0.14.4 gibt der Familyplaner sie automatisch frei. Prüfen per adb, z. B. für die Einstellungen: `adb shell dumpsys package com.android.settings | grep "User 0:"` – maßgeblich ist die **erste** Zeile (`suspended=false` = frei). Weitere Zeilen mit `suspended=true` gehören bei vorinstallierten Apps zur ausgeblendeten Werkskopie und sind ohne Bedeutung.
+- Was der Kinderschutz anhält oder freigibt, steht im Log: `adb logcat -s FPGuard`.
+
 ### App „Gesperrt mit PIN“ (ab 0.14.3)
 
 - Eltern-App → Kindergeräte → Kind → **Apps** → App antippen → **Gesperrt mit PIN**.

@@ -145,6 +145,8 @@ object GuardEngine {
     private fun exempt(pkg: String): Boolean {
         if (pkg == app.packageName || pkg == "android" || pkg == "com.android.systemui") return true
         if (pkg.endsWith(".permissioncontroller") || pkg == "com.android.emergency" || pkg.contains("emergency")) return true
+        // Push-Zustellung (ntfy/UnifiedPush) – sonst kommen Anrufe und Meldungen der Eltern nicht an
+        if (pkg == "io.heckel.ntfy") return true
         val imes = runCatching { app.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName } }.getOrDefault(emptyList())
         if (pkg in imes) return true
         return pkg == dialer()
@@ -280,42 +282,58 @@ object GuardEngine {
     /** Eigenes App-Update läuft: so lange „Keine Apps installieren“ nicht wieder setzen (siehe AppUpdater). */
     @Volatile var selfUpdateUntil = 0L
 
+
     /** Als Geräteeigentümer: gesperrte Apps anhalten, Deinstallation/Zurücksetzen verhindern. */
     private fun applyOwnerPolicies() {
         if (!isDeviceOwner()) return
+        runCatching { applyOwnerPoliciesNow() }.onFailure { android.util.Log.w("FPGuard", "Richtlinien fehlgeschlagen", it) }
+    }
+
+    private fun applyOwnerPoliciesNow() {
         val r = _rules.value
         if (r == null || !r.enabled) { clearOwnerPolicies(); return }
-        runCatching {
-            val d = dpm(); val a = admin()
-            val blocked = launchable().map { it.pkg }.filter { p -> !exempt(p) && !decide(p).allowed }.toSet()
-            val before = prefs().getStringSet("suspended", emptySet()) ?: emptySet()
-            val release = (before - blocked).toTypedArray()
-            if (release.isNotEmpty()) d.setPackagesSuspended(a, release, false)
-            if (blocked.isNotEmpty()) d.setPackagesSuspended(a, blocked.toTypedArray(), true)
-            d.setUninstallBlocked(a, app.packageName, r.blockUninstall)
-            fun restrict(key: String, on: Boolean) = if (on) d.addUserRestriction(a, key) else d.clearUserRestriction(a, key)
-            restrict(UserManager.DISALLOW_SAFE_BOOT, r.blockReset)
-            restrict(UserManager.DISALLOW_FACTORY_RESET, r.blockReset)
-            val selfUpdate = System.currentTimeMillis() < selfUpdateUntil
-            restrict(UserManager.DISALLOW_INSTALL_APPS, r.blockInstall && !selfUpdate)
-            restrict(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, r.blockInstall && !selfUpdate)
-            d.setCameraDisabled(a, r.cameraDisabled)
-            prefs().edit().putStringSet("suspended", blocked).putBoolean("ownerApplied", true).apply()
-        }
+        // 0.14.4: Jeder Schritt einzeln abgesichert und die Liste sofort gemerkt. Vorher brach setCameraDisabled
+        // (fehlende Richtlinie „disable-camera“) alles ab, die Liste wurde nie gespeichert und angehaltene Apps
+        // (z. B. Einstellungen) blieben trotz Freigabe oder Eltern-PIN dauerhaft gesperrt.
+        val d = dpm(); val a = admin()
+        val apps = runCatching { launchable().map { it.pkg } }.getOrDefault(emptyList())
+        val blocked = apps.filter { p -> !exempt(p) && !decide(p).allowed }.toSet()
+        val before = prefs().getStringSet("suspended", emptySet()) ?: emptySet()
+        // Auch Apps freigeben, die angehalten sind, ohne in der Liste zu stehen (Altlast aus 0.13.0–0.14.3)
+        val stale = apps.filter { it !in blocked && runCatching { d.isPackageSuspended(a, it) }.getOrDefault(false) }
+        val release = ((before - blocked) + stale).toTypedArray()
+        prefs().edit().putStringSet("suspended", blocked).putBoolean("ownerApplied", true).apply()
+        if (release.isNotEmpty()) runCatching { d.setPackagesSuspended(a, release, false) }
+            .onSuccess { android.util.Log.i("FPGuard", "freigegeben ${release.toList()}, nicht möglich ${it?.toList()}") }
+            .onFailure { android.util.Log.w("FPGuard", "Freigabe fehlgeschlagen", it) }
+        if (blocked.isNotEmpty()) runCatching { d.setPackagesSuspended(a, blocked.toTypedArray(), true) }
+            .onFailure { android.util.Log.w("FPGuard", "Sperren fehlgeschlagen", it) }
+        if (release.isNotEmpty() || blocked != before) android.util.Log.i("FPGuard", "Apps ${apps.size}, gesperrt $blocked, Altlast $stale")
+        runCatching { d.setUninstallBlocked(a, app.packageName, r.blockUninstall) }
+        fun restrict(key: String, on: Boolean) = runCatching { if (on) d.addUserRestriction(a, key) else d.clearUserRestriction(a, key) }
+        restrict(UserManager.DISALLOW_SAFE_BOOT, r.blockReset)
+        restrict(UserManager.DISALLOW_FACTORY_RESET, r.blockReset)
+        val selfUpdate = System.currentTimeMillis() < selfUpdateUntil
+        restrict(UserManager.DISALLOW_INSTALL_APPS, r.blockInstall && !selfUpdate)
+        restrict(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, r.blockInstall && !selfUpdate)
+        runCatching { d.setCameraDisabled(a, r.cameraDisabled) }
     }
 
     /** Nur zurücknehmen, was der Kinderschutz selbst gesetzt hat (z. B. nicht den Infoscreen-Kiosk). */
     private fun clearOwnerPolicies() {
-        if (!::app.isInitialized || !isDeviceOwner() || !prefs().getBoolean("ownerApplied", false)) return
-        runCatching {
-            val d = dpm(); val a = admin()
-            val before = prefs().getStringSet("suspended", emptySet()) ?: emptySet()
-            if (before.isNotEmpty()) d.setPackagesSuspended(a, before.toTypedArray(), false)
-            d.setUninstallBlocked(a, app.packageName, false)
-            ownerRestrictions.forEach { d.clearUserRestriction(a, it) }
-            d.setCameraDisabled(a, false)
-            prefs().edit().remove("suspended").putBoolean("ownerApplied", false).apply()
-        }
+        if (!::app.isInitialized || !isDeviceOwner()) return
+        val d = dpm(); val a = admin()
+        val before = prefs().getStringSet("suspended", emptySet()) ?: emptySet()
+        // Von dieser App angehaltene Pakete immer freigeben – auch ohne gemerkte Liste (siehe applyOwnerPolicies)
+        val stale = runCatching { launchable().map { it.pkg } }.getOrDefault(emptyList())
+            .filter { runCatching { d.isPackageSuspended(a, it) }.getOrDefault(false) }
+        val release = (before + stale).toTypedArray()
+        if (release.isNotEmpty()) runCatching { d.setPackagesSuspended(a, release, false) }
+        if (!prefs().getBoolean("ownerApplied", false)) return
+        runCatching { d.setUninstallBlocked(a, app.packageName, false) }
+        ownerRestrictions.forEach { runCatching { d.clearUserRestriction(a, it) } }
+        runCatching { d.setCameraDisabled(a, false) }
+        prefs().edit().remove("suspended").putBoolean("ownerApplied", false).apply()
     }
 
     // ---------------- Freigaben vom Kindgerät aus ----------------

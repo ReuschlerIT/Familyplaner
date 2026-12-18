@@ -1,3 +1,26 @@
+# Update: Version 0.14.4
+
+Datum: 18. Dezember 2026 · Gesperrte Apps am Kindgerät werden wieder freigegeben
+
+## Deutsch
+
+### Behoben
+- Auf Kindgeräten mit Geräteeigentümer blieben angehaltene Apps (z. B. Einstellungen) trotz Freigabe oder Eltern-PIN gesperrt. Sie werden jetzt automatisch freigegeben.
+- ntfy (Push) wird nie gesperrt.
+
+### Getestet
+- Automatische Tests bestanden; auf dem Kindgerät (moto e13) installiert und Freigabe geprüft.
+
+## English
+
+Version 0.14.4 (18 December 2026): Apps suspended by parental control on device-owner child phones (e.g. Settings) stayed blocked despite approval or parent PIN; fixed. ntfy is never blocked.
+
+## Français
+
+Version 0.14.4 (18 décembre 2026) : les applications suspendues sur l’appareil enfant (p. ex. Paramètres) restaient bloquées malgré l’autorisation ou le code PIN ; corrigé. ntfy n’est jamais bloqué.
+
+---
+
 # Update: Version 0.14.3
 
 Datum: 18. Dezember 2026 · Einheitliche Symbol-Kacheln überall, harte Bildschirmsperre
