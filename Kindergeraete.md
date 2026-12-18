@@ -252,7 +252,7 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 | Was | So geht's |
 |---|---|
 | **Von Variante 1 auf 2 wechseln** | Daten sichern, dann Teil D komplett. Die Regeln in der Eltern-App bleiben erhalten (sie hängen am Kind, nicht am Gerät). |
-| **Neues Gerät für das Kind** | Auf dem neuen Gerät als Kind anmelden und Teil C bzw. D durchgehen. Die Regeln gelten sofort. Altes Gerät abmelden: *Mehr → Angemeldete Geräte*. |
+| **Neues Gerät für das Kind** | *Mehr → Familie → Familienmitglieder* → beim Kind **Erneut einladen** (QR-Symbol, „Bisherige Geräte abmelden“ an). Auf dem neuen Gerät mit dem Code beitreten (Namen leer lassen) – das Kind behält seine ID, die Regeln gelten sofort. Dann Teil C bzw. D durchgehen. |
 | **Kinderschutz kurz pausieren** (Urlaub, Krankheit) | Eltern-App → Kind → **Mehr → Kinderschutz aktiv** aus. Keine Sperren und Limits mehr; Befehle (Ton, Nachricht, Live) gehen weiter. Wieder einschalten = alles wie vorher. Bei Variante 2 werden dabei auch alle harten Sperren und Pausen aufgehoben. |
 | **Eine Freigabe vorzeitig beenden** | Übersicht → **Freigabe beenden**. |
 | **Kinderschutz an einem Gerät ganz entfernen (Variante 1)** | Eltern-App: Kinderschutz pausieren. Am Kindgerät Bedienungshilfe, Nutzungszugriff und Geräteadministrator ausschalten. |

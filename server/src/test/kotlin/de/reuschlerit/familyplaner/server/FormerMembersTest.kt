@@ -132,6 +132,44 @@ class FormerMembersTest {
     }
 
     @Test
+    fun reinviteKeepsId() = withFamily { c ->
+        val lena = c.lena.memberId
+        val p = c.parent.accessToken
+        assertTrue(c.push(p, RecordTypes.TIMETABLE, TimetableData.serializer(), TimetableData(lena, lessons = listOf(Lesson(1, 0, "Mathe"))), TimetableData.idFor(lena)).accepted)
+        suspend fun join(req: InviteCreateRequest): TokenResponse {
+            val inv = c.client.postJson("$base/invites", req, p).body<InviteDto>()
+            assertEquals(lena, inv.forMemberId)
+            val res = c.client.postJson("$base/auth/join", JoinRequest(inv.code!!, "egal", "#000000", "Neues Handy")).body<JoinResponse>()
+            assertEquals(JoinStatus.APPROVED, res.status)
+            return res.tokens!!
+        }
+        suspend fun ok(token: String) = c.client.get("$base/me") { bearerAuth(token) }.status
+
+        // Aktives Mitglied, neues Handy: gleiche ID, altes Gerät wird abgemeldet
+        val t1 = join(InviteCreateRequest(Role.CHILD, 60, forMemberId = lena, replaceDevices = true))
+        assertEquals(lena, t1.memberId)
+        assertEquals(HttpStatusCode.OK, ok(t1.accessToken))
+        assertEquals(HttpStatusCode.Unauthorized, ok(c.lena.accessToken))
+
+        // Weiteres Gerät ohne Abmelden: beide bleiben angemeldet
+        val t2 = join(InviteCreateRequest(Role.CHILD, 60, forMemberId = lena))
+        assertEquals(HttpStatusCode.OK, ok(t1.accessToken)); assertEquals(HttpStatusCode.OK, ok(t2.accessToken))
+
+        // Entfernt und wieder eingeladen: gleiche ID, wieder aktiv, Stundenplan sofort da
+        c.client.delete("$base/members/$lena") { bearerAuth(p) }
+        assertTrue(c.client.get("$base/members") { bearerAuth(p) }.body<List<MemberDto>>().none { it.id == lena })
+        val t3 = join(InviteCreateRequest(Role.CHILD, 60, forMemberId = lena))
+        assertEquals(lena, t3.memberId)
+        assertTrue(c.client.get("$base/members") { bearerAuth(p) }.body<List<MemberDto>>().any { it.id == lena })
+        assertEquals("Mathe", c.pulled(t3.accessToken, RecordTypes.TIMETABLE, TimetableData.serializer())[TimetableData.idFor(lena)]!!.lessons.single().subject)
+        assertTrue(c.former().none { it.id == lena })
+
+        // Kinder dürfen keine Einladungen erzeugen; fremde IDs gibt es nicht
+        assertEquals(HttpStatusCode.Forbidden, c.client.postJson("$base/invites", InviteCreateRequest(Role.CHILD, 60, forMemberId = lena), c.max.accessToken).status)
+        assertEquals(HttpStatusCode.NotFound, c.client.postJson("$base/invites", InviteCreateRequest(Role.CHILD, 60, forMemberId = UUID.randomUUID().toString()), p).status)
+    }
+
+    @Test
     fun rewriteAndRekey() {
         val old = UUID.randomUUID().toString(); val new = UUID.randomUUID().toString()
         val j = FamilyJson.parseToJsonElement("""{"a":"$old","l":["x","$old"],"m":{"$old":3},"n":"z"}""")

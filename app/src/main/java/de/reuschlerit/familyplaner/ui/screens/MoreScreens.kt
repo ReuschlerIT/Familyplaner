@@ -199,6 +199,7 @@ private fun Role.label() = when (this) { Role.PARENT -> "Elternteil"; Role.CHILD
 fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {
     val members by vm.members.collectAsStateWithLifecycle()
     var remove by remember { mutableStateOf<MemberDto?>(null) }
+    var reinvite by remember { mutableStateOf<Pair<String, String>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     // Eltern sehen, auf wessen Handy ntfy fehlt (dann klingeln Anrufe nur bei offener App).
     var push by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
@@ -224,6 +225,7 @@ fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {
                     },
                     trailingContent = {
                         if (vm.isParent && m.id != vm.myId) Row {
+                            IconButton(onClick = { reinvite = m.id to m.name }) { Icon(Icons.Default.QrCode, "Erneut einladen") }
                             IconButton(onClick = { nav.navigate("profile?member=${m.id}") }) { Icon(Icons.Default.AddAPhoto, "Profilbild") }
                             if (m.role != Role.PARENT) IconButton(onClick = { nav.navigate("permissions/${m.id}") }) { Icon(Icons.Default.AdminPanelSettings, "Rechte") }
                             IconButton(onClick = { remove = m }) { Icon(Icons.Default.PersonRemove, "Entfernen") }
@@ -233,6 +235,7 @@ fun MembersScreen(vm: FamilyViewModel, nav: NavHostController) {
             }
         }
     }
+    reinvite?.let { (id, name) -> ReinviteDialog(vm, id, name, removed = false) { reinvite = null } }
     remove?.let { m ->
         AlertDialog(
             onDismissRequest = { remove = null },
@@ -258,6 +261,7 @@ fun FormerMembersScreen(vm: FamilyViewModel, nav: NavHostController) {
     var reload by remember { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<FormerMemberDto?>(null) }
     var forget by remember { mutableStateOf<FormerMemberDto?>(null) }
+    var reinvite by remember { mutableStateOf<FormerMemberDto?>(null) }
     LaunchedEffect(reload) {
         runCatching { vm.api.formerMembers() }.onSuccess { list = it; error = null }.onFailure { error = it.message ?: "Nicht erreichbar" }
     }
@@ -281,6 +285,7 @@ fun FormerMembersScreen(vm: FamilyViewModel, nav: NavHostController) {
                         style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                         Button(onClick = { open = f }) { Text("Zuweisen …") }
+                        if (f.name != null) OutlinedButton(onClick = { reinvite = f }) { Text("Erneut einladen") }
                         TextButton(onClick = { forget = f }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
                     }
                 }
@@ -344,6 +349,7 @@ fun FormerMembersScreen(vm: FamilyViewModel, nav: NavHostController) {
             dismissButton = { TextButton(enabled = !busy, onClick = { open = null }) { Text("Abbrechen") } },
         )
     }
+    reinvite?.let { f -> ReinviteDialog(vm, f.id, f.name ?: "", removed = true) { reinvite = null; reload++ } }
     forget?.let { f ->
         AlertDialog(
             onDismissRequest = { forget = null },
@@ -357,6 +363,75 @@ fun FormerMembersScreen(vm: FamilyViewModel, nav: NavHostController) {
             dismissButton = { TextButton(onClick = { forget = null }) { Text("Abbrechen") } },
         )
     }
+}
+
+// ====================== Erneut einladen (0.13.3) ======================
+
+/**
+ * Neuer Einladungs-Code für ein bestehendes (oder entferntes) Mitglied. Wer damit beitritt, ist wieder
+ * dasselbe Mitglied mit derselben ID – alle Einträge, Rechte und Einstellungen bleiben.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ReinviteDialog(vm: FamilyViewModel, memberId: String, name: String, removed: Boolean, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var replace by remember { mutableStateOf(true) }
+    var minutes by remember { mutableIntStateOf(24 * 60) }
+    var inv by remember { mutableStateOf<InviteDto?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val code = inv
+    if (code == null) AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("$name erneut einladen") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    (if (removed) "$name ist entfernt. " else "") +
+                        "Mit dem neuen Code meldet sich $name wieder mit dem bisherigen Konto an: gleiche ID, alle Einträge, Rechte und Einstellungen bleiben " +
+                        "(Stundenplan, Taschengeld, Kinderschutz …)." + (if (removed) " $name ist danach wieder Mitglied der Familie." else ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Bisherige Geräte abmelden")
+                        Text("Für ein neues oder zurückgesetztes Handy. Aus = zusätzliches Gerät.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(replace, { replace = it })
+                }
+                Text("Gültig", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(60 to "1 Stunde", 24 * 60 to "1 Tag", 7 * 24 * 60 to "7 Tage").forEach { (m, l) -> FilterChip(minutes == m, { minutes = m }, label = { Text(l) }) }
+                }
+                ErrorText(error)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    runCatching { vm.api.createInvite(InviteCreateRequest(Role.CHILD, minutes, forMemberId = memberId, replaceDevices = replace)) }
+                        .onSuccess { inv = it }.onFailure { error = it.message }
+                    busy = false
+                }
+            }) { Text("Code erzeugen") }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Abbrechen") } },
+    ) else AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Code für $name") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Auf dem Handy von $name: Familyplaner öffnen (ggf. vorher abmelden) → „Mit Einladung beitreten“ → QR-Code scannen oder Code eingeben, " +
+                    "Namen leer lassen. Gilt nur einmal" + (if (replace) "; alle bisherigen Geräte von $name werden dabei abgemeldet." else "."),
+                    style = MaterialTheme.typography.bodySmall)
+                Text(code.code ?: "", fontFamily = FontFamily.Monospace, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                code.joinUri?.let { QrCode(it, 200.dp) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Fertig") } },
+        dismissButton = { TextButton(onClick = { scope.launch { runCatching { vm.api.revokeInvite(code.id) } }; onClose() }) { Text("Widerrufen") } },
+    )
 }
 
 // ====================== Einladen (Einladungs-ID + QR + Ablauf) ======================

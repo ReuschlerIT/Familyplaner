@@ -1,3 +1,29 @@
+# Update: Version 0.13.3
+
+Datum: 18. Dezember 2026 · Mitglied erneut einladen – gleiche ID, alles bleibt erhalten
+
+## Deutsch
+
+### Neu
+- **Erneut einladen:** In *Familienmitglieder* (QR-Symbol) und bei *Daten ehemaliger Mitglieder* einen neuen Code für ein bestehendes Mitglied erzeugen. Wer damit beitritt, ist wieder dasselbe Mitglied mit derselben ID; Stundenplan, Taschengeld, Rechte, Kinderschutz usw. bleiben.
+- Wahlweise **bisherige Geräte abmelden** (neues Handy) oder zusätzliches Gerät. Gültigkeit 1 Stunde, 1 Tag oder 7 Tage.
+- Entfernte Mitglieder werden beim Beitritt mit dem Code wieder aktiv.
+
+### Getestet
+- App und Server gebaut, automatische Tests bestanden (neu: gleiche ID beim Beitritt, alte Geräte abgemeldet, entferntes Mitglied zurück mit allen Einträgen). Nicht getestet: Beitritt auf einem echten Handy.
+
+## English
+
+Version 0.13.3 (18 December 2026):
+- Re-invite an existing (or removed) member with a new code: joining keeps the same member ID, so all entries, permissions and settings stay. Optionally sign out the member's previous devices.
+
+## Français
+
+Version 0.13.3 (18 décembre 2026) :
+- Réinviter un membre existant (ou retiré) avec un nouveau code : il garde le même identifiant, toutes ses données, droits et réglages sont conservés. Option : déconnecter ses anciens appareils.
+
+---
+
 # Update: Version 0.13.2
 
 Datum: 18. Dezember 2026 · Kindergeräte: Geräteeigentümer bleibt erhalten

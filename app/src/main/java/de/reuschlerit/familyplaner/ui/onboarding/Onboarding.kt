@@ -193,7 +193,7 @@ private fun JoinForm(vm: OnboardingViewModel, link: JoinLink?, onLink: (JoinLink
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
         )
         OutlinedTextField(name, { name = it.take(40) }, label = { Text("Dein Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            supportingText = { Text("Bei „Weiteres Gerät“ (eigenes Konto auf einem zweiten Gerät) leer lassen.") })
+            supportingText = { Text("Bei „Weiteres Gerät“ oder „Erneut einladen“ leer lassen – dann geht es mit dem bisherigen Konto weiter.") })
         Text("Deine Farbe")
         ColorPicker(color) { color = it }
         ErrorText(vm.error)

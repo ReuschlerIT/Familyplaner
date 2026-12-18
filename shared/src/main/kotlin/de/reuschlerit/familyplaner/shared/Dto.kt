@@ -190,8 +190,13 @@ data class InviteCreateRequest(
     val role: Role,
     val validityMinutes: Int,
     val prefillName: String? = null,
-    /** „Weiteres Gerät“: meldet ein zusätzliches Gerät für dieses bestehende Mitglied an. */
+    /**
+     * „Weiteres Gerät“ bzw. „Erneut einladen“: meldet ein Gerät für dieses bestehende Mitglied an – mit derselben ID,
+     * sodass alle Einträge erhalten bleiben. Ab 0.13.3 auch für entfernte Mitglieder (werden beim Beitritt wieder aktiv).
+     */
     val forMemberId: String? = null,
+    /** 0.13.3: Beim Beitritt alle bisherigen Geräte des Mitglieds abmelden (z. B. neues Handy). */
+    val replaceDevices: Boolean = false,
 )
 
 @Serializable

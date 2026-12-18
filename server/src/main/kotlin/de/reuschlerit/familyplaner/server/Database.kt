@@ -85,6 +85,8 @@ object Invites : Table("invites") {
     val createdBy = varchar("created_by", 36)
     val revoked = bool("revoked")
     val createdAt = long("created_at")
+    /** 0.13.3: Beim Beitritt alle anderen Geräte des Mitglieds abmelden (neues Handy statt zusätzliches). */
+    val replaceDevices = bool("replace_devices").default(false)
     override val primaryKey = PrimaryKey(id)
 }
 

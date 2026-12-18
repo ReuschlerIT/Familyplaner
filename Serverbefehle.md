@@ -415,6 +415,8 @@ Beim Entfernen eines Mitglieds (App oder `remove-member` ohne `--daten-loeschen`
 | Entfernte Mitglieder anzeigen (Status `REMOVED`) | `sudo docker compose exec server familyplaner-admin members` | `sudo familyplaner-admin members` |
 | Protokoll zum Zuweisen | `sudo docker compose logs caddy \| grep /members/former` | `sudo journalctl -u caddy \| grep /members/former` |
 
+Ein entferntes Mitglied lässt sich in der Eltern-App auch **erneut einladen** (ab 0.13.3): Beim Beitritt mit dem Code wird es mit derselben ID wieder aktiv. Dafür ist die Datenbank-Änderung `V6__invite_replace_devices.sql` nötig; sie läuft beim Server-Update automatisch.
+
 Schnittstellen (nur Eltern): `GET /api/v1/members/former` (Liste mit Anzahl je Bereich), `POST /api/v1/members/former/<id>/transfer` (zuweisen), `DELETE /api/v1/members/former/<id>` (übrige Einträge endgültig löschen).
 
 Vor größeren Zuweisungen empfiehlt sich eine Sicherung (Abschnitt 9). Rückgängig machen lässt sich eine Zuweisung, indem man das Ziel-Mitglied entfernt und die Einträge zurück zuweist; dabei wandern aber auch dessen eigene Einträge mit.

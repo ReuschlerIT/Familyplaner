@@ -398,7 +398,16 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.13.2
+### 4.3 Neu in Version 0.8.0 bis 0.13.3
+
+**Mitglied erneut einladen – gleiche ID, alles bleibt (0.13.3)**
+
+- *Mehr → Familie → Familienmitglieder* → beim Mitglied auf das **QR-Symbol (Erneut einladen)** tippen. Für entfernte Mitglieder: *Mehr → Familie → Daten ehemaliger Mitglieder* → **Erneut einladen**.
+- **Bisherige Geräte abmelden** (Standard an): für ein neues, zurückgesetztes oder verlorenes Handy. Aus = zusätzliches Gerät, die alten bleiben angemeldet.
+- **Gültig:** 1 Stunde, 1 Tag oder 7 Tage; der Code gilt nur einmal.
+- Auf dem Handy: Familyplaner öffnen (ggf. vorher abmelden) → **Mit Einladung beitreten** → QR-Code scannen oder Code eingeben, **Namen leer lassen**.
+- Das Mitglied meldet sich mit **derselben ID** an: Stundenplan, Taschengeld, Termine, Rechte, Kinderschutz-Regeln, Punkte usw. sind sofort da. Ein entferntes Mitglied ist danach wieder Mitglied der Familie (keine Beitrittsbestätigung nötig).
+- Hat sich ein Kind schon mit einem **neuen** Konto angemeldet, die Einträge des alten Kontos unter *Daten ehemaliger Mitglieder* → **Zuweisen …** übernehmen (siehe 0.13.1) und das alte Konto nicht erneut einladen.
 
 **Korrektur Kindergeräte als Geräteeigentümer (0.13.2)**
 
@@ -1023,6 +1032,8 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Kind hat ein neues Handy und soll sein bisheriges Konto behalten | *Familienmitglieder* → QR-Symbol **Erneut einladen** (Bisherige Geräte abmelden an) → am neuen Handy mit dem Code beitreten, Namen leer lassen. |
+| Erneute Einladung: „Einladung ungültig“ | Code schon benutzt, widerrufen oder abgelaufen, oder das Mitglied wurde inzwischen endgültig gelöscht (`--daten-loeschen`). Neuen Code erzeugen. |
 | Kindgerät ist nach dem Öffnen des Familyplaners nicht mehr Geräteeigentümer (`dpm list-owners` leer) | Fehler bis 0.13.1. Auf 0.13.2 aktualisieren und `dpm set-device-owner` erneut ausführen (siehe Kindergeraete.md, D.4). |
 | Nach dem Entfernen eines Kindes fehlt sein Stundenplan (oder Taschengeld, Termine …) | Die Einträge sind noch da: *Mehr → Familie → Daten ehemaliger Mitglieder* → **Zuweisen …** an das neue Kind. Hat das neue Kind schon einen eigenen Stundenplan, **Vorhandenes ersetzen** einschalten. |
 | Zugewiesener Eintrag erscheint nicht beim neuen Kind | Am Handy des Kindes einmal aktualisieren (nach unten ziehen). Wurde „übersprungen“ gemeldet, hatte das Kind schon einen eigenen Eintrag: erneut zuweisen mit **Vorhandenes ersetzen**. |
@@ -1041,6 +1052,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bereich fehlt am Infoscreen | *Mehr → Infoscreens → Gerät → Kacheln*: die Kachel (z. B. „🗑️ Müllabfuhr“) antippen und einblenden. Neue Kacheln sind anfangs aus. |
 | Smart-Home-Kachel zeigt „Keine Geräte freigegeben“ | Ein Elternteil gibt Geräte unter *Smart-Home* mit dem **+** frei; Home Assistant muss auf dem Server eingerichtet sein (siehe Serverbefehle.md). |
 | Text auf eigenem Hintergrund schlecht lesbar | *Mehr → Design → Hintergrund*: Regler **Abdeckung** höher stellen oder ein ruhigeres Bild wählen. |
+
+### Bekannte Einschränkungen (Version 0.13.3)
+
+- Erneut einladen geht nur für Mitglieder, die noch auf dem Server stehen (aktiv oder entfernt). Endgültig gelöschte Mitglieder (`remove-member … --daten-loeschen`) lassen sich nicht zurückholen.
+- Zwei Konten (altes, neues) lassen sich nicht zu einer ID verschmelzen; stattdessen die Einträge des alten Kontos zuweisen.
+- „Bisherige Geräte abmelden“ meldet alle Handys und Tablets ab, die als dieses Mitglied angemeldet sind, auch ein noch benutztes zweites Gerät. Für ein zusätzliches Gerät den Schalter ausschalten.
 
 ### Bekannte Einschränkungen (Version 0.13.2)
 

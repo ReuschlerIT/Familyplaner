@@ -130,10 +130,15 @@ class FamilyService(
         requireParent(caller)
         val minutes = req.validityMinutes
         if (minutes !in 5..(7 * 24 * 60)) throw badRequest("bad_validity", "Gültigkeit muss zwischen 5 Minuten und 7 Tagen liegen.")
-        // „Weiteres Gerät“: nur für aktive Mitglieder der eigenen Familie; die Rolle kommt vom Mitglied.
+        // „Weiteres Gerät“ / „Erneut einladen“: für aktive und (ab 0.13.3) entfernte Mitglieder der eigenen Familie;
+        // die Rolle kommt vom Mitglied, die ID bleibt dieselbe.
         val target = req.forMemberId?.let { mid ->
-            db.tx { Members.selectAll().where { (Members.id eq mid) and (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.singleOrNull() }
-                ?: throw notFound()
+            db.tx {
+                Members.selectAll().where {
+                    (Members.id eq mid) and (Members.familyId eq caller.familyId) and
+                        (Members.status inList listOf(MemberStatus.ACTIVE.name, MemberStatus.REMOVED.name))
+                }.singleOrNull()
+            } ?: throw notFound()
         }
         val role = target?.let { Role.valueOf(it[Members.role]) } ?: req.role
         val prefill = target?.get(Members.name) ?: req.prefillName?.trim()?.takeIf { n -> n.isNotEmpty() }
@@ -148,6 +153,7 @@ class FamilyService(
                 it[Invites.role] = role.name
                 it[prefillName] = prefill
                 it[forMember] = target?.get(Members.id)
+                it[replaceDevices] = target != null && req.replaceDevices
                 it[expiresAt] = now + minutes * 60_000L
                 it[createdBy] = caller.memberId
                 it[revoked] = false
@@ -200,7 +206,16 @@ class FamilyService(
         // (ein angemeldetes Gerät dieses Mitglieds bzw. ein Elternteil hat den Code erzeugt).
         invite[Invites.forMember]?.let { mid ->
             val member = Members.selectAll().where { Members.id eq mid }.singleOrNull()
-            if (member == null || member[Members.status] != MemberStatus.ACTIVE.name) throw invalidInvite()
+            if (member == null || member[Members.familyId] != invite[Invites.familyId]) throw invalidInvite()
+            when (member[Members.status]) {
+                MemberStatus.ACTIVE.name -> Unit
+                // 0.13.3: entferntes Mitglied kommt mit derselben ID zurück – alle Einträge sind sofort wieder da
+                MemberStatus.REMOVED.name -> Members.update({ Members.id eq mid }) { it[status] = MemberStatus.ACTIVE.name }
+                else -> throw invalidInvite()
+            }
+            if (invite[Invites.replaceDevices]) {
+                Devices.update({ Devices.memberId eq mid }) { it[revoked] = true; it[refreshHash] = null; it[pollHash] = null }
+            }
             Invites.update({ Invites.id eq invite[Invites.id] }) { it[usedAt] = now; it[usedBy] = mid }
             return@tx JoinResponse(JoinStatus.APPROVED, tokens = newDeviceWithTokens(mid, member[Members.familyId], Role.valueOf(member[Members.role]), req.deviceName, now))
         }
