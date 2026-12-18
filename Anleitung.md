@@ -397,7 +397,11 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.12.0
+### 4.3 Neu in Version 0.8.0 bis 0.12.1
+
+**Korrektur (0.12.1)**
+
+- Infoscreen im Webbrowser: Die Profilbilder der Familienmitglieder werden wieder ganz und scharf im Kreis gezeigt (vorher war nur ein vergrößerter, verschwommener Ausschnitt zu sehen). Nach dem Server-Update die Infoscreen-Seite einmal neu laden (F5).
 
 **Tickets & Fahrkarten (0.12.0)**
 
@@ -946,6 +950,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
+| Profilbilder am Web-Infoscreen verschwommen | Ab 0.12.1 behoben. Server aktualisieren (`sudo familyplaner-update`) und die Seite im Browser mit F5 neu laden. |
 | Ticket-Code wird nicht erkannt | Screenshot nur vom Code machen oder näher heranzoomen, PDF direkt auswählen statt Foto vom Bildschirm. Ohne erkannten Code wird das Bild selbst als Ticket gezeigt. |
 | Kind sieht sein Ticket nicht | Im Ticket bei *Für wen?* das Kind wählen und prüfen, ob das Kind das Recht *Karten & Codes* (Lesen) hat. Danach in der Kinder-App kurz aktualisieren. |
 | Suche findet einen Eintrag nicht | Kürzeres Wort probieren (z. B. „Zahn“ statt „Zahnarzttermin“). Gesucht wird in dem, was auf dem Handy schon abgeglichen ist; nach dem Neuverbinden kurz warten. Periodenkalender und Geheimnisse aus *Karten & Codes* werden bewusst nie durchsucht. |

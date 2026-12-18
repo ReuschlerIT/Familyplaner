@@ -134,13 +134,15 @@
 
   function avatar(m, images, big) {
     const a = el("span", "avatar" + (big ? " big" : ""));
-    if (!m) { a.textContent = "?"; a.style.background = "#9CA3AF"; return a; }
+    if (!m) { a.textContent = "?"; a.style.backgroundColor = "#9CA3AF"; return a; }
     a.style.setProperty("--ring", m.color);
-    a.style.background = m.color;
+    // Nur die Farbe setzen: „background“ (Kurzform) würde background-size: cover aus dem CSS aufheben,
+    // dann zeigt der Kreis nur eine vergrößerte Ecke des Fotos (verschwommen).
+    a.style.backgroundColor = m.color;
     a.textContent = (m.name || "?").charAt(0).toUpperCase();
     a.title = m.name;
     if (images && m.avatarMediaId) {
-      mediaUrl(m.avatarMediaId, true).then((u) => { if (u) { a.textContent = ""; a.style.backgroundImage = `url("${u}")`; } });
+      mediaUrl(m.avatarMediaId, true).then((u) => { if (u) { a.textContent = ""; a.style.backgroundImage = `url("${u}")`; a.style.backgroundSize = "cover"; a.style.backgroundPosition = "center"; } });
     }
     return a;
   }

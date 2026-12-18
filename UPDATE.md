@@ -1,3 +1,27 @@
+# Update: Version 0.12.1
+
+Datum: 18. Dezember 2026 · Profilbilder am Web-Infoscreen wieder scharf
+
+## Deutsch
+
+### Behoben
+- Infoscreen im Webbrowser: Profilbilder zeigten nur einen vergrößerten, verschwommenen Ausschnitt. Jetzt ist das ganze Bild im Kreis zu sehen. Nach dem Update die Seite einmal neu laden (F5).
+
+### Getestet
+- Automatische Tests bestanden (neue Prüfung der Infoscreen-Seite). Nicht getestet: Anzeige im Browser.
+
+## English
+
+Version 0.12.1 (18 December 2026):
+- Web infoscreen: member photos showed only a blurry zoomed-in corner; they now show the whole picture. Reload the page (F5) after updating.
+
+## Français
+
+Version 0.12.1 (18 décembre 2026) :
+- Écran d'information dans le navigateur : les photos des membres n'affichaient qu'un coin agrandi et flou ; l'image entière est maintenant visible. Recharger la page (F5) après la mise à jour.
+
+---
+
 # Update: Version 0.12.0
 
 Datum: 18. Dezember 2026 · Tickets & Fahrkarten der Familie, auch für die Kinder
