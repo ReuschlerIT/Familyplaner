@@ -116,6 +116,8 @@ object HomeLayouts {
         // Tagesablauf: Kinder haken am Infoscreen ab, wenn erlaubt (nur das Abhaken, siehe Server)
         if ("dayplan" in cards) out[Module.DAY_PLANS] = if (cfg.card("dayplan").interact) PermissionLevel.WRITE else PermissionLevel.READ
         if (cfg.motionEntity != null) read(Module.SMART_HOME)
+        // Bilderrahmen: Fotos und Videos der Galerie (nur lesen)
+        if (cfg.mode == "FRAME") read(Module.GALLERY)
         cards.mapNotNull { InfoApps.moduleOf(it) }.forEach { m ->
             // Smart-Home: schalten nur, wenn bei der Kachel „Bedienen erlaubt“ an ist
             if (m == Module.SMART_HOME && cfg.card(InfoApps.key(m)).interact) out[m] = PermissionLevel.WRITE else read(m)
@@ -191,6 +193,22 @@ data class InfoscreenConfig(
     val motionMinutes: Int = 5,
     /** NIGHT = nur in der Nachtruhe, ALWAYS = immer dunkel ohne Bewegung. */
     val motionMode: String = "NIGHT",
+    // ---- 0.16.0: Digitaler Bilderrahmen ----
+    /** INFO = Infoscreen, FRAME = Bilderrahmen (Fotos und Videos aus der Galerie, Uhr/Datum/Name bleiben). */
+    val mode: String = "INFO",
+    /** Alben für den Bilderrahmen (leer = alle Alben, die der Infoscreen sehen darf). */
+    val frameAlbums: List<String> = emptyList(),
+    /** Sekunden je Foto. */
+    val frameSeconds: Int = 12,
+    /** Übergang, siehe [PhotoFrames.TRANSITIONS]. */
+    val frameTransition: String = "MIX",
+    val frameShuffle: Boolean = true,
+    val frameVideos: Boolean = true,
+    val frameVideoSound: Boolean = false,
+    /** FILL = Bildschirm füllen (zuschneiden), FIT = ganzes Bild zeigen. */
+    val frameFit: String = "FILL",
+    /** Antippen zeigt für eine Minute den Infoscreen. */
+    val frameTapInfo: Boolean = true,
 ) {
     fun card(key: String): InfoCardOptions = cards[key] ?: InfoCardOptions()
 
@@ -209,6 +227,11 @@ data class InfoscreenConfig(
         motionEntity = motionEntity?.trim()?.takeIf { Regex("^binary_sensor\\.[a-z0-9_]+$").matches(it) },
         motionMinutes = motionMinutes.coerceIn(1, 60),
         motionMode = if (motionMode == "ALWAYS") "ALWAYS" else "NIGHT",
+        mode = if (mode == "FRAME") "FRAME" else "INFO",
+        frameAlbums = frameAlbums.map { it.take(40) }.distinct().take(50),
+        frameSeconds = frameSeconds.coerceIn(3, 600),
+        frameTransition = frameTransition.takeIf { t -> PhotoFrames.TRANSITIONS.any { it.first == t } } ?: "MIX",
+        frameFit = if (frameFit == "FIT") "FIT" else "FILL",
     )
 
     /** Ist gerade Nachtruhe (Stunde 0..23)? */
@@ -277,4 +300,27 @@ object InfoGridPacker {
     /** Anzahl belegter Zeilen. */
     fun rows(cells: List<Cell>, sizes: List<Pair<Int, Int>>): Int =
         cells.indices.maxOfOrNull { cells[it].row + sizes[it].second.coerceAtLeast(1) } ?: 0
+}
+
+/** 0.16.0: Digitaler Bilderrahmen auf dem Infoscreen. */
+object PhotoFrames {
+    /** Übergänge (Schlüssel → Anzeige). MIX wechselt zufällig zwischen allen. */
+    val TRANSITIONS: List<Pair<String, String>> = listOf(
+        "MIX" to "Gemischt", "FADE" to "Überblenden", "SLIDE" to "Schieben", "ZOOM" to "Zoomen", "KEN_BURNS" to "Langsamer Schwenk", "FLIP" to "Drehen",
+    )
+    val EFFECTS: List<String> get() = TRANSITIONS.map { it.first }.filter { it != "MIX" }
+
+    /**
+     * Wiedergabeliste: Fotos (und auf Wunsch Videos) der gewählten Alben (leer = alle), neueste zuerst
+     * oder gemischt (fester [seed], damit die Reihenfolge beim Neuladen stabil bleibt).
+     */
+    fun playlist(photos: List<Pair<String, PhotoData>>, cfg: InfoscreenConfig, seed: Long): List<Pair<String, PhotoData>> {
+        val list = photos.filter { (_, p) -> (cfg.frameAlbums.isEmpty() || p.albumId in cfg.frameAlbums) && (cfg.frameVideos || p.kind == PhotoKind.IMAGE) }
+            .sortedWith(compareByDescending<Pair<String, PhotoData>> { it.second.takenAt ?: 0 }.thenBy { it.first })
+        return if (cfg.frameShuffle) list.shuffled(kotlin.random.Random(seed)) else list
+    }
+
+    /** Effekt für den [index]-ten Wechsel (bei MIX abwechselnd, ohne zweimal denselben hintereinander). */
+    fun effect(transition: String, index: Int): String =
+        if (transition != "MIX") transition else EFFECTS[Math.floorMod(index * 7 + index / EFFECTS.size, EFFECTS.size)]
 }

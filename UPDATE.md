@@ -1,3 +1,29 @@
+# Update: Version 0.16.0
+
+Datum: 19. Dezember 2026 · Infoscreen als digitaler Bilderrahmen
+
+## Deutsch
+
+### Neu
+- Infoscreen wahlweise als **Bilderrahmen**: Fotos und Videos aus Galerie-Alben, Übergänge (Überblenden, Schieben, Zoomen, Schwenk, Drehen, gemischt), Uhr/Datum/Familienname bleiben stehen, Vollbild im Kioskmodus.
+- **Ordner vom Handy freigeben**: ein Ordner wird als Album automatisch abgeglichen (alle 6 Stunden im WLAN).
+
+### Hinweis
+- Server zuerst aktualisieren (`sudo familyplaner-update`), dann Eltern-Apps und Infoscreens.
+
+### Getestet
+- Automatische Tests bestanden (neu: Wiedergabeliste, Übergänge, Rechte des Bilderrahmens). Nicht auf Geräten ausprobiert.
+
+## English
+
+Version 0.16.0 (19 December 2026): the infoscreen can run as a digital photo frame (gallery photos and videos, transitions, clock/date/family name stay visible, kiosk fullscreen); share a phone folder as an auto-synced album.
+
+## Français
+
+Version 0.16.0 (19 décembre 2026) : l’écran d’information peut servir de cadre photo numérique (photos et vidéos de la galerie, transitions, heure/date/nom de famille, plein écran kiosque) ; partager un dossier du téléphone comme album synchronisé.
+
+---
+
 # Update: Version 0.15.1
 
 Datum: 19. Dezember 2026 · Eigene Regeln pro Kindgerät

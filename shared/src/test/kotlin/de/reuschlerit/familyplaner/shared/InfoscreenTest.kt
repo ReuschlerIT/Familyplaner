@@ -125,4 +125,26 @@ class InfoscreenPermissionsTest {
         assertEquals(listOf("GALLERY"), s.apps)
         assertEquals("AUTO", s.mapMode)
     }
+
+    @Test
+    fun photoFrame() {
+        val photos = listOf(
+            "a" to PhotoData("alb1", "m1", takenAt = 3), "b" to PhotoData("alb1", "m2", PhotoKind.VIDEO, takenAt = 2), "c" to PhotoData("alb2", "m3", takenAt = 1),
+        )
+        val cfg = InfoscreenConfig(mode = "FRAME", frameShuffle = false)
+        assertEquals(listOf("a", "b", "c"), PhotoFrames.playlist(photos, cfg, 1).map { it.first })
+        assertEquals(listOf("a", "b"), PhotoFrames.playlist(photos, cfg.copy(frameAlbums = listOf("alb1")), 1).map { it.first })
+        assertEquals(listOf("a", "c"), PhotoFrames.playlist(photos, cfg.copy(frameVideos = false), 1).map { it.first })
+        assertEquals(3, PhotoFrames.playlist(photos, cfg.copy(frameShuffle = true), 7).size)
+        // Gemischt: nie zweimal derselbe Effekt hintereinander
+        val fx = (0 until 40).map { PhotoFrames.effect("MIX", it) }
+        assertTrue(fx.zipWithNext().none { (x, y) -> x == y })
+        assertEquals(PhotoFrames.EFFECTS.toSet(), fx.toSet())
+        assertEquals("FADE", PhotoFrames.effect("FADE", 5))
+        // Bereinigen und Rechte: Bilderrahmen darf die Galerie lesen
+        val s = InfoscreenConfig(mode = "X", frameSeconds = 1, frameTransition = "BOOM", frameFit = "?").sanitized()
+        assertEquals("INFO", s.mode); assertEquals(3, s.frameSeconds); assertEquals("MIX", s.frameTransition); assertEquals("FILL", s.frameFit)
+        val l = HomeLayoutData(memberId = "d", info = cfg)
+        assertEquals(PermissionLevel.READ, HomeLayouts.devicePermissions(l)[Module.GALLERY])
+    }
 }

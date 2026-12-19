@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.15.1**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.16.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -67,6 +67,7 @@ Aktuelle Version: **0.15.1**. Was sich in welcher Version geändert hat, steht i
 - **Wand-Tablet** als eigenes Gerät im Kioskmodus, ohne Einstellungen am Tablet: Termine, Aufgaben, Essensplan, Einkauf, Wetter, Karte, Stundenplan, Anrufe und **jeder Bereich als eigene Kachel**.
 - Eltern legen in ihrer App fest: Kacheln (Größe, Reihenfolge, Abhaken, Einkauf ergänzen), Person, Design, Hintergrund, Nachtruhe und Bewegungsmelder aus Home Assistant.
 - **Im Browser** (`/infoscreen`) für PC mit Windows, Linux oder Mac, mit denselben Kacheln, Karte, Abhaken und Anrufen.
+- **Digitaler Bilderrahmen** als zweite Anzeige: Fotos und Videos aus Galerie-Alben mit Übergängen (Überblenden, Schieben, Zoomen, Schwenk, Drehen), Uhr, Datum und Familienname bleiben stehen. **Ordner vom Handy** (z. B. Kamera) lassen sich als Album freigeben und gleichen sich selbst ab.
 
 ### Familie und Server
 

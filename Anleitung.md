@@ -398,7 +398,22 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.15.1
+### 4.3 Neu in Version 0.8.0 bis 0.16.0
+
+**Infoscreen als digitaler Bilderrahmen (0.16.0)**
+
+- *Mehr → Infoscreens* → Tablet → **Anzeige: 🖼️ Bilderrahmen**. Danach **Speichern**; das Tablet wechselt beim nächsten Abgleich (spätestens nach 2 Minuten).
+- **Alben** wählen (keins = alle). Eingeschränkte Alben (🔒) werden beim Auswählen für den Infoscreen freigegeben.
+- **Wechsel nach** 5 s bis 2 min, **Übergang**: Überblenden, Schieben, Zoomen, Langsamer Schwenk, Drehen oder Gemischt. **Bildschirm füllen** oder **Ganzes Bild**, zufällige Reihenfolge, Videos (stumm oder mit Ton).
+- Unten bleiben **Uhr, Datum und Familienname** (bzw. die eigene Überschrift) stehen. Nachtruhe und Bewegungsmelder gelten weiter.
+- **Antippen** zeigt eine Minute lang den Infoscreen, danach geht der Bilderrahmen weiter (abschaltbar).
+- Der Bilderrahmen läuft wie der Infoscreen angeheftet im Vollbild (Kioskmodus).
+
+**Ordner vom Handy freigeben (0.16.0)**
+
+- *Galerie* → oben **📁** → **Ordner wählen …** (z. B. DCIM/Camera oder ein eigener Ordner „Bilderrahmen“). Es entsteht ein Album „📱 Ordnername“.
+- Neue Fotos und Videos (bis 100 MB) werden hochgeladen, aus dem Ordner gelöschte verschwinden aus dem Album: sofort und danach **alle 6 Stunden im WLAN**. *Jetzt abgleichen* startet es von Hand.
+- *Freigabe beenden*: Das Album bleibt, es kommt nur nichts mehr dazu. Die Verknüpfung gibt es nur auf dem Handy, das den Ordner freigegeben hat.
 
 **Eigene Regeln pro Gerät, z. B. Tablet zu Hause (0.15.1)**
 
@@ -1168,6 +1183,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.0)
+
+- Videos im Bilderrahmen werden einmal aufs Tablet geladen (höchstens 20 im Zwischenspeicher) und immer ganz gezeigt; Übergänge gibt es bei Videos nicht.
+- Fotos aus Cloud-Alben (z. B. Google Fotos) lassen sich nicht als Ordner freigeben, nur Ordner, die auf dem Handy liegen. Android erlaubt nicht den ganzen Speicher oder „Download“ als Ordner.
+- Fotos werden auf 2048 Pixel verkleinert hochgeladen.
 
 ### Bekannte Einschränkungen (Version 0.15.1)
 

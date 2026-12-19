@@ -34,6 +34,13 @@ class InfoAppsViewModel @Inject constructor(
     val emergency = flow(RecordTypes.EMERGENCY_INFO, EmergencyInfoData.serializer())
     val medications = flow(RecordTypes.MEDICATION, MedicationData.serializer())
     val photos = flow(RecordTypes.PHOTO, PhotoData.serializer())
+    val albums = flow(RecordTypes.ALBUM, AlbumData.serializer())
+
+    /** 0.16.0: Eingeschränktes Album für den Bilderrahmen freigeben (Infoscreen zu „sichtbar für“ hinzufügen). */
+    fun allowAlbum(item: Item<AlbumData>, memberId: String) = viewModelScope.launch {
+        val v = item.data.visibleTo ?: return@launch
+        if (memberId !in v) sync.save(RecordTypes.ALBUM, AlbumData.serializer(), item.data.copy(visibleTo = v + memberId), item.id)
+    }
     val scenes = flow(RecordTypes.SMART_SCENE, SmartSceneData.serializer())
     val pantry = flow(RecordTypes.PANTRY_ITEM, PantryItemData.serializer())
     val stops = flow(RecordTypes.STOP_TIMETABLE, StopTimetableData.serializer())

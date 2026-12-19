@@ -136,10 +136,15 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
         if (owner && update is de.reuschlerit.familyplaner.update.AppUpdater.State.Available) vm.updater.startDownload()
     }
     val scope = rememberCoroutineScope()
+    // 0.16.0: Bilderrahmen; Antippen zeigt für eine Minute den Infoscreen
+    var infoUntil by remember { mutableLongStateOf(0L) }
+    if (infoUntil > 0) LaunchedEffect(infoUntil) { delay((infoUntil - System.currentTimeMillis()).coerceAtLeast(0)); infoUntil = 0 }
+    val frame = cfg.mode == "FRAME" && infoUntil == 0L
 
     FamilyplanerTheme(override = design) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            AppBackground(design, weather) {
+            if (frame) PhotoFrame(vm, avm, cfg, now, preview, onTap = if (cfg.frameTapInfo && !preview) ({ infoUntil = System.currentTimeMillis() + 60_000 }) else null)
+            else AppBackground(design, weather) {
                 Column(Modifier.fillMaxSize().systemBarsPadding()) {
                     if ("clock" in HomeLayouts.infoCards(layout)) {
                         // Ohne Fläche dahinter: Schriftfarbe aus dem Design (hell auf dunklem Grund) oder die gewählte Farbe
@@ -182,7 +187,7 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
 
 /** Feste Kopfzeile: Uhr links, Datum daneben oder (auf Wunsch) mittig, Überschrift rechts. Scrollt nicht mit. */
 @Composable
-private fun InfoHeader(vm: FamilyViewModel, cfg: InfoscreenConfig, now: Long) {
+internal fun InfoHeader(vm: FamilyViewModel, cfg: InfoscreenConfig, now: Long) {
     val me by vm.me.collectAsStateWithLifecycle()
     val members by vm.members.collectAsStateWithLifecycle()
     val today = now.local().toLocalDate()

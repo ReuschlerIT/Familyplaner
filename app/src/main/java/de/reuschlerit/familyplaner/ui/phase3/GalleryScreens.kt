@@ -47,7 +47,10 @@ fun GalleryScreen(nav: NavHostController, vm: Phase3ViewModel = hiltViewModel())
     val albums by vm.albums.collectAsStateWithLifecycle()
     val photos by vm.photos.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
-    SubScaffold("Galerie", nav, fab = { if (vm.canWrite(Module.GALLERY)) FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Default.Add, "Neues Album") } }) { pad ->
+    var folders by remember { mutableStateOf(false) }
+    SubScaffold("Galerie", nav, actions = {
+        if (vm.canWrite(Module.GALLERY)) IconButton(onClick = { folders = true }) { Icon(Icons.Default.Folder, "Ordner vom Handy freigeben") }
+    }, fab = { if (vm.canWrite(Module.GALLERY)) FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Default.Add, "Neues Album") } }) { pad ->
         if (albums.isEmpty()) Box(Modifier.padding(pad)) { EmptyHint("Noch keine Alben. Lege eins an – z. B. „Sommerurlaub 2027“.") }
         LazyVerticalGrid(GridCells.Adaptive(160.dp), Modifier.padding(pad), contentPadding = PaddingValues(12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -66,6 +69,56 @@ fun GalleryScreen(nav: NavHostController, vm: Phase3ViewModel = hiltViewModel())
         }
     }
     if (creating) AlbumDialog(vm, null, onDismiss = { creating = false }) { d -> vm.save(RecordTypes.ALBUM, AlbumData.serializer(), d) { nav.navigate("gallery/$it") }; creating = false }
+    if (folders) FolderShareDialog(vm, albums.associate { it.id to it.data.title }) { folders = false }
+}
+
+/** 0.16.0: Ordner vom Handy als Album freigeben (z. B. für den Bilderrahmen). */
+@Composable
+private fun FolderShareDialog(vm: Phase3ViewModel, albumTitles: Map<String, String>, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var links by remember { mutableStateOf(de.reuschlerit.familyplaner.data.FolderShare.links(context)) }
+    var videos by remember { mutableStateOf(true) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) {
+            val name = de.reuschlerit.familyplaner.data.FolderShare.folderName(context, tree)
+            vm.save(RecordTypes.ALBUM, AlbumData.serializer(), AlbumData("📱 $name", description = "Ordner vom Handy – wird automatisch abgeglichen")) { albumId ->
+                de.reuschlerit.familyplaner.data.FolderShare.add(context, tree, albumId, name, videos)
+                links = de.reuschlerit.familyplaner.data.FolderShare.links(context)
+                Feedback.show("„$name“ wird hochgeladen …")
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ordner vom Handy") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ein Ordner dieses Handys (z. B. Kamera oder ein eigener Ordner „Bilderrahmen“) wird als Album geteilt. Neue Fotos und Videos " +
+                    "kommen alle 6 Stunden im WLAN dazu, gelöschte verschwinden. Ideal für den Bilderrahmen.", style = MaterialTheme.typography.bodySmall)
+                links.forEach { l ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("📁 ${l.name} → ${albumTitles[l.albumId] ?: "Album"}", fontWeight = FontWeight.SemiBold)
+                            Text("${l.uploaded.size} Dateien · " + (if (l.lastRun > 0) "zuletzt " + java.time.Instant.ofEpochMilli(l.lastRun).atZone(java.time.ZoneId.systemDefault())
+                                .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM. HH:mm")) else "noch nicht abgeglichen"), style = MaterialTheme.typography.bodySmall)
+                            l.lastError?.let { Text("⚠️ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                            Row {
+                                TextButton({ de.reuschlerit.familyplaner.data.FolderShare.runNow(context); Feedback.show("Abgleich gestartet") }) { Text("Jetzt abgleichen") }
+                                TextButton({ de.reuschlerit.familyplaner.data.FolderShare.remove(context, l.treeUri); links = de.reuschlerit.familyplaner.data.FolderShare.links(context) }) {
+                                    Text("Freigabe beenden")
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(videos, { videos = it }); Text("Videos mitnehmen (bis 100 MB)")
+                }
+                Button({ pick.launch(null) }, Modifier.fillMaxWidth()) { Icon(Icons.Default.CreateNewFolder, null); Spacer(Modifier.width(6.dp)); Text("Ordner wählen …") }
+            }
+        },
+        confirmButton = { TextButton(onDismiss) { Text("Fertig") } },
+    )
 }
 
 @Composable

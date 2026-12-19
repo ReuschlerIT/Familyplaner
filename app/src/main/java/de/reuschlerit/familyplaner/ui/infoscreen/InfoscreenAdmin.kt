@@ -181,6 +181,7 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
     val wasteSettings by avm.wasteSettings.collectAsStateWithLifecycle()
     val wastePlaces = Waste.places(wasteSettings.firstOrNull()?.data ?: WasteSettingsData())
     var sensors by remember { mutableStateOf<List<SmartEntityDto>?>(null) }
+    val albums by avm.albums.collectAsStateWithLifecycle()
 
     fun draft() = HomeLayoutData(
         memberId = memberId,
@@ -211,6 +212,39 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                     OutlinedButton(onClick = { preview = true }) { Icon(Icons.Default.Visibility, null); Spacer(Modifier.width(6.dp)); Text("Vorschau") }
                     Button(onClick = { save() }) { Text("Speichern") }
+                }
+            }
+
+            // 0.16.0: Infoscreen oder digitaler Bilderrahmen
+            item {
+                Section("Anzeige")
+                Chips(listOf("INFO" to "📋 Infoscreen", "FRAME" to "🖼️ Bilderrahmen"), cfg.mode) { v -> upd { it.copy(mode = v) } }
+                if (cfg.mode == "FRAME") {
+                    Text("Zeigt Fotos und Videos aus der Galerie im Vollbild. Uhr, Datum und Familienname bleiben unten stehen. " +
+                        "Fotos vom Handy: Galerie → 📁 Ordner vom Handy freigeben.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Labeled("Alben (keins gewählt = alle)")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(cfg.frameAlbums.isEmpty(), { upd { it.copy(frameAlbums = emptyList()) } }, label = { Text("Alle") })
+                        albums.sortedBy { it.data.title.lowercase() }.forEach { a ->
+                            val sel = a.id in cfg.frameAlbums
+                            FilterChip(sel, {
+                                if (!sel) avm.allowAlbum(a, memberId)   // eingeschränktes Album: Infoscreen darf es sehen
+                                upd { it.copy(frameAlbums = if (sel) it.frameAlbums - a.id else it.frameAlbums + a.id) }
+                            }, label = { Text((if (a.data.visibleTo != null) "🔒 " else "") + a.data.title) })
+                        }
+                    }
+                    Labeled("Wechsel nach")
+                    Chips(listOf(5, 8, 12, 20, 30, 60, 120).map { it.toString() to (if (it < 60) "$it s" else "${it / 60} min") }, cfg.frameSeconds.toString()) { v ->
+                        upd { it.copy(frameSeconds = v.toInt()) }
+                    }
+                    Labeled("Übergang")
+                    Chips(PhotoFrames.TRANSITIONS, cfg.frameTransition) { v -> upd { it.copy(frameTransition = v) } }
+                    Labeled("Darstellung")
+                    Chips(listOf("FILL" to "Bildschirm füllen", "FIT" to "Ganzes Bild"), cfg.frameFit) { v -> upd { it.copy(frameFit = v) } }
+                    SwitchRow("Zufällige Reihenfolge", cfg.frameShuffle) { v -> upd { it.copy(frameShuffle = v) } }
+                    SwitchRow("Videos zeigen", cfg.frameVideos) { v -> upd { it.copy(frameVideos = v) } }
+                    if (cfg.frameVideos) SwitchRow("Videos mit Ton", cfg.frameVideoSound) { v -> upd { it.copy(frameVideoSound = v) } }
+                    SwitchRow("Antippen zeigt 1 Minute den Infoscreen", cfg.frameTapInfo) { v -> upd { it.copy(frameTapInfo = v) } }
                 }
             }
 
