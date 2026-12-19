@@ -2,7 +2,9 @@
 # Familyplaner-Server direkt aus GitHub (oder einem anderen Git-Server) aktualisieren.
 #
 #   Erstes Mal:  sudo familyplaner-update --repo https://github.com/<konto>/<projekt>.git [--branch main]
-#   Danach:      sudo familyplaner-update
+#   Danach:      sudo familyplaner-update             (fragt, ob Fotos/Videos mitgesichert werden; Enter = ja)
+#                sudo familyplaner-update --media     (Sicherung mit Fotos und Videos, ohne Nachfrage)
+#                sudo familyplaner-update --nomedia   (Sicherung ohne Fotos und Videos, ohne Nachfrage)
 #
 # Holt den neuesten Stand nach /opt/familyplaner-src, legt eine Sicherung an, baut und startet den Server neu
 # (über deploy/native/update.sh). Repository und Branch werden in /etc/familyplaner/git gemerkt.
@@ -13,18 +15,31 @@ set -euo pipefail
 CONF=/etc/familyplaner/git
 SRC=/opt/familyplaner-src
 
-REPO=""; BRANCH=""
+REPO=""; BRANCH=""; MEDIA=""
 [ -f "$CONF" ] && . "$CONF"
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo) REPO="$2"; shift 2 ;;
     --branch) BRANCH="$2"; shift 2 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    --nomedia) MEDIA=0; shift ;;
+    --media) MEDIA=1; shift ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "Unbekannte Angabe: $1 (siehe --help)" >&2; exit 1 ;;
   esac
 done
 BRANCH=${BRANCH:-main}
 [ -n "$REPO" ] || { echo "Kein Repository bekannt. Einmalig angeben: sudo familyplaner-update --repo https://github.com/<konto>/<projekt>.git" >&2; exit 1; }
+
+# Sicherung mit oder ohne Medien? Ohne Angabe nachfragen (nur am Terminal; sonst mit Medien)
+if [ -z "$MEDIA" ]; then
+  MEDIA=1
+  if [ -t 0 ]; then
+    ANSWER=""
+    read -r -t 60 -p "Fotos und Videos (Medien) mitsichern? [J/n] " ANSWER || echo
+    case "${ANSWER,,}" in n|nein|no) MEDIA=0 ;; esac
+  fi
+fi
+if [ "$MEDIA" = 1 ]; then echo "Sicherung: mit Fotos und Videos."; else echo "Sicherung: OHNE Fotos und Videos."; fi
 install -d -m 755 /etc/familyplaner
 printf 'REPO=%q\nBRANCH=%q\n' "$REPO" "$BRANCH" > "$CONF"
 
@@ -49,4 +64,4 @@ fi
 NEW=$(git -C "$SRC" rev-parse --short HEAD)
 echo "Stand: $OLD → $NEW ($(git -C "$SRC" log -1 --format='%cd, %s' --date=short))"
 
-bash "$SRC/deploy/native/update.sh"
+if [ "$MEDIA" = 1 ]; then bash "$SRC/deploy/native/update.sh" --media; else bash "$SRC/deploy/native/update.sh" --nomedia; fi

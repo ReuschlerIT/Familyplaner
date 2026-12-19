@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.16.2**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.16.3**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -52,7 +52,7 @@ Aktuelle Version: **0.16.2**. Was sich in welcher Version geändert hat, steht i
 
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und SOS-Knopf.
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
-- **Familienspiele:** Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe (auch gegen den Computer) und die Familieninsel.
+- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle und Dame (die Brettspiele auch gegen den Computer).
 - **Kindergeräte** (wie Family Link), in zwei Varianten: normal eingerichtet oder als Geräteeigentümer mit harten Sperren. Siehe [Kindergeraete.md](Kindergeraete.md).
   - Bildschirmzeit je Tag, Sperrzeiten, Freigabe einzelner Apps (erlaubt, mit Zeitlimit, gesperrt, **gesperrt mit PIN**, immer erlaubt), neue Apps erst nach Freigabe;
   - Anfragen des Kindes per Push („mehr Zeit“, „App freigeben“), Freigabe am Kindgerät mit **Eltern-PIN**;
@@ -130,7 +130,9 @@ Danach die App installieren, **„Neue Familie einrichten“** wählen, Server-A
 
 ```bash
 sudo familyplaner-update --repo https://github.com/ReuschlerIT/Familyplaner.git   # beim ersten Mal
-sudo familyplaner-update                                                # danach
+sudo familyplaner-update                                                # danach (fragt, ob Fotos/Videos mitgesichert werden)
+sudo familyplaner-update --nomedia                                      # Sicherung ohne Fotos und Videos
+sudo familyplaner-update --media                                        # Sicherung mit Medien, ohne Nachfrage
 ```
 
 Der Befehl holt den neuesten Stand, sichert Datenbank und Daten nach `/var/backups/familyplaner`, baut den Server neu, startet ihn und stellt die neue App bereit. Die Handys bekommen danach eine Benachrichtigung; Kindergeräte und Infoscreens installieren das Update selbst. Ein anderer Zweig: `--branch <name>`.
@@ -138,7 +140,7 @@ Der Befehl holt den neuesten Stand, sichert Datenbank und Daten nach `/var/backu
 ### Optional
 
 - **Anrufe von unterwegs** (über mobile Daten): TURN-Server einrichten mit `sudo bash deploy/native/turn.sh`, siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md). Im selben WLAN geht es auch ohne.
-- **Sicherung:** `deploy/native/backup.sh /ziel` täglich per Cron (Anleitung 1.9). Die Datei `data-key.txt` unbedingt mitsichern, sonst sind verschlüsselte Daten verloren.
+- **Sicherung:** `deploy/native/backup.sh /ziel` täglich per Cron (Anleitung 1.9); `backup.sh --nomedia /ziel` lässt Fotos und Videos aus. Die Datei `data-key.txt` unbedingt mitsichern, sonst sind verschlüsselte Daten verloren.
 - **Satellitenbilder** kommen standardmäßig von Esri World Imagery. Bitte deren Nutzungsbedingungen prüfen; abschalten mit `FP_MAP_SATELLITE=aus` (Docker: `MAP_SATELLITE=aus`).
 - **Einfache Karte für alte Tablets** (Infoscreen ohne OpenGL ES 3) nutzt standardmäßig Esri World Street Map. Andere Kachelquelle (https, `{z}/{x}/{y}`) mit `FP_MAP_STREET_TILES` und `FP_MAP_STREET_ATTRIBUTION`.
 

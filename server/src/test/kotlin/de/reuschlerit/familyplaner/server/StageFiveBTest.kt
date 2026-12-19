@@ -247,6 +247,28 @@ class StageFiveBTest {
         assertEquals(HttpStatusCode.BadRequest, c.client.put("$base/media/${img.id}/thumb") { bearerAuth(c.lena.accessToken); setBody(png()) }.status)
     }
 
+    @Test
+    fun videoCompatVersionFromPhone() = withFamily { c ->
+        val video = c.upload(c.lena.accessToken, ByteArray(300_000) { (it % 251).toByte() }, "video/mp4")
+        // noch keine Fassung
+        assertEquals(HttpStatusCode.NotFound, c.client.get("$base/media/${video.id}?size=compat") { bearerAuth(c.papa.accessToken) }.status)
+        val missing = c.client.post("$base/media/compat/missing") { bearerAuth(c.papa.accessToken); contentType(ContentType.Application.Json); setBody("[\"${video.id}\",\"nope\"]") }
+        assertEquals(listOf(video.id, "nope"), missing.body<List<String>>())
+        val mp4 = ByteArray(5000).also { "\u0000\u0000\u0000\u0018ftypisom".toByteArray(Charsets.ISO_8859_1).copyInto(it) }
+        // fremdes Kind darf nicht, keine MP4 wird abgelehnt, Elternteil darf
+        assertEquals(HttpStatusCode.Forbidden, c.client.put("$base/media/${video.id}/compat") { bearerAuth(c.max.accessToken); setBody(mp4) }.status)
+        assertEquals(HttpStatusCode.BadRequest, c.client.put("$base/media/${video.id}/compat") { bearerAuth(c.papa.accessToken); setBody(png()) }.status)
+        assertEquals(HttpStatusCode.NoContent, c.client.put("$base/media/${video.id}/compat") { bearerAuth(c.papa.accessToken); setBody(mp4) }.status)
+        val got = c.client.get("$base/media/${video.id}?size=compat") { bearerAuth(c.max.accessToken) }
+        assertEquals(5000, got.body<ByteArray>().size)
+        assertEquals(ContentType.Video.MP4, got.headers["Content-Type"]?.let { ContentType.parse(it) })
+        val again = c.client.post("$base/media/compat/missing") { bearerAuth(c.papa.accessToken); contentType(ContentType.Application.Json); setBody("[\"${video.id}\"]") }
+        assertEquals(emptyList(), again.body<List<String>>())
+        // Bilder haben keine Videofassung
+        val img = c.upload(c.lena.accessToken, png(), "image/png")
+        assertEquals(HttpStatusCode.BadRequest, c.client.put("$base/media/${img.id}/compat") { bearerAuth(c.lena.accessToken); setBody(mp4) }.status)
+    }
+
     private val schoolJson = """[{"id":"a","startDate":"2027-07-10","endDate":"2027-08-20","type":"School","name":[{"language":"EN","text":"Summer"},{"language":"DE","text":"Sommerferien"}]}]"""
     private val publicJson = """[{"id":"b","startDate":"2027-10-31","endDate":"2027-10-31","type":"Public","name":[{"language":"DE","text":"Reformationstag"}]}]"""
 

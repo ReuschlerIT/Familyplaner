@@ -53,7 +53,7 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
             item {
                 Text("Neues Spiel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
-                GameKind.entries.chunked(3).forEach { row ->
+                GameKind.entries.filter { it.available }.chunked(3).forEach { row ->
                     Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { k -> KindCard(k, Modifier.weight(1f), enabled = vm.canPlay()) { newKind = k } }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -87,6 +87,7 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
 private fun kindColor(k: GameKind) = when (k) {
     GameKind.QUIZ -> Color(0xFF7C3AED); GameKind.WORDS -> Color(0xFFEA580C); GameKind.ISLAND -> Color(0xFF0891B2)
     GameKind.TICTACTOE -> Color(0xFF2563EB); GameKind.CONNECT4 -> Color(0xFFDC2626)
+    GameKind.MILL -> Color(0xFF92400E); GameKind.CHECKERS -> Color(0xFF334155)
 }
 
 /** Kleine Rangliste über den Spielen (öffnet „Level & Sticker“). */
@@ -137,11 +138,11 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(g.title.ifBlank { g.kind.title }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val status = when {
-                    g.finished -> if (g.kind == GameKind.ISLAND) "Beendet" else winnerText(g) { id -> if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "?" }
+                    g.finished -> winnerText(g) { id -> if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "?" }
                     myTurn -> "Du bist am Zug!"
                     else -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} ist am Zug"
                 }
-                Text(status + " · " + g.level.label + if (g.kind != GameKind.ISLAND) " · Runde ${g.round}/${g.rounds}" else " · ${Island.AGES[g.island?.age ?: 0].emoji} ${Island.AGES[g.island?.age ?: 0].name}",
+                Text(status + " · " + g.level.label + " · Runde ${g.round}/${g.rounds}",
                     style = MaterialTheme.typography.bodySmall, color = if (myTurn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (myTurn) FontWeight.Bold else null)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
@@ -208,7 +209,9 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
 private fun rulesOf(k: GameKind) = when (k) {
     GameKind.QUIZ -> "Wer eine Runde beginnt, wählt eine von drei Kategorien. Alle beantworten dieselben 3 Fragen. Richtige Antworten bringen Punkte, schnelle Antworten Bonuspunkte."
     GameKind.WORDS -> "Reihum einen Buchstaben oder das ganze Wort raten. Jeder Fehler malt ein Stück vom Strichmännchen. Ihr könnt ein Zufallswort nehmen oder euch selbst eins ausdenken."
-    GameKind.ISLAND -> "Ihr seid zusammen gestrandet. Wer dran ist, hat ein paar Aktionen: sammeln, basteln, bauen, säen, Tiere füttern. Gemeinsam erreicht ihr neue Zeitalter – vom Lager bis zur Inselstadt. Niemand verliert."
+    GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
+    GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dann nimmst du einen gegnerischen Stein weg. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
+    GameKind.CHECKERS -> "Steine ziehen schräg nach vorn. Steht ein gegnerischer Stein schräg vor dir und dahinter ist frei, musst du ihn überspringen – auch mehrmals hintereinander und auch rückwärts. Wer die letzte Reihe erreicht, wird Dame und zieht beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert."
     GameKind.TICTACTOE -> "Abwechselnd ✕ und ◯ setzen. Wer zuerst drei in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde. Jede Runde beginnt die andere Person."
     GameKind.CONNECT4 -> "Abwechselnd einen Stein in eine Spalte fallen lassen. Wer zuerst vier in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde."
 }
@@ -224,8 +227,8 @@ fun winnerText(g: GameData, name: (String) -> String): String {
 private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
     GameKind.QUIZ -> when (l) { GameLevel.EASY -> "Kinderfragen, ${Quiz.seconds(l)} s Zeit"; GameLevel.MEDIUM -> "Gemischt, ${Quiz.seconds(l)} s Zeit"; GameLevel.HARD -> "Knifflig, ${Quiz.seconds(l)} s Zeit" }
     GameKind.WORDS -> "Kurze bis lange Wörter, ${Words.maxWrong(l)} Fehlversuche"
-    GameKind.ISLAND -> when (l) { GameLevel.EASY -> "4 Aktionen pro Zug, mehr Ertrag, günstiger bauen"; GameLevel.MEDIUM -> "3 Aktionen pro Zug"; GameLevel.HARD -> "3 Aktionen, teurer bauen, Stürme (doppelte Punkte)" }
-    GameKind.TICTACTOE, GameKind.CONNECT4 -> when (l) {
+    GameKind.ISLAND -> ""
+    GameKind.TICTACTOE, GameKind.CONNECT4, GameKind.MILL, GameKind.CHECKERS -> when (l) {
         GameLevel.EASY -> "Computer spielt locker – gut zum Üben"
         GameLevel.MEDIUM -> "Computer gewinnt, wenn er kann, und wehrt ab"
         GameLevel.HARD -> "Computer rechnet voraus – schwer zu schlagen"
@@ -263,8 +266,9 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
             when (it.data.kind) {
                 GameKind.QUIZ -> QuizGame(ctx)
                 GameKind.WORDS -> WordsGame(ctx)
-                GameKind.ISLAND -> IslandGame(ctx)
+                GameKind.ISLAND -> Text("Die Familieninsel gibt es nicht mehr.", Modifier.align(Alignment.Center))
                 GameKind.TICTACTOE, GameKind.CONNECT4 -> BoardGame(ctx)
+                GameKind.MILL, GameKind.CHECKERS -> ClassicGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
         }

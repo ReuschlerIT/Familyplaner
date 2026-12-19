@@ -113,7 +113,7 @@ cd /opt/familyplaner/deploy && sudo docker compose up -d
 
 ### 1.5 Sicherung (Backup) – unbedingt einrichten
 
-`backup.sh` sichert die Datenbank und alle Dateien: Fotos, Videos, Belege und den Schlüssel. Ältere Sicherungen als 14 Tage werden gelöscht.
+`backup.sh` sichert die Datenbank und alle Dateien: Fotos, Videos, Belege und den Schlüssel. Ältere Sicherungen als 14 Tage werden gelöscht. Mit `backup.sh --nomedia /ziel` werden Fotos und Videos ausgelassen (ab 0.16.3) – kleiner und schneller, aber ohne Medien.
 
 Einmal von Hand testen, Ziel zum Beispiel ein USB-Laufwerk:
 
@@ -244,7 +244,7 @@ Das Skript trägt außerdem `127.0.0.1 <deine-domain>` in `/etc/hosts` ein. Dami
 
 **Sicherung ohne Docker**
 
-`deploy/native/backup.sh` sichert Datenbank, Daten (mit Schlüssel) und Einstellungen. Ältere Sicherungen als 14 Tage werden gelöscht. Täglich per `sudo crontab -e`:
+`deploy/native/backup.sh` sichert Datenbank, Daten (mit Schlüssel) und Einstellungen. Ältere Sicherungen als 14 Tage werden gelöscht. Mit `--nomedia` (z. B. `backup.sh --nomedia /mnt/usb/familyplaner-backup`) bleiben Fotos und Videos draußen (ab 0.16.3). Täglich per `sudo crontab -e`:
 
 ```
 15 3 * * *  /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup
@@ -267,7 +267,7 @@ sudo systemctl start familyplaner
 sudo familyplaner-update --repo https://github.com/<name>/<repo>.git
 ```
 
-Der Befehl merkt sich die Adresse (`/etc/familyplaner/git`), holt den neuesten Stand nach `/opt/familyplaner-src` und startet `update.sh` (Sicherung, Bauen, Neustart). Ab dann reicht `sudo familyplaner-update`; einen anderen Zweig wählt `--branch <name>`. Ein privates Repository braucht einen Zugang (z. B. Deploy-Key oder Token in der URL). Installiert wird der Befehl von `install.sh` und `update.sh`; beim ersten Mal also einmal wie unten von Hand aktualisieren.
+Der Befehl merkt sich die Adresse (`/etc/familyplaner/git`), holt den neuesten Stand nach `/opt/familyplaner-src` und startet `update.sh` (Sicherung, Bauen, Neustart). Ab dann reicht `sudo familyplaner-update`; einen anderen Zweig wählt `--branch <name>`. Vor der Sicherung fragt der Befehl (ab 0.16.3): „Fotos und Videos (Medien) mitsichern? [J/n]“ – Enter = ja. Ohne Nachfrage: `sudo familyplaner-update --media` (mit Medien) oder `sudo familyplaner-update --nomedia` (ohne Medien). Läuft der Befehl nicht an einem Terminal (z. B. per Cron), wird mit Medien gesichert. Ein privates Repository braucht einen Zugang (z. B. Deploy-Key oder Token in der URL). Installiert wird der Befehl von `install.sh` und `update.sh`; beim ersten Mal also einmal wie unten von Hand aktualisieren.
 
 *Von Hand:*
 
@@ -395,10 +395,21 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
 | **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
 | **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.5). Tag im Kalender antippen für Periodenbeginn, Notiz und Bearbeiten (4.4). |
-| **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
+| **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle und Dame: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.2
+### 4.3 Neu in Version 0.8.0 bis 0.16.3
+
+**Mühle und Dame, Videos im Bilderrahmen, Sicherung ohne Medien (0.16.3)**
+
+- **Neue Familienspiele Mühle und Dame** (*Mehr → Familienspiele*), für zwei Personen oder gegen den Computer (Leicht, Mittel, Schwer), über mehrere Runden. Wer eine Runde gewinnt, bekommt einen Sieg; die nächste Runde beginnt die andere Person.
+  - **Mühle:** Erst setzt jede Person abwechselnd 9 Steine, dann wird entlang der Linien gezogen. Drei in einer Reihe sind eine Mühle: Dann einen roten markierten Stein der anderen Person antippen, er wird weggenommen (Steine in einer Mühle nur, wenn es keine anderen gibt). Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne möglichen Zug ist die Runde verloren.
+  - **Dame** (8×8, nur dunkle Felder): Steine ziehen schräg nach vorn. **Schlagen ist Pflicht**, auch rückwärts und mehrmals hintereinander – dafür die Felder des Sprungs nacheinander antippen. Wer die letzte Reihe erreicht, wird **Dame** (goldene Krone) und zieht und schlägt beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert. 50 Züge ohne Schlagen und ohne Bewegung eines einfachen Steins: unentschieden.
+  - Bedienung: eigenen Stein antippen (gold umrandet), dann ein grün markiertes Ziel. Der letzte Zug ist blau hinterlegt. Die zweite Person sieht das Damebrett von ihrer Seite.
+- **Familieninsel entfernt.** Sie lässt sich nicht mehr starten; alte Insel-Spiele werden in der Liste ausgeblendet. Schon verdiente XP bleiben.
+- **Familien-Quiz:** jetzt rund 9.700 Fragen (vorher 108), dazu die neuen Kategorien **Geschichte**, **Musik & Kunst**, **Körper & Gesundheit** und **Berufe & Alltag**.
+- **Videos im Bilderrahmen:** Neue Handys filmen in H.265 (HEVC). Ältere Tablets können das nicht abspielen, deshalb blieb das Bild schwarz bzw. das Video wurde übersprungen. Jetzt wandelt ein **Elternhandy** Galerie-Videos im Hintergrund in eine abspielbare Fassung um (H.264, 720p) und lädt sie zusätzlich auf den Server – nur im **WLAN** und **beim Laden**, höchstens 5 Videos auf einmal, etwa alle 6 Stunden. Der Bilderrahmen nimmt diese Fassung, sobald es sie gibt. Videos, die das Tablet noch nicht abspielen kann, werden bis dahin übersprungen. Außerdem wird das Video jetzt so gezeichnet, dass Überblendungen es nicht mehr verdecken.
+- **Server-Sicherung ohne Fotos und Videos:** `sudo familyplaner-update` fragt vor der Sicherung: „Fotos und Videos (Medien) mitsichern? [J/n]“. Enter oder J = mit Medien, N = ohne. Ohne Nachfrage: `sudo familyplaner-update --media` (mit Medien) bzw. `sudo familyplaner-update --nomedia` (ohne Medien). Auch `backup.sh --nomedia /ziel` geht. Ohne Medien sind Datenbank, Schlüssel und Einstellungen gesichert, aber keine Fotos, Videos und Dateien – die fehlen nach einer Wiederherstellung.
 
 **Infoscreen fernsteuern, Absturz behoben, Quiz reihum (0.16.2)**
 
@@ -923,7 +934,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
   - Aufgabe erledigt: 10 XP plus 5 XP je ⭐ der Aufgabe. Wird die Aufgabe wieder geöffnet, verschwinden die XP.
   - Spiel gewonnen: 30 XP (Mittel +5, Schwer +10). Mitgespielt: 10 XP. Geteilter erster Platz: 20 XP.
   - Gegen den Computer: Sieg 10 / 15 / 25 XP (Leicht / Mittel / Schwer), unentschieden 5 XP, verloren 3 XP.
-  - Familieninsel: Jedes neue Zeitalter bringt allen Mitspielern 25 XP.
+  - Familieninsel (bis 0.16.2): Jedes neue Zeitalter brachte allen Mitspielern 25 XP. Die Insel gibt es ab 0.16.3 nicht mehr.
   - Aus Spielen gibt es höchstens 200 XP pro Tag. Ein Spiel zählt nur, wenn alle mindestens einmal gezogen haben.
 - Die XP vergibt nur der Server; am Handy lassen sie sich nicht verändern. Aufgaben, die schon vor dem Update erledigt waren, werden beim ersten Start des neuen Servers einmalig gutgeschrieben.
 - **Level 1 bis 100.** Level 1 braucht 50 XP, jedes weitere 10 XP mehr (Level 2: 60 XP … Level 100: 1040 XP). Die Level-Karte zeigt Level, XP und „Noch … XP bis Level …“. Beim Aufstieg kommt eine Benachrichtigung.
@@ -966,7 +977,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 - Beim Start wählt man die Mitspieler (die Reihenfolge ergibt sich aus dem Antippen), die **Schwierigkeit** (*Leicht*, *Mittel*, *Schwer*) und bei Quiz und Strichmännchen die Anzahl der Runden.
 - **Familien-Quiz:** Wer eine Runde beginnt, wählt eine von drei Kategorien (Tiere, Natur & Weltall, Erde & Länder, Essen & Trinken, Sport & Spiel, Wissen & Technik, Sprache & Märchen, Rechnen). Alle beantworten dieselben 3 Fragen mit Zeitlimit (25, 20 oder 15 Sekunden). Richtige Antworten bringen 10, 15 oder 20 Punkte, schnelle Antworten bis zu 5 Bonuspunkte.
 - **Strichmännchen:** Ein Wort raten, pro Zug einen Buchstaben oder das ganze Wort. Jeder Fehler malt ein Stück vom Strichmännchen (ohne Galgen). Erraten: das Männchen springt vor Freude. Nicht erraten: eine Regenwolke zieht auf. Das Wort kommt aus der Wortliste der App oder jemand **denkt sich selbst eins aus** (rät dann nicht mit und bekommt 15 Punkte, wenn es niemand errät). Leicht: 10 Fehlversuche, Mittel: 8, Schwer: 6.
-- **Familieninsel:** Ihr seid zusammen auf einer Insel gestrandet und baut sie gemeinsam auf. Es gibt **keinen Gewinner und niemand verliert**.
+- **Familieninsel** (bis 0.16.2, ab 0.16.3 entfernt – stattdessen Mühle und Dame, siehe 4.3): Ihr wart zusammen auf einer Insel gestrandet und habt sie gemeinsam aufgebaut.
   - Wer dran ist, hat 4 (Leicht) bzw. 3 Aktionen: **sammeln** (Holz, Stein, Fasern, Beeren, Lehm, mit Angel auch Fisch), **bauen**, **basteln** (Seile, Werkzeuge, Bretter, Ziegel, Mehl, Brot), **säen und ernten**, **Tiere füttern** (bekommen Nachwuchs), am Marktplatz **tauschen**.
   - Fünf Zeitalter: Gestrandet → Lager → Dorf → Bauernhof → Inselstadt. Was für das nächste Zeitalter fehlt, steht oben in der Karte.
   - Wenn alle einmal dran waren, liefern Tiere und Gebäude Waren (Eier, Wolle, Milch, Honig, Fisch …) und manchmal passiert etwas Schönes, z. B. Delfine bringen Fisch. Auf *Schwer* kann ein Sturm etwas Holz wegwehen.
@@ -1197,6 +1208,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.3)
+
+- Mühle und Dame brauchen auf allen beteiligten Handys 0.16.3; ältere Apps zeigen diese Spiele nicht an.
+- Die Video-Umwandlung braucht ein Elternhandy mit 0.16.3, das im WLAN geladen wird. Bis dahin überspringt ein altes Tablet H.265-Videos. Das Umwandeln dauert je Video etwa so lang wie das Video selbst oder länger; sehr lange Videos (Fassung über 100 MB) werden nicht umgewandelt.
+- Die umgewandelten Fassungen brauchen zusätzlichen Platz auf dem Server (etwa 20 MB je Minute Video) und werden mitgesichert, außer mit `--nomedia`.
+- Beim **ersten** Update auf 0.16.3 läuft noch das alte `familyplaner-update`: Es kennt `--nomedia` nicht und fragt noch nicht, die Sicherung erfolgt dann mit Medien. Ab dem nächsten Update gilt die neue Abfrage.
+- Eine Sicherung mit `--nomedia` enthält keine Fotos, Videos und Dateien. Daneben also ab und zu eine vollständige Sicherung anlegen.
 
 ### Bekannte Einschränkungen (Version 0.16.2)
 

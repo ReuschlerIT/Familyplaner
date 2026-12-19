@@ -171,11 +171,13 @@ Hinweise:
 | Weg | Befehl |
 |---|---|
 | Direkt von GitHub, erstes Mal | `sudo familyplaner-update --repo https://github.com/<konto>/<projekt>.git` |
-| Direkt von GitHub, danach | `sudo familyplaner-update` |
+| Direkt von GitHub, danach | `sudo familyplaner-update` (fragt: „Fotos und Videos (Medien) mitsichern? [J/n]“, Enter = ja) |
+| … Sicherung mit Medien, ohne Nachfrage | `sudo familyplaner-update --media` |
+| … Sicherung ohne Fotos und Videos | `sudo familyplaner-update --nomedia` |
 | Anderer Zweig | `sudo familyplaner-update --branch <name>` |
-| Von Hand (Dateien vorher nach `/opt/familyplaner-src` kopiert) | `cd /opt/familyplaner-src/deploy/native && chmod +x *.sh familyplaner-admin && sudo ./update.sh` |
+| Von Hand (Dateien vorher nach `/opt/familyplaner-src` kopiert) | `cd /opt/familyplaner-src/deploy/native && chmod +x *.sh familyplaner-admin && sudo ./update.sh` (ohne Medien: `sudo ./update.sh --nomedia`) |
 
-`familyplaner-update` bzw. `update.sh` sichern vorher nach `/var/backups/familyplaner`, bauen, starten neu und stellen die App aus `deploy/apk` bereit, wenn sie neuer ist.
+`familyplaner-update` bzw. `update.sh` sichern vorher nach `/var/backups/familyplaner`, bauen, starten neu und stellen die App aus `deploy/apk` bereit, wenn sie neuer ist. Ab 0.16.3 lässt sich die Sicherung ohne Medien machen (`--nomedia`): Datenbank, Schlüssel und Einstellungen sind dann gesichert, Fotos, Videos und Dateien nicht. Ohne Angabe fragt `familyplaner-update` nach; ohne Terminal (Cron) wird mit Medien gesichert. **Hinweis:** Beim ersten Update auf 0.16.3 läuft noch die alte Fassung des Befehls – sie kennt `--nomedia` nicht; also einmal nur `sudo familyplaner-update`.
 
 **Zurück zur vorigen Version (ohne Docker)**, falls die neue nicht startet:
 ```bash
@@ -220,8 +222,9 @@ Notlösung, wenn das Update in einer alten App abbricht: am Handy im Browser `ht
 | Aufgabe | Mit Docker | Ohne Docker |
 |---|---|---|
 | Sicherung von Hand | `sudo /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup` | `sudo /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup` |
+| Ohne Fotos und Videos (ab 0.16.3) | `sudo /opt/familyplaner/deploy/backup.sh --nomedia /mnt/usb/familyplaner-backup` | `sudo /opt/familyplaner-src/deploy/native/backup.sh --nomedia /mnt/usb/familyplaner-backup` |
 | Täglich um 3:15 (`sudo crontab -e`) | `15 3 * * *  /opt/familyplaner/deploy/backup.sh /mnt/usb/familyplaner-backup` | `15 3 * * *  /opt/familyplaner-src/deploy/native/backup.sh /mnt/usb/familyplaner-backup` |
-| Was wird gesichert | Datenbank + `deploy/data/server` (mit Schlüssel) | Datenbank + `/var/lib/familyplaner` + `/etc/familyplaner` |
+| Was wird gesichert | Datenbank + `deploy/data/server` (mit Schlüssel); mit `--nomedia` ohne `deploy/data/server/media` | Datenbank + `/var/lib/familyplaner` + `/etc/familyplaner`; mit `--nomedia` ohne `/var/lib/familyplaner/media` |
 | Aufbewahrung | 14 Tage (`KEEP_DAYS=30 …backup.sh …` für länger) | 14 Tage (ebenso) |
 | Anzeige in der App (*Server-Zustand*, ab 0.10.0) | `deploy/data/server/last-backup.txt` | `/var/lib/familyplaner/last-backup.txt` |
 

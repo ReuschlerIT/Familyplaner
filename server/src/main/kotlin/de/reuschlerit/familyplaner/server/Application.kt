@@ -321,8 +321,8 @@ fun Application.familyplanerModule(services: Services) {
                     call.respond(services.media.store(caller, mime, bytes))
                 }
                 get("/media/{id}") {
-                    val thumb = call.request.queryParameters["size"] == "thumb"
-                    val (info, file) = services.media.file(call.caller(), call.parameters["id"]!!, thumb)
+                    val size = call.request.queryParameters["size"]
+                    val (info, file) = services.media.file(call.caller(), call.parameters["id"]!!, size == "thumb", size == "compat")
                     call.response.header(HttpHeaders.CacheControl, "private, max-age=31536000, immutable")
                     call.respond(io.ktor.server.http.content.LocalFileContent(file, ContentType.parse(info.mime)))
                 }
@@ -331,6 +331,21 @@ fun Application.familyplanerModule(services: Services) {
                     val bytes = call.receiveChannel().readRemaining(5L * 1024 * 1024 + 1).readByteArray()
                     services.media.setThumb(caller, call.parameters["id"]!!, bytes)
                     call.respond(HttpStatusCode.NoContent)
+                }
+                put("/media/{id}/compat") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("media:" + caller.memberId, 60)
+                    val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+                    if (length != null && length > MediaService.MAX_VIDEO_BYTES) throw ApiException(HttpStatusCode.PayloadTooLarge, "too_large", "Die Datei ist größer als 100 MB.")
+                    val bytes = call.receiveChannel().readRemaining(MediaService.MAX_VIDEO_BYTES + 1).readByteArray()
+                    services.media.setCompat(caller, call.parameters["id"]!!, bytes)
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                /** Welche dieser Videos haben schon eine abspielbare Fassung? (Liste von IDs, höchstens 500) */
+                post("/media/compat/missing") {
+                    val caller = call.caller()
+                    val ids = call.receive<List<String>>().take(500)
+                    call.respond(ids.filter { !services.media.hasCompat(caller, it) })
                 }
                 get("/holidays") {
                     val caller = call.caller()

@@ -86,9 +86,11 @@ class MediaService(private val db: Db, config: ServerConfig, private val clock: 
     }
 
     /** Datei für die Auslieferung; nur innerhalb derselben Familie. */
-    fun file(caller: Caller, id: String, thumb: Boolean): Pair<Info, File> {
+    fun file(caller: Caller, id: String, thumb: Boolean, compat: Boolean = false): Pair<Info, File> {
         if (!id.matches(Regex("[0-9a-f-]{36}"))) throw notFound()
         val info = info(caller.familyId, id) ?: throw notFound()
+        // 0.16.3: H.264-Fassung für alte Tablets (vom Handy umgewandelt); fehlt sie, gibt es 404
+        if (compat) return File(dir, "$id.compat").takeIf { it.exists() }?.let { info.copy(mime = "video/mp4") to it } ?: throw notFound()
         val f = if (thumb && info.hasThumb) File(dir, "$id.thumb") else File(dir, id)
         if (!f.exists()) throw notFound()
         return (if (thumb && info.hasThumb) info.copy(mime = "image/jpeg") else info) to f
@@ -108,6 +110,26 @@ class MediaService(private val db: Db, config: ServerConfig, private val clock: 
         File(dir, "$id.thumb").writeBytes(jpeg(scale(img, THUMB_EDGE * 2), 0.8f))
         db.tx { MediaTable.update({ MediaTable.id eq id }) { it[hasThumb] = true } }
     }
+
+    /**
+     * 0.16.3: Abspielbare Fassung eines Videos (H.264, 720p), erzeugt vom Handy – alte Tablets können die
+     * H.265-Videos neuer Handys nicht abspielen. Kein ffmpeg auf dem Server (Entscheidung 5b).
+     * Darf, wer das Video hochgeladen hat, und Eltern. Muss eine MP4-Datei sein.
+     */
+    fun setCompat(caller: Caller, id: String, bytes: ByteArray) {
+        if (!id.matches(Regex("[0-9a-f-]{36}"))) throw notFound()
+        val info = info(caller.familyId, id) ?: throw notFound()
+        if (info.ownerId != caller.memberId && !caller.isParent) throw forbidden()
+        if (!info.mime.startsWith("video/")) throw badRequest("not_video", "Nur für Videos.")
+        if (bytes.size > MAX_VIDEO_BYTES) throw ApiException(HttpStatusCode.PayloadTooLarge, "too_large", "Die Datei ist größer als 100 MB.")
+        if (bytes.size < 12 || String(bytes, 4, 4, Charsets.ISO_8859_1) != "ftyp") throw badRequest("bad_video", "Keine MP4-Datei.")
+        val tmp = File(dir, "$id.compat.part")
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(File(dir, "$id.compat"))) { File(dir, "$id.compat").delete(); tmp.renameTo(File(dir, "$id.compat")) }
+    }
+
+    fun hasCompat(caller: Caller, id: String): Boolean =
+        id.matches(Regex("[0-9a-f-]{36}")) && info(caller.familyId, id) != null && File(dir, "$id.compat").exists()
 
     private fun scale(src: BufferedImage, maxEdge: Int): BufferedImage {
         val factor = minOf(1.0, maxEdge.toDouble() / maxOf(src.width, src.height))

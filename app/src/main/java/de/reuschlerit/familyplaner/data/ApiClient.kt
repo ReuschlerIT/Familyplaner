@@ -44,6 +44,8 @@ object ServerUrl {
 
 @Singleton
 class ApiClient @Inject constructor(private val store: SessionStore) {
+    val hasSession: Boolean get() = store.session.value != null
+
     /** Adresse der Browser-Ansicht des Infoscreens auf dem eigenen Server. */
     fun infoscreenWebUrl(): String? = store.session.value?.serverUrl?.trimEnd('/')?.let { "$it/infoscreen" }
 
@@ -191,17 +193,32 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
 
     /** Update-APK in eine Datei laden; [progress] bekommt 0..1. */
     suspend fun downloadAppUpdate(target: java.io.File, total: Long, progress: (Float) -> Unit) =
-        streamToFile("/app/update/apk", target, total, "Update", progress)
+        streamToFile("/app/update/apk", target, total, "Update", progress = progress)
 
     /** Datei direkt in eine Datei schreiben (große Videos). */
     suspend fun downloadMediaTo(id: String, target: java.io.File) = streamToFile("/media/$id", target, 0, "Datei") {}
+
+    /** 0.16.3: H.264-Fassung eines Videos laden; false, wenn es (noch) keine gibt. */
+    suspend fun downloadMediaCompatTo(id: String, target: java.io.File): Boolean =
+        try { streamToFile("/media/$id?size=compat", target, 0, "Datei", notFound = true) {}; true } catch (_: MediaNotFound) { false }
+
+    /** 0.16.3: Umgewandelte Fassung (H.264, MP4) hochladen. */
+    suspend fun setMediaCompat(id: String, file: java.io.File) {
+        val res = rawAuthed(HttpMethod.Put, "/media/$id/compat", ByteArrayContent(file.readBytes(), ContentType.Video.MP4))
+        if (!res.status.isSuccess()) throw ApiError("compat", "Video konnte nicht gespeichert werden (${res.status.value}).", res.status.value)
+    }
+
+    /** 0.16.3: Welche dieser Videos haben noch keine abspielbare Fassung? */
+    suspend fun compatMissing(ids: List<String>): List<String> = authedBody(HttpMethod.Post, "/media/compat/missing", ids)
+
+    class MediaNotFound : Exception()
 
     /**
      * Große Downloads direkt auf den Speicher schreiben. Wichtig: nicht über [rawAuthed], denn dort liest Ktor
      * die ganze Antwort erst in den Arbeitsspeicher – bei ~90 MB läuft der Speicher voll und OkHttp meldet
      * das als Verbindungsfehler („Server nicht erreichbar“).
      */
-    private suspend fun streamToFile(path: String, target: java.io.File, total: Long, what: String, progress: (Float) -> Unit) {
+    private suspend fun streamToFile(path: String, target: java.io.File, total: Long, what: String, notFound: Boolean = false, progress: (Float) -> Unit) {
         var force = false
         repeat(2) {
             val s = ensureFresh(force)
@@ -212,6 +229,7 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
                     timeout { requestTimeoutMillis = 60 * 60_000L; socketTimeoutMillis = 120_000L }
                 }.execute { res ->
                     if (res.status == HttpStatusCode.Unauthorized) return@execute true
+                    if (notFound && res.status == HttpStatusCode.NotFound) throw MediaNotFound()
                     if (!res.status.isSuccess()) throw ApiError("download", "$what konnte nicht geladen werden (Fehler ${res.status.value}).")
                     val channel = res.bodyAsChannel()
                     var done = 0L

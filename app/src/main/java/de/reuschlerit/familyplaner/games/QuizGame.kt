@@ -22,7 +22,8 @@ import kotlinx.coroutines.delay
 
 private fun categoryEmoji(c: String) = when (c) {
     "Tiere" -> "🦁"; "Natur & Weltall" -> "🪐"; "Erde & Länder" -> "🌍"; "Essen & Trinken" -> "🍕"
-    "Sport & Spiel" -> "⚽"; "Wissen & Technik" -> "💡"; "Sprache & Märchen" -> "📚"; Quiz.MATH -> "🔢"; else -> "❓"
+    "Sport & Spiel" -> "⚽"; "Wissen & Technik" -> "💡"; "Sprache & Märchen" -> "📚"
+    "Geschichte" -> "🏰"; "Musik & Kunst" -> "🎨"; "Körper & Gesundheit" -> "🩺"; "Berufe & Alltag" -> "👷"; Quiz.MATH -> "🔢"; else -> "❓"
 }
 
 @Composable

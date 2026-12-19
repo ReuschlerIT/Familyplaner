@@ -139,8 +139,7 @@ class NotificationRules(
         val title = "${g.kind.emoji} ${g.title.ifBlank { g.kind.title }}"
         if (g.finished) {
             if (old?.finished == true) return
-            val text = if (g.kind == GameKind.ISLAND) "Das Spiel ist beendet – schaut euch eure Insel an!"
-            else Games.ranking(g).firstOrNull()?.let { (m, p) -> "Spiel beendet – vorne liegt ${name(fam, m)} mit $p Punkten." } ?: "Spiel beendet."
+            val text = Games.ranking(g).firstOrNull()?.let { (m, p) -> "Spiel beendet – vorne liegt ${name(fam, m)} mit $p Punkten." } ?: "Spiel beendet."
             notifications.emit(fam, readers.filter { it.memberId in g.players && it.memberId != caller.memberId }, NotificationKind.GAME_OVER, title, text, link, caller.memberId, groupKey = "game-$id")
             return
         }

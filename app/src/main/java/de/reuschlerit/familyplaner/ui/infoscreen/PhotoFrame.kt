@@ -1,6 +1,5 @@
 package de.reuschlerit.familyplaner.ui.infoscreen
 
-import android.widget.VideoView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -83,14 +82,27 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
         suspend fun load(seq: Int, id: String, p: PhotoData): Slide? = runCatching {
             if (p.kind == PhotoKind.VIDEO) {
                 val dir = File(context.cacheDir, "frame").apply { mkdirs() }
+                // 0.16.3: erst die H.264-Fassung (für alte Tablets), sonst das Original – aber nur, wenn das Gerät es abspielen kann
+                val compat = File(dir, p.mediaId + ".c.mp4")
                 val file = File(dir, p.mediaId + ".mp4")
-                if (!(file.exists() && file.length() > 0)) {
-                    val tmp = File(dir, p.mediaId + ".part")
-                    vm.api.downloadMediaTo(p.mediaId, tmp)
-                    if (!tmp.renameTo(file)) return@runCatching null
-                    dir.listFiles()?.filter { it.name.endsWith(".mp4") }?.sortedByDescending { it.lastModified() }?.drop(20)?.forEach { it.delete() }
+                val have = when {
+                    compat.exists() && compat.length() > 0 -> compat
+                    file.exists() && file.length() > 0 && de.reuschlerit.familyplaner.data.VideoCompat.canPlay(file) &&
+                        System.currentTimeMillis() - file.lastModified() < 6 * 3_600_000L -> file
+                    else -> {
+                        val tmp = File(dir, p.mediaId + ".part")
+                        val got = if (vm.api.downloadMediaCompatTo(p.mediaId, tmp)) { tmp.renameTo(compat); compat }
+                        else if (file.exists() && file.length() > 0) file.also { it.setLastModified(System.currentTimeMillis()) }
+                        else { vm.api.downloadMediaTo(p.mediaId, tmp); if (!tmp.renameTo(file)) return@runCatching null; file }
+                        dir.listFiles()?.filter { it.name.endsWith(".mp4") }?.sortedByDescending { it.lastModified() }?.drop(20)?.forEach { it.delete() }
+                        got
+                    }
                 }
-                Slide(seq, id, p, video = file)
+                if (!de.reuschlerit.familyplaner.data.VideoCompat.canPlay(have)) {
+                    android.util.Log.i("PhotoFrame", "Video ${p.mediaId} kann hier nicht abgespielt werden (${de.reuschlerit.familyplaner.data.VideoCompat.videoMime(have)}) – wird übersprungen, bis ein Elternhandy es umgewandelt hat")
+                    return@runCatching null
+                }
+                Slide(seq, id, p, video = have)
             } else {
                 val url = mediaUrl(p.mediaId, false) ?: return@runCatching null
                 val result = context.imageLoader.execute(ImageRequest.Builder(context).data(url).size(maxEdge).allowHardware(false)
@@ -198,21 +210,40 @@ private fun FrameImage(s: Slide, scale: ContentScale, modifier: Modifier) {
     }
 }
 
-/** Video (schon heruntergeladen) abspielen; [onDone] bei Ende oder Fehler. */
+/**
+ * Video (schon heruntergeladen) abspielen; [onDone] bei Ende oder Fehler. 0.16.3: TextureView statt VideoView –
+ * VideoView ist eine SurfaceView, die hinter dem Compose-Fenster liegt und von Überblendungen verdeckt wurde.
+ */
 @Composable
 private fun FrameVideo(file: File, sound: Boolean, modifier: Modifier, onDone: () -> Unit) {
+    val done by rememberUpdatedState(onDone)
+    var aspect by remember(file) { mutableStateOf(16f / 9f) }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        val player = remember(file) { android.media.MediaPlayer() }
+        DisposableEffect(player) { onDispose { runCatching { player.stop() }; player.release() } }
         AndroidView(
             factory = { ctx ->
-                VideoView(ctx).apply {
-                    setOnPreparedListener { mp -> if (!sound) mp.setVolume(0f, 0f); mp.isLooping = false; start() }
-                    setOnCompletionListener { onDone() }
-                    setOnErrorListener { _, _, _ -> onDone(); true }
-                    setVideoPath(file.path)
+                android.view.TextureView(ctx).apply {
+                    surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                            runCatching {
+                                player.setSurface(android.view.Surface(st))
+                                player.setDataSource(file.path)
+                                if (!sound) player.setVolume(0f, 0f)
+                                player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) aspect = vw.toFloat() / vh }
+                                player.setOnPreparedListener { it.start() }
+                                player.setOnCompletionListener { done() }
+                                player.setOnErrorListener { _, what, extra -> android.util.Log.w("PhotoFrame", "Video-Fehler $what/$extra"); done(); true }
+                                player.prepareAsync()
+                            }.onFailure { android.util.Log.w("PhotoFrame", "Video nicht abspielbar", it); done() }
+                        }
+                        override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) {}
+                        override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture) = true
+                        override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
+                    }
                 }
             },
-            onRelease = { it.stopPlayback() },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().wrapContentSize().aspectRatio(aspect),
         )
     }
 }

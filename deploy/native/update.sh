@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # Familyplaner-Server aktualisieren (ohne Docker).
-# Vorher die neuen Projektdateien über den alten Projektordner kopieren, dann:  sudo ./update.sh
+# Vorher die neuen Projektdateien über den alten Projektordner kopieren, dann:  sudo ./update.sh [--nomedia]
+#   --nomedia  Sicherung vor dem Update ohne Fotos und Videos (0.16.3)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo starten." >&2; exit 1; }
+BACKUP_ARGS=()
+for a in "$@"; do
+  case "$a" in
+    --nomedia|--media) BACKUP_ARGS+=("$a") ;;
+    *) echo "Unbekannte Angabe: $a (erlaubt: --nomedia, --media)" >&2; exit 1 ;;
+  esac
+done
 
-echo "== Sicherung vor dem Update =="
-bash "$HERE/backup.sh" /var/backups/familyplaner
+if [ "${BACKUP_ARGS[0]:-}" = "--nomedia" ]; then echo "== Sicherung vor dem Update (ohne Fotos und Videos) =="
+else echo "== Sicherung vor dem Update (mit Fotos und Videos) =="; fi
+bash "$HERE/backup.sh" ${BACKUP_ARGS[@]+"${BACKUP_ARGS[@]}"} /var/backups/familyplaner
 
 echo "== Neue Version bauen =="
 bash "$HERE/build.sh"

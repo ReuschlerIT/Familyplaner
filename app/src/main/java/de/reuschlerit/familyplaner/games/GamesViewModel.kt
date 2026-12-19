@@ -19,7 +19,7 @@ class GamesViewModel @Inject constructor(
     val me: StateFlow<MeResponse?> = account.me
     val members: StateFlow<List<MemberDto>> = account.members.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val games: StateFlow<List<Item<GameData>>> = sync.observe(RecordTypes.GAME, GameData.serializer())
-        .map { list -> list.sortedWith(compareBy<Item<GameData>> { it.data.finished }.thenByDescending { it.updatedAt }) }
+        .map { list -> list.filter { it.data.kind.available }.sortedWith(compareBy<Item<GameData>> { it.data.finished }.thenByDescending { it.updatedAt }) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val myId: String? get() = me.value?.member?.id
@@ -50,10 +50,7 @@ class GamesViewModel @Inject constructor(
 
     fun skip(id: String) = move(id) { g ->
         val base = g.copy(moves = g.moves + 1, lastBy = myId, lastMove = "${name(g.current)} wurde übersprungen")
-        when (g.kind) {
-            GameKind.ISLAND -> Island.apply(g, myId ?: return@move null, null, endTurn = true)?.copy(lastMove = base.lastMove)
-            else -> Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
-        }
+        Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
     }
 
     fun finish(id: String) = move(id) { it.copy(finished = true, moves = it.moves + 1, lastBy = myId, lastMove = "${name(myId)} hat das Spiel beendet") }

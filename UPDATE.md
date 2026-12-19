@@ -1,3 +1,39 @@
+# Update: Version 0.16.3
+
+Datum: 19. Dezember 2026 · Mühle und Dame, Videos im Bilderrahmen, Sicherung ohne Medien
+
+## Deutsch
+
+### Neu
+- Familienspiele **Mühle** und **Dame** – zu zweit oder gegen den Computer (Leicht, Mittel, Schwer).
+- Familien-Quiz: rund 9.700 Fragen statt 108, neue Kategorien Geschichte, Musik & Kunst, Körper & Gesundheit, Berufe & Alltag.
+- Server-Sicherung ohne Fotos und Videos: `sudo familyplaner-update` fragt „Fotos und Videos (Medien) mitsichern? [J/n]“ (Enter = ja). Ohne Nachfrage: `sudo familyplaner-update --media` bzw. `sudo familyplaner-update --nomedia`. Auch `backup.sh --nomedia /ziel` und `update.sh --nomedia`.
+- Elternhandys wandeln Galerie-Videos im Hintergrund (WLAN + Laden) in eine Fassung um, die auch alte Tablets abspielen (H.264, 720p).
+
+### Geändert
+- **Familieninsel entfernt.** Neue Insel-Spiele sind nicht mehr möglich, alte werden ausgeblendet; verdiente XP bleiben.
+
+### Behoben
+- Videos im Bilderrahmen wurden nicht abgespielt: Das Tablet konnte H.265-Videos neuer Handys nicht dekodieren, und das Video lag hinter der Bildfläche. Jetzt wird die umgewandelte Fassung genommen und das Video richtig angezeigt; nicht abspielbare Videos werden übersprungen statt schwarz zu bleiben.
+
+### Hinweis
+- Server zuerst aktualisieren. Beim ersten Update auf 0.16.3 läuft noch das alte `familyplaner-update` (ohne Nachfrage, ohne `--nomedia`) – also einmal nur `sudo familyplaner-update`. Ab dem nächsten Update gibt es die Abfrage.
+- Mindestens ein Elternhandy auf 0.16.3 bringen und im WLAN laden lassen, damit die Videos umgewandelt werden.
+- Eine Sicherung mit `--nomedia` enthält keine Fotos, Videos und Dateien. Zwischendurch vollständig sichern.
+
+### Getestet
+- Automatische Tests bestanden (neu: Mühle – Brett, Mühle schließen und Stein wegnehmen, Verlust mit 2 Steinen; Dame – Schlagpflicht, Mehrfachsprung, Dame-Umwandlung, fliegende Dame; ganze Partien gegen den Computer auf allen Stufen mit Server-Prüfung; Server – Videofassung hochladen und abrufen, Rechte). Skripte nur auf Syntax geprüft. Spiele, Video-Umwandlung und Abfrage beim Update nicht auf Geräten bzw. am Server ausprobiert.
+
+## English
+
+Version 0.16.3 (19 December 2026): new family games Nine Men's Morris and Checkers (two players or against the computer); the Family Island game was removed; the family quiz now has about 9,700 questions and four new categories; photo frame videos play again – parent phones convert H.265 videos to H.264 in the background (Wi-Fi and charging) for older tablets; `sudo familyplaner-update` asks whether photos and videos should be included in the backup, or use `--media` / `--nomedia`.
+
+## Français
+
+Version 0.16.3 (19 décembre 2026) : nouveaux jeux familiaux Moulin et Dames (à deux ou contre l’ordinateur) ; le jeu « Île familiale » a été supprimé ; le quiz familial compte désormais environ 9 700 questions et quatre nouvelles catégories ; les vidéos du cadre photo sont de nouveau lues – les téléphones des parents convertissent les vidéos H.265 en H.264 en arrière-plan (Wi-Fi et en charge) pour les anciennes tablettes ; `sudo familyplaner-update` demande si les photos et vidéos doivent être sauvegardées, ou utiliser `--media` / `--nomedia`.
+
+---
+
 # Update: Version 0.16.2
 
 Datum: 19. Dezember 2026 · Infoscreen fernsteuern, Absturz am Infoscreen behoben, Quiz-Kategorie reihum

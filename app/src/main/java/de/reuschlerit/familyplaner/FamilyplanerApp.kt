@@ -71,6 +71,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
         })
         SyncWorker.schedulePeriodic(this)
         de.reuschlerit.familyplaner.data.FolderShare.schedule(this)
+        de.reuschlerit.familyplaner.data.VideoCompat.schedule(this)
         Notifications.createChannels(this)
         // Kinderschutz: wirkt nur, wenn Eltern für dieses Mitglied Regeln angelegt haben
         de.reuschlerit.familyplaner.guard.GuardEngine.start(this, sync, api, store, account, appScope)

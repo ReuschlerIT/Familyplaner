@@ -25,8 +25,8 @@ android {
         applicationId = "de.reuschlerit.familyplaner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50
-        versionName = "0.16.2"
+        versionCode = 51
+        versionName = "0.16.3"
         // Nur echte Handy-Prozessoren (hält die APK trotz WebRTC/MapLibre kleiner)
         // (-Pfp.allAbis baut zusätzlich x86_64, z. B. für den Emulator)
         ndk { abiFilters += if (project.hasProperty("fp.allAbis")) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
@@ -109,6 +109,9 @@ dependencies {
     implementation(libs.ktor.serialization.json)
 
     implementation(libs.coil.compose)
+    implementation(libs.media3.transformer)
+    implementation(libs.media3.effect)
+    implementation(libs.media3.common)
     implementation(libs.coil.gif)
     implementation(libs.emoji.picker)
     implementation(libs.maplibre)

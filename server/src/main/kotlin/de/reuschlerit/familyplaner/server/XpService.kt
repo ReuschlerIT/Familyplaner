@@ -75,18 +75,6 @@ class XpService(
 
     private fun game(familyId: String, gameId: String, old: GameData?, g: GameData) {
         val active = family.activeMembers(familyId).map { it.first }.toSet()
-        // Familieninsel: neues Zeitalter → alle Mitspieler
-        val oldAge = old?.island?.age ?: 0
-        val newAge = g.island?.age ?: 0
-        if (g.kind == GameKind.ISLAND && newAge > oldAge) {
-            val age = Island.AGES.getOrNull(newAge)
-            g.players.filter { it in active }.forEach { m ->
-                val all = entries(familyId)
-                val xp = minOf(Xp.ISLAND_AGE, Xp.GAME_DAILY_CAP - gameXpToday(familyId, m, all))
-                grant(familyId, Xp.islandId(gameId, newAge, m),
-                    XpEntryData(m, xp, "Familieninsel: ${age?.emoji ?: ""} ${age?.name ?: "neues Zeitalter"}".trim(), XpKind.ISLAND, gameId, clock.now()), all)
-            }
-        }
         if (!g.finished || old?.finished == true) return
         Xp.forFinishedGame(g).forEach { (m, award) ->
             if (m !in active) return@forEach

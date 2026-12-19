@@ -26,6 +26,7 @@ glance = "1.1.1"
 biometric = "1.1.0"
 securityCrypto = "1.1.0-alpha06"
 coil = "2.7.0"
+media3 = "1.5.1"
 zxingCore = "3.5.3"
 zxingEmbedded = "4.3.0"
 junit = "4.13.2"
@@ -93,6 +94,9 @@ glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = 
 glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }
+media3-transformer = { module = "androidx.media3:media3-transformer", version.ref = "media3" }
+media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3" }
+media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 coil-gif = { module = "io.coil-kt:coil-gif", version.ref = "coil" }
 emoji-picker = { module = "androidx.emoji2:emoji2-emojipicker", version.ref = "emojiPicker" }

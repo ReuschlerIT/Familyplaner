@@ -1,0 +1,491 @@
+1	Welche Stadt ist die Hauptstadt von Bayern?	München	Nürnberg	Augsburg	Würzburg
+1	Wie heißt die Hauptstadt von Nordrhein-Westfalen?	Düsseldorf	Köln	Dortmund	Essen
+1	Wie heißt die Hauptstadt von Sachsen?	Dresden	Leipzig	Chemnitz	Bautzen
+1	Wie heißt die Hauptstadt von Baden-Württemberg?	Stuttgart	Karlsruhe	Freiburg	Mannheim
+1	Wie heißt die Hauptstadt von Schleswig-Holstein?	Kiel	Lübeck	Flensburg	Rostock
+1	Wie heißt die Hauptstadt von Niedersachsen?	Hannover	Braunschweig	Oldenburg	Göttingen
+1	Wie heißt die Hauptstadt von Hessen?	Wiesbaden	Frankfurt am Main	Kassel	Darmstadt
+1	Wie heißt die Hauptstadt von Rheinland-Pfalz?	Mainz	Koblenz	Trier	Ludwigshafen
+1	Wie heißt die Hauptstadt des Saarlandes?	Saarbrücken	Saarlouis	Neunkirchen	Homburg
+1	Wie heißt die Hauptstadt von Brandenburg?	Potsdam	Cottbus	Frankfurt (Oder)	Eberswalde
+1	Wie heißt die Hauptstadt von Mecklenburg-Vorpommern?	Schwerin	Rostock	Greifswald	Stralsund
+1	Wie heißt die Hauptstadt von Sachsen-Anhalt?	Magdeburg	Halle (Saale)	Dessau-Roßlau	Halberstadt
+1	Wie heißt die Hauptstadt von Thüringen?	Erfurt	Weimar	Jena	Gera
+1	Welche zwei Städte bilden zusammen das Bundesland Bremen?	Bremen und Bremerhaven	Bremen und Hamburg	Bremen und Oldenburg	Bremen und Cuxhaven
+1	Welches Bundesland ist der Fläche nach das größte?	Bayern	Niedersachsen	Hessen	Sachsen
+1	Welche Stadt ist die größte Stadt Deutschlands?	Berlin	Hamburg	München	Köln
+1	In welcher Stadt steht der berühmte Kölner Dom?	Köln	Bonn	Aachen	Düsseldorf
+1	In welcher Stadt steht das Brandenburger Tor?	Berlin	Potsdam	Dresden	Leipzig
+1	Welche Stadt hat den größten Seehafen Deutschlands?	Hamburg	Bremen	Kiel	Rostock
+1	Welche Stadt ist für das Oktoberfest berühmt?	München	Nürnberg	Stuttgart	Regensburg
+1	Aus welcher Stadt stammen die Bremer Stadtmusikanten?	Bremen	Hamburg	Hannover	Kassel
+1	In welchem Bundesland liegt Hameln, die Stadt des Rattenfängers?	Niedersachsen	Hessen	Bayern	Sachsen
+1	Welche Stadt ist für ihre Lebkuchen weltberühmt?	Nürnberg	Kiel	Rostock	Bremen
+1	Welches ist das kleinste Flächenland Deutschlands?	Saarland	Thüringen	Brandenburg	Hessen
+1	Welches Bundesland liegt im Norden an Nordsee und Ostsee?	Schleswig-Holstein	Bayern	Hessen	Sachsen
+1	In welcher Stadt steht die berühmte Semperoper?	Dresden	Leipzig	Hamburg	Köln
+1	Welche Stadt liegt an der Grenze zu Belgien und den Niederlanden und ist für Printen bekannt?	Aachen	Trier	Kiel	Passau
+1	Welche Stadt ist für ihren großen Karneval am Rhein berühmt?	Köln	Dresden	Kiel	Erfurt
+1	In welcher Stadt hat Volkswagen sein Hauptwerk?	Wolfsburg	Rostock	Bamberg	Trier
+1	Welche Stadt am Rhein war früher die Hauptstadt der Bundesrepublik?	Bonn	Köln	Mainz	Koblenz
+1	Welche Stadt ist die größte Stadt Bayerns?	München	Nürnberg	Augsburg	Regensburg
+1	Welches Nachbarland liegt nördlich von Deutschland?	Dänemark	Polen	Frankreich	Österreich
+1	Für welche Stadt steht das Autokennzeichen HH?	Hamburg	Hannover	Halle	Heidelberg
+1	Für welche Stadt steht das Autokennzeichen K?	Köln	Kiel	Kassel	Koblenz
+1	Welche dieser Städte ist zugleich ein Bundesland?	Hamburg	Köln	Dresden	Kiel
+1	Welches Land grenzt im Westen an Deutschland?	Frankreich	Polen	Dänemark	Tschechien
+1	Welches dieser Länder grenzt nicht an Deutschland?	Spanien	Polen	Belgien	Tschechien
+2	Welche Stadt ist die größte Stadt in Hessen?	Frankfurt am Main	Wiesbaden	Kassel	Darmstadt
+2	Welche Stadt ist die größte Stadt in Nordrhein-Westfalen?	Köln	Düsseldorf	Dortmund	Essen
+2	Welche Stadt ist die größte Stadt in Baden-Württemberg?	Stuttgart	Mannheim	Karlsruhe	Freiburg
+2	Welche Stadt ist die größte Stadt in Niedersachsen?	Hannover	Braunschweig	Osnabrück	Oldenburg
+2	In welcher Stadt hat das Bundesverfassungsgericht seinen Sitz?	Karlsruhe	Berlin	Leipzig	Kassel
+2	In welcher Stadt in Thüringen lebten Goethe und Schiller?	Weimar	Erfurt	Gotha	Eisenach
+2	Bei welcher Stadt steht die Wartburg?	Eisenach	Erfurt	Jena	Gera
+2	Welche Stadt in Sachsen ist für ihre Messe und den Thomanerchor bekannt?	Leipzig	Dresden	Chemnitz	Plauen
+2	Bei welcher Stadt steht das Schloss Sanssouci?	Potsdam	Cottbus	Eberswalde	Schwerin
+2	Welche Hansestadt ist für Marzipan und das Holstentor bekannt?	Lübeck	Kiel	Flensburg	Husum
+2	In welcher Stadt lebte Johannes Gutenberg, der Erfinder des Buchdrucks mit beweglichen Lettern?	Mainz	Trier	Speyer	Worms
+2	In welcher Stadt steht das römische Stadttor Porta Nigra?	Trier	Köln	Mainz	Speyer
+2	Welche Stadt liegt in Rheinland-Pfalz?	Koblenz	Mannheim	Kassel	Freiburg
+2	Welche drei Bundesländer sind Stadtstaaten?	Berlin, Hamburg, Bremen	Berlin, Hamburg, München	Berlin, Bremen, Kiel	Hamburg, Bremen, Köln
+2	Welches Bundesland hat die meisten Einwohner?	Nordrhein-Westfalen	Bayern	Berlin	Hessen
+2	Welches Bundesland ist das kleinste nach Fläche?	Bremen	Hamburg	Berlin	Saarland
+2	Welches Bundesland grenzt an Tschechien und an Polen?	Sachsen	Bayern	Thüringen	Brandenburg
+2	Wie viele Nachbarländer hat Deutschland?	9	7	8	10
+2	In welcher Stadt hat die Europäische Zentralbank ihren Sitz?	Frankfurt am Main	Berlin	Bonn	Hamburg
+2	Welche Stadt am Bodensee ist für den Bau von Zeppelinen bekannt?	Friedrichshafen	Konstanz	Lindau	Meersburg
+2	In welcher Stadt hat Audi seinen Hauptsitz?	Ingolstadt	Regensburg	Augsburg	Nürnberg
+2	In welcher Stadt hat der Sportwagenbauer Porsche seinen Sitz?	Stuttgart	München	Wolfsburg	Köln
+2	In welchem Bundesland liegt Rothenburg ob der Tauber?	Bayern	Hessen	Thüringen	Baden-Württemberg
+2	Welche Stadt ist Gastgeber der Kunstausstellung documenta?	Kassel	Kiel	Köln	Karlsruhe
+2	Welche Stadt ist für die älteste Universität Deutschlands und ihr Schloss bekannt?	Heidelberg	Bonn	Jena	Bremen
+2	In welchem Bundesland liegt die Hafenstadt Rostock?	Mecklenburg-Vorpommern	Schleswig-Holstein	Niedersachsen	Brandenburg
+2	Welche Stadt liegt in Sachsen-Anhalt?	Halle (Saale)	Jena	Zwickau	Cottbus
+2	Welche Stadt liegt in Thüringen?	Jena	Hof	Plauen	Görlitz
+2	Welche Stadt liegt in Schleswig-Holstein?	Flensburg	Cuxhaven	Wilhelmshaven	Emden
+2	Welche Stadt liegt in Niedersachsen?	Braunschweig	Bielefeld	Paderborn	Münster
+2	Welche Stadt liegt in Nordrhein-Westfalen?	Münster	Osnabrück	Göttingen	Oldenburg
+2	Welche Stadt liegt in Hessen?	Darmstadt	Mannheim	Würzburg	Koblenz
+2	In welcher Stadt wurde Johann Wolfgang von Goethe geboren?	Frankfurt am Main	Weimar	Leipzig	Jena
+2	In welcher Stadt wurde der Komponist Ludwig van Beethoven geboren?	Bonn	Wien	Köln	Salzburg
+2	In welcher Stadt wurde Albert Einstein geboren?	Ulm	München	Berlin	Stuttgart
+3	In welcher Stadt hat das Bundesverwaltungsgericht seinen Sitz?	Leipzig	Kassel	Erfurt	Karlsruhe
+3	In welcher Stadt wurde das Bauhaus im Jahr 1919 gegründet?	Weimar	Dessau	Berlin	Leipzig
+3	Welches Bundesland grenzt an die meisten anderen Bundesländer?	Niedersachsen	Hessen	Bayern	Brandenburg
+3	Zu welchem Bundesland gehört die Lutherstadt Wittenberg?	Sachsen-Anhalt	Sachsen	Brandenburg	Thüringen
+3	Zu welchem Bundesland gehört die Universitätsstadt Göttingen?	Niedersachsen	Hessen	Thüringen	Nordrhein-Westfalen
+3	In welcher Stadt haben Adidas und Puma ihren Sitz?	Herzogenaurach	Fürth	Erlangen	Ingolstadt
+3	Zu welchem Bundesland gehört die Stadt Worms?	Rheinland-Pfalz	Hessen	Baden-Württemberg	Saarland
+3	Welches Bundesland grenzt im Norden an Dänemark?	Schleswig-Holstein	Niedersachsen	Mecklenburg-Vorpommern	Hamburg
+3	Zu welchem Bundesland gehört die Universitätsstadt Tübingen?	Baden-Württemberg	Bayern	Hessen	Rheinland-Pfalz
+3	In welcher Stadt hat das Bundessozialgericht seinen Sitz?	Kassel	Erfurt	Karlsruhe	Leipzig
+3	In welcher Stadt hat das Bundesarbeitsgericht seinen Sitz?	Erfurt	Kassel	Leipzig	Jena
+3	In welcher Stadt hat der Deutsche Wetterdienst seinen Hauptsitz?	Offenbach am Main	Frankfurt am Main	Hanau	Darmstadt
+3	In welcher Stadt hat der Chemiekonzern BASF seinen Sitz?	Ludwigshafen	Leverkusen	Mannheim	Darmstadt
+3	In welcher Stadt wurde der Komponist Georg Friedrich Händel geboren?	Halle (Saale)	Leipzig	Eisenach	Weimar
+3	In welcher Stadt wurden die Brüder Grimm geboren?	Hanau	Kassel	Göttingen	Marburg
+3	In welcher Stadt wurde Martin Luther geboren?	Eisleben	Wittenberg	Erfurt	Eisenach
+3	Für welche Stadt steht das Autokennzeichen KI?	Kiel	Koblenz	Konstanz	Köln
+3	Für welche Stadt steht das Autokennzeichen DD?	Dresden	Düsseldorf	Dortmund	Darmstadt
+3	Für welche Stadt steht das Autokennzeichen MZ?	Mainz	Magdeburg	Mannheim	Münster
+3	Zu welchem Bundesland gehört der Dom-Ort Speyer?	Rheinland-Pfalz	Baden-Württemberg	Hessen	Bayern
+3	Zu welchem Bundesland gehört die Stadt Konstanz am Bodensee?	Baden-Württemberg	Bayern	Rheinland-Pfalz	Hessen
+3	Zu welchem Bundesland gehört die Stadt Fulda?	Hessen	Bayern	Thüringen	Niedersachsen
+3	Zu welchem Bundesland gehört die Stadt Görlitz?	Sachsen	Brandenburg	Thüringen	Sachsen-Anhalt
+3	Zu welchem Bundesland gehört die Hansestadt Stralsund?	Mecklenburg-Vorpommern	Schleswig-Holstein	Brandenburg	Niedersachsen
+3	Zu welchem Bundesland gehört die Stadt Quedlinburg?	Sachsen-Anhalt	Thüringen	Sachsen	Niedersachsen
+1	Welcher Fluss fließt durch Berlin?	Spree	Rhein	Donau	Neckar
+1	Welcher Fluss fließt durch München?	Isar	Elbe	Weser	Mosel
+1	Welcher Fluss fließt durch Frankfurt am Main?	Main	Neckar	Lahn	Saar
+1	Welcher Fluss fließt durch Bremen?	Weser	Elbe	Ems	Leine
+1	Welcher Fluss fließt durch Stuttgart?	Neckar	Main	Mosel	Lech
+1	Wie heißt das hohe Gebirge im Süden Deutschlands?	Alpen	Pyrenäen	Karpaten	Anden
+1	Welcher große See liegt an Deutschland, Österreich und der Schweiz?	Bodensee	Chiemsee	Müritz	Ammersee
+1	Welcher Wald im Südwesten ist für Kuckucksuhren und Kirschtorte bekannt?	Schwarzwald	Harz	Spessart	Teutoburger Wald
+1	Welches Märchenschloss in Bayern ließ König Ludwig II. bauen?	Neuschwanstein	Sanssouci	Schwerin	Wartburg
+1	Welche Insel liegt in der Nordsee?	Sylt	Rügen	Usedom	Fehmarn
+1	Welche Insel ist die größte Insel Deutschlands?	Rügen	Sylt	Usedom	Fehmarn
+1	Welches Meer liegt nördlich von Niedersachsen?	Nordsee	Mittelmeer	Schwarzes Meer	Rotes Meer
+1	Welches Meer liegt nördlich von Mecklenburg-Vorpommern?	Ostsee	Nordsee	Mittelmeer	Schwarzes Meer
+1	Welches hohe Bauwerk steht am Alexanderplatz in Berlin?	Fernsehturm	Eiffelturm	Olympiaturm	Colonius
+1	In welcher Stadt steht die Elbphilharmonie?	Hamburg	Bremen	Kiel	Lübeck
+1	Welcher große Freizeitpark liegt in Rust bei Freiburg?	Europa-Park	Phantasialand	Heide-Park	Legoland
+1	Wie nennt man den Meeresboden an der Nordsee, der bei Ebbe trockenfällt?	Watt	Düne	Delta	Lagune
+1	Wie nennt man das Ablaufen des Wassers an der Nordsee?	Ebbe	Flut	Welle	Brandung
+1	Welche Tiere liegen oft auf den Sandbänken im Wattenmeer?	Seehunde	Pinguine	Eisbären	Elefanten
+1	Auf welcher Insel gibt es die berühmten Kreidefelsen?	Rügen	Sylt	Helgoland	Borkum
+1	In welchem Gebäude tagt der Deutsche Bundestag?	Reichstagsgebäude	Zwinger	Rathaus	Dom
+1	In welcher Stadt gibt es das Miniatur Wunderland mit der riesigen Modelleisenbahn?	Hamburg	Berlin	München	Köln
+1	Welche Insel liegt in der Ostsee?	Usedom	Sylt	Borkum	Norderney
+1	Welches Tier ist das Wappentier von Berlin?	Bär	Löwe	Adler	Wolf
+1	Welches Tier ist auf dem deutschen Bundeswappen abgebildet?	Adler	Löwe	Bär	Falke
+1	Welche Landschaft in Niedersachsen blüht im Spätsommer lila?	Lüneburger Heide	Spreewald	Eifel	Rhön
+1	In welchem Bundesland liegt die Zugspitze?	Bayern	Baden-Württemberg	Hessen	Sachsen
+1	Was schützt die Nordseeküste vor Sturmfluten?	Deiche	Leuchttürme	Fähren	Bojen
+1	Was steht an deutschen Stränden und schützt vor Wind?	Strandkorb	Sonnenschirm	Liegestuhl	Zelt
+1	In welchem Gebirge liegt der Brocken, der berühmte Hexenberg?	Harz	Schwarzwald	Eifel	Rhön
+1	In welcher Stadt steht das Hamburger Rathaus?	Hamburg	Kiel	Bremen	Lübeck
+1	Welcher Fluss fließt durch Dresden?	Elbe	Rhein	Spree	Oder
+1	Welches Schloss in Potsdam wurde von Friedrich dem Großen erbaut?	Sanssouci	Neuschwanstein	Heidelberg	Schwerin
+1	Wie heißt die Küste im Norden Deutschlands, an der das Meer ständig kommt und geht?	Nordseeküste	Ostseeküste	Mittelmeerküste	Atlantikküste
+1	Welche Stadt hat die Speicherstadt mit den roten Backsteinhäusern?	Hamburg	München	Dresden	Köln
+2	Welcher See ist der größte See, der ganz in Deutschland liegt?	Müritz	Bodensee	Chiemsee	Starnberger See
+2	Welcher See in Bayern wird auch „Bayerisches Meer“ genannt?	Chiemsee	Ammersee	Tegernsee	Kochelsee
+2	Welcher klare Alpensee liegt bei Berchtesgaden?	Königssee	Titisee	Müritz	Steinhuder Meer
+2	An welchem See im Schwarzwald liegt ein berühmter Urlaubsort?	Titisee	Chiemsee	Müritz	Edersee
+2	Wie heißt der höchste Berg im Schwarzwald?	Feldberg	Brocken	Zugspitze	Hornisgrinde
+2	Welche Nordseeinsel ist die größte Insel der Nordsee in Deutschland?	Sylt	Föhr	Borkum	Norderney
+2	Welcher Fluss bildet im Osten die Grenze zwischen Deutschland und Polen?	Oder	Elbe	Weser	Spree
+2	In welches Meer mündet der Rhein?	Nordsee	Ostsee	Mittelmeer	Schwarzes Meer
+2	In welches Meer mündet die Donau?	Schwarzes Meer	Nordsee	Mittelmeer	Ostsee
+2	In welchem Mittelgebirge entspringt die Donau?	Schwarzwald	Harz	Rhön	Eifel
+2	In welchem Land entspringt der Rhein?	Schweiz	Deutschland	Österreich	Frankreich
+2	An welchem Fluss steht der Loreley-Felsen?	Rhein	Mosel	Main	Neckar
+2	Welcher Fluss fließt durch Würzburg?	Main	Neckar	Isar	Lech
+2	Welcher Fluss fließt durch Trier?	Mosel	Rhein	Main	Saar
+2	Welcher Fluss fließt durch Heidelberg?	Neckar	Main	Mosel	Lahn
+2	Welcher Fluss fließt durch Magdeburg?	Elbe	Weser	Saale	Oder
+2	Welcher Fluss fließt durch Saarbrücken?	Saar	Mosel	Rhein	Nahe
+2	An welchem Fluss liegt die Stadt Hameln?	Weser	Elbe	Ems	Main
+2	In welchen Fluss mündet der Main?	Rhein	Donau	Elbe	Neckar
+2	Wie heißt das Gebirge an der Grenze zwischen Sachsen und Tschechien?	Erzgebirge	Eifel	Hunsrück	Schwarzwald
+2	Welche Felslandschaft mit der Bastei-Brücke liegt bei Dresden?	Sächsische Schweiz	Fränkische Schweiz	Märkische Schweiz	Holsteinische Schweiz
+2	Welche Landschaft in Brandenburg ist für Kahnfahrten und Gurken bekannt?	Spreewald	Lüneburger Heide	Eifel	Altmark
+2	Welche Alpenregion im Süden Bayerns ist für Kühe und Käse bekannt?	Allgäu	Eifel	Rhön	Sauerland
+2	Welche Blumeninsel liegt im Bodensee?	Mainau	Reichenau	Herreninsel	Fraueninsel
+2	Welche kleine rote Felseninsel liegt weit draußen in der Nordsee?	Helgoland	Amrum	Hiddensee	Pellworm
+2	Zu welchem Nachbarland gehört ein Teil der Insel Usedom?	Polen	Dänemark	Schweden	Litauen
+2	Welche Insel im Chiemsee ist für das Schloss von König Ludwig II. bekannt?	Herreninsel	Fraueninsel	Mainau	Reichenau
+2	In welcher Stadt liegt der Aachener Dom, in dem Karl der Große begraben ist?	Aachen	Köln	Trier	Mainz
+2	Wie heißt die berühmte Kirche mit den zwei Zwiebeltürmen in München?	Frauenkirche	Michel	Münster	Peterskirche
+2	In welcher Stadt steht der Zwinger?	Dresden	Leipzig	Kassel	Weimar
+2	In welcher Stadt steht das Deutsche Museum, ein riesiges Technikmuseum?	München	Berlin	Stuttgart	Köln
+2	Wie nennt man die Hauptkirche Hamburgs, die ein Wahrzeichen der Stadt ist?	Michel	Dom	Münster	Frauenkirche
+2	Welche Ostseeinsel ist über die Fehmarnsundbrücke mit dem Festland verbunden?	Fehmarn	Rügen	Usedom	Poel
+2	In welchem Bundesland liegt das Legoland Deutschland?	Bayern	Hessen	Sachsen	Niedersachsen
+2	In welcher Stadt steht die Allianz Arena?	München	Stuttgart	Dortmund	Berlin
+2	Welches Berliner Denkmal wird auch „Goldelse“ genannt?	Siegessäule	Fernsehturm	Brandenburger Tor	Reichstag
+2	Wie heißt die Berliner Inselgruppe mit Museen, die zum UNESCO-Welterbe gehört?	Museumsinsel	Pfaueninsel	Fraueninsel	Marieninsel
+3	Welcher Fluss fließt durch Nürnberg?	Pegnitz	Isar	Lech	Altmühl
+3	Welcher Fluss fließt durch Hannover?	Leine	Weser	Aller	Ems
+3	Welcher Fluss fließt durch Kassel?	Fulda	Werra	Eder	Lahn
+3	Welcher Fluss fließt durch Rostock?	Warnow	Peene	Trave	Havel
+3	Welcher Fluss fließt durch Augsburg?	Lech	Isar	Iller	Inn
+3	Welcher Fluss fließt durch Potsdam?	Havel	Spree	Oder	Saale
+3	Welcher See ist der größte See in Niedersachsen?	Steinhuder Meer	Dümmer	Edersee	Zwischenahner Meer
+3	Welcher See ist der größte See in Schleswig-Holstein?	Plöner See	Ratzeburger See	Selenter See	Schaalsee
+3	An welchem See liegt das Schloss in Schwerin?	Schweriner See	Müritz	Plauer See	Kummerower See
+3	Wie heißt der höchste Berg der Rhön in Hessen?	Wasserkuppe	Feldberg	Brocken	Fichtelberg
+3	Der Große Feldberg ist der höchste Berg welches Mittelgebirges?	Taunus	Schwarzwald	Eifel	Harz
+3	Wie heißt der höchste Berg des Bayerischen Waldes?	Großer Arber	Watzmann	Zugspitze	Brocken
+3	Wie heißt der höchste Berg im Erzgebirge?	Fichtelberg	Brocken	Feldberg	Wasserkuppe
+3	Welche autofreie Ostseeinsel liegt westlich von Rügen?	Hiddensee	Poel	Fehmarn	Usedom
+3	Welche ostfriesische Insel liegt am weitesten im Westen?	Borkum	Juist	Norderney	Wangerooge
+3	Welche Bodensee-Insel gehört zum UNESCO-Welterbe und ist für Gemüseanbau bekannt?	Reichenau	Mainau	Lindau	Herreninsel
+3	Welcher Ort auf Sylt ist die nördlichste Gemeinde Deutschlands?	List	Kampen	Westerland	Hörnum
+3	Welcher war der erste Nationalpark Deutschlands?	Bayerischer Wald	Wattenmeer	Harz	Eifel
+3	In welcher Stadt mündet die Mosel am Deutschen Eck in den Rhein?	Koblenz	Trier	Mainz	Bingen
+3	In welchem Gebirge liegt der Drachenfels bei Königswinter?	Siebengebirge	Eifel	Hunsrück	Westerwald
+3	In welcher Stadt liegt die Zeche Zollverein, ein UNESCO-Welterbe?	Essen	Dortmund	Bochum	Duisburg
+3	In welchem Mittelgebirge steht das Hermannsdenkmal?	Teutoburger Wald	Harz	Sauerland	Eifel
+3	Was wird im Alten Land bei Hamburg vor allem angebaut?	Äpfel	Weintrauben	Oliven	Tee
+3	Welcher vulkanische Höhenzug in Baden-Württemberg ist für Weinbau bekannt?	Kaiserstuhl	Brocken	Kyffhäuser	Hohenzollern
+3	In welchem Bundesland liegt der Freizeitpark Tropical Islands?	Brandenburg	Sachsen	Mecklenburg-Vorpommern	Thüringen
+1	Wie heißt die Hauptstadt von Österreich?	Wien	Salzburg	Graz	Linz
+1	Welche Währung gilt in Österreich?	Euro	Franken	Krone	Pfund
+1	Welche Farben hat die österreichische Flagge?	Rot-Weiß-Rot	Rot-Gelb-Schwarz	Weiß-Rot-Weiß	Rot-Weiß-Grün
+1	Wie heißt der höchste Berg Österreichs?	Großglockner	Zugspitze	Matterhorn	Mont Blanc
+1	In welcher Stadt wurde der Komponist Mozart geboren?	Salzburg	Wien	Graz	Linz
+1	Wie heißt die Hauptstadt von Tirol?	Innsbruck	Kufstein	Lienz	Kitzbühel
+1	Wie heißt die Hauptstadt der Steiermark?	Graz	Linz	Klagenfurt	Villach
+1	Wie heißt die Hauptstadt von Kärnten?	Klagenfurt	Villach	Graz	Salzburg
+1	Wie heißt die Hauptstadt von Oberösterreich?	Linz	Wels	Steyr	Gmunden
+1	Wie viele Bundesländer hat Österreich?	9	8	10	16
+1	In welchem Bundesland liegt der Wörthersee?	Kärnten	Tirol	Salzburg	Vorarlberg
+1	Welcher große Steppensee liegt an der Grenze zu Ungarn?	Neusiedler See	Bodensee	Wörthersee	Traunsee
+1	In welcher Stadt steht das berühmte Riesenrad im Prater?	Wien	Graz	Salzburg	Linz
+1	Wie heißt das berühmte panierte Fleischgericht aus Wien?	Wiener Schnitzel	Currywurst	Rostbratwurst	Sauerbraten
+1	Welche Schokoladentorte ist in Wien berühmt?	Sachertorte	Baumkuchen	Bienenstich	Käsekuchen
+1	Wie heißt der süße, zerrissene Pfannkuchen mit Rosinen aus Österreich?	Kaiserschmarrn	Dampfnudel	Berliner	Waffel
+1	Welches berühmte Schloss in Wien hat einen Zoo?	Schönbrunn	Belvedere	Sanssouci	Neuschwanstein
+1	Welche weißen Pferde tanzen in der Spanischen Hofreitschule in Wien?	Lipizzaner	Araber	Shetlandponys	Friesen
+1	Welcher berühmte Knabenchor kommt aus Wien?	Wiener Sängerknaben	Thomanerchor	Dresdner Kreuzchor	Regensburger Domspatzen
+1	Welches Land grenzt an Österreich?	Italien	Spanien	Frankreich	Polen
+1	Wie heißt die Hauptstadt der Schweiz?	Bern	Zürich	Genf	Basel
+1	Wie heißt die größte Stadt der Schweiz?	Zürich	Bern	Genf	Basel
+1	Welche Währung gilt in der Schweiz?	Franken	Euro	Krone	Pfund
+1	Wie sieht die Schweizer Flagge aus?	Weißes Kreuz auf rotem Grund	Rotes Kreuz auf weißem Grund	Weißes Kreuz auf blauem Grund	Rot-Weiß gestreift
+1	Unter welchem berühmten Berg liegt der Ort Zermatt?	Matterhorn	Eiger	Jungfrau	Säntis
+1	Welcher große See liegt bei der Stadt Genf?	Genfersee	Bodensee	Zürichsee	Thunersee
+1	Welches Gericht aus geschmolzenem Käse isst man in der Schweiz mit Brotwürfeln?	Fondue	Sushi	Paella	Gulasch
+1	Welcher Hund hilft in den Schweizer Bergen traditionell bei der Rettung von Menschen?	Bernhardiner	Dackel	Pudel	Mops
+1	In welchem Land spielt die Geschichte von Heidi und dem Almöhi?	Schweiz	Österreich	Deutschland	Italien
+1	Was schoss Wilhelm Tell der Sage nach vom Kopf seines Sohnes?	Einen Apfel	Eine Birne	Einen Hut	Einen Ball
+1	Bei welcher Stadt stürzt der Rhein den großen Rheinfall hinab?	Schaffhausen	Basel	Luzern	Chur
+1	Welches Gebirge bedeckt große Teile der Schweiz?	Alpen	Pyrenäen	Karpaten	Ural
+1	In welcher Stadt steht die berühmte Holzbrücke mit Blumenschmuck, die Kapellbrücke?	Luzern	Bern	Zürich	Basel
+1	Welcher Käse mit großen Löchern kommt aus der Schweiz?	Emmentaler	Gouda	Edamer	Parmesan
+1	Welche dieser Sprachen ist keine Amtssprache der Schweiz?	Spanisch	Deutsch	Französisch	Italienisch
+1	Welches Land grenzt an die Schweiz?	Frankreich	Spanien	Polen	Belgien
+1	An welchem großen Fluss liegt die Stadt Basel?	Rhein	Donau	Elbe	Inn
+1	Welches Tier ist das Wappentier der Stadt Bern?	Bär	Löwe	Adler	Steinbock
+2	Wie heißt die Hauptstadt von Burgenland?	Eisenstadt	Neusiedl	Oberwart	Mattersburg
+2	Wie heißt die Hauptstadt von Niederösterreich?	St. Pölten	Wiener Neustadt	Krems	Baden
+2	Wie heißt die Hauptstadt von Vorarlberg?	Bregenz	Dornbirn	Feldkirch	Bludenz
+2	Welches Bundesland ist das flächenmäßig größte in Österreich?	Niederösterreich	Steiermark	Tirol	Salzburg
+2	Welches Bundesland ist das kleinste in Österreich?	Wien	Vorarlberg	Burgenland	Salzburg
+2	Welches österreichische Bundesland liegt ganz im Westen?	Vorarlberg	Tirol	Salzburg	Kärnten
+2	Welcher Fluss fließt durch Innsbruck?	Inn	Salzach	Mur	Drau
+2	Welcher Fluss fließt durch Graz?	Mur	Inn	Enns	Traun
+2	In welcher Stadt steht das Goldene Dachl?	Innsbruck	Salzburg	Wien	Graz
+2	In welcher Stadt thront die Festung Hohensalzburg?	Salzburg	Innsbruck	Linz	Klagenfurt
+2	In welcher Stadt steht der Stephansdom?	Wien	Salzburg	Graz	Linz
+2	In welchem Bundesland liegt der Ort Hallstatt mit seinem berühmten See?	Oberösterreich	Tirol	Vorarlberg	Burgenland
+2	Welche Seenlandschaft bei Salzburg und Hallstatt ist in Österreich berühmt?	Salzkammergut	Mecklenburgische Seenplatte	Engadin	Lausitz
+2	Welches Donautal in Niederösterreich ist für Marillen (Aprikosen) bekannt?	Wachau	Ötztal	Zillertal	Montafon
+2	Welcher Tiroler Ort ist für das Hahnenkamm-Skirennen berühmt?	Kitzbühel	Kufstein	Lienz	Schwaz
+2	Welches Orchester spielt jedes Jahr das berühmte Neujahrskonzert in Wien?	Wiener Philharmoniker	Berliner Philharmoniker	Münchner Philharmoniker	Wiener Symphoniker
+2	Welcher Komponist aus Wien wird „Walzerkönig“ genannt?	Johann Strauss	Joseph Haydn	Franz Schubert	Anton Bruckner
+2	Wie viele Kantone hat die Schweiz?	26	16	20	9
+2	Wie heißt der höchste Berg der Schweiz?	Dufourspitze	Matterhorn	Eiger	Jungfrau
+2	Welcher Berg-Sattel mit dem höchsten Bahnhof Europas heißt „Top of Europe“?	Jungfraujoch	Säntis	Titlis	Gornergrat
+2	Wie heißt der längste Gletscher der Alpen, der in der Schweiz liegt?	Aletschgletscher	Rhonegletscher	Pasterze	Mer de Glace
+2	In welchem Schweizer Kanton spricht man Italienisch?	Tessin	Wallis	Bern	Uri
+2	Wie heißt die Hauptstadt des Kantons Graubünden?	Chur	Davos	St. Moritz	Bellinzona
+2	Welcher Schweizer Ort ist für das Weltwirtschaftsforum bekannt?	Davos	Zermatt	Luzern	Gstaad
+2	Welcher mondäne Wintersportort liegt im Engadin?	St. Moritz	Zermatt	Interlaken	Grindelwald
+2	Welches berühmte Wasserschloss steht am Genfersee?	Schloss Chillon	Schloss Neuschwanstein	Schloss Sanssouci	Schloss Schönbrunn
+2	An welchem See liegt die Stadt Luzern?	Vierwaldstättersee	Zürichsee	Genfersee	Thunersee
+2	In welcher Stadt steht das Forschungszentrum CERN mit dem Teilchenbeschleuniger?	Genf	Bern	Zürich	Basel
+2	Welcher Fluss fließt durch Bern?	Aare	Rhone	Reuss	Limmat
+2	Wie heißt der längste Eisenbahntunnel der Welt in der Schweiz?	Gotthard-Basistunnel	Simplontunnel	Mont-Blanc-Tunnel	Brennertunnel
+2	Wie heißt der langsamste Schnellzug der Welt, der durch die Schweizer Alpen fährt?	Glacier Express	Orient-Express	Transalpin	Rheingold
+2	Welche berühmte Wasserfontäne ist ein Wahrzeichen von Genf?	Jet d'Eau	Trevi-Brunnen	Fontana Maggiore	Rheinfall
+2	Welche Stadt liegt zwischen dem Thunersee und dem Brienzersee?	Interlaken	Luzern	Lugano	Zermatt
+2	Welche berühmte Nordwand liegt im Berner Oberland?	Eiger	Matterhorn	Großglockner	Watzmann
+2	Welche vierte Landessprache wird in Teilen von Graubünden gesprochen?	Rätoromanisch	Spanisch	Portugiesisch	Englisch
+2	In welcher Stadt wurde das Rote Kreuz gegründet?	Genf	Bern	Zürich	Lausanne
+3	Wo liegt die berühmte Eisriesenwelt, die größte Eishöhle der Welt?	Bei Werfen in Salzburg	Bei Hallstatt in Oberösterreich	Bei Lienz in Tirol	Bei Graz in der Steiermark
+3	Welche Wasserfälle in Salzburg sind die höchsten Österreichs?	Krimmler Wasserfälle	Gasteiner Wasserfall	Stuibenfall	Reichenbachfälle
+3	In welchem Bundesland liegt der Skiort St. Anton am Arlberg?	Tirol	Salzburg	Vorarlberg	Kärnten
+3	In welchem Bundesland liegt das Stift Melk?	Niederösterreich	Steiermark	Oberösterreich	Burgenland
+3	In welchem Bundesland liegt die Stadt Villach?	Kärnten	Steiermark	Tirol	Salzburg
+3	Wie heißt der höchste Berg Tirols?	Wildspitze	Großglockner	Großvenediger	Zugspitze
+3	Welcher Pass führt von Tirol nach Südtirol in Italien?	Brenner	Arlberg	Semmering	Fernpass
+3	Welche historische Gebirgsbahn in Österreich gehört zum UNESCO-Welterbe?	Semmeringbahn	Brennerbahn	Arlbergbahn	Tauernbahn
+3	Welcher Nationalpark gilt als der größte Nationalpark der Alpen?	Hohe Tauern	Gesäuse	Kalkalpen	Neusiedler See
+3	In welchem Ort im Salzkammergut stand die Sommerresidenz von Kaiser Franz Joseph?	Bad Ischl	Hallstatt	Gmunden	Mondsee
+3	Welche Stadt ist die größte in Vorarlberg?	Dornbirn	Bregenz	Feldkirch	Bludenz
+3	Welcher Berg in der Steiermark ist ein riesiger Eisenerz-Tagebau und sieht aus wie ein Brotlaib?	Erzberg	Dachstein	Schöckl	Hochschwab
+3	Welche Stadt ist der Hauptort von Osttirol?	Lienz	Kufstein	Landeck	Schwaz
+3	Wie heißt die Hauptstadt des Kantons Tessin?	Bellinzona	Lugano	Locarno	Chur
+3	Welche Wiese am Vierwaldstättersee gilt als Gründungsort der Eidgenossenschaft?	Rütli	Bürgenstock	Pilatus	Axenstein
+3	Welcher Fluss fließt durch Zürich?	Limmat	Aare	Reuss	Thur
+3	Welcher See ist der größte See, der ganz in der Schweiz liegt?	Neuenburgersee	Genfersee	Zürichsee	Vierwaldstättersee
+3	Welcher Berg bei Luzern wird „Königin der Berge“ genannt?	Rigi	Pilatus	Titlis	Säntis
+3	In welchem Kanton liegt der Schweizerische Nationalpark?	Graubünden	Wallis	Bern	Tessin
+3	Wie heißt die Hauptstadt des Kantons Wallis?	Sion	Brig	Zermatt	Martigny
+3	In welchem Kanton liegt der Ort Altdorf, bekannt durch die Tell-Sage?	Uri	Schwyz	Luzern	Zug
+3	Welcher Kanton ist der kleinste der Schweiz?	Basel-Stadt	Zug	Genf	Appenzell Innerrhoden
+3	Welcher Kanton ist der flächenmäßig größte der Schweiz?	Graubünden	Wallis	Bern	Tessin
+3	Wie heißt die Hauptstadt des Kantons Waadt?	Lausanne	Genf	Neuenburg	Freiburg
+3	Welcher Pass verbindet die Kantone Uri und Tessin?	Gotthardpass	Simplonpass	Brennerpass	Arlbergpass
+3	Wie heißt die Hauptstadt des Kantons Aargau?	Aarau	Baden	Zofingen	Olten
+1	Wie heißt die Hauptstadt von Frankreich?	Paris	Lyon	Marseille	Nizza
+1	Wie heißt die Hauptstadt von Spanien?	Madrid	Barcelona	Sevilla	Valencia
+1	Wie heißt die Hauptstadt von England?	London	Manchester	Liverpool	Birmingham
+1	Wie heißt die Hauptstadt der Niederlande?	Amsterdam	Rotterdam	Den Haag	Utrecht
+1	Wie heißt die Hauptstadt von Belgien?	Brüssel	Antwerpen	Gent	Brügge
+1	Wie heißt die Hauptstadt von Dänemark?	Kopenhagen	Aarhus	Odense	Aalborg
+1	Wie heißt die Hauptstadt von Schweden?	Stockholm	Göteborg	Malmö	Uppsala
+1	Wie heißt die Hauptstadt von Norwegen?	Oslo	Bergen	Trondheim	Stavanger
+1	Wie heißt die Hauptstadt von Finnland?	Helsinki	Turku	Tampere	Oulu
+1	Wie heißt die Hauptstadt von Polen?	Warschau	Krakau	Danzig	Breslau
+1	Wie heißt die Hauptstadt von Griechenland?	Athen	Thessaloniki	Patras	Korinth
+1	Wie heißt die Hauptstadt von Portugal?	Lissabon	Porto	Faro	Coimbra
+1	Wie heißt die Hauptstadt von Irland?	Dublin	Cork	Galway	Belfast
+1	Wie heißt die Hauptstadt von Tschechien?	Prag	Brünn	Pilsen	Ostrava
+1	Wie heißt die Hauptstadt von Island?	Reykjavik	Akureyri	Oslo	Helsinki
+1	Welches Land hat die Form eines Stiefels?	Italien	Spanien	Portugal	Griechenland
+1	In welchem Land sieht man besonders viele Windmühlen und Tulpenfelder?	Niederlande	Irland	Polen	Finnland
+1	Welches Land ist für seine Fjorde berühmt?	Norwegen	Spanien	Ungarn	Bulgarien
+1	Aus welchem Land kommt die Pizza?	Italien	Griechenland	Spanien	Frankreich
+1	Wie heißt der kleinste Staat der Welt mitten in Rom?	Vatikanstadt	Monaco	San Marino	Liechtenstein
+1	Welches Land nennt man auch „die grüne Insel“?	Irland	Island	Malta	Zypern
+1	Welches Land im Nordatlantik ist für Geysire und Vulkane bekannt?	Island	Irland	Norwegen	Dänemark
+1	Aus welchem Land kommen die Lego-Steine?	Dänemark	Schweden	Niederlande	Polen
+1	Aus welchem Land stammt Pippi Langstrumpf?	Schweden	Norwegen	Dänemark	Finnland
+1	In welchem Land liegt Rovaniemi, das Dorf des Weihnachtsmanns in Lappland?	Finnland	Norwegen	Schweden	Island
+1	Welches Land ist besonders für Schokolade und Waffeln bekannt?	Belgien	Portugal	Polen	Rumänien
+1	Welche Währung hat England?	Pfund	Euro	Krone	Dollar
+1	Welches Land liegt westlich von Spanien?	Portugal	Frankreich	Italien	Griechenland
+1	Welche drei Länder gehören zu Skandinavien?	Dänemark, Norwegen, Schweden	Finnland, Polen, Estland	Italien, Spanien, Portugal	Irland, Island, Malta
+1	Zu welchem Land gehört die Urlaubsinsel Mallorca?	Spanien	Italien	Griechenland	Portugal
+1	Zu welchem Land gehört die Insel Kreta?	Griechenland	Italien	Spanien	Frankreich
+1	Wie heißt das Meer zwischen Europa und Afrika?	Mittelmeer	Nordsee	Ostsee	Schwarzes Meer
+1	Welche Sprache spricht man in Spanien?	Spanisch	Portugiesisch	Italienisch	Französisch
+1	Welche Sprache spricht man in Portugal?	Portugiesisch	Spanisch	Italienisch	Französisch
+1	Welche Sprache spricht man in Frankreich?	Französisch	Spanisch	Italienisch	Englisch
+1	Wie heißt die dänische Flagge mit weißem Kreuz auf rotem Grund?	Dannebrog	Union Jack	Tricolore	Stars and Stripes
+1	Welche Farben hat die italienische Flagge?	Grün-Weiß-Rot	Rot-Weiß-Blau	Schwarz-Rot-Gold	Rot-Gelb-Rot
+1	Welche Farben hat die französische Flagge?	Blau-Weiß-Rot	Grün-Weiß-Rot	Rot-Gelb-Schwarz	Blau-Gelb
+1	Welche Stadt wird auch „Stadt der Liebe“ genannt?	Paris	Rom	Wien	Madrid
+2	Wie heißt die Hauptstadt von Ungarn?	Budapest	Debrecen	Szeged	Pécs
+2	Wie heißt die Hauptstadt von Rumänien?	Bukarest	Klausenburg	Temeswar	Konstanza
+2	Wie heißt die Hauptstadt von Bulgarien?	Sofia	Plowdiw	Warna	Burgas
+2	Wie heißt die Hauptstadt von Kroatien?	Zagreb	Split	Dubrovnik	Rijeka
+2	Wie heißt die Hauptstadt von Slowenien?	Ljubljana	Maribor	Koper	Bled
+2	Wie heißt die Hauptstadt der Slowakei?	Bratislava	Košice	Prešov	Nitra
+2	Wie heißt die Hauptstadt von Serbien?	Belgrad	Novi Sad	Niš	Zagreb
+2	Wie heißt die Hauptstadt von Estland?	Tallinn	Riga	Vilnius	Tartu
+2	Zu welchem Land gehört die Hauptstadt Riga?	Lettland	Estland	Litauen	Finnland
+2	Zu welchem Land gehört die Hauptstadt Vilnius?	Litauen	Lettland	Estland	Polen
+2	Welches Land hat die Hauptstadt Valletta?	Malta	Zypern	Island	Monaco
+2	Welches Land hat die Hauptstadt Vaduz?	Liechtenstein	Monaco	Luxemburg	Andorra
+2	Wie heißt die Hauptstadt von Russland?	Moskau	Sankt Petersburg	Kasan	Nowosibirsk
+2	Wie heißt die Hauptstadt von Schottland?	Edinburgh	Glasgow	Aberdeen	Dundee
+2	Wie heißen die drei baltischen Staaten?	Estland, Lettland, Litauen	Finnland, Estland, Polen	Lettland, Polen, Belarus	Litauen, Polen, Dänemark
+2	Welche drei Länder bilden zusammen Benelux?	Belgien, Niederlande, Luxemburg	Belgien, Frankreich, Luxemburg	Niederlande, Dänemark, Belgien	Luxemburg, Schweiz, Belgien
+2	Welche beiden Länder liegen auf der Iberischen Halbinsel?	Spanien und Portugal	Italien und Griechenland	Dänemark und Norwegen	Polen und Tschechien
+2	Welches dieser Länder hat keinen Zugang zum Meer?	Ungarn	Rumänien	Bulgarien	Litauen
+2	Welches dieser Länder ist ein Inselstaat?	Malta	Slowenien	Lettland	Albanien
+2	Welches dieser Länder benutzt den Euro?	Finnland	Dänemark	Polen	Schweden
+2	Welche Sprache spricht man in Ungarn?	Ungarisch	Rumänisch	Slowakisch	Türkisch
+2	Welches ist das einzige Nachbarland Portugals?	Spanien	Frankreich	Italien	Marokko
+2	Welches ist das einzige Nachbarland von Dänemark an Land?	Deutschland	Schweden	Norwegen	Polen
+2	Welcher Teil des Vereinigten Königreichs liegt auf der Insel Irland?	Nordirland	Schottland	Wales	Cornwall
+2	Aus welchen vier Landesteilen besteht das Vereinigte Königreich?	England, Schottland, Wales, Nordirland	England, Irland, Schottland, Wales	England, Wales, Cornwall, Schottland	England, Schottland, Irland, Jersey
+2	Welches Land wird „Land der tausend Seen“ genannt?	Finnland	Norwegen	Island	Irland
+2	Welche ist die größte Insel im Mittelmeer?	Sizilien	Sardinien	Kreta	Mallorca
+2	Welches dieser Länder liegt auf dem Balkan?	Serbien	Portugal	Irland	Finnland
+2	Welcher Zwergstaat an der Côte d’Azur ist für ein Formel-1-Rennen bekannt?	Monaco	San Marino	Andorra	Malta
+2	Zwischen welchen beiden Ländern liegt Liechtenstein?	Schweiz und Österreich	Schweiz und Deutschland	Österreich und Italien	Deutschland und Österreich
+2	Welche Sprache spricht man im Norden von Belgien?	Niederländisch	Deutsch	Dänisch	Schwedisch
+2	Wie nennen die Finnen ihr Land in ihrer eigenen Sprache?	Suomi	Sverige	Norge	Eesti
+2	Welche Währung hat Polen?	Złoty	Euro	Forint	Krone
+2	Zu welchem Land gehört die Insel Korsika?	Frankreich	Italien	Spanien	Griechenland
+2	Welche Sprache spricht man in Rumänien?	Rumänisch	Ungarisch	Bulgarisch	Polnisch
+3	Wie heißt die Hauptstadt von Bosnien und Herzegowina?	Sarajevo	Belgrad	Zagreb	Podgorica
+3	Wie heißt die Hauptstadt von Nordmazedonien?	Skopje	Sofia	Tirana	Ohrid
+3	Wie heißt die Hauptstadt von Montenegro?	Podgorica	Sarajevo	Cetinje	Split
+3	Wie heißt die Hauptstadt von Moldau?	Chișinău	Bukarest	Iași	Tiraspol
+3	Wie heißt die Hauptstadt von Belarus?	Minsk	Brest	Grodno	Wilna
+3	Wie heißt die Hauptstadt von Andorra?	Andorra la Vella	Escaldes	Encamp	La Seu d’Urgell
+3	Wie heißt die Hauptstadt von Wales?	Cardiff	Swansea	Newport	Bangor
+3	Wie heißt die Hauptstadt von Nordirland?	Belfast	Dublin	Derry	Cork
+3	Wie heißt die Hauptstadt von Albanien?	Tirana	Durrës	Skopje	Vlora
+3	Wie heißt die Hauptstadt von Zypern?	Nikosia	Limassol	Paphos	Larnaka
+3	Welche Sprache spricht man neben Deutsch und Französisch in Luxemburg?	Luxemburgisch	Niederländisch	Flämisch	Walisisch
+3	Wie nennen die Iren ihr Land in der eigenen Sprache?	Éire	Suomi	Hellas	Norge
+3	Wie nennen die Ungarn ihr Land in der eigenen Sprache?	Magyarország	Suomi	Polska	Hrvatska
+3	Zu welchem Land gehören die Azoren im Atlantik?	Portugal	Spanien	Irland	Island
+3	Welche Währung hat Rumänien?	Leu	Forint	Złoty	Lew
+3	Welche Währung hat Ungarn?	Forint	Złoty	Leu	Krone
+3	Welche Währung hat Island?	Isländische Krone	Euro	Dänische Krone	Pfund
+3	Welche Sprache ist Amtssprache in Slowenien?	Slowenisch	Kroatisch	Slowakisch	Serbisch
+3	Welche Sprache spricht man in Albanien?	Albanisch	Griechisch	Türkisch	Italienisch
+3	Welche Sprache spricht man in Litauen?	Litauisch	Lettisch	Polnisch	Russisch
+3	Welche Sprache spricht man in Estland?	Estnisch	Lettisch	Schwedisch	Litauisch
+3	Welches Land liegt zwischen Frankreich und Spanien in den Pyrenäen?	Andorra	Monaco	San Marino	Luxemburg
+3	Zu welchem Land gehört die Insel Sardinien?	Italien	Spanien	Frankreich	Griechenland
+3	In welchem Land liegt die Hafenstadt Dubrovnik?	Kroatien	Montenegro	Slowenien	Albanien
+3	In welchem Land liegt die Stadt Thessaloniki?	Griechenland	Bulgarien	Albanien	Zypern
+1	Wie heißt der Kontinent, auf dem Deutschland liegt?	Europa	Asien	Afrika	Amerika
+1	In welcher Stadt steht der Eiffelturm?	Paris	Lyon	London	Brüssel
+1	In welcher Stadt steht das Kolosseum?	Rom	Athen	Madrid	Venedig
+1	In welcher Stadt steht der Uhrturm Big Ben?	London	Paris	Dublin	Edinburgh
+1	In welcher Stadt steht die Akropolis?	Athen	Rom	Madrid	Lissabon
+1	In welcher Stadt sitzt die Kleine Meerjungfrau als berühmte Statue am Wasser?	Kopenhagen	Stockholm	Oslo	Helsinki
+1	In welcher Stadt steht die berühmte Kirche Sagrada Família?	Barcelona	Madrid	Sevilla	Valencia
+1	In welcher Stadt fahren Gondeln durch die Kanäle?	Venedig	Rom	Mailand	Neapel
+1	In welchem Land steht der Schiefe Turm von Pisa?	Italien	Spanien	Frankreich	Griechenland
+1	Welcher Fluss fließt durch London?	Themse	Seine	Rhein	Tiber
+1	Welcher Fluss fließt durch Paris?	Seine	Themse	Rhein	Donau
+1	Welches Gebirge trennt Frankreich und Spanien?	Pyrenäen	Alpen	Karpaten	Ural
+1	Wie heißt der höchste Berg der Alpen?	Mont Blanc	Matterhorn	Großglockner	Zugspitze
+1	Welcher Vulkan bei Neapel zerstörte einst die Stadt Pompeji?	Vesuv	Ätna	Stromboli	Brocken
+1	Wie heißt die Meerenge zwischen England und Frankreich?	Ärmelkanal	Suezkanal	Panamakanal	Nord-Ostsee-Kanal
+1	Welcher Ozean liegt westlich von Europa?	Atlantik	Pazifik	Indischer Ozean	Südpolarmeer
+1	In welchem Land soll das Ungeheuer von Loch Ness leben?	Schottland	Irland	Wales	Norwegen
+1	Welche Stadt ist für ihre vielen Grachten bekannt?	Amsterdam	Madrid	Lissabon	Athen
+1	In welcher Stadt hängt die Mona Lisa im Louvre?	Paris	Rom	Florenz	London
+1	In welchem Land liegt die Stadt Porto?	Portugal	Spanien	Italien	Frankreich
+1	Welcher Tanz kommt aus Spanien?	Flamenco	Walzer	Polka	Tango
+1	Aus welchem Land kommt der Käse Gouda?	Niederlande	Schweiz	Italien	Spanien
+1	Aus welchem Land kommt der Käse Feta?	Griechenland	Frankreich	Dänemark	Irland
+1	Wie heißt die bekannte Brücke in London, die sich für große Schiffe hochklappen lässt?	Tower Bridge	Golden Gate Bridge	Rialtobrücke	Karlsbrücke
+1	Welches Meer liegt zwischen Dänemark und England?	Nordsee	Ostsee	Mittelmeer	Adria
+1	Welches Meer liegt östlich von Schweden?	Ostsee	Nordsee	Mittelmeer	Schwarzes Meer
+1	Was benutzt man in Venedig statt Autos?	Boote	Fahrräder	Esel	Seilbahnen
+1	Aus welchem Land kommt das Möbelhaus IKEA?	Schweden	Dänemark	Norwegen	Finnland
+1	Aus welchem Land stammte der Märchendichter Hans Christian Andersen?	Dänemark	Schweden	Deutschland	Norwegen
+1	Aus welchem Land kommen die traditionellen Holzschuhe?	Niederlande	Spanien	Griechenland	Portugal
+1	In welchem Land liegt der Gardasee?	Italien	Österreich	Schweiz	Frankreich
+1	Welche Währung gilt in Frankreich?	Euro	Pfund	Franken	Krone
+1	Welche Sprache spricht man in Italien?	Italienisch	Spanisch	Portugiesisch	Griechisch
+1	Welche Sprache spricht man in Griechenland?	Griechisch	Italienisch	Türkisch	Albanisch
+1	Welche Sprache spricht man in Polen?	Polnisch	Russisch	Tschechisch	Ungarisch
+1	Welche Sprache spricht man in den Niederlanden?	Niederländisch	Deutsch	Dänisch	Schwedisch
+1	Welche Sprache spricht man in Schweden?	Schwedisch	Norwegisch	Finnisch	Dänisch
+1	In welchem Land spielt die Geschichte von Pinocchio?	Italien	Frankreich	Spanien	Deutschland
+1	In welchem Land liegt Disneyland Paris?	Frankreich	Belgien	Italien	England
+2	Welcher Fluss fließt durch Rom?	Tiber	Arno	Seine	Po
+2	Welcher Fluss fließt durch Prag?	Moldau	Elbe	Oder	Donau
+2	Welcher Fluss fließt durch Budapest?	Donau	Weichsel	Moldau	Elbe
+2	Welcher Fluss fließt durch Warschau?	Weichsel	Oder	Donau	Elbe
+2	Welcher Fluss fließt durch Lissabon?	Tejo	Ebro	Duero	Seine
+2	Welcher Fluss ist der längste Fluss der Europäischen Union?	Donau	Rhein	Elbe	Loire
+2	Welches Land wird vom Rhein durchflossen?	Niederlande	Belgien	Italien	Dänemark
+2	Welches Gebirge gilt als Grenze zwischen Europa und Asien?	Ural	Alpen	Pyrenäen	Karpaten
+2	Welches Gebirge verläuft durch Rumänien und die Slowakei?	Karpaten	Pyrenäen	Apennin	Harz
+2	Welches Gebirge bildet das Rückgrat Italiens?	Apennin	Pyrenäen	Karpaten	Ural
+2	In welchem Land liegen die Dolomiten?	Italien	Spanien	Frankreich	Norwegen
+2	Wie heißt der höchste Berg Griechenlands, der Sitz der Götter?	Olymp	Ätna	Vesuv	Triglav
+2	Welche griechische Insel ist für weiße Häuser mit blauen Dächern berühmt?	Santorin	Mallorca	Korsika	Zypern
+2	Wie heißt der Tunnel, der unter dem Ärmelkanal hindurchführt?	Eurotunnel	Gotthardtunnel	Mont-Blanc-Tunnel	Elbtunnel
+2	Welches Meer liegt zwischen Italien und Kroatien?	Adria	Ostsee	Nordsee	Schwarzes Meer
+2	Wie heißt die Meerenge zwischen Spanien und Afrika?	Straße von Gibraltar	Bosporus	Ärmelkanal	Öresund
+2	In welchem Land liegt das Nordkap?	Norwegen	Schweden	Finnland	Island
+2	In welchem Land steht der berühmte Steinkreis Stonehenge?	England	Irland	Frankreich	Schottland
+2	In welcher Stadt steht die berühmte Karlsbrücke?	Prag	Wien	Budapest	Warschau
+2	In welcher Stadt steht das Atomium?	Brüssel	Antwerpen	Amsterdam	Paris
+2	Welche italienische Stadt ist für Dom, Mode und die Scala bekannt?	Mailand	Neapel	Turin	Bologna
+2	Welche italienische Stadt gilt als Wiege der Renaissance?	Florenz	Rom	Venedig	Pisa
+2	In welcher Stadt befindet sich das Kunstmuseum Prado?	Madrid	Barcelona	Lissabon	Sevilla
+2	Bei welcher Stadt liegt das prächtige Schloss Versailles?	Paris	Lyon	Straßburg	Nizza
+2	Welche französische Stadt ist für ihre Filmfestspiele bekannt?	Cannes	Lyon	Toulouse	Bordeaux
+2	In welcher Stadt steht der Trevi-Brunnen?	Rom	Florenz	Neapel	Mailand
+2	In welchem Land fanden die antiken Olympischen Spiele statt?	Griechenland	Italien	Spanien	Türkei
+2	Wie heißt die große Wasserstraße, die durch Venedig führt?	Canal Grande	Rio Grande	Suezkanal	Mittellandkanal
+2	Welches Meer liegt zwischen Rumänien und der Türkei?	Schwarzes Meer	Rotes Meer	Ostsee	Adria
+2	In welchem Land liegt die Urlaubsregion Algarve?	Portugal	Spanien	Griechenland	Kroatien
+2	In welchem Land liegt die Urlaubsregion Côte d’Azur?	Frankreich	Italien	Spanien	Griechenland
+2	Aus welchem Land stammen die Mumins, die Trollfiguren von Tove Jansson?	Finnland	Norwegen	Schweden	Island
+2	In welchem Land liegt Verona, Schauplatz von „Romeo und Julia“?	Italien	Spanien	Frankreich	Österreich
+3	Welcher Fluss fließt durch Amsterdam?	Amstel	Maas	Schelde	Rhein
+3	Welcher Fluss fließt durch Dublin?	Liffey	Shannon	Themse	Severn
+3	Welcher Fluss fließt durch Brüssel?	Senne	Maas	Schelde	Mosel
+3	Welcher Fluss fließt durch Florenz?	Arno	Tiber	Po	Etsch
+3	Welcher Fluss fließt durch Sevilla?	Guadalquivir	Ebro	Tejo	Duero
+3	Durch wie viele Länder fließt die Donau?	10	6	8	12
+3	Wie heißt das Gebirge, das Norwegen und Schweden verbindet?	Skanden	Karpaten	Apennin	Pyrenäen
+3	Wie heißt der höchste Berg auf dem spanischen Festland?	Mulhacén	Teide	Aneto	Montserrat
+3	Wie heißt der höchste Berg Großbritanniens?	Ben Nevis	Snowdon	Scafell Pike	Slieve Donard
+3	Wie heißt der höchste Berg von Wales?	Snowdon	Ben Nevis	Helvellyn	Brocken
+3	Wie heißt der höchste Berg Sloweniens?	Triglav	Olymp	Musala	Mulhacén
+3	Wie heißt der höchste Berg Norwegens?	Galdhøpiggen	Kebnekaise	Mont Blanc	Triglav
+3	Zu welchem Land gehört die Ostseeinsel Bornholm?	Dänemark	Schweden	Polen	Finnland
+3	Zu welchem Land gehören die Färöer-Inseln?	Dänemark	Island	Norwegen	Irland
+3	Zu welchem Land gehören die Lofoten-Inseln?	Norwegen	Schweden	Island	Schottland
+3	Auf welcher italienischen Insel wurde Napoleon zuerst verbannt?	Elba	Capri	Sardinien	Ischia
+3	In welcher spanischen Stadt steht die Alhambra?	Granada	Madrid	Barcelona	Sevilla
+3	In welcher französischen Region liegt der Klosterberg Mont-Saint-Michel?	Normandie	Bretagne	Provence	Elsass
+3	In welcher Stadt liegt der Vergnügungspark Tivoli aus dem Jahr 1843?	Kopenhagen	Stockholm	Oslo	Hamburg
+3	In welcher Stadt kann man das berühmte Schiff Vasa im Museum besichtigen?	Stockholm	Kopenhagen	Helsinki	Oslo
+3	In welcher Stadt hängt die berühmte Astronomische Uhr am Rathaus der Altstadt?	Prag	Wien	Krakau	Budapest
+3	In welchem Land liegt Delphi, die Stätte des berühmten Orakels?	Griechenland	Italien	Türkei	Zypern
+3	In welchem Land liegen die fünf bunten Dörfer der Cinque Terre?	Italien	Spanien	Portugal	Kroatien
+3	Wie heißt die Meerenge zwischen Dänemark und Schweden?	Öresund	Bosporus	Skagerrak	Großer Belt
+3	Wie heißt der größte See Europas bei Sankt Petersburg?	Ladogasee	Vänern	Peipussee	Onegasee
+1	In welchem Land liegt die Stadt Barcelona?	Spanien	Portugal	Italien	Frankreich

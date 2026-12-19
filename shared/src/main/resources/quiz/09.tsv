@@ -1,0 +1,498 @@
+1	Wie viele Spieler einer Mannschaft stehen beim Fußball gleichzeitig auf dem Feld?	11	9	10	12
+1	Welche Farbe hat die Karte, mit der ein Spieler vom Platz gestellt wird?	Rot	Gelb	Grün	Blau
+1	Wie lange dauert ein normales Fußballspiel ohne Nachspielzeit?	90 Minuten	60 Minuten	75 Minuten	120 Minuten
+1	Wer darf im Strafraum den Ball mit der Hand spielen?	Der Torwart	Der Stürmer	Der Kapitän	Der Trainer
+1	Wie heißt der Schuss aus elf Metern Entfernung direkt aufs Tor?	Elfmeter	Eckstoß	Einwurf	Abstoß
+1	Was bekommt ein Spieler bei einer Verwarnung gezeigt?	Die Gelbe Karte	Die Rote Karte	Die Grüne Karte	Die Blaue Karte
+1	Wie nennt man es, wenn ein Spieler in einem Spiel drei Tore schießt?	Hattrick	Doppelpack	Eigentor	Dreisprung
+1	Wie nennt man ein Tor, das ein Spieler ins eigene Tor schießt?	Eigentor	Kopfballtor	Traumtor	Abseitstor
+1	Wie heißt die Person, die ein Fußballspiel leitet und pfeift?	Schiedsrichter	Kapitän	Platzwart	Trainer
+1	In welchen Farben spielt die deutsche Nationalmannschaft traditionell im Heimtrikot?	Weiß und Schwarz	Rot und Gelb	Blau und Gelb	Grün und Weiß
+1	Wie viele Tore gibt es auf einem Fußballfeld insgesamt?	2	1	3	4
+1	Wie nennt man den Spieler, der die Mannschaft anführt und eine Armbinde trägt?	Kapitän	Libero	Torjäger	Ersatzspieler
+1	Wie heißt das laute Blasinstrument, das bei der WM 2010 in Südafrika berühmt wurde?	Vuvuzela	Kazoo	Rassel	Alphorn
+1	In welchem Land fand die Fußball-WM 2014 statt?	Brasilien	Argentinien	Spanien	Südafrika
+1	Welches Land wurde 2014 Fußball-Weltmeister?	Deutschland	Argentinien	Brasilien	Niederlande
+1	Welcher Verein spielt in Gelb und Schwarz und kommt aus Dortmund?	Borussia Dortmund	FC Bayern München	Werder Bremen	FC Schalke 04
+1	Welcher Fußballverein kommt aus München?	FC Bayern München	Hamburger SV	VfB Stuttgart	Eintracht Frankfurt
+1	Wo sitzen die Ersatzspieler während des Spiels?	Auf der Ersatzbank	Im Mittelkreis	Im Torraum	Hinter dem Tor
+1	Wie heißt die Linie, die das Spielfeld in zwei Hälften teilt?	Mittellinie	Torlinie	Seitenlinie	Strafraumlinie
+1	Wie beginnt das Spiel nach einem Tor?	Mit dem Anstoß in der Mitte	Mit einem Eckstoß	Mit einem Einwurf	Mit einem Elfmeter
+1	Wie heißt es, wenn man den Ball von der Seitenlinie mit beiden Händen ins Feld wirft?	Einwurf	Abwurf	Eckstoß	Anstoß
+1	Aus welchem Land stammt der berühmte Fußballer Pelé?	Brasilien	Portugal	Argentinien	Italien
+1	Aus welchem Land stammte der Fußballstar Diego Maradona?	Argentinien	Brasilien	Spanien	Mexiko
+1	Welches Tier ist das Maskottchen des 1. FC Köln?	Ein Geißbock	Ein Löwe	Ein Adler	Ein Bär
+1	Welches Tier ist im Wappen von Eintracht Frankfurt zu sehen?	Ein Adler	Ein Löwe	Ein Wolf	Ein Bär
+1	Wie nennt man es, wenn ein Spieler den Ball mit dem Kopf spielt?	Kopfball	Fallrückzieher	Flanke	Dribbling
+1	Wie nennt man es, wenn ein Spieler den Ball in kleinen Berührungen an Gegnern vorbeiführt?	Dribbling	Flanke	Abseits	Einwurf
+1	Wie heißt die Pause in der Mitte eines Fußballspiels?	Halbzeitpause	Nachspielzeit	Verlängerung	Elfmeterschießen
+1	Wie viele Punkte bekommt eine Mannschaft in der Bundesliga für einen Sieg?	3	1	2	4
+1	Wie viele Punkte bekommt eine Mannschaft in der Bundesliga für ein Unentschieden?	1	0	2	3
+1	In welcher Farbe spielt die Nationalmannschaft Brasiliens im Heimtrikot?	Gelb	Blau	Grün	Rot
+1	In welcher Farbe spielt die Nationalmannschaft der Niederlande traditionell?	Orange	Grün	Violett	Rosa
+1	Was tragen Fußballer unter den Stutzen zum Schutz der Beine?	Schienbeinschoner	Knieschützer	Handschuhe	Ellenbogenschützer
+1	Was haben Fußballschuhe unten, damit man auf dem Rasen nicht rutscht?	Stollen	Räder	Federn	Kufen
+1	Wie nennt man Spieler, die vorne im Angriff die Tore schießen sollen?	Stürmer	Torwart	Verteidiger	Linienrichter
+1	Welches Land war 2006 Gastgeber der Fußball-WM?	Deutschland	Italien	Frankreich	Südafrika
+1	Was hebt der Linienrichter hoch, wenn er Abseits anzeigen will?	Eine Fahne	Eine Pfeife	Eine Karte	Eine Glocke
+1	Wie nennt man Spieler, die hinten stehen und Tore verhindern sollen?	Verteidiger	Stürmer	Schiedsrichter	Zuschauer
+1	Wie heißt der Stoß von der Ecke des Spielfelds aus?	Eckstoß	Einwurf	Anstoß	Abstoß
+1	In welcher Sportart gibt es Eckstoß und Abseits?	Fußball	Handball	Basketball	Tennis
+2	Wie breit ist ein Fußballtor?	7,32 Meter	5 Meter	9,15 Meter	6 Meter
+2	Wie hoch ist ein Fußballtor?	2,44 Meter	2 Meter	3 Meter	1,90 Meter
+2	Wie lange dauert eine Verlängerung im Fußball insgesamt?	30 Minuten	20 Minuten	15 Minuten	45 Minuten
+2	Wie nennt man es, wenn ein Angreifer beim Pass näher am Tor steht als der vorletzte Gegner?	Abseits	Foul	Handspiel	Doppelpass
+2	Wie nennt man den Eckstoß auf Englisch?	Corner	Penalty	Throw-in	Offside
+2	Wie heißt ein schneller Pass hin und zurück zwischen zwei Spielern?	Doppelpass	Flanke	Steilpass	Rückpass
+2	Wie heißt der Schuss, bei dem der Spieler in der Luft rückwärts über den Kopf schießt?	Fallrückzieher	Kopfball	Elfmeter	Freistoß
+2	Wie heißt der kleine Raum direkt vor dem Tor, aus dem der Abstoß erfolgt?	Torraum	Mittelkreis	Eckraum	Seitenraum
+2	Welcher Verein ist deutscher Rekordmeister?	FC Bayern München	Borussia Dortmund	Hamburger SV	Werder Bremen
+2	Welcher Verein spielt im Weserstadion?	Werder Bremen	Hamburger SV	VfL Wolfsburg	Hannover 96
+2	Was passiert nach der zweiten Gelben Karte für denselben Spieler im Spiel?	Er muss vom Platz	Er darf weiterspielen	Es gibt Elfmeter	Das Spiel endet
+2	In welchem berühmten Londoner Stadion mit großem Bogen finden Endspiele statt?	Wembley-Stadion	Old Trafford	Anfield	Stamford Bridge
+2	Welchen Verein nennt man „die Königlichen“?	Real Madrid	FC Barcelona	Juventus Turin	FC Chelsea
+2	Welches Land wurde 2016 Fußball-Europameister?	Portugal	Frankreich	Deutschland	Spanien
+2	Wer war 2014 Kapitän der deutschen Weltmeister-Mannschaft?	Philipp Lahm	Bastian Schweinsteiger	Manuel Neuer	Miroslav Klose
+2	Wer schoss 2014 das Siegtor im WM-Finale?	Mario Götze	Thomas Müller	Miroslav Klose	André Schürrle
+2	Wer war 2014 Bundestrainer beim WM-Titel?	Joachim Löw	Jürgen Klinsmann	Berti Vogts	Rudi Völler
+2	Wer wurde 2010 in Südafrika Fußball-Weltmeister?	Spanien	Niederlande	Deutschland	Uruguay
+2	Wer wurde 2018 in Russland Fußball-Weltmeister?	Frankreich	Kroatien	Belgien	Brasilien
+2	Wer gewann 2007 die Frauen-Fußball-WM in China?	Deutschland	USA	Brasilien	Norwegen
+2	Welches Land hatte bis 2018 die meisten WM-Titel?	Brasilien	Deutschland	Italien	Argentinien
+2	Wie viele WM-Titel hatte die deutsche Männer-Nationalmannschaft bis 2018?	4	3	5	2
+2	Gegen wen gewann Deutschland 1954 das WM-Finale in Bern?	Ungarn	Brasilien	Österreich	Italien
+2	Wer wurde „Bomber der Nation“ genannt?	Gerd Müller	Uwe Seeler	Rudi Völler	Jürgen Klinsmann
+2	Welchen Spitznamen hatte Franz Beckenbauer?	Der Kaiser	Der Bomber	Die Katze	Der Titan
+2	Welches Land wurde 2008 und 2012 Fußball-Europameister?	Spanien	Deutschland	Italien	Frankreich
+2	Welches Land gewann 2004 überraschend die Fußball-Europameisterschaft?	Griechenland	Portugal	Tschechien	Dänemark
+2	Wie nennt man die Hilfe des Schiedsrichters durch Videobilder?	Videobeweis	Fotofinish	Torkamera	Zeitlupenpfiff
+2	Wie heißt der wichtigste Vereinswettbewerb in Europa?	Champions League	Bundesliga	DFB-Pokal	Copa América
+2	In welchem Stadion spielt der FC Bayern München?	Allianz Arena	Weserstadion	Olympiastadion Berlin	Veltins-Arena
+2	Welche Nationalmannschaft wird „Squadra Azzurra“ genannt?	Italien	Spanien	Frankreich	Argentinien
+2	Welcher Torwart hatte den Spitznamen „Titan“?	Oliver Kahn	Jens Lehmann	Manuel Neuer	Sepp Maier
+2	Wie heißt der Weltfußballverband?	FIFA	UEFA	DFB	IOC
+2	In welchen beiden Ländern fand die Fußball-WM 2002 statt?	Japan und Südkorea	China und Japan	USA und Kanada	Spanien und Portugal
+2	In welchem Land fand die Fußball-WM 1998 statt?	Frankreich	Italien	Spanien	England
+3	In welchem Jahr gab es bei einer WM erstmals Gelbe und Rote Karten?	1970	1954	1966	1982
+3	Wer wurde 2006 mit fünf Toren WM-Torschützenkönig?	Miroslav Klose	Lukas Podolski	Michael Ballack	Thierry Henry
+3	Wie weit reicht der Strafraum vom Tor aus ins Spielfeld?	16,5 Meter	11 Meter	20 Meter	9,15 Meter
+3	In welchem Jahr wurde die Rückpassregel für Torhüter eingeführt?	1992	1982	2002	1972
+3	Welches Land wurde 1930 erster Fußball-Weltmeister?	Uruguay	Brasilien	Italien	Argentinien
+3	Gegen wen gewann Deutschland 1982 das erste WM-Elfmeterschießen?	Frankreich	Italien	England	Argentinien
+3	Welches Land gewann 1966 das WM-Finale mit dem berühmten Wembley-Tor?	England	Brasilien	Portugal	Deutschland
+3	Wer verwandelte 1990 den Elfmeter zum 1:0 im WM-Finale?	Andreas Brehme	Lothar Matthäus	Rudi Völler	Jürgen Klinsmann
+3	Wen besiegte Deutschland 1990 im WM-Finale in Rom?	Argentinien	Brasilien	Niederlande	England
+3	Gegen welches Land schoss Oliver Bierhoff 1996 das Golden Goal im EM-Finale?	Tschechien	Italien	England	Russland
+3	Wie endete das WM-Finale 2002 zwischen Brasilien und Deutschland?	2:0 für Brasilien	1:0 für Brasilien	3:1 für Brasilien	2:1 für Deutschland
+3	Wie hoch gewann Deutschland 2014 das WM-Halbfinale gegen Brasilien?	7:1	5:0	6:2	4:1
+3	Welches Tier war das Maskottchen „Goleo“ der WM 2006?	Ein Löwe	Ein Adler	Ein Wolf	Ein Leopard
+3	Welches Tier war das WM-Maskottchen „Fuleco“ von 2014?	Ein Gürteltier	Ein Jaguar	Ein Affe	Ein Papagei
+3	Wie hieß der offizielle Spielball der WM 2010?	Jabulani	Brazuca	Teamgeist	Tango
+3	Wie hieß der Weltmeister-Pokal bis 1970?	Coupe Jules Rimet	Henri-Delaunay-Pokal	Pokal der Champions	Goldener Ball
+3	Nach welchem Spieler ist der lässig in die Mitte geschobene Elfmeter benannt?	Antonín Panenka	Horst Hrubesch	Johan Cruyff	Andreas Brehme
+3	Wer war 1954 beim „Wunder von Bern“ Bundestrainer?	Sepp Herberger	Helmut Schön	Franz Beckenbauer	Udo Lattek
+3	Gegen welches Land erzielte Maradona 1986 die „Hand Gottes“?	England	Deutschland	Brasilien	Belgien
+3	Welchen Brasilianer überholte Miroslav Klose 2014 als WM-Rekordtorschütze?	Ronaldo	Pelé	Romário	Neymar
+3	In welcher Stadt wurde die FIFA 1904 gegründet?	Paris	Zürich	London	Brüssel
+3	Wer erzielte beide Tore beim 2:1-Finalsieg Deutschlands bei der EM 1980?	Horst Hrubesch	Karl-Heinz Rummenigge	Klaus Allofs	Bernd Schuster
+3	Wer erzielte 1954 im WM-Finale das Siegtor zum 3:2?	Helmut Rahn	Fritz Walter	Max Morlock	Ottmar Walter
+3	Wer erzielte 2010 im WM-Finale das Tor zum 1:0 für Spanien?	Andrés Iniesta	David Villa	Xavi	Fernando Torres
+3	Wer erzielte 2016 im EM-Finale gegen Frankreich das Siegtor für Portugal?	Éder	Nani	Renato Sanches	Pepe
+1	Wie viele Spieler einer Basketballmannschaft stehen gleichzeitig auf dem Feld?	5	6	7	11
+1	Wohin wirft man beim Basketball den Ball?	In einen Korb	In ein Tor	Über ein Netz	In ein Loch
+1	Wie heißt die berühmte Basketball-Profiliga in den USA?	NBA	HBL	ATP	DFL
+1	Wie viele Spieler hat eine Volleyballmannschaft gleichzeitig auf dem Feld?	6	5	7	11
+1	Wie oft darf eine Volleyballmannschaft den Ball nacheinander höchstens berühren?	3 Mal	2 Mal	4 Mal	5 Mal
+1	Wie viele Spieler hat eine Handballmannschaft gleichzeitig auf dem Feld, den Torwart eingerechnet?	7	6	5	11
+1	Wie viele Spieler stehen beim Feldhockey pro Mannschaft auf dem Platz?	11	7	9	6
+1	Auf welchem Belag wird in Wimbledon gespielt?	Rasen	Sand	Hartplatz	Teppich
+1	Welche Sportart spielt man mit Schlägern an einer Platte mit Netz in der Mitte?	Tischtennis	Golf	Handball	Hockey
+1	Wie heißt der erste Schlag, mit dem ein Ballwechsel beim Tennis beginnt?	Aufschlag	Rückschlag	Volley	Lob
+1	Wie viele Punkte zählt ein normaler Korb aus der Nähe beim Basketball?	2	1	3	4
+1	Wie viele Punkte zählt ein Freiwurf beim Basketball?	1	2	3	0
+1	Wie nennt man es, wenn man beim Basketball den Ball beim Laufen auf den Boden prellt?	Dribbeln	Blocken	Schmettern	Köpfen
+1	Wie heißt Volleyball, der am Strand im Sand gespielt wird?	Beachvolleyball	Strandtennis	Sandball	Sandhockey
+1	Wie viele Spieler stehen beim Beachvolleyball pro Team auf dem Feld?	2	3	4	6
+1	Welche Farbe hat ein klassischer Basketball?	Orange	Gelb	Weiß	Rot
+1	Womit spielt man beim Hockey den Ball?	Mit einem gebogenen Stock	Mit dem Fuß	Mit einer Kelle	Mit der Hand
+1	In welcher Sportart wurde Boris Becker berühmt?	Tennis	Golf	Handball	Fußball
+1	In welcher Sportart wurde Dirk Nowitzki berühmt?	Basketball	Volleyball	Handball	Tennis
+1	Bei welcher Sportart wirft man den Ball mit der Hand auf ein Tor mit einem Torraum?	Handball	Basketball	Wasserball	Fußball
+1	Welche Farbe hat ein Tennisball meistens?	Gelb	Weiß	Orange	Blau
+1	Wie nennt man es, wenn ein Basketballer hochspringt und den Ball von oben in den Korb drückt?	Dunking	Dribbling	Foul	Block
+1	Wie nennt man einen Wurf aus der Entfernung, der beim Basketball drei Punkte zählt?	Dreier	Freiwurf	Korbleger	Einwurf
+1	In welcher Stadt finden die French Open im Tennis statt?	Paris	Rom	Madrid	Lyon
+1	In welcher Sportart sind „Ass“ und „Einstand“ wichtige Begriffe?	Tennis	Handball	Eishockey	Volleyball
+1	Wie viele Spieler stehen beim Tischtennis-Einzel auf jeder Seite des Tisches?	1	2	3	4
+1	Bei welcher Sportart schlägt man den Ball mit den Händen über ein hohes Netz?	Volleyball	Fußball	Handball	Hockey
+1	Welcher dieser Bälle ist der kleinste?	Tischtennisball	Tennisball	Handball	Volleyball
+1	Welcher dieser Bälle ist der größte?	Basketball	Fußball	Handball	Tennisball
+1	Wie viele Spieler stehen beim Tennis-Doppel insgesamt auf dem Platz?	4	2	3	6
+1	Welche Farbe hat ein Tischtennisball meistens?	Weiß	Schwarz	Blau	Rot
+1	Womit schlägt man den Ball beim Volleyball?	Mit Händen und Armen	Mit einem Schläger	Mit dem Fuß	Mit dem Kopf
+1	Wie nennt man beim Volleyball den kräftigen Schlag von oben über das Netz?	Schmetterschlag	Eckstoß	Einwurf	Abstoß
+1	Wie nennt man den Strafwurf aus sieben Metern beim Handball?	Siebenmeter	Elfmeter	Dreier	Freiwurf
+1	Bei welcher Sportart spielt man in einer Halle mit zwei Körben?	Basketball	Handball	Volleyball	Tennis
+1	Was braucht man beim Tischtennis neben Ball und Schläger noch?	Eine Platte mit Netz	Ein Tor	Einen Korb	Ein Seil
+1	Wie nennt man ein Tennisspiel, bei dem nur zwei Spieler gegeneinander antreten?	Einzel	Doppel	Mixed	Team
+1	Wie nennt man ein Tennisspiel, bei dem je zwei Spieler ein Team bilden?	Doppel	Einzel	Match	Satz
+2	Wie hoch hängt der Korb beim Basketball?	3,05 Meter	2,44 Meter	2,50 Meter	3,50 Meter
+2	Wer erfand 1891 das Basketballspiel?	James Naismith	Michael Jordan	Pierre de Coubertin	William Morgan
+2	Bei welchem NBA-Team spielte Dirk Nowitzki seine gesamte Karriere?	Dallas Mavericks	Chicago Bulls	Boston Celtics	Miami Heat
+2	Wie hoch hängt das Volleyballnetz bei den Männern?	2,43 Meter	2,24 Meter	2,00 Meter	2,60 Meter
+2	Welcher Punktestand kommt beim Tennis nach 30?	40	35	45	50
+2	Wie nennt man beim Tennis den Stand von 40:40?	Einstand	Tie-Break	Satzball	Ass
+2	Wie nennt man beim Tennis einen Aufschlag, den der Gegner nicht berührt?	Ass	Lob	Volley	Netzroller
+2	Wie viele Grand-Slam-Turniere gibt es im Tennis pro Jahr?	4	3	5	6
+2	Welche Farbe müssen die Spieler in Wimbledon traditionell tragen?	Weiß	Schwarz	Grün	Gelb
+2	Wie alt war Boris Becker, als er 1985 erstmals Wimbledon gewann?	17 Jahre	19 Jahre	21 Jahre	23 Jahre
+2	Welche deutsche Tennisspielerin gewann 2016 die Australian Open und die US Open?	Angelique Kerber	Steffi Graf	Sabine Lisicki	Andrea Petkovic
+2	Aus welchem Land kommt der Tennisspieler Roger Federer?	Schweiz	Spanien	Serbien	Schweden
+2	Wie viele Punkte braucht man zum Gewinn eines Satzes beim Tischtennis (ohne Verlängerung)?	11	15	21	25
+2	In welchem Land wurde Tischtennis im 19. Jahrhundert erfunden?	England	China	Japan	Deutschland
+2	Wie lange dauert ein Handballspiel der Erwachsenen normalerweise?	2 mal 30 Minuten	2 mal 20 Minuten	2 mal 45 Minuten	4 mal 15 Minuten
+2	Wie lange muss ein Handballspieler bei einer Zeitstrafe auf die Bank?	2 Minuten	1 Minute	5 Minuten	10 Minuten
+2	In welchem Land gewann Deutschland 2007 die Handball-Weltmeisterschaft?	Deutschland	Polen	Spanien	Frankreich
+2	Welcher Handballverein aus Kiel ist deutscher Rekordmeister?	THW Kiel	SG Flensburg-Handewitt	Rhein-Neckar Löwen	TBV Lemgo
+2	Wie heißt der Spezialist beim Volleyball, der ein andersfarbiges Trikot trägt?	Libero	Kapitän	Torwart	Stürmer
+2	Bis wie viele Punkte wird beim Volleyball ein normaler Satz gespielt?	25	11	15	30
+2	Mit welchem NBA-Team wurde Michael Jordan sechsmal Meister?	Chicago Bulls	Los Angeles Lakers	Boston Celtics	New York Knicks
+2	Wie nennt man beim Hockey den Eckball, der als Strafe gilt?	Strafecke	Elfmeter	Einwurf	Abstoß
+2	Wie heißt der wichtigste Mannschaftswettbewerb im Herrentennis?	Davis Cup	Ryder Cup	Stanley Cup	Americas Cup
+2	Wie nennt man zwei fehlerhafte Aufschläge hintereinander beim Tennis?	Doppelfehler	Doppelpass	Einstand	Tie-Break
+2	Auf welchem Belag wird bei den French Open gespielt?	Sand	Rasen	Hartplatz	Teppich
+2	In welcher Stadt finden die Australian Open statt?	Melbourne	Sydney	Perth	Brisbane
+2	In welcher Stadt finden die US Open im Tennis statt?	New York	Los Angeles	Chicago	Boston
+2	Wie nennt man beim Tennis den Schlag, bei dem der Ball hoch über den Gegner fliegt?	Lob	Ass	Volley	Stopp
+2	Was benutzen Handballspieler für besseren Halt am Ball?	Harz	Öl	Wasser	Sand
+2	Wie nennt man es, wenn beim Volleyball Spieler am Netz den Angriff abwehren?	Block	Aufschlag	Lob	Pass
+2	Wofür steht die Abkürzung NBA?	National Basketball Association	New Basketball Alliance	North Basketball Academy	National Ball Association
+2	Wie nennt man beim Tennis die Verkürzung bei einem Satzstand von 6:6?	Tie-Break	Einstand	Doppelfehler	Netzball
+2	Wie viele Sätze muss man bei den Grand-Slam-Turnieren der Herren zum Sieg gewinnen?	3	2	4	5
+2	Wie heißt die Schwester der Tennisspielerin Serena Williams?	Venus	Vanessa	Victoria	Valerie
+2	Wie breit ist ein Handballtor?	3 Meter	5 Meter	2 Meter	4 Meter
+2	Wie heißt das Brett, an dem beim Basketball der Korb hängt?	Korbbrett	Spielbrett	Torbrett	Netzbrett
+3	Wie lange dauert ein Basketballspiel nach internationalen Regeln (FIBA)?	4 mal 10 Minuten	2 mal 30 Minuten	4 mal 15 Minuten	3 mal 20 Minuten
+3	Bei welchen Olympischen Spielen trat das berühmte „Dream Team“ der USA im Basketball an?	Barcelona 1992	Los Angeles 1984	Atlanta 1996	Seoul 1988
+3	Wie viele Sekunden hat ein Basketballteam höchstens Zeit für einen Angriff?	24 Sekunden	30 Sekunden	15 Sekunden	40 Sekunden
+3	Wie nennt man beim Basketball das unerlaubte Laufen mit dem Ball ohne Dribbeln?	Schrittfehler	Doppeldribbling	Rückspiel	Aus
+3	Wie hoch hängt das Netz in der Mitte beim Tischtennis?	15,25 Zentimeter	10 Zentimeter	20 Zentimeter	25,5 Zentimeter
+3	Seit welchen Olympischen Spielen ist Tischtennis olympisch?	1988 in Seoul	1964 in Tokio	1972 in München	1996 in Atlanta
+3	Welcher Deutsche war 2003 erstmals Weltranglistenerster im Tischtennis?	Timo Boll	Dimitrij Ovtcharov	Jörg Roßkopf	Steffen Fetzner
+3	Wie weit ist die Torraumlinie beim Handball vom Tor entfernt?	6 Meter	5 Meter	7 Meter	9 Meter
+3	Wer trainierte 2007 die deutschen Handball-Weltmeister?	Heiner Brand	Dagur Sigurdsson	Martin Heuberger	Christian Prokop
+3	Welcher Trainer führte Deutschland 2016 zum Handball-EM-Titel?	Dagur Sigurdsson	Heiner Brand	Martin Heuberger	Alfred Gislason
+3	Wer erfand 1895 das Volleyballspiel?	William G. Morgan	James Naismith	Walter Camp	Pierre de Coubertin
+3	Welches Duo gewann 2016 in Rio das olympische Gold im Beachvolleyball der Frauen?	Ludwig und Walkenhorst	Holtwick und Semmler	Goller und Ittlinger	Laboureur und Sude
+3	Welches deutsche Duo gewann 2012 in London Olympia-Gold im Beachvolleyball der Männer?	Brink und Reckermann	Klemperer und Koreng	Erdmann und Matysik	Bergmann und Harms
+3	Seit welchen Olympischen Spielen gibt es Volleyball im Programm?	1964 in Tokio	1936 in Berlin	1952 in Helsinki	1988 in Seoul
+3	In welcher Stadt gewannen die deutschen Hockey-Herren 2008 Olympia-Gold?	Peking	Athen	London	Sydney
+3	In welchem Jahr gewannen die deutschen Hockey-Damen Olympia-Gold in Athen?	2004	2000	2008	1996
+3	Mit welcher Seite des Schlägers darf man beim Feldhockey den Ball spielen?	Nur mit der flachen Seite	Mit beiden Seiten	Nur mit der runden Seite	Nur mit der Kante
+3	Wie viele Grand-Slam-Einzeltitel gewann Steffi Graf?	22	14	18	25
+3	In welchem Jahr gewann Steffi Graf alle vier Grand-Slam-Turniere und Olympia-Gold?	1988	1992	1984	1996
+3	Wen besiegte Michael Stich 1991 im Wimbledon-Finale?	Boris Becker	Stefan Edberg	Andre Agassi	Ivan Lendl
+3	Wie oft gewann Roger Federer das Turnier in Wimbledon?	8 Mal	5 Mal	10 Mal	3 Mal
+3	Wie oft gewann Rafael Nadal die French Open?	14 Mal	8 Mal	10 Mal	12 Mal
+3	In welchem Jahr gewann Deutschland erstmals den Tennis-Davis-Cup?	1988	1993	1991	1985
+3	In welchem Jahr erfand James Naismith das Basketballspiel?	1891	1901	1871	1921
+3	In welchem Jahr wurde Dirk Nowitzki mit Dallas NBA-Meister?	2011	2006	2008	2013
+3	Welches Land wurde 1993 Basketball-Europameister im eigenen Land?	Deutschland	Spanien	Frankreich	Griechenland
+1	Welche Strecke läuft man beim klassischen Sprint der Männer bei Olympia?	100 Meter	10 Meter	1 Kilometer	50 Meter
+1	Zu welcher Sportart gehören Weitsprung, Hochsprung und Kugelstoßen?	Leichtathletik	Turnen	Ringen	Reiten
+1	Bei welchem Wettbewerb springt man mit einem langen Stab über eine Latte?	Stabhochsprung	Weitsprung	Hürdenlauf	Dreisprung
+1	Wie heißt ein Lauf, bei dem mehrere Läufer nacheinander einen Stab weitergeben?	Staffellauf	Marathon	Hürdenlauf	Sprint
+1	Wie heißt das Rohr, das die Läufer bei der Staffel weiterreichen?	Staffelstab	Speer	Hammer	Reifen
+1	Wie lang ist eine Runde auf einer normalen Laufbahn im Stadion?	400 Meter	100 Meter	200 Meter	1000 Meter
+1	Aus welchem Land kommt der berühmte Sprinter Usain Bolt?	Jamaika	Kenia	Brasilien	Kanada
+1	Was wirft man beim Speerwurf?	Einen Speer	Eine Scheibe	Eine Kugel	Einen Ball
+1	Was stößt man beim Kugelstoßen?	Eine schwere Metallkugel	Einen Ball	Einen Stein	Eine Scheibe
+1	Worüber springen die Läufer beim Hürdenlauf?	Über Hürden	Über Wassergräben	Über Seile	Über Matten
+1	Wie nennt man die Vorrichtung, von der aus Sprinter starten?	Startblock	Absprungbalken	Hürde	Staffelstab
+1	Wie nennt man es, wenn ein Läufer vor dem Startschuss losläuft?	Fehlstart	Schnellstart	Doppelstart	Torstart
+1	Worin landen Weitspringer?	In einer Sandgrube	In einem Wasserbecken	Auf einer Wiese	In einem Netz
+1	Wie heißt der Langstreckenlauf über rund 42 Kilometer?	Marathon	Staffel	Hürdenlauf	Sprint
+1	Was wirft man beim Diskuswurf?	Eine Scheibe	Einen Speer	Eine Kugel	Einen Ball
+1	Was darf man beim Weitsprung beim Absprung nicht übertreten?	Den Absprungbalken	Die Sandgrube	Das Netz	Die Mittellinie
+1	Wie viele Läufer hat eine Mannschaft bei der 4-mal-100-Meter-Staffel?	4	2	6	8
+1	Wie viele Disziplinen hat der Zehnkampf?	10	5	7	12
+1	Worauf steigen die ersten drei Sieger bei der Siegerehrung?	Auf das Siegerpodest	Auf den Startblock	Auf die Tribüne	Auf einen Balken
+1	Wie nennt man Laufschuhe mit kleinen Metallspitzen für Sprinter?	Spikes	Sandalen	Stiefel	Hausschuhe
+1	Was trägt ein Läufer bei einem Wettkampf vorne auf dem Trikot?	Eine Startnummer	Eine Fahne	Eine Karte	Ein Netz
+1	Auf welchem Turngerät balancieren Turnerinnen?	Auf dem Schwebebalken	Am Reck	An den Ringen	Am Barren
+1	Welches Turngerät hat zwei parallele Holme?	Barren	Reck	Ringe	Pauschenpferd
+1	Wie nennt man die Übung, bei der man sich seitlich mit Händen und Füßen abwechselnd überschlägt?	Rad	Rolle	Kerze	Brücke
+1	Wie nennt man es, wenn man mit dem Kopf nach unten auf den Händen steht?	Handstand	Kopfstand	Spagat	Salto
+1	Wie nennt man einen ganzen Überschlag in der Luft?	Salto	Spagat	Kerze	Rolle
+1	Welche Sportart verwendet Reifen, Bälle, Bänder und Keulen?	Rhythmische Sportgymnastik	Tennis	Hockey	Golf
+1	Wie heißt das weiße Pulver, das Turner an den Händen benutzen?	Magnesia	Mehl	Zucker	Puder
+1	Über welches Gerät springt man beim Turnen mit Anlauf?	Über den Sprungtisch	Über den Barren	Über das Reck	Über die Ringe
+1	Wie nennt man die Haltung, bei der die Beine nach vorn und hinten ganz auseinander gestreckt sind?	Spagat	Kerze	Brücke	Hocke
+1	Wie nennt man die Übung, bei der der Körper auf Händen und Füßen bogenförmig nach oben gestreckt ist?	Brücke	Kerze	Rolle	Rad
+1	Wie nennt man die Übung, bei der man sich nach vorn über den Kopf abrollt?	Rolle vorwärts	Rad	Kerze	Spagat
+1	Welches Turngerät besteht aus zwei an Seilen hängenden Ringen?	Ringe	Reck	Barren	Boden
+1	Welches Turngerät ist eine einzelne feste Stange, an der man schwingt?	Reck	Barren	Ringe	Balken
+1	Auf welchem Turngerät springt man hoch in die Luft und landet auf einer federnden Fläche?	Trampolin	Barren	Balken	Reck
+1	Wie heißt die Übung, bei der man auf dem Rücken liegt und die Beine senkrecht hochstreckt?	Kerze	Rolle	Rad	Brücke
+1	Über welches Turngerät springt man im Schulsport mit Anlauf?	Über den Kasten	Über das Reck	Über die Ringe	Über den Balken
+1	Wie nennt man Läufer, die lange Strecken wie 5000 Meter laufen?	Langstreckenläufer	Sprinter	Hürdenläufer	Staffelläufer
+1	Wie nennt man die Fläche, auf der Turner ihre Übungen ohne Gerät zeigen?	Boden	Balken	Barren	Tisch
+1	Wie nennt man den Wettkampf, bei dem man mit Anlauf über eine Latte in die Höhe springt?	Hochsprung	Weitsprung	Dreisprung	Hürdenlauf
+2	Wie lang ist ein Marathonlauf genau?	42,195 Kilometer	40 Kilometer	45 Kilometer	50 Kilometer
+2	Wie viele Disziplinen hat der Siebenkampf der Frauen?	7	5	8	10
+2	Wie lang ist die kurze Hürdenstrecke der Männer?	110 Meter	100 Meter	200 Meter	400 Meter
+2	Wie lang ist die kurze Hürdenstrecke der Frauen?	100 Meter	110 Meter	80 Meter	200 Meter
+2	Wie oft wurde Usain Bolt Olympiasieger über 100 Meter?	3 Mal	2 Mal	4 Mal	1 Mal
+2	In welcher Stadt gewann Jesse Owens 1936 vier Goldmedaillen?	Berlin	Paris	London	Amsterdam
+2	Nach welchem griechischen Ort ist der Marathonlauf benannt?	Marathon	Olympia	Sparta	Delphi
+2	Woran ist beim Hammerwurf die schwere Kugel befestigt?	An einem Stahldraht	An einem Seil	An einem Stock	An einer Kette
+2	Wie viele Hürden stehen beim 110-Meter-Hürdenlauf auf der Bahn?	10	8	12	5
+2	Bei welcher Disziplin muss immer ein Fuß Bodenkontakt haben?	Gehen	Laufen	Staffel	Hürdenlauf
+2	Wie viele Runden läuft man bei 10.000 Metern auf einer 400-Meter-Bahn?	25 Runden	10 Runden	40 Runden	50 Runden
+2	Wie nennt man den Hochsprungstil, bei dem man rückwärts über die Latte geht?	Fosbury-Flop	Scherensprung	Rollsprung	Bauchwälzer
+2	Wie heißt der 3000-Meter-Lauf mit Hürden und Wassergraben?	Hindernislauf	Hürdenlauf	Staffellauf	Crosslauf
+2	Wie lang ist ein Halbmarathon ungefähr?	21 Kilometer	10 Kilometer	15 Kilometer	30 Kilometer
+2	Wie heißt die Sprungdisziplin mit Hop, Step und Jump?	Dreisprung	Weitsprung	Hochsprung	Stabhochsprung
+2	Welche Disziplin gehört nicht zum Zehnkampf?	Hammerwurf	Diskuswurf	Speerwurf	Kugelstoßen
+2	Wie viele Geräte gibt es im Kunstturnen der Männer?	6	4	5	8
+2	Wie viele Geräte gibt es im Kunstturnen der Frauen?	4	3	6	8
+2	Wer wird „Turnvater“ genannt?	Friedrich Ludwig Jahn	Johann Gutsmuths	Pierre de Coubertin	Carl Diem
+2	Aus welchem Land stammt die Turnerin Nadia Comăneci?	Rumänien	Russland	Ungarn	Bulgarien
+2	Auf welchem Gerät turnen nur Männer?	Am Pauschenpferd	Am Schwebebalken	Am Stufenbarren	Am Boden
+2	Auf welchem Gerät turnen nur Frauen?	Am Schwebebalken	Am Reck	An den Ringen	Am Barren
+2	Welcher Deutsche wurde 2016 in Rio Olympiasieger am Reck?	Fabian Hambüchen	Philipp Boy	Marcel Nguyen	Andreas Toba
+2	Wonach bewerten die Kampfrichter beim Kunstturnen?	Schwierigkeit und Ausführung	Nur Geschwindigkeit	Nur Kraft	Nur Alter
+2	Welches Gerät gehört nicht zur Rhythmischen Sportgymnastik?	Schwebebalken	Reifen	Ball	Band
+2	Welches Gerät gehört nicht zum Turnen?	Hürde	Barren	Reck	Ringe
+2	Wie heißt das Turngerät der Frauen mit zwei unterschiedlich hohen Holmen?	Stufenbarren	Barren	Reck	Pauschenpferd
+2	Wie nennt man den schnellen Überschlag rückwärts mit den Händen auf dem Boden?	Flickflack	Rolle	Kerze	Hocke
+2	Wie nennt man eine frei gewählte Turnübung?	Kür	Pflicht	Sprint	Staffel
+2	Wie nennt man die Gesamtwertung über alle Turngeräte?	Mehrkampf	Dreikampf	Zehnkampf	Staffel
+2	Wie breit ist der Schwebebalken?	10 Zentimeter	30 Zentimeter	20 Zentimeter	5 Zentimeter
+3	Wie schwer ist die Kugel beim Kugelstoßen der Männer?	7,26 Kilogramm	5 Kilogramm	10 Kilogramm	3 Kilogramm
+3	In welcher Stadt lief Usain Bolt 2009 seinen Weltrekord über 100 Meter in 9,58 Sekunden?	Berlin	London	Peking	Rom
+3	Wer sprang 1968 in Mexiko-Stadt im Weitsprung 8,90 Meter?	Bob Beamon	Carl Lewis	Jesse Owens	Mike Powell
+3	Wer übersprang als Erster im Stabhochsprung sechs Meter?	Sergej Bubka	Renaud Lavillenie	Thiago Braz	Dick Fosbury
+3	Wer gewann 1952 in Helsinki über 5000 Meter, 10.000 Meter und im Marathon?	Emil Zátopek	Paavo Nurmi	Abebe Bikila	Haile Gebrselassie
+3	Wie lief Abebe Bikila 1960 in Rom den Marathon?	Barfuß	Rückwärts	In Sandalen	Mit Stock
+3	Wie alt war Ulrike Meyfarth, als sie 1972 in München Olympiasiegerin im Hochsprung wurde?	16 Jahre	21 Jahre	18 Jahre	25 Jahre
+3	Welcher Deutsche gewann 2012 in London Olympia-Gold im Diskuswurf?	Robert Harting	Lars Riedel	Christoph Harting	Jürgen Schult
+3	Welcher Deutsche gewann 2016 in Rio Gold im Speerwurf?	Thomas Röhler	Johannes Vetter	Raymond Hecht	Boris Henry
+3	Welcher Deutsche gewann 1992 in Barcelona Olympia-Gold über 5000 Meter?	Dieter Baumann	Jürgen Hingsen	Wilfried Dietz	Nils Schumann
+3	Welche australische Läuferin gewann 2000 in Sydney Gold über 400 Meter?	Cathy Freeman	Marion Jones	Sally Pearson	Betty Cuthbert
+3	Wer gewann 1896 in Athen den ersten olympischen Marathon der Neuzeit?	Spyridon Louis	Pierre de Coubertin	Emil Zátopek	Dorando Pietri
+3	Wie viele Goldmedaillen gewann Carl Lewis 1984 in Los Angeles?	4	2	3	5
+3	Wie schwer ist der Speer bei den Männern?	800 Gramm	600 Gramm	1000 Gramm	1,5 Kilogramm
+3	Welche Deutsche wurde 2019 in Doha Weltmeisterin im Weitsprung?	Malaika Mihambo	Heike Drechsler	Lena Malkus	Alexandra Wester
+3	Welche deutsche Weitspringerin wurde 2000 in Sydney Olympiasiegerin?	Heike Drechsler	Sosthene Moguenara	Ulrike Meyfarth	Ingrid Mickler
+3	Wie endet der Turner-Wahlspruch „Frisch, fromm, fröhlich, …“?	frei	froh	fit	fleißig
+3	Bei welchen Olympischen Spielen erreichte Nadia Comăneci erstmals die Note 10,0?	Montreal 1976	Mexiko-Stadt 1968	München 1972	Moskau 1980
+3	Welche sowjetische Turnerin begeisterte 1972 in München das Publikum?	Olga Korbut	Larissa Latynina	Nellie Kim	Ludmilla Turischtschewa
+3	Nach wem ist der „Gienger-Salto“ am Reck benannt?	Eberhard Gienger	Fabian Hambüchen	Bart Conner	Eugen Mack
+3	Wie groß ist die Bodenfläche beim Kunstturnen?	12 mal 12 Meter	10 mal 10 Meter	15 mal 15 Meter	8 mal 8 Meter
+3	Seit welchen Olympischen Spielen ist Trampolinturnen olympisch?	Sydney 2000	Atlanta 1996	Athen 2004	Barcelona 1992
+3	Wie viele Geräte gibt es in der Rhythmischen Sportgymnastik?	5	3	4	6
+3	Wie nennt man die Wertung für die Schwierigkeit im Kunstturnen?	D-Note	E-Note	S-Note	A-Note
+2	Wie viele Runden läuft man bei 800 Metern auf einer 400-Meter-Bahn?	2 Runden	1 Runde	4 Runden	3 Runden
+2	Wie viele Runden läuft man bei 5000 Metern auf einer 400-Meter-Bahn?	12,5 Runden	10 Runden	8 Runden	15 Runden
+2	Bis wohin wird beim Weitsprung gemessen?	Bis zum nächsten Abdruck im Sand	Bis zur Fußspitze	Bis zum Ende der Sandgrube	Bis zur Hand
+2	Wie nennt man das Verlassen des Turngeräts am Ende der Übung?	Abgang	Aufgang	Rückgang	Ausgang
+3	Welcher US-Amerikaner machte 1968 in Mexiko-Stadt den Hochsprungstil „Flop“ berühmt?	Dick Fosbury	Bob Beamon	Carl Lewis	Jesse Owens
+1	Wie viele Ringe hat das Symbol der Olympischen Spiele?	5	4	6	7
+1	Welche dieser Farben haben die Olympischen Ringe nicht?	Violett	Blau	Gelb	Rot
+1	Welche Medaille bekommt der Sieger bei Olympia?	Goldmedaille	Silbermedaille	Bronzemedaille	Kupfermedaille
+1	Welche Medaille bekommt der Zweitplatzierte bei Olympia?	Silbermedaille	Goldmedaille	Bronzemedaille	Eisenmedaille
+1	Welche Medaille bekommt der Drittplatzierte bei Olympia?	Bronzemedaille	Silbermedaille	Goldmedaille	Platinmedaille
+1	Was wird bei der Eröffnung der Olympischen Spiele entzündet?	Das Olympische Feuer	Ein Feuerwerk	Eine Kerze	Ein Lagerfeuer
+1	In welcher Stadt fanden die Olympischen Spiele 2016 statt?	Rio de Janeiro	Buenos Aires	Lima	Mexiko-Stadt
+1	In welcher Stadt fanden die Olympischen Sommerspiele 2012 statt?	London	Paris	Berlin	Madrid
+1	In welcher Stadt fanden die Olympischen Sommerspiele 2008 statt?	Peking	Tokio	Seoul	Shanghai
+1	In welcher Stadt fanden die Olympischen Sommerspiele 2004 statt?	Athen	Rom	Istanbul	Sydney
+1	In welchem Land fanden die Olympischen Sommerspiele 2000 statt?	Australien	Neuseeland	Südafrika	Kanada
+1	In welcher deutschen Stadt fanden 1972 die Olympischen Sommerspiele statt?	München	Hamburg	Köln	Stuttgart
+1	In welcher deutschen Stadt fanden 1936 die Olympischen Sommerspiele statt?	Berlin	Leipzig	Dresden	Frankfurt
+1	Welches Tier war „Waldi“, das Maskottchen der Spiele 1972?	Ein Dackel	Ein Pudel	Ein Löwe	Ein Bär
+1	Was tragen Läufer beim Olympischen Fackellauf?	Eine Fackel	Einen Speer	Eine Kerze	Eine Laterne
+1	In welchem Land liegt Rio de Janeiro?	Brasilien	Spanien	Mexiko	Argentinien
+1	In welchem Land liegt die Hauptstadt Peking?	China	Japan	Korea	Thailand
+1	Welche Hintergrundfarbe hat die Olympische Flagge?	Weiß	Blau	Gelb	Grün
+1	Was wird bei der Siegerehrung für den Sieger gespielt?	Seine Nationalhymne	Ein Schlaflied	Ein Geburtstagslied	Eine Fanfare
+1	Was wird bei der Siegerehrung für den Sieger am höchsten gehisst?	Die Flagge seines Landes	Die Olympische Flagge	Eine Piratenflagge	Die Flagge des Gastgebers
+1	In welchem Land fanden 1992 die Olympischen Spiele in Barcelona statt?	Spanien	Italien	Portugal	Frankreich
+1	In welchem Land fanden 1996 die Olympischen Spiele in Atlanta statt?	USA	Kanada	Mexiko	Australien
+1	In welchem Land fanden 1988 die Olympischen Spiele in Seoul statt?	Südkorea	Japan	China	Nordkorea
+1	In welchem Land fanden 1964 die Olympischen Spiele in Tokio statt?	Japan	China	Thailand	Südkorea
+1	Auf welchem Tier reitet man bei den olympischen Reitwettbewerben?	Auf einem Pferd	Auf einem Esel	Auf einem Kamel	Auf einem Elefanten
+1	Womit schießen olympische Bogenschützen?	Mit Pfeil und Bogen	Mit Schleuder	Mit Wasserpistole	Mit Speer
+1	Wie nennt man die Sportlerinnen und Sportler bei den Olympischen Spielen?	Athleten	Zuschauer	Schiedsrichter	Trainer
+1	In welcher Stadt fanden 1896 die ersten Olympischen Spiele der Neuzeit statt?	Athen	Rom	Paris	London
+1	In welcher Hauptstadt fanden 1980 die Olympischen Spiele statt?	Moskau	Warschau	Berlin	Prag
+1	In welcher Hauptstadt fanden 1960 die Olympischen Spiele statt?	Rom	Madrid	Paris	Wien
+1	In welcher Stadt in Kanada fanden 1976 die Olympischen Spiele statt?	Montreal	Toronto	Vancouver	Ottawa
+1	Wie heißt das berühmte Stadion in Peking, das wie ein Nest aussieht?	Vogelnest	Schneckenhaus	Eierschale	Bienenkorb
+1	Wie viele Ringe sind in der oberen Reihe des Olympischen Symbols?	3	2	4	5
+1	Welcher Kontinent war 2016 erstmals Gastgeber der Olympischen Sommerspiele?	Südamerika	Afrika	Asien	Australien
+1	Welche Sportart kommt ursprünglich aus Japan und ist olympisch?	Judo	Fußball	Handball	Hockey
+1	Wie nennt man das Dorf, in dem die Sportler während der Spiele wohnen?	Olympisches Dorf	Sportstadt	Medaillendorf	Athletenhof
+1	Wie nennt man die Spiele für Sportler mit Behinderung?	Paralympics	Specialspiele	Jugendspiele	Weltspiele
+1	Welche dieser Sportarten gehört zu den Olympischen Sommerspielen?	Leichtathletik	Schach	Skat	Darts
+2	Wer begründete die modernen Olympischen Spiele?	Pierre de Coubertin	Jules Rimet	Carl Diem	James Naismith
+2	Wofür stehen die fünf Olympischen Ringe?	Für fünf Kontinente	Für fünf Sportarten	Für fünf Medaillen	Für fünf Gründer
+2	Was bedeutet der olympische Wahlspruch „Citius, Altius, Fortius“?	Schneller, höher, stärker	Gemeinsam, fair, frei	Mut, Kraft, Sieg	Spiel, Spaß, Sport
+2	In welcher mexikanischen Stadt fanden 1968 die Spiele statt?	Mexiko-Stadt	Acapulco	Guadalajara	Cancún
+2	In welcher US-Stadt fanden 1984 die Olympischen Sommerspiele statt?	Los Angeles	New York	Chicago	Atlanta
+2	In welcher finnischen Stadt fanden 1952 die Olympischen Spiele statt?	Helsinki	Stockholm	Oslo	Turku
+2	In welcher australischen Stadt fanden 1956 die Olympischen Spiele statt?	Melbourne	Sydney	Brisbane	Perth
+2	In welcher britischen Stadt fanden 1948 die ersten Spiele nach dem Zweiten Weltkrieg statt?	London	Manchester	Liverpool	Birmingham
+2	In welchem Land fanden 1928 die Olympischen Spiele in Amsterdam statt?	Niederlande	Belgien	Dänemark	Schweiz
+2	In welchem Land fanden 1912 die Olympischen Spiele in Stockholm statt?	Schweden	Norwegen	Finnland	Dänemark
+2	In welchem Ort fanden die antiken Olympischen Spiele statt?	Olympia	Sparta	Athen	Delphi
+2	Welchem Gott zu Ehren fanden die antiken Olympischen Spiele statt?	Zeus	Poseidon	Apollon	Ares
+2	Wofür steht die Abkürzung IOC?	Internationales Olympisches Komitee	Internationaler Ober-Club	Internationale Olympia-Charta	Indisches Olympisches Comité
+2	Wie nennt man den Zeitraum von vier Jahren zwischen zwei Olympischen Spielen?	Olympiade	Dekade	Epoche	Quartal
+2	Welches Bauwerk prägt den Münchner Olympiapark?	Das Zeltdach	Der Glockenturm	Die Pyramide	Das Riesenrad
+2	Welches Wahrzeichen steht über Rio de Janeiro?	Die Christus-Statue	Der Eiffelturm	Das Kolosseum	Die Freiheitsstatue
+2	Welche Stadt veranstaltete 1900 und 1924 die Olympischen Spiele?	Paris	London	Antwerpen	Rom
+2	In welcher Stadt hat das Internationale Olympische Komitee seinen Sitz?	Lausanne	Paris	Zürich	Genf
+2	Wie viele deutsche Städte waren bis 2016 Gastgeber von Olympischen Sommerspielen?	2	1	3	4
+2	Welches Land war 1920 Gastgeber der Olympischen Spiele in Antwerpen?	Belgien	Niederlande	Frankreich	Luxemburg
+2	In welcher Stadt wurde 1894 das IOC gegründet?	Paris	Athen	London	Lausanne
+2	Wie viele Tage dauern Olympische Sommerspiele ungefähr?	Rund 16 Tage	Rund 3 Tage	Rund 50 Tage	Rund 100 Tage
+2	In welcher Stadt wurde 1904 die dritte Olympiade ausgetragen?	St. Louis	Chicago	Boston	New York
+2	In welchem Stadion fand 2016 die Eröffnungsfeier in Rio statt?	Maracanã	Wembley	Camp Nou	Allianz Arena
+2	Welcher Preis wurde in der Antike an den Olympiasieger vergeben?	Ein Olivenkranz	Ein Goldpokal	Ein Schwert	Ein Lorbeerhut
+2	Wie heißt das Maskottchen der Olympischen Spiele 2012 in London?	Wenlock	Waldi	Misha	Cobi
+2	Welcher Kontinent war bis 2016 noch nie Gastgeber der Olympischen Sommerspiele?	Afrika	Asien	Südamerika	Australien
+2	Seit welchem Jahr gibt es Olympische Spiele der Neuzeit?	1896	1900	1850	1920
+2	Welche Stadt hat 1960 die ersten Paralympics veranstaltet?	Rom	Tokio	London	Barcelona
+2	Wie heißen die Maskottchen der Olympischen Spiele 2008 in Peking?	Fuwa	Waldi	Vinicius	Wenlock
+2	In welchem Stadtteil von London lag das Olympiastadion 2012?	Stratford	Wembley	Chelsea	Greenwich
+2	Wo wurde das Olympische Feuer vor den Spielen immer entzündet?	In Olympia in Griechenland	In Athen am Parthenon	In Rom	In Paris
+2	In welcher Stadt in Südkorea fanden 1988 die Olympischen Spiele statt?	Seoul	Busan	Incheon	Daegu
+2	Welche Hauptstadt war 2004 Gastgeber der Spiele?	Athen	Rom	Madrid	Lissabon
+3	Seit welchen Olympischen Spielen gibt es einen Fackellauf?	1936 in Berlin	1896 in Athen	1948 in London	1972 in München
+3	Seit welchem Jahr dürfen Frauen bei den Olympischen Spielen antreten?	1900	1896	1928	1948
+3	Seit welchen Olympischen Spielen ist Beachvolleyball dabei?	1996 in Atlanta	1988 in Seoul	2000 in Sydney	1984 in Los Angeles
+3	Wie heißt das Maskottchen der Olympischen Spiele 2016 in Rio?	Vinicius	Wenlock	Waldi	Sam
+3	Wie viele Maskottchen hatte Peking 2008?	5	2	3	8
+3	In welchem Jahr fielen die Olympischen Spiele wegen des Ersten Weltkriegs aus?	1916	1914	1920	1912
+3	Wie oft war London bis 2016 Gastgeber der Olympischen Sommerspiele?	3 Mal	1 Mal	2 Mal	4 Mal
+3	Wann sollen die antiken Olympischen Spiele der Überlieferung nach erstmals stattgefunden haben?	776 vor Christus	1000 vor Christus	500 vor Christus	100 nach Christus
+3	In welcher Stadt wurde die Olympische Flagge 1920 erstmals gehisst?	Antwerpen	Paris	London	Stockholm
+3	Welche Farbe hat der obere linke Ring des Olympischen Symbols?	Blau	Rot	Gelb	Schwarz
+3	Woraus bestehen olympische Goldmedaillen im Wesentlichen?	Aus vergoldetem Silber	Aus reinem Gold	Aus Messing	Aus Bronze
+3	Wer spricht bei der Eröffnung der Spiele den olympischen Eid?	Ein Sportler des Gastgeberlandes	Der IOC-Präsident	Der Bürgermeister	Ein Trainer
+3	Wie viele Olympische Sommerspiele fanden von 1896 bis 2016 tatsächlich statt?	28	31	25	30
+3	Welches Tier war „Amik“, das Maskottchen der Spiele 1976 in Montreal?	Ein Biber	Ein Dackel	Ein Eisbär	Ein Tiger
+3	Wie hieß 2004 in Athen das Maskottchen-Paar?	Athena und Phevos	Cobi und Hodori	Izzy und Sam	Misha und Olly
+3	Welches Maskottchen gehörte zu den Spielen 1992 in Barcelona?	Cobi	Waldi	Hodori	Amik
+3	Welches Maskottchen gehörte zu den Spielen 1980 in Moskau?	Mischa	Wenlock	Sam	Cobi
+3	Wo fanden die Olympischen Spiele 1932 statt?	Los Angeles	Berlin	Paris	Amsterdam
+3	Welche Farbe hat der rechte Ring in der unteren Reihe des Olympischen Symbols?	Grün	Rot	Blau	Schwarz
+3	Wer war der erste Präsident des Internationalen Olympischen Komitees?	Demetrios Vikelas	Pierre de Coubertin	Avery Brundage	Juan Antonio Samaranch
+3	Ungefähr wie viele Länder nahmen 1896 an den ersten Spielen der Neuzeit teil?	14	50	100	3
+3	Wie hieß die gemeinsame Mannschaft von BRD und DDR bei den Spielen 1956 bis 1964?	Gesamtdeutsche Mannschaft	Deutsche Union	Vereinte Mannschaft	Teutonia
+3	In welchem Marmorstadion fanden 1896 in Athen die Wettkämpfe statt?	Panathinaiko-Stadion	Olympiastadion Berlin	Wembley-Stadion	Maracanã
+3	Mit welcher Veranstaltung waren die Spiele 1900 in Paris verbunden?	Mit der Weltausstellung	Mit einem Karneval	Mit einer Messe	Mit einem Zirkus
+2	Welche Farbe hat der mittlere Ring in der oberen Reihe des Olympischen Symbols?	Schwarz	Grün	Gelb	Violett
+3	Welchen Beinamen hatten die Münchner Spiele von 1972?	Die heiteren Spiele	Die weißen Spiele	Die goldenen Spiele	Die stillen Spiele
+1	Wie nennt man ein Fußballspiel zwischen zwei Vereinen derselben Stadt?	Derby	Finale	Testspiel	Heimspiel
+1	Wie heißt der Fußball-Pokalwettbewerb in Deutschland?	DFB-Pokal	Weltpokal	Ligapokal	Europapokal
+1	Wie nennt man die Zeit, die am Ende der regulären Spielzeit angehängt wird?	Nachspielzeit	Halbzeit	Verlängerung	Pause
+1	Was hat der Schiedsrichter im Mund, um das Spiel zu unterbrechen?	Eine Pfeife	Ein Bonbon	Eine Trompete	Einen Strohhalm
+1	Wie oft findet die Fußball-Weltmeisterschaft der Männer statt?	Alle 4 Jahre	Jedes Jahr	Alle 2 Jahre	Alle 8 Jahre
+1	Welche Farbe hat der berühmte WM-Pokal im Fußball?	Gold	Silber	Bronze	Schwarz
+1	Wie nennt man das Hemd, das Fußballspieler im Spiel tragen?	Trikot	Kittel	Anorak	Poncho
+1	Wie nennt man Menschen, die ihre Mannschaft im Stadion anfeuern?	Fans	Schiedsrichter	Trainer	Kapitäne
+1	Wie viele Halbzeiten hat ein normales Fußballspiel?	2	3	4	1
+1	Wie heißen die beiden senkrechten Stangen am Fußballtor?	Pfosten	Latten	Stäbe	Masten
+1	Wie heißt die höchste Fußballliga in Deutschland?	Bundesliga	Oberliga	Kreisliga	Champions League
+1	Wie viele Torhüter stehen beim Handball pro Mannschaft gleichzeitig im Tor?	1	2	3	0
+1	Welche Sportart wird im berühmten Turnier in Wimbledon gespielt?	Tennis	Golf	Fußball	Handball
+1	Bei welcher Sportart gibt es „Pritschen“ und „Baggern“?	Volleyball	Tennis	Handball	Hockey
+1	Wie nennt man Tischtennis umgangssprachlich auf Englisch?	Ping-Pong	Table-Golf	Net-Ball	Pat-Pat
+1	Was misst man beim Hochsprung?	Die Höhe der Latte	Die Weite	Die Zeit	Das Gewicht
+1	Wie nennt man die beste jemals gemessene Leistung in einer Disziplin?	Weltrekord	Pokal	Meisterschaft	Staffel
+1	Wer ist auf kurzen Strecken schneller, ein Sprinter oder ein Marathonläufer?	Der Sprinter	Der Marathonläufer	Beide gleich schnell	Keiner von beiden
+1	In welchem Raum findet der Sportunterricht in der Schule oft statt?	In der Turnhalle	In der Bibliothek	In der Aula	Im Lehrerzimmer
+1	Was liegt in der Turnhalle unter den Geräten, damit man weich landet?	Matten	Teppiche	Kissen	Sand
+1	Wie nennt man die Übung, bei der man sich rückwärts über den Kopf abrollt?	Rolle rückwärts	Rolle vorwärts	Rad	Spagat
+1	Wo steht bei der Siegerehrung der Olympiasieger?	In der Mitte auf der höchsten Stufe	Ganz links	Ganz rechts	Hinter dem Podest
+1	Wie viele Plätze werden bei Olympia mit einer Medaille belohnt?	3	2	4	5
+1	Wie viele Körbe gibt es auf einem Basketballfeld?	2	1	3	4
+1	Wie nennen die Amerikaner den Fußball?	Soccer	Rugby	Kickball	Footgolf
+1	Was hängt unten am Basketballkorb?	Ein Netz	Ein Seil	Ein Ball	Ein Tuch
+1	Was tragen Torhüter beim Fußball an den Händen?	Handschuhe	Fäustlinge	Ringe	Armbänder
+1	Wie nennt man alle Spieler, die gemeinsam für einen Verein spielen?	Mannschaft	Zuschauer	Gegner	Schiedsrichter
+1	Wie nennt man Kinder, die beim Tennis die Bälle holen und zurückgeben?	Ballkinder	Linienrichter	Tennislehrer	Schiedsrichter
+1	Wie heißt der Sportwettkampf in der Schule mit Sprint, Weitsprung und Ballwurf?	Bundesjugendspiele	Schulolympiade	Sporttag	Kinderolympia
+1	Was bekommen Kinder bei den Bundesjugendspielen für gute Leistungen?	Eine Urkunde	Ein Auto	Eine Goldmedaille	Einen Pokal
+1	Womit misst man bei einem Wettlauf die Zeit?	Mit einer Stoppuhr	Mit einem Lineal	Mit einer Waage	Mit einem Thermometer
+1	Welche Farbe haben die Linien auf einem Fußballplatz?	Weiß	Rot	Gelb	Schwarz
+1	Woran klettern Kinder in der Turnhalle bis zur Decke?	An einem Kletterseil	An einem Zaun	An einer Mauer	An einem Zelt
+1	Wie nennt man ein Spiel, bei dem keine Mannschaft gewinnt oder verliert?	Unentschieden	Finale	Derby	Tiebreak
+1	Wie heißt das Ballspiel, bei dem man andere Spieler mit dem Ball abwirft?	Völkerball	Handball	Volleyball	Wasserball
+1	Wie nennt man den Gewinner einer Goldmedaille bei Olympia?	Olympiasieger	Weltmeister	Kapitän	Schiedsrichter
+1	In welcher Jahreszeit finden die Olympischen Sommerspiele normalerweise statt?	Im Sommer	Im Winter	Im Herbst	Im Frühling
+1	Welche Sportart wird im Stadion auf einer roten Laufbahn ausgetragen?	Leichtathletik	Handball	Reiten	Fußball
+1	Was bekommt die gegnerische Mannschaft nach einem Foul?	Einen Freistoß	Einen Anstoß	Einen Eckstoß	Einen Abstoß
+2	Wie nennt man Fußball in einer kleinen Halle mit kleinen Toren?	Futsal	Streetball	Rugby	Völkerball
+2	Welche Rückennummer trägt traditionell der Torwart?	1	11	7	10
+2	Wie nennt man beim Volleyball das Spielen mit den Unterarmen?	Baggern	Pritschen	Schmettern	Blocken
+2	Welches Grand-Slam-Turnier findet im Tennis als erstes im Jahr statt?	Australian Open	French Open	Wimbledon	US Open
+2	Wie nennt man den letzten Läufer einer Staffel?	Schlussläufer	Startläufer	Zielläufer	Endspieler
+2	Welche Sportart wird als „Königin der Sportarten“ bezeichnet?	Leichtathletik	Fußball	Tennis	Turnen
+2	Was wird bei den Bundesjugendspielen geworfen?	Ein Schlagball	Ein Speer	Ein Diskus	Ein Basketball
+2	Wie lautet das Länderkürzel Deutschlands bei den Olympischen Spielen?	GER	DEU	DE	GRM
+2	Wie nennt man die Tabelle, die zeigt, welches Land wie viele Medaillen gewonnen hat?	Medaillenspiegel	Rangliste	Siegerliste	Punktetafel
+2	Wie heißen die Griffe am Pauschenpferd?	Pauschen	Henkel	Bügel	Zapfen
+2	Wie heißt die höchste Fußballliga in England?	Premier League	Super League	Eredivisie	Serie A
+2	Wie heißt die höchste Fußballliga in Spanien?	La Liga	Ligue 1	Serie A	Primeira Liga
+2	Aus welchem Land kommt der Fußballverein Juventus Turin?	Italien	Spanien	Frankreich	Portugal
+2	Welcher Verein spielt im Stadion Camp Nou?	FC Barcelona	Real Madrid	Atlético Madrid	FC Valencia
+2	Welcher Verein wird „die Knappen“ genannt?	FC Schalke 04	Borussia Dortmund	VfL Bochum	MSV Duisburg
+2	Welcher Verein wird „die Fohlen“ genannt?	Borussia Mönchengladbach	Hannover 96	Werder Bremen	VfL Wolfsburg
+2	Welcher Verein trägt den Beinamen „die Roten Teufel“?	1. FC Kaiserslautern	FC Bayern München	1. FC Köln	Hertha BSC
+2	In welcher Stadt findet seit 1985 das DFB-Pokalfinale statt?	Berlin	München	Köln	Hamburg
+2	Wie heißt das Bär-Maskottchen des FC Bayern München?	Berni	Hennes	Bruno	Balu
+2	Wer war 1990 Teamchef der deutschen Weltmeister-Mannschaft?	Franz Beckenbauer	Helmut Schön	Berti Vogts	Jupp Derwall
+2	Wer wurde „Uns Uwe“ genannt?	Uwe Seeler	Uwe Rahn	Uwe Bein	Uwe Bahn
+2	Wer war 1974 Kapitän der deutschen Weltmeister-Mannschaft?	Franz Beckenbauer	Gerd Müller	Berti Vogts	Sepp Maier
+2	Wie heißt der Bereich, in dem bei der Staffel der Stab übergeben wird?	Wechselraum	Übergabefeld	Staffelzone	Stabraum
+2	In welcher Sprache lautet der olympische Wahlspruch „Citius, Altius, Fortius“?	Latein	Griechisch	Französisch	Italienisch
+2	Wie viele Punkte braucht man beim Tennis mindestens, um ein Spiel zu gewinnen?	4	3	6	7
+2	Wie viele Spiele braucht man beim Tennis mindestens, um einen Satz zu gewinnen?	6	4	5	10
+2	Bis zu wie vielen Punkten wird beim Volleyball der Entscheidungssatz gespielt?	15	11	21	25
+2	Wie nennt man den Spieler im Mittelfeld, der den Angriff organisiert?	Spielmacher	Libero	Ersatzmann	Linksaußen
+2	Wie groß ist ein Fußballfeld in großen Stadien meist?	105 mal 68 Meter	50 mal 30 Meter	120 mal 90 Meter	80 mal 40 Meter
+2	Wie viele Schritte darf ein Handballspieler mit dem Ball laufen, ohne zu prellen?	3 Schritte	1 Schritt	5 Schritte	7 Schritte
+2	Wie viele gewonnene Sätze braucht eine Volleyballmannschaft für den Sieg?	3	2	4	5
+2	Welcher Hamburger Verein hat einen Totenkopf als Symbol?	FC St. Pauli	Hamburger SV	Altona 93	Victoria Hamburg
+2	Wie nennt man das erste von zwei Spielen zwischen denselben Mannschaften?	Hinspiel	Rückspiel	Vorspiel	Eröffnungsspiel
+2	Wie nennt man ein Spiel im Stadion des Gegners?	Auswärtsspiel	Heimspiel	Derby	Testspiel
+2	Wie heißt der berühmte Hauptplatz des Tennisturniers in Wimbledon?	Centre Court	Rod Laver Arena	Court Philippe Chatrier	Arthur Ashe Stadium
+3	Welches Land marschiert bei der Eröffnungsfeier der Olympischen Spiele traditionell als Erstes ein?	Griechenland	Frankreich	Das Gastgeberland	Australien
+3	Welcher Torwart wurde „Katze von Anzing“ genannt?	Sepp Maier	Toni Schumacher	Oliver Kahn	Bodo Illgner
+3	Welches Land wurde 1992 als Nachrücker überraschend Fußball-Europameister?	Dänemark	Schweden	Griechenland	Niederlande
+3	Welche beiden Länder richteten die Fußball-EM 2008 gemeinsam aus?	Österreich und Schweiz	Polen und Ukraine	Belgien und Niederlande	Dänemark und Schweden
+3	Wie viele Mannschaften nahmen an der Fußball-WM 2018 teil?	32	24	36	16
+3	Wie lange darf ein Handballspieler den Ball höchstens in der Hand halten?	3 Sekunden	1 Sekunde	10 Sekunden	5 Sekunden
+3	Nach wem ist der „Kempa-Trick“ im Handball benannt?	Bernhard Kempa	Heiner Brand	Joachim Deckarm	Erhard Wunderlich
+3	Mit welcher Disziplin endet der Zehnkampf?	1500-Meter-Lauf	100-Meter-Lauf	Speerwurf	Stabhochsprung
+3	Welchen Spitznamen hatte die deutsche Handball-Mannschaft beim EM-Titel 2016?	Bad Boys	Goldjungs	Wunderteam	Gentlemen
+3	In welchem Land fand 1958 die Fußball-WM statt, bei der Pelé mit 17 Jahren berühmt wurde?	Schweden	England	Chile	Schweiz
+3	In welchem Land fand 1962 die Fußball-WM statt?	Chile	Mexiko	Schweden	Argentinien
+3	In welchem Land fand 1970 die Fußball-WM statt?	Mexiko	Chile	Spanien	Argentinien
+3	Welches Land besiegte Brasilien im entscheidenden WM-Spiel 1950 im Maracanã?	Uruguay	Argentinien	Italien	Schweden
+3	In welchem Stadion fand 1954 das „Wunder von Bern“ statt?	Wankdorfstadion	Olympiastadion	Stade de France	Hampden Park
+3	In welcher Stadt fand 1974 das WM-Finale statt?	München	Hamburg	Frankfurt	Berlin
+3	Wer erzielte im Finale der EM 1988 ein berühmtes Volleytor für die Niederlande?	Marco van Basten	Ruud Gullit	Johan Cruyff	Dennis Bergkamp
+3	Welcher sowjetische Torwart wurde „Schwarze Spinne“ genannt?	Lew Jaschin	Dino Zoff	Gordon Banks	Iker Casillas
+3	Gegen wen gewann der FC Bayern 2013 das Champions-League-Finale in Wembley?	Borussia Dortmund	FC Barcelona	Chelsea London	Juventus Turin
+3	Welcher deutsche Verein gewann 1983 den Europapokal der Landesmeister?	Hamburger SV	Werder Bremen	Borussia Mönchengladbach	VfB Stuttgart
+3	Gegen welchen Verein gewann Borussia Dortmund 1997 das Champions-League-Finale?	Juventus Turin	Manchester United	AC Mailand	Real Madrid
+3	Welches Land wurde 2003 Frauenfußball-Weltmeister?	Deutschland	USA	Schweden	Brasilien
+3	Bei welchen Spielen traten BRD und DDR erstmals mit getrennten Mannschaften an?	1968 in Mexiko-Stadt	1956 in Melbourne	1960 in Rom	1964 in Tokio
+3	Wie schwer ist der Diskus bei den Männern?	2 Kilogramm	1 Kilogramm	3 Kilogramm	500 Gramm
+3	Wie hoch ist der Schwebebalken über dem Boden?	1,25 Meter	0,80 Meter	1,50 Meter	2 Meter
+3	Wie viele Mannschaften nahmen an der ersten Fußball-WM 1930 teil?	13	8	16	24

@@ -13,7 +13,30 @@ object QuizBank {
     private const val WISSEN = "Wissen & Technik"
     private const val SPRACHE = "Sprache & Märchen"
 
-    val questions: List<QuizQuestion> = listOf(
+    /**
+     * 0.16.3: Weitere Fragen als Textdateien unter resources/quiz (eine Zeile je Frage:
+     * Stufe, Frage, richtige Antwort, drei falsche – durch Tabulator getrennt). Neue Dateien immer hinten anhängen,
+     * damit die Nummern bereits gestellter Fragen gleich bleiben.
+     */
+    private val FILES = listOf(
+        "01" to TIERE, "02" to TIERE, "03" to NATUR, "04" to NATUR, "05" to ERDE, "06" to ERDE,
+        "07" to ESSEN, "08" to ESSEN, "09" to SPORT, "10" to SPORT, "11" to WISSEN, "12" to WISSEN,
+        "13" to SPRACHE, "14" to SPRACHE, "15" to "Geschichte", "16" to "Geschichte",
+        "17" to "Musik & Kunst", "18" to "Musik & Kunst", "19" to "Körper & Gesundheit", "20" to "Berufe & Alltag",
+    )
+
+    private fun load(file: String, cat: String): List<QuizQuestion> {
+        val text = QuizBank::class.java.getResourceAsStream("/quiz/$file.tsv")?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return emptyList()
+        return text.lineSequence().mapNotNull { line ->
+            val f = line.split('\t').map { it.trim() }
+            val level = f.getOrNull(0)?.toIntOrNull()
+            if (f.size != 6 || level !in 1..3) null else q(cat, level!!, f[1], f[2], f[3], f[4], f[5])
+        }.toList()
+    }
+
+    val questions: List<QuizQuestion> by lazy { builtIn + FILES.flatMap { (f, c) -> load(f, c) } }
+
+    private val builtIn: List<QuizQuestion> = listOf(
         // ---------------- Tiere
         q(TIERE, 1, "Welches Tier macht „Muh“?", "Kuh", "Schaf", "Ziege", "Pferd"),
         q(TIERE, 1, "Wie viele Beine hat eine Spinne?", "8", "6", "10", "4"),

@@ -26,6 +26,14 @@ data class BoardState(
     val last: Int? = null,
     val lastCpu: Int? = null,
     val draws: Int = 0,
+    // 0.16.3 Mühle/Dame (Classic): Steine noch zu setzen, wer am Zug ist, Züge ohne Schlagen, letzter Zug (Mensch/Computer)
+    val hand: List<Int> = emptyList(),
+    val toMove: Int = 0,
+    val quiet: Int = 0,
+    val path: List<Int> = emptyList(),
+    val take: Int? = null,
+    val cpuPath: List<Int> = emptyList(),
+    val cpuTake: Int? = null,
 ) {
     fun at(col: Int, row: Int) = cells[row * cols + col]
     val over: Boolean get() = winner != null
@@ -37,13 +45,14 @@ object Board {
 
     val KINDS = setOf(GameKind.TICTACTOE, GameKind.CONNECT4)
 
-    fun isBoard(kind: GameKind) = kind in KINDS
+    /** Brettspiel für zwei (auch Mühle und Dame, siehe [Classic]). */
+    fun isBoard(kind: GameKind) = kind in KINDS || Classic.isClassic(kind)
     fun cols(kind: GameKind) = if (kind == GameKind.CONNECT4) 7 else 3
     fun rows(kind: GameKind) = if (kind == GameKind.CONNECT4) 6 else 3
     fun need(kind: GameKind) = if (kind == GameKind.CONNECT4) 4 else 3
     fun gravity(kind: GameKind) = kind == GameKind.CONNECT4
 
-    fun create(kind: GameKind, starter: Int = 0, draws: Int = 0) =
+    fun create(kind: GameKind, starter: Int = 0, draws: Int = 0) = if (Classic.isClassic(kind)) Classic.create(kind, starter, draws) else
         BoardState(cols(kind), rows(kind), List(cols(kind) * rows(kind)) { -1 }, starter = starter, draws = draws)
 
     fun hasCpu(g: GameData) = CPU in g.players
@@ -151,6 +160,7 @@ object Board {
      * Ohne Änderung am Brett darf nur der Admin das Spiel beenden.
      */
     fun check(old: GameData, new: GameData, caller: String, admin: Boolean): String? {
+        if (Classic.isClassic(old.kind)) return Classic.check(old, new, caller, admin)
         val ob = old.board ?: return "bad_board"
         val nb = new.board ?: return "bad_board"
         if (new.players != old.players) return "bad_players"

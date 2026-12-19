@@ -149,56 +149,8 @@ class GamesTest {
     }
 
     @Test
-    fun islandGatherBuildAndAges() {
-        var g = Games.new(GameKind.ISLAND, listOf("a", "b"), GameLevel.EASY, 0, "a", seed = 42)
-        val s0 = g.island!!
-        assertEquals(81, s0.tiles.length)
-        "FRBCW".forEach { assertTrue(it in s0.tiles, "$it fehlt") }
-        val forest = s0.tiles.indexOf('F')
-        val r = Island.gather(s0, forest, GameLevel.EASY, "A")!!
-        assertEquals(5, r.state.res["holz"]) // 2 Start + 2 + 1 (leicht)
-        assertNull(Island.gather(r.state, forest, GameLevel.EASY, "A"), "Feld in dieser Runde schon abgeerntet")
-        g = Island.apply(g, "a", r)!!
-        assertEquals(1, g.moves); assertEquals("a", g.current); assertEquals(3, g.island!!.actionsLeft)
-        g = Island.apply(g, "a", null, endTurn = true)!!
-        assertEquals("b", g.current); assertEquals(4, g.island!!.actionsLeft)
-        // Bauen: genug Rohstoffe geben und Lagerfeuer setzen
-        val rich = g.island!!.copy(res = mapOf("holz" to 20, "stein" to 20, "fasern" to 20, "beeren" to 20))
-        val grass = rich.tiles.indices.first { rich.tiles[it] == 'G' }
-        val built = Island.build(rich, "feuer", grass, GameLevel.EASY, "B")!!
-        assertEquals("feuer", built.state.buildings[grass])
-        assertNull(Island.build(built.state, "werkbank", grass, GameLevel.EASY, "B"), "Feld belegt")
-        assertNull(Island.build(rich, "huette", grass, GameLevel.EASY, "B"), "Zeitalter fehlt")
-        assertFalse(Island.canAgeUp(built.state, GameLevel.EASY))
-        var s = built.state
-        val free = s.tiles.indices.filter { s.tiles[it] == 'G' && it != grass }
-        s = Island.build(s.copy(actionsLeft = 9), "unterstand", free[0], GameLevel.EASY, "B")!!.state
-        s = Island.build(s, "werkbank", free[1], GameLevel.EASY, "B")!!.state
-        assertTrue(Island.canAgeUp(s, GameLevel.EASY))
-        s = Island.ageUp(s, GameLevel.EASY, "B")!!.state
-        assertEquals(1, s.age)
-        // Werkzeug nur einmal
-        s = Island.craft(s.copy(res = s.res + ("holz" to 10) + ("stein" to 10)), "axt", GameLevel.EASY, "B")!!.state
-        assertNull(Island.craft(s, "axt", GameLevel.EASY, "B"))
-    }
-
-    @Test
-    fun islandRoundEndProducesAndNeverEnds() {
-        var g = Games.new(GameKind.ISLAND, listOf("a"), GameLevel.HARD, 0, "a", seed = 7)
-        val grass = g.island!!.tiles.indexOf('G')
-        g = g.copy(island = g.island!!.copy(buildings = mapOf(grass to "huehner"), animals = mapOf(grass to 3)))
-        g = Island.apply(g, "a", null, endTurn = true)!!
-        assertEquals(2, g.round)
-        assertEquals(3, g.island!!.res["eier"])
-        assertFalse(g.finished)
-        repeat(30) { g = Island.apply(g, "a", null, endTurn = true)!! }
-        assertFalse(g.finished)
-        assertTrue(g.island!!.res.values.all { it >= 0 })
-    }
-
-    @Test
     fun serialization() {
-        val g = Games.new(GameKind.ISLAND, players, GameLevel.MEDIUM, 0, "a", seed = 3)
+        val g = Games.new(GameKind.QUIZ, players, GameLevel.MEDIUM, 3, "a")
         val json = FamilyJson.encodeToString(GameData.serializer(), g)
         assertEquals(g, FamilyJson.decodeFromString(GameData.serializer(), json))
     }
