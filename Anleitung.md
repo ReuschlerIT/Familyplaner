@@ -398,7 +398,13 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.0
+### 4.3 Neu in Version 0.8.0 bis 0.16.1
+
+**Strichmännchen und Bilderrahmen (0.16.1)**
+
+- **Strichmännchen:** Wer einen Buchstaben richtig rät, bleibt dran. Erst ein falscher Buchstabe (oder ein falsch geratenes Wort) gibt den Zug an den Nächsten weiter.
+- **Bilderrahmen:** Fotos im Hochformat werden immer ganz gezeigt. Links und rechts füllt dasselbe Bild weichgezeichnet und leicht abgedunkelt den Rand.
+- **Bilderrahmen ohne Blinken:** Das nächste Foto (bzw. Video) wird erst vollständig geladen, dann beginnt der Übergang; das alte bleibt bis zum Ende stehen. Kein kurzes Zurückspringen und keine schwarzen Pausen mehr. Nach einem Abgleich geht es hinter dem zuletzt gezeigten Foto weiter.
 
 **Infoscreen als digitaler Bilderrahmen (0.16.0)**
 
@@ -1183,6 +1189,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.1)
+
+- Ein laufendes Strichmännchen-Spiel übernimmt die neue Regel ab dem nächsten Zug; alle Mitspielenden sollten 0.16.1 haben.
+- Auf Tablets vor Android 12 wird der Rand durch starkes Verkleinern weichgezeichnet (etwas gröber als ab Android 12).
 
 ### Bekannte Einschränkungen (Version 0.16.0)
 

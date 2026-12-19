@@ -141,6 +141,13 @@ class InfoscreenPermissionsTest {
         assertTrue(fx.zipWithNext().none { (x, y) -> x == y })
         assertEquals(PhotoFrames.EFFECTS.toSet(), fx.toSet())
         assertEquals("FADE", PhotoFrames.effect("FADE", 5))
+        // Nächstes Foto: hinter dem zuletzt gezeigten weiter, auch wenn sich die Liste ändert
+        assertEquals(0, PhotoFrames.nextIndex(listOf("a", "b", "c"), null))
+        assertEquals(2, PhotoFrames.nextIndex(listOf("a", "b", "c"), "b"))
+        assertEquals(0, PhotoFrames.nextIndex(listOf("a", "b", "c"), "c"))
+        assertEquals(2, PhotoFrames.nextIndex(listOf("x", "a", "b", "c"), "a"))
+        assertEquals(0, PhotoFrames.nextIndex(listOf("a", "c"), "weg"))
+        assertEquals(-1, PhotoFrames.nextIndex(emptyList(), "a"))
         // Bereinigen und Rechte: Bilderrahmen darf die Galerie lesen
         val s = InfoscreenConfig(mode = "X", frameSeconds = 1, frameTransition = "BOOM", frameFit = "?").sanitized()
         assertEquals("INFO", s.mode); assertEquals(3, s.frameSeconds); assertEquals("MIX", s.frameTransition); assertEquals("FILL", s.frameFit)

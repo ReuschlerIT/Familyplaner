@@ -99,6 +99,17 @@ class GamesTest {
     }
 
     @Test
+    fun wordsTurnPassesOnlyOnMiss() {
+        var g = Games.new(GameKind.WORDS, listOf("a", "b", "c"), GameLevel.MEDIUM, 2, "a")
+        g = Words.startRound(g, "a", "Katze" to "", "A", 1)
+        assertEquals("b", g.current)
+        g = Words.guess(g, "b", "k", "B"); assertEquals("b", g.current)      // richtig: bleibt dran
+        g = Words.guess(g, "b", "t", "B"); assertEquals("b", g.current)
+        g = Words.guess(g, "b", "x", "B"); assertEquals("c", g.current)      // falsch: nächster (Wortgeber wird übersprungen)
+        g = Words.guess(g, "c", "zz", "C"); assertEquals("b", g.current)     // falsches Wort: auch weiter
+    }
+
+    @Test
     fun wordsSetterGetsPointsWhenNobodySolves() {
         var g = Games.new(GameKind.WORDS, listOf("a", "b"), GameLevel.HARD, 2, "a")
         g = Words.startRound(g, "a", "Xylophon" to "", "A", 1)

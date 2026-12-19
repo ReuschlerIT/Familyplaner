@@ -320,6 +320,16 @@ object PhotoFrames {
         return if (cfg.frameShuffle) list.shuffled(kotlin.random.Random(seed)) else list
     }
 
+    /**
+     * 0.16.1: Position des nächsten Eintrags nach [lastId]. Ändert sich die Liste (Abgleich), geht es hinter dem
+     * zuletzt gezeigten Foto weiter statt an einer zufälligen Stelle; ist es weg, von vorn.
+     */
+    fun nextIndex(ids: List<String>, lastId: String?): Int {
+        if (ids.isEmpty()) return -1
+        val i = ids.indexOf(lastId)
+        return if (i < 0) 0 else (i + 1) % ids.size
+    }
+
     /** Effekt für den [index]-ten Wechsel (bei MIX abwechselnd, ohne zweimal denselben hintereinander). */
     fun effect(transition: String, index: Int): String =
         if (transition != "MIX") transition else EFFECTS[Math.floorMod(index * 7 + index / EFFECTS.size, EFFECTS.size)]

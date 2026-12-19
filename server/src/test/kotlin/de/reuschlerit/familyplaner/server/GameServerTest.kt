@@ -75,8 +75,8 @@ class GameServerTest {
         // Alter Stand (gleicher Zugzähler) wird abgelehnt
         assertEquals("game_stale", c.push(c.mama.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).error)
         assertEquals(2, c.visible(c.papa.accessToken, RecordTypes.GAME).size)
-        // Nach Mamas Zug ist Lena dran und bekommt Bescheid
-        g = Words.guess(g, mama, "E", "Mama")
+        // Nach Mamas Fehlversuch ist Lena dran und bekommt Bescheid (richtig geraten = weiter dran)
+        g = Words.guess(g, mama, Words.LETTERS.first { it !in g.words!!.word }.toString(), "Mama")
         assertTrue(c.push(c.mama.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
         assertEquals(lena, g.current)
         val n = c.client.get("$base/notifications") { bearerAuth(c.lena.accessToken) }.body<NotificationList>()

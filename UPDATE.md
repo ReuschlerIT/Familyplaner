@@ -1,3 +1,29 @@
+# Update: Version 0.16.1
+
+Datum: 19. Dezember 2026 · Strichmännchen-Regel, Hochformat im Bilderrahmen
+
+## Deutsch
+
+### Geändert
+- Strichmännchen: Wer richtig rät, bleibt dran; erst ein Fehler gibt den Zug weiter.
+- Bilderrahmen: Hochformat-Fotos ganz, mit weichgezeichnetem Hintergrund links und rechts.
+
+### Behoben
+- Bilderrahmen blinkte beim Bildwechsel (neues Bild kurz sichtbar, dann wieder das alte) und war zwischendurch schwarz: Fotos werden jetzt vorab vollständig geladen.
+
+### Getestet
+- Automatische Tests bestanden (neu: Zugwechsel nur bei Fehlern, Reihenfolge nach Abgleich). Nicht auf Geräten ausprobiert.
+
+## English
+
+Version 0.16.1 (19 December 2026): hangman – a player keeps the turn until a wrong guess; photo frame – portrait photos shown in full with a blurred background, no more flicker or black gaps between photos.
+
+## Français
+
+Version 0.16.1 (19 décembre 2026) : pendu – le joueur garde la main jusqu’à une erreur ; cadre photo – photos en portrait entières avec fond flouté, plus de clignotement ni d’écran noir entre les photos.
+
+---
+
 # Update: Version 0.16.0
 
 Datum: 19. Dezember 2026 · Infoscreen als digitaler Bilderrahmen

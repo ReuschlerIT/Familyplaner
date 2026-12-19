@@ -13,7 +13,7 @@ import kotlin.random.Random
 @Serializable
 enum class GameKind(val title: String, val emoji: String, val description: String) {
     QUIZ("Familien-Quiz", "❓", "Reihum Fragen beantworten – wer weiß am meisten?"),
-    WORDS("Strichmännchen", "✏️", "Buchstaben raten, bevor das Strichmännchen fertig ist."),
+    WORDS("Strichmännchen", "✏️", "Buchstaben raten, bevor das Strichmännchen fertig ist. Wer richtig rät, bleibt dran."),
     ISLAND("Familieninsel", "🏝️", "Gemeinsam eine Insel aufbauen: sammeln, basteln, bauen, Tiere halten. Ohne Gewinner."),
     TICTACTOE("Tic-Tac-Toe", "⭕", "Zu zweit auf 3 × 3 Feldern: Wer zuerst drei in einer Reihe hat, gewinnt die Runde."),
     CONNECT4("Vier in einer Reihe", "🔴", "Steine in Spalten fallen lassen: Wer zuerst vier verbindet, gewinnt die Runde."),
@@ -265,12 +265,15 @@ object Words {
         var scored = g
         var next: WordsState
         val move: String
+        // 0.16.1: Wer richtig rät, bleibt dran – erst ein Fehler gibt den Zug weiter
+        var hit = false
         if (text.length == 1) {
             val c = text[0]
             if (c !in LETTERS || c in st.guessed) return g
             val hits = st.word.count { it == c }
             next = st.copy(guessed = st.guessed + c, wrong = st.wrong + if (hits == 0) 1 else 0)
             if (hits > 0) scored = Games.addScore(scored, member, hits * letterPoints(g.level))
+            hit = hits > 0
             move = if (hits > 0) "$memberName: „$c“ kommt ${hits}× vor (+${hits * letterPoints(g.level)})" else "$memberName: „$c“ ist nicht drin"
         } else if (text == st.word) {
             val hidden = st.word.count { it !in st.guessed }
@@ -291,6 +294,7 @@ object Words {
         }
         var out = scored.copy(words = next, moves = g.moves + 1, lastBy = member, lastMove = move)
         if (next.over && out.round >= out.rounds) return out.copy(finished = true)
+        if (hit && !next.over) return out
         out = Games.advance(out, skip = next.setter.takeIf { !next.over })
         return out.copy(round = g.round)
     }
