@@ -398,7 +398,14 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.8
+### 4.3 Neu in Version 0.8.0 bis 0.14.9
+
+**Kinder-Startseite: Hintergrundbild, Apps ausblenden (0.14.9)**
+
+- Der **Inhalt unter der Uhr** lässt sich jetzt immer wieder wechseln: einfach erneut gedrückt halten, auch wenn dort Aufgaben, „Wo ist …?“ oder Knöpfe stehen.
+- **Hintergrundbild:** Die **Uhr gedrückt halten** → *Startseite anpassen* → **Hintergrundbild wählen** (Bild aus der Galerie). *Standard-Hintergrund* stellt den blauen Verlauf wieder her.
+- **Apps ausblenden:** App **gedrückt halten und loslassen, ohne zu ziehen** → Menü mit *Von der Startseite ausblenden* und *In die Leiste unten legen*. Wieder einblenden: Uhr gedrückt halten → Liste „Ausgeblendete Apps“. Den Familyplaner selbst kann man nicht ausblenden. Ausblenden versteckt die App nur auf der Startseite – erlaubt oder gesperrt bestimmen weiter die Eltern.
+- Der **SOS-Knopf** erscheint auf der Kinder-Startseite nur noch als roter Knopf, ohne weiße Kachel und ohne Text (Hinweise nur während eines Alarms).
 
 **Kinder-Startseite zum Selbstgestalten (0.14.8)**
 
@@ -1145,6 +1152,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.14.9)
+
+- Das Hintergrundbild wird abgedunkelt angezeigt, damit Uhr und Namen lesbar bleiben.
+- Die Bildauswahl des Systems ist vom Kinderschutz ausgenommen, damit das Kind ein Bild wählen kann.
 
 ### Bekannte Einschränkungen (Version 0.14.8)
 

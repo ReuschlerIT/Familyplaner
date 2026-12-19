@@ -15,6 +15,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -99,10 +101,33 @@ class KidLauncherActivity : ComponentActivity() {
 
     override fun onResume() { super.onResume(); resumed = System.currentTimeMillis() }
 
+    // ---- Hintergrundbild (0.14.9): vom Kind gewählt, als Kopie im App-Speicher ----
+    private val bgFile by lazy { java.io.File(filesDir, "launcher_bg.jpg") }
+    private var background by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    private val pickImage = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) runCatching {
+            contentResolver.openInputStream(uri)?.use { input -> bgFile.outputStream().use { input.copyTo(it) } }
+            loadBackground()
+        }
+    }
+
+    private fun loadBackground() {
+        background = if (!bgFile.exists()) null else runCatching {
+            // Auf Bildschirmgröße verkleinern (spart Speicher)
+            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(bgFile.path, o)
+            val target = resources.displayMetrics.heightPixels.coerceAtLeast(800)
+            var sample = 1
+            while (o.outHeight / (sample * 2) >= target) sample *= 2
+            android.graphics.BitmapFactory.decodeFile(bgFile.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+        }.getOrNull()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Startseite: Zurück führt nirgendwohin
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() {} })
+        loadBackground()
         setContent { FamilyplanerTheme { Launcher() } }
     }
 
@@ -136,13 +161,16 @@ class KidLauncherActivity : ComponentActivity() {
         val dock = remember { mutableStateListOf<String>().apply { addAll(loadList("dock")) } }
         var widget by remember { mutableStateOf(runCatching { Widget.valueOf(prefs.getString("widget", "STATUS")!!) }.getOrDefault(Widget.STATUS)) }
         var chooseWidget by remember { mutableStateOf(false) }
+        val hidden = remember { mutableStateListOf<String>().apply { addAll(loadList("hidden")) } }
+        var appMenu by remember { mutableStateOf<String?>(null) }
+        var customize by remember { mutableStateOf(false) }
         LaunchedEffect(apps) {
             // Neue Apps hinten anhängen (Familyplaner zuerst)
             val missing = apps.keys.sortedBy { if (it == packageName) "" else apps[it]?.label?.lowercase() }.filter { it !in order }
             if (missing.isNotEmpty()) { order.addAll(missing); saveList("order", order) }
         }
-        val grid = order.filter { it in apps && it !in dock }
-        val dockShown = dock.filter { it in apps }
+        val grid = order.filter { it in apps && it !in dock && it !in hidden }
+        val dockShown = dock.filter { it in apps && it !in hidden }
 
         // ---- Verschieben per Gedrückthalten ----
         val gridBounds = remember { mutableMapOf<String, Rect>() }
@@ -155,10 +183,15 @@ class KidLauncherActivity : ComponentActivity() {
         var hint by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(hint) { if (hint != null) { delay(2500); hint = null } }
 
+        var dragStart by remember { mutableStateOf(Offset.Zero) }
+        val menuSlop = with(density) { 20.dp.toPx() }
+
         fun drop() {
             val k = dragKey ?: return
             val p = dragPos
             dragKey = null
+            // Nur gedrückt gehalten, kaum bewegt: Menü (Ausblenden, Favoriten)
+            if ((p - dragStart).getDistance() < menuSlop) { appMenu = k; return }
             if (dockArea.contains(p)) {
                 // In die Favoritenleiste: Position nach waagerechter Lage
                 val others = dockShown.filter { it != k }
@@ -185,7 +218,7 @@ class KidLauncherActivity : ComponentActivity() {
                 }
                 .pointerInput(key) {
                     detectDragGesturesAfterLongPress(
-                        onDragStart = { off -> dragged = true; haptic.performHapticFeedback(HapticFeedbackType.LongPress); dragKey = key; dragPos = (bounds[key]?.topLeft ?: Offset.Zero) + off },
+                        onDragStart = { off -> dragged = true; haptic.performHapticFeedback(HapticFeedbackType.LongPress); dragKey = key; dragPos = (bounds[key]?.topLeft ?: Offset.Zero) + off; dragStart = dragPos },
                         onDrag = { change, amount -> change.consume(); dragPos += amount },
                         onDragEnd = { drop() },
                         onDragCancel = { dragKey = null },
@@ -195,13 +228,17 @@ class KidLauncherActivity : ComponentActivity() {
 
         val dev = remember(rules, tick, now) { GuardEngine.decide(null) }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A8A), Color(0xFF0F172A)))).onGloballyPositioned { rootPos = it.positionInRoot() }) {
+            background?.let { bg ->
+                Image(bg, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .30f)))   // Text bleibt lesbar
+            }
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = dragKey == null).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     // Uhrzeit und Datum
-                    Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().longPress { customize = true }.padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(now.format(DateTimeFormatter.ofPattern("HH:mm")), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Light)
                         Text(now.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)), color = Color.White.copy(alpha = .8f), fontSize = 16.sp)
                     }
@@ -216,7 +253,7 @@ class KidLauncherActivity : ComponentActivity() {
                         }
                         lockText?.let { Card(it) }
                     }
-                    Box(Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { chooseWidget = true }) }) {
+                    Box(Modifier.longPress { chooseWidget = true }) {
                         WidgetContent(widget, rules?.let { r -> Guard.remaining(r, LocalDate.now(), GuardEngine.usedMinutes(r)) }) { chooseWidget = true }
                     }
                     // Apps: 4 nebeneinander, alle gleich groß, verschiebbar
@@ -233,11 +270,9 @@ class KidLauncherActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Text("Gedrückt halten und ziehen: Apps verschieben oder unten ablegen", color = Color.White.copy(alpha = .5f), fontSize = 12.sp,
+                    Text("App gedrückt halten: ziehen zum Verschieben, loslassen für Ausblenden · Uhr gedrückt halten: Hintergrund", color = Color.White.copy(alpha = .5f), fontSize = 12.sp,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    if (rules?.launcherSos == true) Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                        de.reuschlerit.familyplaner.ui.modules.SosPanel(modules, mapVm, Modifier.fillMaxWidth().padding(12.dp), buttonSize = 110.dp)
-                    }
+                    if (rules?.launcherSos == true) de.reuschlerit.familyplaner.ui.modules.SosPanel(modules, mapVm, Modifier.fillMaxWidth(), buttonSize = 110.dp, compact = true)
                     if (rules?.launcherEmergency != false) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf("112" to "🚑 Notruf 112", "110" to "🚓 Polizei 110").forEach { (nr, text) ->
                             Button(onClick = { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$nr"))) }, modifier = Modifier.weight(1f),
@@ -273,6 +308,51 @@ class KidLauncherActivity : ComponentActivity() {
                 Text(it, color = Color.Black, modifier = Modifier.padding(12.dp)) } }
         }
 
+        appMenu?.let { k ->
+            val a = apps[k]
+            AlertDialog(
+                onDismissRequest = { appMenu = null },
+                title = { Text(a?.label ?: "App") },
+                text = {
+                    Column {
+                        TextButton(onClick = {
+                            if (k in dock) dock.remove(k) else if (dockShown.size < 5) dock.add(k) else hint = "Unten passen höchstens 5 Apps."
+                            saveList("dock", dock); appMenu = null
+                        }) { Text(if (k in dock) "⬆ Aus der Leiste unten nehmen" else "⬇ In die Leiste unten legen") }
+                        if (k != packageName) TextButton(onClick = {
+                            hidden.add(k); dock.remove(k); saveList("hidden", hidden); saveList("dock", dock); appMenu = null
+                            hint = "„${a?.label}“ ausgeblendet – wieder einblenden: Uhr gedrückt halten."
+                        }) { Text("🙈 Von der Startseite ausblenden") }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { appMenu = null }) { Text("Abbrechen") } },
+            )
+        }
+
+        if (customize) AlertDialog(
+            onDismissRequest = { customize = false },
+            title = { Text("Startseite anpassen") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    TextButton(onClick = {
+                        customize = false
+                        pickImage.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) { Text("🖼 Hintergrundbild wählen") }
+                    if (background != null) TextButton(onClick = { bgFile.delete(); loadBackground(); customize = false }) { Text("Standard-Hintergrund") }
+                    TextButton(onClick = { customize = false; chooseWidget = true }) { Text("Inhalt unter der Uhr ändern") }
+                    if (hidden.isNotEmpty()) {
+                        Text("Ausgeblendete Apps (antippen zum Einblenden)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                        hidden.toList().forEach { k ->
+                            TextButton(onClick = { hidden.remove(k); saveList("hidden", hidden) }) {
+                                Text("👁 " + (apps[k]?.label ?: runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(k, 0)).toString() }.getOrDefault(k)))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { customize = false }) { Text("Fertig") } },
+        )
+
         if (chooseWidget) AlertDialog(
             onDismissRequest = { chooseWidget = false },
             title = { Text("Was soll oben stehen?") },
@@ -289,6 +369,32 @@ class KidLauncherActivity : ComponentActivity() {
             },
             confirmButton = { TextButton(onClick = { chooseWidget = false }) { Text("Fertig") } },
         )
+    }
+
+    /** Gedrückthalten erkennen – auch über antippbaren Inhalten (Erkennung vor den Kindelementen). */
+    private fun Modifier.longPress(onLong: () -> Unit): Modifier = pointerInput(Unit) {
+        val timeout = viewConfiguration.longPressTimeoutMillis
+        val slop = viewConfiguration.touchSlop
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val fired = withTimeoutOrNull(timeout) {
+                while (true) {
+                    val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    val c = e.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                    if (!c.pressed || (c.position - down.position).getDistance() > slop) return@withTimeoutOrNull false
+                }
+                @Suppress("UNREACHABLE_CODE") false
+            }
+            if (fired == null) {
+                onLong()
+                // Rest der Geste schlucken, damit kein Antippen ausgelöst wird
+                while (true) {
+                    val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    e.changes.forEach { it.consume() }
+                    if (e.changes.none { it.pressed }) break
+                }
+            }
+        }
     }
 
     @Composable

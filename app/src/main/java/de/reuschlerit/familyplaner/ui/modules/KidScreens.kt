@@ -210,7 +210,7 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
  * Kurz drücken: Eltern benachrichtigen. 1 Sekunde halten: lauter Alarm + Anruf-Auswahl.
  */
 @Composable
-fun SosPanel(vm: ModulesViewModel, mapVm: MapViewModel, modifier: Modifier = Modifier, buttonSize: androidx.compose.ui.unit.Dp = 170.dp) {
+fun SosPanel(vm: ModulesViewModel, mapVm: MapViewModel, modifier: Modifier = Modifier, buttonSize: androidx.compose.ui.unit.Dp = 170.dp, compact: Boolean = false) {
     val me by vm.me.collectAsStateWithLifecycle()
     val members by vm.members.collectAsStateWithLifecycle()
     val emergency by vm.emergency.collectAsStateWithLifecycle()
@@ -241,14 +241,16 @@ fun SosPanel(vm: ModulesViewModel, mapVm: MapViewModel, modifier: Modifier = Mod
             },
         )
         if (alarmOn && !finding) TextButton(onClick = { callPopup = true }) { Text("📞 Jemanden anrufen", fontSize = 18.sp) }
-        Text(
+        // compact (Kinder-Startseite, 0.14.9): nur der rote Knopf, Hinweise nur während eines Alarms
+        if (!compact || alarmOn) Text(
             if (alarmOn) "Alarm läuft – zum Beenden kurz drücken" + (if (alarmPin.isNotEmpty() && !finding) " (nach 5 Sekunden mit PIN)" else "")
             else "Kurz drücken: Eltern benachrichtigen\n1 Sekunde halten: lauter Alarm",
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
             color = if (alarmOn) Color(0xFFC62828) else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (alarmOn) FontWeight.Bold else null,
         )
-        sosMessage?.let { Text(it, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)) }
+        sosMessage?.let { Text(it, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+            color = if (compact) Color.White else Color.Unspecified) }
     }
     if (callPopup) SosCallPopup(parents, emergency.firstOrNull { it.data.memberId == myId }?.data?.contacts.orEmpty()) { callPopup = false }
     val pinData = alarmPin.firstOrNull()?.data

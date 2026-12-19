@@ -1,3 +1,30 @@
+# Update: Version 0.14.9
+
+Datum: 19. Dezember 2026 · Kinder-Startseite: Hintergrundbild, Apps ausblenden
+
+## Deutsch
+
+### Neu
+- Hintergrundbild der Kinder-Startseite wählbar (Uhr gedrückt halten).
+- Apps auf der Kinder-Startseite ausblenden und wieder einblenden.
+
+### Behoben
+- Inhalt unter der Uhr ließ sich nur einmal wechseln.
+- SOS-Knopf auf der Startseite ohne weiße Kachel und Text.
+
+### Getestet
+- Automatische Tests bestanden. Nicht auf dem Kindgerät installiert (nicht per USB verbunden).
+
+## English
+
+Version 0.14.9 (19 December 2026): kid launcher background image, hide/unhide apps, content under the clock can be changed any time, compact SOS button.
+
+## Français
+
+Version 0.14.9 (19 décembre 2026) : image de fond de l’écran d’accueil enfant, masquer des applis, contenu modifiable à tout moment, bouton SOS compact.
+
+---
+
 # Update: Version 0.14.8
 
 Datum: 18. Dezember 2026 · Kinder-Startseite zum Selbstgestalten

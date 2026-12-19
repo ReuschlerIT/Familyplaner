@@ -254,6 +254,12 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 - Technisch: Der Familyplaner aktiviert seinen Startseiten-Eintrag und setzt ihn per Geräteverwaltung als bevorzugte Startseite (`addPersistentPreferredActivity`). Ausschalten entfernt das wieder.
 - Log: `adb logcat -s FPGuard` zeigt „Kinder-Startseite an/aus“.
 
+### Kinder-Startseite: Hintergrund und Ausblenden (ab 0.14.9)
+
+- Uhr gedrückt halten → *Startseite anpassen*: Hintergrundbild, Standard-Hintergrund, Inhalt, ausgeblendete Apps wieder einblenden.
+- App gedrückt halten und ohne Ziehen loslassen → *Ausblenden* oder *In die Leiste unten legen*.
+- SOS nur als roter Knopf.
+
 ### Kinder-Startseite anpassen (ab 0.14.8)
 
 - Das Kind verschiebt Apps per Gedrückthalten und kann bis zu 5 Lieblings-Apps in die Leiste unten ziehen.

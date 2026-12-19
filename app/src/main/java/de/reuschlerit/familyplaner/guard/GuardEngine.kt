@@ -153,6 +153,8 @@ object GuardEngine {
         if (pkg.endsWith(".permissioncontroller") || pkg == "com.android.emergency" || pkg.contains("emergency")) return true
         // Push-Zustellung (ntfy/UnifiedPush) – sonst kommen Anrufe und Meldungen der Eltern nicht an
         if (pkg == "io.heckel.ntfy") return true
+        // Bildauswahl des Systems (Hintergrundbild der Kinder-Startseite, Profilbild …)
+        if (pkg.contains("providers.media") || pkg.contains("photopicker") || pkg == "com.android.documentsui" || pkg == "com.google.android.documentsui") return true
         val imes = runCatching { app.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName } }.getOrDefault(emptyList())
         if (pkg in imes) return true
         return pkg == dialer()
