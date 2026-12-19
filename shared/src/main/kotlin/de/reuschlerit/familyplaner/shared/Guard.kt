@@ -112,9 +112,21 @@ data class DeviceRulesData(
     val launcherSos: Boolean = false,
     /** Uhrzeit der letzten Änderung durch Eltern (für Anzeige). */
     val changedAt: Long = 0,
+    /**
+     * 0.15.1: Eigene Regeln für EIN Gerät des Kindes (z. B. Tablet zu Hause). null = Regeln des Kontos (für alle Geräte
+     * ohne eigene Regeln). Ein Gerät mit eigenen Regeln folgt nur noch diesen.
+     */
+    val deviceId: String? = null,
+    val deviceName: String? = null,
+    /**
+     * 0.15.1: Bereiche auf diesem Gerät begrenzen (nur bei Geräte-Regeln). Fehlt ein Bereich, gilt die Stufe des Kontos;
+     * mehr als das Konto darf ein Gerät nie (der Server sieht Daten nach Konto).
+     */
+    val modules: Map<Module, PermissionLevel> = emptyMap(),
 ) {
     companion object {
         fun idFor(memberId: String): String = Cycles.uuid("guard-rules:$memberId")
+        fun idFor(memberId: String, deviceId: String?): String = if (deviceId == null) idFor(memberId) else Cycles.uuid("guard-rules:$memberId:$deviceId")
     }
 }
 
@@ -160,9 +172,12 @@ data class DeviceStatusData(
     /** App im Vordergrund (Paketname), falls bekannt. */
     val current: String? = null,
     val appVersion: String? = null,
+    /** 0.15.1: Gerät mit eigenen Regeln meldet seinen Stand getrennt. */
+    val deviceId: String? = null,
 ) {
     companion object {
         fun idFor(memberId: String): String = Cycles.uuid("guard-status:$memberId")
+        fun idFor(memberId: String, deviceId: String?): String = if (deviceId == null) idFor(memberId) else Cycles.uuid("guard-status:$memberId:$deviceId")
     }
 }
 
@@ -192,6 +207,8 @@ data class GuardRequestData(
     val decidedBy: String? = null,
     val decidedAt: Long? = null,
     val createdAt: Long = 0,
+    /** 0.15.1: Von einem Gerät mit eigenen Regeln – die Freigabe gilt dann nur dort. */
+    val deviceId: String? = null,
 )
 
 @Serializable
@@ -223,6 +240,8 @@ data class GuardCommandData(
     val doneAt: Long? = null,
     val ok: Boolean? = null,
     val result: String? = null,
+    /** 0.15.1: Nur für dieses Gerät (eigene Regeln). null = alle Geräte des Kindes ohne eigene Regeln. */
+    val deviceId: String? = null,
 )
 
 /** Familienweite Einstellungen: Eltern-PIN (nur als Hash auf dem Server, nie auf Kindgeräten). */
@@ -275,6 +294,14 @@ data class LiveStateUpdate(val state: LiveState, val message: String? = null)
 // ---------------- Regeln auswerten ----------------
 
 object Guard {
+    /** 0.15.1: Rechte des Kontos durch die Grenzen eines Geräts einschränken (nie mehr als das Konto). */
+    fun capped(levels: Map<Module, PermissionLevel>, caps: Map<Module, PermissionLevel>): Map<Module, PermissionLevel> =
+        if (caps.isEmpty()) levels else levels.mapValues { (m, l) -> caps[m]?.takeIf { it.ordinal < l.ordinal } ?: l }
+
+    /** Gilt ein Befehl auf diesem Gerät? Geräte mit eigenen Regeln nehmen nur an sie gerichtete Befehle. */
+    fun commandFor(c: GuardCommandData, deviceId: String?, ownRules: Boolean): Boolean =
+        if (c.deviceId != null) c.deviceId == deviceId else !ownRules
+
     /** Höchstdauer einer Live-Ansicht. */
     const val LIVE_MAX_MS = 10 * 60_000L
     /** Ohne Abruf durch die Eltern endet die Live-Ansicht nach dieser Zeit. */

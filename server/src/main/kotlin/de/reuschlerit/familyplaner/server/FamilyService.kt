@@ -298,7 +298,7 @@ class FamilyService(
 
     fun me(caller: Caller): MeResponse = db.tx {
         val member = Members.selectAll().where { Members.id eq caller.memberId }.single().toMemberDto()
-        MeResponse(member, familyDto(caller.familyId), permissionsOf(caller.memberId, Role.valueOf(member.role.name)), caller.deviceId)
+        MeResponse(member, familyDto(caller.familyId), permissionsFor(caller.copy(role = Role.valueOf(member.role.name))), caller.deviceId)
     }
 
     fun family(caller: Caller): FamilyDto = db.tx { familyDto(caller.familyId) }
@@ -435,6 +435,21 @@ class FamilyService(
 
     /** Rechte eines Mitglieds; Eltern haben immer alles. */
     private val NEW_CHILD_READ = setOf(Module.SIZES, Module.MEMORIES, Module.POLLS, Module.WASTE, Module.PANTRY, Module.DEPARTURES, Module.GUARD)
+
+    /**
+     * 0.15.1: Rechte für genau dieses Gerät: die des Kontos, begrenzt durch eigene Geräte-Regeln (Kindgeräte).
+     * Für Abgleich und /me; Benachrichtigungen richten sich weiter nach dem Konto.
+     */
+    fun permissionsFor(caller: Caller): Map<Module, PermissionLevel> {
+        val base = permissionsOf(caller.memberId, caller.role)
+        if (caller.role != Role.CHILD) return base
+        val caps = db.tx {
+            Records.selectAll().where { (Records.id eq DeviceRulesData.idFor(caller.memberId, caller.deviceId)) and (Records.familyId eq caller.familyId) and (Records.deleted eq false) }
+                .singleOrNull()?.recordData()
+        }?.let { runCatching { FamilyJson.decodeFromString(DeviceRulesData.serializer(), it) }.getOrNull() }
+            ?.takeIf { it.memberId == caller.memberId && it.deviceId == caller.deviceId }?.modules.orEmpty()
+        return Guard.capped(base, caps)
+    }
 
     fun permissionsOf(memberId: String, role: Role): Map<Module, PermissionLevel> {
         if (role == Role.PARENT) return Permissions.parent()

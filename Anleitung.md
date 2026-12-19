@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.15.0
+### 4.3 Neu in Version 0.8.0 bis 0.15.1
+
+**Eigene Regeln pro Gerät, z. B. Tablet zu Hause (0.15.1)**
+
+- Ein Kind kann mehrere Geräte mit **demselben Konto** nutzen: *Geräte* → **„Weiteres Gerät für …“** → Kind wählen, auf dem neuen Gerät den Code eingeben (Name leer lassen).
+- Ohne weitere Einstellung gelten Rechte und Kinderschutz-Regeln **für alle Geräte** des Kindes (am Konto).
+- Neu: *Kindergeräte* → Kind → **„+ Eigene Regeln für ein Gerät“** → Gerät wählen. Das Gerät bekommt eine Kopie der Regeln und folgt ab dann **nur noch seinen eigenen**: Bildschirmzeit, Sperrzeiten, Apps, Kinder-Startseite, Sperren, Befehle (Ton, Nachricht, Klingeln), Anfragen und Eltern-PIN-Freigaben gelten nur dort.
+- Oben wählt ihr zwischen **„Alle Geräte“** und den Geräten mit eigenen Regeln. **Bereiche** begrenzt die Rechte nur auf diesem Gerät (*Wie Konto / Nur lesen / Aus*), z. B. Chat auf dem Tablet aus. Mehr als im Konto erlaubt geht nicht.
+- **Entfernen** → das Gerät folgt wieder den Regeln für alle Geräte.
 
 **Rechte: eigene Bereiche und Sortierung (0.15.0)**
 
@@ -1160,6 +1168,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.15.1)
+
+- Server, Eltern- und Kind-Apps sollten alle auf 0.15.1 sein. Ältere Eltern-Apps können Geräte-Regeln mit den Regeln für alle Geräte verwechseln.
+- Bereiche pro Gerät können nur einschränken, nie mehr erlauben als das Konto. Benachrichtigungen richten sich weiter nach dem Konto.
+- „Jetzt sperren“ unter „Alle Geräte“ wirkt nicht auf Geräte mit eigenen Regeln – diese einzeln sperren.
 
 ### Bekannte Einschränkungen (Version 0.15.0)
 

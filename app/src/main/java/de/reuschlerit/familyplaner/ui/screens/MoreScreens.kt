@@ -566,7 +566,7 @@ fun JoinRequestsScreen(vm: FamilyViewModel, nav: NavHostController) {
 
 // ====================== Rechte eines Kindes ======================
 
-private fun Module.label() = when (this) {
+internal fun Module.label() = when (this) {
     Module.HOME -> "Startseite"; Module.CALENDAR -> "Kalender"; Module.TASKS -> "Aufgaben"; Module.MAP -> "Karte & Standort"
     Module.CHAT -> "Chat"; Module.PINBOARD -> "Pinnwand"; Module.SHOPPING -> "Einkaufsliste"; Module.MEALS -> "Essensplan"
     Module.TIMETABLE -> "Stundenplan"; Module.ALLOWANCE -> "Taschengeld"; Module.WISHLIST -> "Wunschzettel"; Module.WEATHER -> "Wetter"

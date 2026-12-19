@@ -32,7 +32,7 @@ class SyncService(
 
     fun push(caller: Caller, req: PushRequest): PushResponse {
         if (req.changes.size > 500) throw badRequest("too_many", "Höchstens 500 Änderungen pro Anfrage.")
-        val perms = family.permissionsOf(caller.memberId, caller.role)
+        val perms = family.permissionsFor(caller)
         val results = req.changes.map { change -> runCatching { applyChange(caller, perms, change) }.onSuccess { r ->
             r.second?.let { (old, new) -> runCatching { onRecordChanged(caller, change.type, change.id, old, new, change.deleted) } }
         }.map { it.first }.getOrElse { e ->
@@ -765,7 +765,10 @@ class SyncService(
             RecordTypes.GUARD_RULES -> {
                 if (!caller.isParent) throw forbidden("Regeln legen Mama oder Papa fest.")
                 val r = data?.let { FamilyJson.decodeFromJsonElement<DeviceRulesData>(it) } ?: decodeStored<DeviceRulesData>(existing) ?: return null
-                if (id != DeviceRulesData.idFor(r.memberId)) throw badRequest("bad_id", "Ungültige ID für die Regeln.")
+                if (id != DeviceRulesData.idFor(r.memberId, r.deviceId)) throw badRequest("bad_id", "Ungültige ID für die Regeln.")
+                // Geräte-Regeln nur für ein angemeldetes Gerät dieses Kindes
+                if (r.deviceId != null && data != null && Devices.selectAll().where { (Devices.id eq r.deviceId!!) and (Devices.memberId eq r.memberId) and (Devices.revoked eq false) }.empty())
+                    throw badRequest("bad_device", "Dieses Gerät gehört nicht (mehr) zu diesem Kind.")
                 val target = Members.selectAll().where { (Members.id eq r.memberId) and (Members.familyId eq caller.familyId) }.singleOrNull()
                     ?: throw badRequest("bad_member", "Unbekanntes Mitglied.")
                 if (target[Members.role] != Role.CHILD.name) throw badRequest("not_child", "Regeln gibt es nur für Kinder.")
@@ -781,6 +784,8 @@ class SyncService(
                     apps = r.apps.filter { it.pkg.matches(Regex("[A-Za-z0-9_.]{1,200}")) }.distinctBy { it.pkg }
                         .map { it.copy(label = it.label?.take(80), dailyMinutes = min(it.dailyMinutes)) }.take(600),
                     changedAt = now,
+                    deviceName = r.deviceName?.trim()?.take(60),
+                    modules = if (r.deviceId == null) emptyMap() else r.modules.filterValues { it != PermissionLevel.WRITE },
                 )
                 return FamilyJson.encodeToJsonElement(cleaned)
             }
@@ -788,9 +793,10 @@ class SyncService(
             RecordTypes.GUARD_STATUS -> {
                 val st = data?.let { FamilyJson.decodeFromJsonElement<DeviceStatusData>(it) } ?: decodeStored<DeviceStatusData>(existing) ?: return null
                 if (st.memberId != caller.memberId && !caller.isParent) throw forbidden()
-                if (id != DeviceStatusData.idFor(st.memberId)) throw badRequest("bad_id", "Ungültige ID für den Gerätestatus.")
+                if (id != DeviceStatusData.idFor(st.memberId, st.deviceId)) throw badRequest("bad_id", "Ungültige ID für den Gerätestatus.")
                 if (data == null) return null
                 if (st.memberId != caller.memberId) throw forbidden("Den Status meldet nur das Kindgerät selbst.")
+                if (st.deviceId != null && st.deviceId != caller.deviceId) throw forbidden("Den Status meldet nur das Gerät selbst.")
                 return FamilyJson.encodeToJsonElement(st.copy(
                     at = now, deviceName = st.deviceName?.take(60), usedMinutes = st.usedMinutes.coerceIn(0, 24 * 60),
                     apps = st.apps.sortedByDescending { it.minutes }.take(300).map { it.copy(label = it.label?.take(80), minutes = it.minutes.coerceIn(0, 24 * 60)) },
@@ -811,7 +817,8 @@ class SyncService(
                     if (q.memberId != caller.memberId) throw forbidden("Anfragen stellt das Kind selbst.")
                     return FamilyJson.encodeToJsonElement(q.copy(status = GuardRequestStatus.PENDING, approvedMinutes = null, answer = null, decidedBy = null,
                         decidedAt = null, createdAt = now, minutes = q.minutes.coerceIn(5, 240), message = q.message?.trim()?.take(200)?.ifEmpty { null },
-                        appLabel = q.appLabel?.take(80), pkg = q.pkg?.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,200}")) }))
+                        appLabel = q.appLabel?.take(80), pkg = q.pkg?.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,200}")) },
+                        deviceId = q.deviceId?.takeIf { it == caller.deviceId }))
                 }
                 if (!caller.isParent) throw forbidden("Über Anfragen entscheiden Mama oder Papa.")
                 if (old.status != GuardRequestStatus.PENDING) throw badRequest("decided", "Darüber wurde schon entschieden.")
@@ -832,7 +839,7 @@ class SyncService(
                     if (c.kind in setOf(GuardCommandKind.LIVE_SCREEN, GuardCommandKind.LIVE_CAMERA_BACK, GuardCommandKind.LIVE_CAMERA_FRONT))
                         throw badRequest("use_live", "Live-Ansicht bitte über die Live-Funktion starten.")
                     return FamilyJson.encodeToJsonElement(c.copy(createdBy = caller.memberId, createdAt = now, doneAt = null, ok = null, result = null,
-                        text = c.text?.trim()?.take(300), value = c.value?.coerceIn(0, 100), sessionId = null))
+                        text = c.text?.trim()?.take(300), value = c.value?.coerceIn(0, 100), sessionId = null, deviceId = c.deviceId?.take(36)))
                 }
                 // Das Kindgerät meldet nur das Ergebnis zurück
                 if (caller.memberId != old.memberId) throw forbidden()
@@ -1262,7 +1269,7 @@ class SyncService(
         }
         val hasMore = rows.size > max
         val page = rows.take(max)
-        val perms = family.permissionsOf(caller.memberId, caller.role)
+        val perms = family.permissionsFor(caller)
         val names by lazy { family.memberNames(caller.familyId) }
         // Mitglieder aller Gruppen-/Einzelchats (auch gelöschter), um private Chats zu filtern.
         val chats by lazy {

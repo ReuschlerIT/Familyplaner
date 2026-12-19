@@ -1,3 +1,29 @@
+# Update: Version 0.15.1
+
+Datum: 19. Dezember 2026 · Eigene Regeln pro Kindgerät
+
+## Deutsch
+
+### Neu
+- Kinderschutz-Regeln pro Gerät: Ein Zweitgerät (z. B. Tablet) desselben Kindes kann eigene Zeiten, Apps, Startseite und Sperren bekommen.
+- Bereiche (Rechte) pro Gerät begrenzen: Wie Konto / Nur lesen / Aus.
+
+### Hinweis
+- Server zuerst aktualisieren (`sudo familyplaner-update`), dann alle Apps.
+
+### Getestet
+- Automatische Tests bestanden (neu: Server-Test mit Zweitgerät, Grenzen, Status und Freigabe). Nicht auf Geräten ausprobiert.
+
+## English
+
+Version 0.15.1 (19 December 2026): per-device child protection rules (e.g. a home tablet) and per-device permission limits for the same child account.
+
+## Français
+
+Version 0.15.1 (19 décembre 2026) : règles de protection par appareil (p. ex. tablette à la maison) et droits limités par appareil pour le même compte enfant.
+
+---
+
 # Update: Version 0.15.0
 
 Datum: 19. Dezember 2026 · Eigene Rechte für Tagesablauf & Co., Rechte sortierbar

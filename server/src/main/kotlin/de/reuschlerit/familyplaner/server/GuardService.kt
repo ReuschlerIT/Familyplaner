@@ -56,8 +56,11 @@ class GuardService(
         if (approved) {
             // Freigabe direkt in die Regeln übernehmen (das Kindgerät bekommt sie beim nächsten Abgleich)
             val today = Instant.ofEpochMilli(clock.now()).atZone(zone(f)).toLocalDate()
-            val rulesId = DeviceRulesData.idFor(req.memberId)
-            val rules = sync.record(f, rulesId, DeviceRulesData.serializer()) ?: DeviceRulesData(req.memberId)
+            // Anfrage von einem Gerät mit eigenen Regeln: Freigabe nur dort
+            val deviceRulesId = req.deviceId?.let { DeviceRulesData.idFor(req.memberId, it) }
+            val deviceRules = deviceRulesId?.let { sync.record(f, it, DeviceRulesData.serializer()) }
+            val rulesId = if (deviceRules != null) deviceRulesId else DeviceRulesData.idFor(req.memberId)
+            val rules = deviceRules ?: sync.record(f, rulesId, DeviceRulesData.serializer()) ?: DeviceRulesData(req.memberId)
             val updated = Guard.applyRequest(rules, req, req.approvedMinutes ?: req.minutes, caller.memberId, today, clock.now())
             sync.systemUpsert(f, RecordTypes.GUARD_RULES, rulesId, caller.memberId, FamilyJson.encodeToString(DeviceRulesData.serializer(), updated))
         }
@@ -122,8 +125,11 @@ class GuardService(
         }
         fails.remove(key)
         val today = Instant.ofEpochMilli(now).atZone(zone(f)).toLocalDate()
-        val rulesId = DeviceRulesData.idFor(caller.memberId)
-        val rules = sync.record(f, rulesId, DeviceRulesData.serializer()) ?: return GuardUnlockResult(true, message = "Keine Regeln – alles erlaubt.")
+        // Gerät mit eigenen Regeln: PIN-Freigabe nur für dieses Gerät
+        val deviceRulesId = DeviceRulesData.idFor(caller.memberId, caller.deviceId)
+        val deviceRules = sync.record(f, deviceRulesId, DeviceRulesData.serializer())
+        val rulesId = if (deviceRules != null) deviceRulesId else DeviceRulesData.idFor(caller.memberId)
+        val rules = deviceRules ?: sync.record(f, rulesId, DeviceRulesData.serializer()) ?: return GuardUnlockResult(true, message = "Keine Regeln – alles erlaubt.")
         val minutes = (req.minutes ?: settings.pinUnlockMinutes).coerceIn(1, 240)
         val pkg = req.pkg?.takeIf { it.matches(Regex("[A-Za-z0-9_.]{1,200}")) }
         val updated = Guard.pinUnlock(rules, pkg, minutes, today, now)

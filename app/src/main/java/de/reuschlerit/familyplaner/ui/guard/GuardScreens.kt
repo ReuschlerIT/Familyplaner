@@ -54,6 +54,7 @@ import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.components.*
 import de.reuschlerit.familyplaner.ui.phase3.TimeButton
 import de.reuschlerit.familyplaner.ui.screens.SubScaffold
+import de.reuschlerit.familyplaner.ui.screens.label
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -94,18 +95,34 @@ class GuardViewModel @Inject constructor(
     val children: List<MemberDto> get() = members.value.filter { it.role == Role.CHILD }
     fun member(id: String?) = members.value.firstOrNull { it.id == id }
 
-    fun rulesOf(memberId: String) = rules.value.firstOrNull { it.data.memberId == memberId }?.data
-    fun statusOf(memberId: String) = statuses.value.firstOrNull { it.data.memberId == memberId }?.data
+    fun rulesOf(memberId: String, deviceId: String? = null) = rules.value.firstOrNull { it.data.memberId == memberId && it.data.deviceId == deviceId }?.data
+    fun statusOf(memberId: String, deviceId: String? = null) = statuses.value.firstOrNull { it.data.memberId == memberId && it.data.deviceId == deviceId }?.data
 
     fun saveRules(r: DeviceRulesData, msg: String? = null) = viewModelScope.launch {
-        sync.save(RecordTypes.GUARD_RULES, DeviceRulesData.serializer(), r, DeviceRulesData.idFor(r.memberId))
+        sync.save(RecordTypes.GUARD_RULES, DeviceRulesData.serializer(), r, DeviceRulesData.idFor(r.memberId, r.deviceId))
         msg?.let { Feedback.show(it) }
     }
 
+    /** 0.15.1: Geräte-Regeln entfernen – das Gerät folgt wieder den Regeln des Kontos. */
+    fun removeDeviceRules(r: DeviceRulesData) = viewModelScope.launch {
+        if (r.deviceId == null) return@launch
+        sync.delete(DeviceRulesData.idFor(r.memberId, r.deviceId))
+        Feedback.show("${r.deviceName ?: "Gerät"} folgt wieder den Regeln für alle Geräte")
+    }
+
+    /** Gerät, an das Befehle gehen (Bildschirm mit Geräte-Regeln offen); null = alle Geräte ohne eigene Regeln. */
+    var commandDevice: String? = null
+
     fun command(memberId: String, kind: GuardCommandKind, value: Int? = null, text: String? = null) = viewModelScope.launch {
-        sync.save(RecordTypes.GUARD_COMMAND, GuardCommandData.serializer(), GuardCommandData(memberId, kind, value, text, createdBy = myId, createdAt = System.currentTimeMillis()))
+        sync.save(RecordTypes.GUARD_COMMAND, GuardCommandData.serializer(), GuardCommandData(memberId, kind, value, text, createdBy = myId,
+            createdAt = System.currentTimeMillis(), deviceId = commandDevice))
         Feedback.show("„${kind.label}“ gesendet")
     }
+
+    /** Angemeldete Geräte (für die Auswahl „Eigene Regeln“). */
+    private val _devices = kotlinx.coroutines.flow.MutableStateFlow<List<DeviceDto>>(emptyList())
+    val devices: StateFlow<List<DeviceDto>> = _devices
+    fun loadDevices() = viewModelScope.launch { runCatching { api.devices() }.onSuccess { _devices.value = it } }
 
     fun decide(item: Item<GuardRequestData>, approve: Boolean, minutes: Int?, answer: String? = null) = viewModelScope.launch {
         sync.save(RecordTypes.GUARD_REQUEST, GuardRequestData.serializer(),
@@ -141,7 +158,7 @@ class GuardViewModel @Inject constructor(
     fun request(kind: GuardRequestKind, minutes: Int, message: String?) = viewModelScope.launch {
         val mid = myId ?: return@launch
         sync.save(RecordTypes.GUARD_REQUEST, GuardRequestData.serializer(), GuardRequestData(mid, kind, minutes = minutes, message = message?.ifBlank { null },
-            createdAt = System.currentTimeMillis()))
+            createdAt = System.currentTimeMillis(), deviceId = GuardEngine.deviceId.takeIf { GuardEngine.deviceRules }))
         Feedback.show("Anfrage gesendet ✓")
     }
 }
@@ -170,8 +187,9 @@ fun GuardScreen(nav: NavHostController, vm: GuardViewModel = hiltViewModel()) {
             val kids = members.filter { it.role == Role.CHILD }
             if (kids.isEmpty()) item { EmptyHint("Noch keine Kinder in der Familie. Kinder über „Mitglied einladen“ hinzufügen.") }
             items(kids, key = { it.id }) { kid ->
-                val r = rules.firstOrNull { it.data.memberId == kid.id }?.data
-                val st = statuses.firstOrNull { it.data.memberId == kid.id }?.data
+                val r = rules.firstOrNull { it.data.memberId == kid.id && it.data.deviceId == null }?.data
+                val st = statuses.firstOrNull { it.data.memberId == kid.id && it.data.deviceId == null }?.data
+                val own = rules.count { it.data.memberId == kid.id && it.data.deviceId != null }
                 val pending = requests.count { it.data.memberId == kid.id && it.data.status == GuardRequestStatus.PENDING }
                 FpCard(onClick = { nav.navigate("guard/${kid.id}") }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,6 +197,7 @@ fun GuardScreen(nav: NavHostController, vm: GuardViewModel = hiltViewModel()) {
                         Column(Modifier.padding(start = 12.dp).weight(1f)) {
                             Text(kid.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             Text(summary(r, st), style = MaterialTheme.typography.bodySmall)
+                            if (own > 0) Text("📱 $own ${if (own == 1) "Gerät" else "Geräte"} mit eigenen Regeln", style = MaterialTheme.typography.bodySmall)
                             if (st != null && r?.enabled == true && !st.protection.enforcing)
                                 Text("⚠️ Schutz auf dem Handy nicht vollständig eingerichtet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
@@ -269,13 +288,24 @@ fun GuardChildScreen(nav: NavHostController, memberId: String, vm: GuardViewMode
     val requests by vm.requests.collectAsStateWithLifecycle()
     val commands by vm.commands.collectAsStateWithLifecycle()
     val kid = members.firstOrNull { it.id == memberId }
-    val rules = rulesList.firstOrNull { it.data.memberId == memberId }?.data
-    val st = statuses.firstOrNull { it.data.memberId == memberId }?.data
+    // 0.15.1: Regeln für alle Geräte (null) oder eigene Regeln eines Geräts
+    var device by rememberSaveable { mutableStateOf<String?>(null) }
+    val devices by vm.devices.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.loadDevices() }
+    val accountRules = rulesList.firstOrNull { it.data.memberId == memberId && it.data.deviceId == null }?.data
+    val ownRules = rulesList.filter { it.data.memberId == memberId && it.data.deviceId != null }.map { it.data }
+    val rules = if (device == null) accountRules else ownRules.firstOrNull { it.deviceId == device }
+    val st = statuses.firstOrNull { it.data.memberId == memberId && it.data.deviceId == device }?.data
+    SideEffect { vm.commandDevice = device }
     var tab by rememberSaveable { mutableStateOf(GuardTab.OVERVIEW) }
+    var capsOpen by remember { mutableStateOf(false) }
+    var addOpen by remember { mutableStateOf(false) }
+    val kidDevices = devices.filter { it.memberId == memberId }
+    fun devName(id: String?) = ownRules.firstOrNull { it.deviceId == id }?.deviceName ?: kidDevices.firstOrNull { it.id == id }?.name ?: "Gerät"
 
-    SubScaffold(kid?.name?.let { "Handy von $it" } ?: "Kindergerät", nav) { pad ->
+    SubScaffold(kid?.name?.let { "Geräte von $it" } ?: "Kindergerät", nav) { pad ->
         if (!vm.isParent) { Box(Modifier.padding(pad).padding(24.dp)) { Text("Nur für Eltern.") }; return@SubScaffold }
-        if (rules == null) {
+        if (accountRules == null && ownRules.isEmpty()) {
             Column(Modifier.padding(pad).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Kinderschutz für ${kid?.name ?: "dieses Kind"}", style = MaterialTheme.typography.titleLarge)
                 Text("Legt Bildschirmzeit, Sperrzeiten und App-Freigaben fest und steuert das Handy (Ton, Sperren, Nachricht, Live-Ansicht). " +
@@ -288,20 +318,89 @@ fun GuardChildScreen(nav: NavHostController, memberId: String, vm: GuardViewMode
             return@SubScaffold
         }
         Column(Modifier.padding(pad)) {
+            // Geräte-Auswahl: alle Geräte (Konto) oder ein Gerät mit eigenen Regeln
+            if (ownRules.isNotEmpty() || kidDevices.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(device == null, { device = null }, label = { Text("Alle Geräte") })
+                ownRules.forEach { r -> FilterChip(device == r.deviceId, { device = r.deviceId }, label = { Text("📱 ${r.deviceName ?: devName(r.deviceId)}") }) }
+                if (kidDevices.any { d -> ownRules.none { it.deviceId == d.id } }) AssistChip({ addOpen = true }, label = { Text("+ Eigene Regeln für ein Gerät") })
+            }
+            if (device != null && rules != null) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Nur für dieses Gerät. Bereiche: ${if (rules.modules.isEmpty()) "wie Konto" else "${rules.modules.size} begrenzt"}",
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton({ capsOpen = true }) { Text("Bereiche") }
+                TextButton({ vm.removeDeviceRules(rules); device = null }) { Text("Entfernen") }
+            }
+            if (rules == null) {
+                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (device == null) "Für die Geräte ohne eigene Regeln ist der Kinderschutz aus." else "Keine Regeln für dieses Gerät.")
+                    Button(onClick = {
+                        vm.saveRules(DeviceRulesData(memberId, dailyMinutes = 120, blockedTimes = listOf(Guard.PRESETS[0])), "Kinderschutz eingeschaltet ✓")
+                    }) { Text("Kinderschutz einschalten") }
+                }
+                return@Column
+            }
             ScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 8.dp) {
                 GuardTab.entries.forEach { t ->
-                    val badge = if (t == GuardTab.OVERVIEW) requests.count { it.data.memberId == memberId && it.data.status == GuardRequestStatus.PENDING } else 0
+                    val badge = if (t == GuardTab.OVERVIEW) requests.count { it.data.memberId == memberId && it.data.deviceId == device && it.data.status == GuardRequestStatus.PENDING } else 0
                     Tab(tab == t, { tab = t }, text = { Text(if (badge > 0) "${t.label} ($badge)" else t.label) })
                 }
             }
             when (tab) {
-                GuardTab.OVERVIEW -> OverviewTab(vm, rules, st, requests.filter { it.data.memberId == memberId })
+                GuardTab.OVERVIEW -> OverviewTab(vm, rules, st, requests.filter { it.data.memberId == memberId && it.data.deviceId == device })
                 GuardTab.TIMES -> TimesTab(vm, rules)
                 GuardTab.APPS -> AppsTab(vm, rules, st)
-                GuardTab.DEVICE -> DeviceTab(nav, vm, memberId, rules, st, commands.filter { it.data.memberId == memberId }.sortedByDescending { it.data.createdAt })
+                GuardTab.DEVICE -> DeviceTab(nav, vm, memberId, rules, st, commands.filter { it.data.memberId == memberId && it.data.deviceId == device }.sortedByDescending { it.data.createdAt })
                 GuardTab.MORE -> MoreTab(vm, rules, st)
             }
         }
+    }
+
+    // Neues Gerät mit eigenen Regeln: startet als Kopie der Regeln für alle Geräte
+    if (addOpen) AlertDialog(
+        onDismissRequest = { addOpen = false },
+        title = { Text("Eigene Regeln für …") },
+        text = {
+            Column {
+                Text("Das Gerät folgt dann nur noch seinen eigenen Regeln (Zeiten, Apps, Startseite, Sperren). Start: Kopie der Regeln für alle Geräte.",
+                    style = MaterialTheme.typography.bodySmall)
+                kidDevices.filter { d -> ownRules.none { it.deviceId == d.id } }.forEach { d ->
+                    TextButton(onClick = {
+                        val base = accountRules ?: DeviceRulesData(memberId)
+                        vm.saveRules(base.copy(deviceId = d.id, deviceName = d.name, grants = emptyList(), modules = emptyMap(), locked = false, screenLocked = false),
+                            "Eigene Regeln für ${d.name} angelegt ✓")
+                        device = d.id; addOpen = false
+                    }) { Text("📱 ${d.name}") }
+                }
+            }
+        },
+        confirmButton = { TextButton({ addOpen = false }) { Text("Abbrechen") } },
+    )
+
+    // Bereiche auf diesem Gerät begrenzen (nie mehr als das Konto)
+    if (capsOpen && rules != null) {
+        var caps by remember { mutableStateOf(rules.modules) }
+        AlertDialog(
+            onDismissRequest = { capsOpen = false },
+            title = { Text("Bereiche auf ${rules.deviceName ?: "diesem Gerät"}") },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 480.dp)) {
+                    item { Text("Begrenzt die Rechte des Kontos nur auf diesem Gerät. Mehr als im Konto erlaubt geht nicht.", style = MaterialTheme.typography.bodySmall) }
+                    items(Module.entries.filter { it !in Permissions.PARENT_ONLY }.sortedBy { it.label().lowercase() }) { m ->
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            Text(m.label(), style = MaterialTheme.typography.bodyMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(null to "Wie Konto", PermissionLevel.READ to "Nur lesen", PermissionLevel.NONE to "Aus").forEach { (lvl, label) ->
+                                    FilterChip(caps[m] == lvl, { caps = if (lvl == null) caps - m else caps + (m to lvl) }, label = { Text(label) })
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ vm.saveRules(rules.copy(modules = caps), "Bereiche gespeichert ✓"); capsOpen = false }) { Text("Speichern") } },
+            dismissButton = { TextButton({ capsOpen = false }) { Text("Abbrechen") } },
+        )
     }
 }
 

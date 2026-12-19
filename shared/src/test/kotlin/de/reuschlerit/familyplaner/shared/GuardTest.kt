@@ -158,4 +158,20 @@ class GuardTest {
         assertFalse(old.launcherSos)
     }
 
+
+    @Test
+    fun deviceRulesCapsAndCommands() {
+        val acc = mapOf(Module.CHAT to PermissionLevel.WRITE, Module.GAMES to PermissionLevel.READ, Module.MAP to PermissionLevel.NONE)
+        val c = Guard.capped(acc, mapOf(Module.CHAT to PermissionLevel.NONE, Module.GAMES to PermissionLevel.WRITE, Module.MAP to PermissionLevel.READ))
+        assertEquals(PermissionLevel.NONE, c[Module.CHAT])
+        assertEquals(PermissionLevel.READ, c[Module.GAMES])   // nie mehr als das Konto
+        assertEquals(PermissionLevel.NONE, c[Module.MAP])
+        assertNotEquals(DeviceRulesData.idFor("m"), DeviceRulesData.idFor("m", "d"))
+        assertEquals(DeviceRulesData.idFor("m"), DeviceRulesData.idFor("m", null))
+        val all = GuardCommandData("m", GuardCommandKind.RING)
+        assertTrue(Guard.commandFor(all, "d", ownRules = false))
+        assertFalse(Guard.commandFor(all, "d", ownRules = true))
+        assertTrue(Guard.commandFor(all.copy(deviceId = "d"), "d", ownRules = true))
+        assertFalse(Guard.commandFor(all.copy(deviceId = "x"), "d", ownRules = false))
+    }
 }

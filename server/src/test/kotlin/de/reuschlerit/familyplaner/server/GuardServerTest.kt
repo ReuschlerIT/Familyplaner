@@ -150,4 +150,46 @@ class GuardServerTest {
         assertEquals(LiveState.ENDED, c.client.postJson("$base/guard/live/${live.id}/state", LiveStateUpdate(LiveState.ENDED), c.parent.accessToken).body<LiveInfo>().state)
         assertEquals(HttpStatusCode.NoContent, c.client.get("$base/guard/live/${live.id}/frame") { bearerAuth(c.parent.accessToken) }.status)
     }
+
+    /** 0.15.1: Zweites Gerät (Tablet) desselben Kindes mit eigenen Regeln und begrenzten Bereichen. */
+    @Test
+    fun deviceRulesAndCaps() = withFamily { c ->
+        val lena = c.lena.memberId
+        val inv = c.client.postJson("$base/invites", InviteCreateRequest(Role.CHILD, 60, forMemberId = lena), c.parent.accessToken).body<InviteDto>()
+        val tablet = c.client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#B45309", "Tablet")).body<JoinResponse>().tokens!!
+        assertEquals(lena, tablet.memberId)
+        assertNotEquals(c.lena.deviceId, tablet.deviceId)
+        suspend fun me(t: String) = c.client.get("$base/me") { bearerAuth(t); header("X-Fp-App", "47") }.body<MeResponse>()
+        val chatBefore = me(tablet.accessToken).permissions[Module.CHAT]
+        assertNotEquals(PermissionLevel.NONE, chatBefore)
+
+        // Geräte-Regeln: nur für Geräte dieses Kindes
+        val rid = DeviceRulesData.idFor(lena, tablet.deviceId)
+        val rules = DeviceRulesData(lena, launcher = true, deviceId = tablet.deviceId, deviceName = "Tablet", modules = mapOf(Module.CHAT to PermissionLevel.NONE))
+        assertFalse(c.push(c.parent.accessToken, RecordTypes.GUARD_RULES, DeviceRulesData.serializer(), rules.copy(deviceId = c.max.deviceId), DeviceRulesData.idFor(lena, c.max.deviceId)).accepted)
+        assertFalse(c.push(c.parent.accessToken, RecordTypes.GUARD_RULES, DeviceRulesData.serializer(), rules, DeviceRulesData.idFor(lena)).accepted)
+        assertTrue(c.push(c.parent.accessToken, RecordTypes.GUARD_RULES, DeviceRulesData.serializer(), rules, rid).accepted)
+
+        // Chat ist nur auf dem Tablet aus, das Handy behält ihn
+        assertEquals(PermissionLevel.NONE, me(tablet.accessToken).permissions[Module.CHAT])
+        assertEquals(chatBefore, me(c.lena.accessToken).permissions[Module.CHAT])
+        // Kein Gerät bekommt mehr als das Konto
+        assertTrue(Guard.capped(mapOf(Module.CHAT to PermissionLevel.READ), mapOf(Module.CHAT to PermissionLevel.WRITE))[Module.CHAT] == PermissionLevel.READ)
+
+        // Status: das Tablet meldet getrennt, aber nicht für ein anderes Gerät
+        val st = DeviceStatusData(lena, deviceId = tablet.deviceId)
+        assertTrue(c.push(tablet.accessToken, RecordTypes.GUARD_STATUS, DeviceStatusData.serializer(), st, DeviceStatusData.idFor(lena, tablet.deviceId)).accepted)
+        assertFalse(c.push(c.lena.accessToken, RecordTypes.GUARD_STATUS, DeviceStatusData.serializer(), st, DeviceStatusData.idFor(lena, tablet.deviceId)).accepted)
+
+        // Anfrage vom Tablet: Freigabe landet in den Tablet-Regeln
+        val qid = UUID.randomUUID().toString()
+        val q = GuardRequestData(lena, GuardRequestKind.MORE_TIME, minutes = 30, deviceId = tablet.deviceId)
+        assertTrue(c.push(tablet.accessToken, RecordTypes.GUARD_REQUEST, GuardRequestData.serializer(), q, qid).accepted)
+        val stored = c.pulled(c.parent.accessToken, RecordTypes.GUARD_REQUEST, GuardRequestData.serializer())[qid]!!
+        assertEquals(tablet.deviceId, stored.deviceId)
+        assertTrue(c.push(c.parent.accessToken, RecordTypes.GUARD_REQUEST, GuardRequestData.serializer(), stored.copy(status = GuardRequestStatus.APPROVED, approvedMinutes = 30), qid).accepted)
+        val all = c.pulled(c.parent.accessToken, RecordTypes.GUARD_RULES, DeviceRulesData.serializer())
+        assertTrue(all[rid]!!.grants.isNotEmpty())
+        assertTrue(all[DeviceRulesData.idFor(lena)]?.grants.isNullOrEmpty())
+    }
 }

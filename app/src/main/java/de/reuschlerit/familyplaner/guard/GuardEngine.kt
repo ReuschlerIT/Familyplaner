@@ -72,6 +72,9 @@ object GuardEngine {
     private val _rules = MutableStateFlow<DeviceRulesData?>(null)
     val rules: StateFlow<DeviceRulesData?> = _rules.asStateFlow()
     @Volatile var memberId: String? = null; private set
+    /** 0.15.1: Eigene Gerät-ID; [deviceRules] = dieses Gerät hat eigene Regeln (statt der des Kontos). */
+    @Volatile var deviceId: String? = null; private set
+    @Volatile var deviceRules: Boolean = false; private set
     @Volatile var foreground: String? = null; private set
     @Volatile var service: AccessibilityService? = null
 
@@ -96,14 +99,26 @@ object GuardEngine {
             androidx.core.content.ContextCompat.registerReceiver(app, screenReceiver, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         }
         scope.launch {
-            store.session.map { it?.memberId }.distinctUntilChanged().collectLatest { mid ->
+            store.session.map { it?.memberId to it?.deviceId }.distinctUntilChanged().collectLatest { (mid, did) ->
                 memberId = mid
+                deviceId = did
                 _rules.value = null
                 if (mid == null) { clearOwnerPolicies(); return@collectLatest }
                 launch {
-                    sync.observeOne(DeviceRulesData.idFor(mid), DeviceRulesData.serializer()).collect { item ->
+                    // Eigene Geräte-Regeln (0.15.1) haben Vorrang vor denen des Kontos
+                    val own = if (did == null) kotlinx.coroutines.flow.flowOf(null)
+                        else sync.observeOne(DeviceRulesData.idFor(mid, did), DeviceRulesData.serializer())
+                    kotlinx.coroutines.flow.combine(sync.observeOne(DeviceRulesData.idFor(mid), DeviceRulesData.serializer()), own) { acc, dev ->
+                        dev?.data?.takeIf { it.memberId == mid && it.deviceId == did } ?: acc?.data?.takeIf { it.memberId == mid && it.deviceId == null }
+                    }.collect { data ->
+                        val item = data
                         val prev = _rules.value
-                        _rules.value = item?.data?.takeIf { it.memberId == mid }
+                        val wasOwn = deviceRules
+                        deviceRules = data?.deviceId != null
+                        _rules.value = data
+                        // Bereichs-Grenzen geändert → Rechte neu laden (der Server liefert sie schon begrenzt)
+                        if (prev != null && (prev.modules != data?.modules || wasOwn != deviceRules)) scope.launch { runCatching { account.refresh() } }
+                        if (wasOwn != deviceRules) lastStatus = null
                         _rules.value?.takeIf { it != prev }?.let { android.util.Log.i("FPGuard", "Regeln erhalten: aktiv ${it.enabled}, gesperrt ${it.locked}, Bildschirm ${it.screenLocked}, Apps ${it.apps.size}") }
                         applyOwnerPolicies()
                         evaluate()
@@ -112,7 +127,7 @@ object GuardEngine {
                 }
                 launch {
                     sync.observe(RecordTypes.GUARD_COMMAND, GuardCommandData.serializer()).collect { list ->
-                        list.filter { it.data.memberId == mid && it.data.doneAt == null && it.id !in handled }
+                        list.filter { it.data.memberId == mid && it.data.doneAt == null && it.id !in handled && Guard.commandFor(it.data, did, deviceRules) }
                             .sortedBy { it.data.createdAt }.forEach { handled += it.id; android.util.Log.i("FPGuard", "Befehl ${it.data.kind}"); execute(it) }
                     }
                 }
@@ -398,7 +413,8 @@ object GuardEngine {
     suspend fun request(kind: GuardRequestKind, minutes: Int, pkg: String?, message: String?) {
         val mid = memberId ?: return
         sync.save(RecordTypes.GUARD_REQUEST, GuardRequestData.serializer(),
-            GuardRequestData(mid, kind, pkg, label(pkg), minutes, message?.trim()?.ifEmpty { null }, createdAt = System.currentTimeMillis()))
+            GuardRequestData(mid, kind, pkg, label(pkg), minutes, message?.trim()?.ifEmpty { null }, createdAt = System.currentTimeMillis(),
+                deviceId = deviceId.takeIf { deviceRules }))
     }
 
     // ---------------- Status melden ----------------
@@ -454,6 +470,7 @@ object GuardEngine {
             protection = protection(app),
             current = foreground?.takeIf { !exempt(it) },
             appVersion = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull(),
+            deviceId = deviceId.takeIf { deviceRules },
         )
         // Nur senden, wenn sich etwas Wichtiges geändert hat oder 10 Minuten um sind (jede Änderung weckt die Familiengeräte)
         val prev = lastStatus
@@ -464,7 +481,7 @@ object GuardEngine {
         if (!force && now - lastStatusAt < 2 * 60_000L && prev?.protection == st.protection) return@withContext
         lastStatus = st
         lastStatusAt = now
-        sync.save(RecordTypes.GUARD_STATUS, DeviceStatusData.serializer(), st, DeviceStatusData.idFor(mid))
+        sync.save(RecordTypes.GUARD_STATUS, DeviceStatusData.serializer(), st, DeviceStatusData.idFor(mid, st.deviceId))
     }
 
     // ---------------- Befehle ----------------

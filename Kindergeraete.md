@@ -254,6 +254,12 @@ Außerdem werden in dieser Variante **gesperrte Apps** (App-Regel „Gesperrt“
 - Technisch: Der Familyplaner aktiviert seinen Startseiten-Eintrag und setzt ihn per Geräteverwaltung als bevorzugte Startseite (`addPersistentPreferredActivity`). Ausschalten entfernt das wieder.
 - Log: `adb logcat -s FPGuard` zeigt „Kinder-Startseite an/aus“.
 
+### Zweites Gerät mit eigenen Regeln (ab 0.15.1)
+
+- Zweitgerät (z. B. Tablet) mit demselben Konto anmelden: *Geräte* → „Weiteres Gerät für …“. Danach dort die Kinderschutz-Einrichtung wie beim Handy (Geräteeigentümer für den Kinderlauncher).
+- *Kindergeräte* → Kind → „+ Eigene Regeln für ein Gerät“: eigene Zeiten, Apps, Startseite und begrenzte Bereiche nur für dieses Gerät.
+- Ohne eigene Regeln gilt für jedes Gerät, was unter „Alle Geräte“ eingestellt ist.
+
 ### Kinder-Startseite: Hintergrund und Ausblenden (ab 0.14.9)
 
 - Uhr gedrückt halten → *Startseite anpassen*: Hintergrundbild, Standard-Hintergrund, Inhalt, ausgeblendete Apps wieder einblenden.
