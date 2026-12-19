@@ -53,11 +53,11 @@ object ModuleCatalog {
     val all = listOf(
         AppModule("calendar", "Kalender", Icons.Default.CalendarMonth, 0xFF3B6FE0, "calendar", Module.CALENDAR, PLAN, "Termine der Familie", tab = true),
         AppModule("tasks", "Aufgaben", Icons.Default.TaskAlt, 0xFF1F8A5B, "tasks", Module.TASKS, PLAN, "Wer macht was?", tab = true),
-        AppModule("routines", "Routinen", Icons.Default.Alarm, 0xFFD97706, "routines", Module.TASKS, PLAN, "Jeden Tag erinnert werden"),
-        AppModule("dayplans", "Tagesablauf", Icons.Default.Checklist, 0xFF0891B2, "dayplans", Module.TASKS, PLAN, "Bildplan für Kinder zum Abhaken"),
+        AppModule("routines", "Routinen", Icons.Default.Alarm, 0xFFD97706, "routines", Module.ROUTINES, PLAN, "Jeden Tag erinnert werden"),
+        AppModule("dayplans", "Tagesablauf", Icons.Default.Checklist, 0xFF0891B2, "dayplans", Module.DAY_PLANS, PLAN, "Bildplan für Kinder zum Abhaken"),
         AppModule("timetable", "Stundenplan", Icons.Default.School, 0xFF0E7490, "timetable", Module.TIMETABLE, PLAN, "Schule und A/B-Wochen"),
         AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
-        AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.CALENDAR, PLAN, "Brief abfotografieren → Termin"),
+        AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.SCANNER, PLAN, "Brief abfotografieren → Termin"),
 
         AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, HOME, "Gemeinsam einkaufen, nach Läden"),
         AppModule("pantry", "Vorrat", Icons.Default.Kitchen, 0xFFB45309, "pantry", Module.PANTRY, HOME, "Was ist da, was läuft ab?"),
@@ -75,7 +75,7 @@ object ModuleCatalog {
         AppModule("sizes", "Kleidergrößen", Icons.Default.Checkroom, 0xFF0284C7, "sizes", Module.SIZES, FAMILY, "Größen der Kinder"),
 
         AppModule("games", "Familienspiele", Icons.Default.SportsEsports, 0xFF0EA5E9, "games", Module.GAMES, FUN, "Quiz, Vier in einer Reihe, Insel …"),
-        AppModule("level", "Level & Sticker", Icons.Default.EmojiEvents, 0xFFF59E0B, "level", Module.HOME, FUN, "Rangliste, Stickeralbum"),
+        AppModule("level", "Level & Sticker", Icons.Default.EmojiEvents, 0xFFF59E0B, "level", Module.LEVEL, FUN, "Rangliste, Stickeralbum"),
         AppModule("gallery", "Galerie", Icons.Default.PhotoLibrary, 0xFFDB2777, "gallery", Module.GALLERY, FUN, "Alben, Fotos, Videos"),
         AppModule("memories", "Zeitkapsel", Icons.Default.AutoStories, 0xFFC026D3, "memories", Module.MEMORIES, FUN, "Kindermund, Briefe an später"),
         AppModule("countdowns", "Countdowns", Icons.Default.HourglassTop, 0xFF7C3AED, "countdowns", Module.COUNTDOWNS, FUN, "Worauf wir uns freuen"),

@@ -142,7 +142,7 @@ class InfoscreenWebService(
                 "members", "map" -> sees(Module.MAP)
                 "timetable" -> sees(Module.TIMETABLE)
                 "calls" -> sees(Module.CALLS)
-                "dayplan" -> sees(Module.TASKS)
+                "dayplan" -> sees(Module.DAY_PLANS)
                 else -> InfoApps.moduleOf(key)?.let { sees(it) } ?: true
             }
         }
@@ -268,7 +268,7 @@ class InfoscreenWebService(
             appCards = appCards,
             dayPlans = if ("dayplan" in cards) DayPlanView.build(typed(RecordTypes.DAY_PLAN, DayPlanData.serializer()).map { it.first.id to it.second },
                 Instant.ofEpochMilli(now).atZone(zone).toLocalDateTime(), pid) else emptyList(),
-            canCheckDayPlans = cfg.card("dayplan").interact && writes(Module.TASKS),
+            canCheckDayPlans = cfg.card("dayplan").interact && writes(Module.DAY_PLANS),
             generatedAt = now,
         )
     }

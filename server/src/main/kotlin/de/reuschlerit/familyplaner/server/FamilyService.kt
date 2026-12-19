@@ -416,8 +416,11 @@ class FamilyService(
             val m = Members.selectAll().where { (Members.id eq memberId) and (Members.familyId eq caller.familyId) }.singleOrNull() ?: throw notFound()
             val role = Role.valueOf(m[Members.role])
             if (role == Role.PARENT) throw badRequest("parent_permissions", "Eltern haben immer alle Rechte.")
+            // Ältere Apps schicken die neuen Bereiche nicht mit: dann bleibt deren bisherige Stufe
+            val current = permissionsOf(memberId, role)
             val cleaned = Module.entries.associateWith { mod ->
-                if (mod in Permissions.PARENT_ONLY) PermissionLevel.NONE else levels[mod] ?: PermissionLevel.NONE
+                if (mod in Permissions.PARENT_ONLY) PermissionLevel.NONE
+                else levels[mod] ?: if (mod in Permissions.DERIVED) current[mod] ?: PermissionLevel.NONE else PermissionLevel.NONE
             }
             setPermissionsTx(memberId, cleaned)
             PermissionsDto(memberId, permissionsOf(memberId, role))
@@ -439,13 +442,15 @@ class FamilyService(
             PermissionsTable.selectAll().where { PermissionsTable.memberId eq memberId }
                 .associate { Module.valueOf(it[PermissionsTable.module]) to PermissionLevel.valueOf(it[PermissionsTable.level]) }
         }
-        return Module.entries.associateWith { mod ->
+        val base = Module.entries.associateWith { mod ->
             if (mod in Permissions.PARENT_ONLY) PermissionLevel.NONE
             // Familienspiele kamen in 0.7.0 dazu: Kinder dürfen mitspielen, solange Eltern nichts anderes festlegen
             else stored[mod] ?: if (mod == Module.GAMES && role == Role.CHILD) PermissionLevel.WRITE
             // 0.9.0: neue Bereiche für bestehende Kinder lesbar, solange Eltern nichts anderes festlegen
             else if (role == Role.CHILD && mod in NEW_CHILD_READ) PermissionLevel.READ else PermissionLevel.NONE
         }
+        // 0.15.0: Tagesablauf, Routinen, Scanner, Level ohne eigene Einstellung wie bisher (Aufgaben, Kalender, Startseite)
+        return base + Permissions.DERIVED.filterKeys { it !in stored }.mapValues { (_, src) -> base[src] ?: PermissionLevel.NONE }
     }
 
     // ---------------- Geräte ----------------

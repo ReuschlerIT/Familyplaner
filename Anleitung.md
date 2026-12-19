@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.14.9
+### 4.3 Neu in Version 0.8.0 bis 0.15.0
+
+**Rechte: eigene Bereiche und Sortierung (0.15.0)**
+
+- **Tagesablauf, Routinen, Zettel-Scanner und Level & Sticker** haben jetzt eigene Rechte (*Aus / Lesen / Schreiben*). Bisher liefen sie über Aufgaben, Kalender bzw. Startseite mit und ließen sich beim Kind nicht einzeln freischalten.
+- Beim Update übernimmt jeder neue Bereich die bisherige Stufe (Tagesablauf und Routinen von *Aufgaben*, Scanner von *Kalender*, Level von *Startseite*) – es ändert sich also erst etwas, wenn ihr es umstellt.
+- Tagesablauf: *Lesen* reicht, damit das Kind den eigenen Plan sieht und abhakt. Zettel-Scanner: Termine anlegen braucht zusätzlich *Kalender: Schreiben*.
+- Die Rechte-Liste lässt sich **A–Z** oder **wie in der App** sortieren (wird auf dem Gerät gemerkt).
+- Die neuen Bereiche einstellen geht nur mit App 0.15.0; ältere Apps lassen sie beim Speichern unverändert.
 
 **Kinder-Startseite: Hintergrundbild, Apps ausblenden (0.14.9)**
 
@@ -1152,6 +1160,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.15.0)
+
+- Server und Eltern-App sollten beide auf 0.15.0 sein, damit die neuen Rechte sichtbar und einstellbar sind.
 
 ### Bekannte Einschränkungen (Version 0.14.9)
 

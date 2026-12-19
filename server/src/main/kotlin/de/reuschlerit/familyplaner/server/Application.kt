@@ -222,7 +222,10 @@ fun Application.familyplanerModule(services: Services) {
 
             // ---------- mit Anmeldung ----------
             authenticate("device") {
-                get("/me") { call.respond(services.family.me(call.caller())) }
+                get("/me") {
+                    val me = services.family.me(call.caller())
+                    call.respond(me.copy(permissions = Permissions.forApp(me.permissions, call.appVersion())))
+                }
 
                 get("/family") { call.respond(services.family.family(call.caller())) }
                 patch("/family") { call.respond(services.family.updateFamily(call.caller(), call.receive())) }
@@ -259,16 +262,18 @@ fun Application.familyplanerModule(services: Services) {
                     services.family.removeMember(call.caller(), call.parameters["id"]!!)
                     call.respond(HttpStatusCode.NoContent)
                 }
+                // Ältere Apps kennen die Bereiche ab 0.15.0 nicht (Einlesen würde scheitern)
+                fun PermissionsDto.forApp(v: Int) = copy(levels = Permissions.forApp(levels, v))
                 get("/members/{id}/permissions") {
-                    call.respond(services.family.permissions(call.caller(), call.parameters["id"]!!))
+                    call.respond(services.family.permissions(call.caller(), call.parameters["id"]!!).forApp(call.appVersion()))
                 }
                 put("/members/{id}/permissions") {
                     val body = call.receive<PermissionsDto>()
-                    call.respond(services.family.setPermissions(call.caller(), call.parameters["id"]!!, body.levels))
+                    call.respond(services.family.setPermissions(call.caller(), call.parameters["id"]!!, body.levels).forApp(call.appVersion()))
                 }
                 post("/members/{id}/permissions/template") {
                     val body = call.receive<ApplyTemplateRequest>()
-                    call.respond(services.family.applyTemplate(call.caller(), call.parameters["id"]!!, body.template))
+                    call.respond(services.family.applyTemplate(call.caller(), call.parameters["id"]!!, body.template).forApp(call.appVersion()))
                 }
 
                 post("/invites") { call.respond(services.family.createInvite(call.caller(), call.receive())) }
@@ -607,3 +612,6 @@ private suspend fun ApplicationCall.respondWebAsset(name: String, type: ContentT
     response.header(HttpHeaders.CacheControl, if (dir == "/web") "no-cache" else "public, max-age=604800")
     respondBytes(bytes, type.withCharset(Charsets.UTF_8))
 }
+
+/** versionCode der App (Header X-Fp-App); 0 bei sehr alten Apps und Browsern. */
+fun io.ktor.server.application.ApplicationCall.appVersion(): Int = request.headers["X-Fp-App"]?.toIntOrNull() ?: 0

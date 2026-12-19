@@ -1391,7 +1391,8 @@ class SyncService(
             if (owner != caller.memberId) return null
         }
 
-        val module = runCatching { Module.valueOf(row[Records.module]) }.getOrNull() ?: return null
+        // Bereich aus dem Typ (0.15.0: Tagesablauf usw. haben eigene Bereiche; gespeicherte Zeilen tragen noch den alten)
+        val module = RecordTypes.all[base.type]?.module ?: runCatching { Module.valueOf(row[Records.module]) }.getOrNull() ?: return null
         if ((perms[module] ?: PermissionLevel.NONE) == PermissionLevel.NONE) return null
 
         val payload = base.data

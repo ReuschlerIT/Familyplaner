@@ -61,7 +61,7 @@ fun RoutinesScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { exact = RoutineScheduler.canExact(context) }
     // Nach jeder Änderung auf diesem Gerät neu planen
     LaunchedEffect(routines) { vm.rescheduleRoutines() }
-    val canWrite = vm.canWrite(Module.TASKS)
+    val canWrite = vm.canWrite(Module.ROUTINES)
     val myId = me?.member?.id
 
     SubScaffold("Routinen", nav, fab = {

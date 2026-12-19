@@ -133,4 +133,21 @@ class LocationTest {
         assertFalse(p.enabled(NotificationKind.ZONE, Role.CHILD))
         assertTrue(NotificationPrefs(overrides = mapOf(NotificationKind.SOS to false)).enabled(NotificationKind.SOS, Role.CHILD))
     }
+
+    @Test
+    fun derivedPermissions() {
+        // Ohne eigene Einstellung: wie der bisherige Bereich
+        val l = Permissions.withDerived(mapOf(Module.TASKS to PermissionLevel.WRITE, Module.HOME to PermissionLevel.READ))
+        assertEquals(PermissionLevel.WRITE, l[Module.DAY_PLANS])
+        assertEquals(PermissionLevel.WRITE, l[Module.ROUTINES])
+        assertEquals(PermissionLevel.READ, l[Module.LEVEL])
+        // Eigene Einstellung gewinnt
+        assertEquals(PermissionLevel.NONE, Permissions.withDerived(mapOf(Module.TASKS to PermissionLevel.WRITE, Module.DAY_PLANS to PermissionLevel.NONE))[Module.DAY_PLANS])
+        // Ältere Apps bekommen die neuen Bereiche nicht
+        assertFalse(Module.DAY_PLANS in Permissions.forApp(l, 45))
+        assertTrue(Module.DAY_PLANS in Permissions.forApp(l, Permissions.DERIVED_SINCE_APP))
+        // Vorlage „unter 10“: Tagesablauf lesbar (= abhaken)
+        assertEquals(PermissionLevel.READ, Permissions.template(PermissionTemplate.CHILD_UNDER_10)[Module.DAY_PLANS])
+        assertEquals(Module.DAY_PLANS, RecordTypes.moduleOf(RecordTypes.DAY_PLAN))
+    }
 }

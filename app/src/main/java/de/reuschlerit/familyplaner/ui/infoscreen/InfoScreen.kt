@@ -252,7 +252,7 @@ private fun InfoGrid(
             "members", "map" -> vm.canSee(Module.MAP)
             "timetable" -> vm.canSee(Module.TIMETABLE)
             "calls" -> vm.canSee(Module.CALLS)
-            "dayplan" -> vm.canSee(Module.TASKS)
+            "dayplan" -> vm.canSee(Module.DAY_PLANS)
             else -> InfoApps.moduleOf(key)?.let { vm.canSee(it) } ?: true
         }
     }
@@ -427,7 +427,7 @@ private fun InfoGrid(
                             val nowLocal = now.local()
                             val todays = plans.filter { DayPlans.today(it.data, today) && (pid == null || it.data.memberId == pid) }
                                 .sortedWith(compareBy({ !DayPlans.current(it.data, nowLocal) }, { it.data.title }))
-                            val canCheck = o.interact && (preview || vm.canWrite(Module.TASKS))
+                            val canCheck = o.interact && (preview || vm.canWrite(Module.DAY_PLANS))
                             if (todays.isEmpty()) Muted("Heute kein Tagesablauf.")
                             todays.take(3).forEach { p ->
                                 val done = DayPlans.doneOn(p.data, today)

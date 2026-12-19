@@ -578,6 +578,8 @@ private fun Module.label() = when (this) {
     Module.POLLS -> "Familienrat (Lesen = abstimmen, Schreiben = Fragen stellen)"; Module.WASTE -> "Müllabfuhr"; Module.SMART_HOME -> "Smart-Home (Schreiben = freigegebene Geräte schalten)"
     Module.PANTRY -> "Vorrat (Schreiben = Bestand ändern)"; Module.DEPARTURES -> "Abfahrten Bus & Bahn"
     Module.GUARD -> "Kindergeräte (Lesen = eigene Bildschirmzeit sehen und Freigaben anfragen)"
+    Module.DAY_PLANS -> "Tagesablauf (Lesen = eigenen Plan sehen und abhaken)"; Module.ROUTINES -> "Routinen"
+    Module.SCANNER -> "Zettel-Scanner (Termine anlegen braucht Kalender: Schreiben)"; Module.LEVEL -> "Level & Sticker"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -588,6 +590,10 @@ fun PermissionsScreen(vm: FamilyViewModel, nav: NavHostController, memberId: Str
     var levels by remember { mutableStateOf<Map<Module, PermissionLevel>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
+    // Sortierung (0.15.0): alphabetisch oder wie in der App; gemerkt im Gerät
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val sortPrefs = remember { ctx.getSharedPreferences("permissions_ui", android.content.Context.MODE_PRIVATE) }
+    var alpha by remember { mutableStateOf(sortPrefs.getBoolean("alpha", true)) }
     LaunchedEffect(memberId) { runCatching { levels = vm.api.permissions(memberId).levels }.onFailure { error = it.message } }
 
     SubScaffold("Rechte: ${member?.name ?: ""}", nav, actions = {
@@ -629,8 +635,15 @@ fun PermissionsScreen(vm: FamilyViewModel, nav: NavHostController, memberId: Str
                     }
                 }
             }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    Text("Sortieren:", style = MaterialTheme.typography.labelLarge)
+                    FilterChip(alpha, { alpha = true; sortPrefs.edit().putBoolean("alpha", true).apply() }, label = { Text("A–Z") })
+                    FilterChip(!alpha, { alpha = false; sortPrefs.edit().putBoolean("alpha", false).apply() }, label = { Text("Wie in der App") })
+                }
+            }
             if (l == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            else items(Module.entries.toList(), key = { it.name }) { mod ->
+            else items(if (alpha) Module.entries.sortedBy { it.label().lowercase(java.util.Locale.GERMAN) } else Module.entries.toList(), key = { it.name }) { mod ->
                 val locked = mod in Permissions.PARENT_ONLY
                 Column(Modifier.padding(vertical = 6.dp)) {
                     Text(mod.label() + if (locked) " (nur Eltern)" else "")

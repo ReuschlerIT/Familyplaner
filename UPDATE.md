@@ -1,3 +1,29 @@
+# Update: Version 0.15.0
+
+Datum: 19. Dezember 2026 · Eigene Rechte für Tagesablauf & Co., Rechte sortierbar
+
+## Deutsch
+
+### Neu
+- Eigene Rechte (Aus / Lesen / Schreiben) für Tagesablauf, Routinen, Zettel-Scanner und Level & Sticker. Bisherige Stufen werden übernommen.
+- Rechte-Liste alphabetisch (A–Z) oder wie in der App sortierbar.
+
+### Hinweis
+- Server zuerst aktualisieren (`sudo familyplaner-update`), dann die Apps.
+
+### Getestet
+- Automatische Tests bestanden (neuer Test für die übernommenen Rechte). Nicht auf Geräten ausprobiert.
+
+## English
+
+Version 0.15.0 (19 December 2026): separate permissions for day plans, routines, scanner and level & stickers (existing levels are carried over); permission list sortable A–Z.
+
+## Français
+
+Version 0.15.0 (19 décembre 2026) : droits séparés pour le déroulé de la journée, les routines, le scanner et les niveaux & autocollants (niveaux existants repris) ; liste des droits triable A–Z.
+
+---
+
 # Update: Version 0.14.9
 
 Datum: 19. Dezember 2026 · Kinder-Startseite: Hintergrundbild, Apps ausblenden

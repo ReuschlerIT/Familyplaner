@@ -114,7 +114,7 @@ object HomeLayouts {
         if ("members" in cards || "map" in cards) read(Module.MAP)
         if ("calls" in cards) out[Module.CALLS] = PermissionLevel.WRITE
         // Tagesablauf: Kinder haken am Infoscreen ab, wenn erlaubt (nur das Abhaken, siehe Server)
-        if ("dayplan" in cards) out[Module.TASKS] = if (cfg.card("dayplan").interact || out[Module.TASKS] == PermissionLevel.WRITE) PermissionLevel.WRITE else PermissionLevel.READ
+        if ("dayplan" in cards) out[Module.DAY_PLANS] = if (cfg.card("dayplan").interact) PermissionLevel.WRITE else PermissionLevel.READ
         if (cfg.motionEntity != null) read(Module.SMART_HOME)
         cards.mapNotNull { InfoApps.moduleOf(it) }.forEach { m ->
             // Smart-Home: schalten nur, wenn bei der Kachel „Bedienen erlaubt“ an ist

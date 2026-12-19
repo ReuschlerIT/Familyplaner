@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.14.9"
+    const val VERSION_NAME = "0.15.0"
     const val BASE_PATH = "/api/v1"
 }
 
@@ -55,6 +55,15 @@ enum class Module {
     // 0.13.0
     /** Kindergeräte: Bildschirmzeit, App-Freigaben, Sperren, Gerät steuern. Kinder sehen nur ihre eigenen Regeln. */
     GUARD,
+    // 0.15.0: eigene Rechte statt mitgeregelt (Tagesablauf/Routinen bisher über Aufgaben, Scanner über Kalender, Level über Startseite)
+    /** Tagesablauf (Bildplan zum Abhaken). */
+    DAY_PLANS,
+    /** Routinen (wiederkehrende Abläufe). */
+    ROUTINES,
+    /** Zettel-Scanner (Termine aus Fotos). */
+    SCANNER,
+    /** Level, XP & Sticker. */
+    LEVEL,
 }
 
 /** Vorlagen für Kinder-Rechte (Abschnitt 2.2). */
@@ -62,6 +71,25 @@ enum class Module {
 enum class PermissionTemplate { CHILD_UNDER_10, CHILD_10_PLUS, TEEN }
 
 object Permissions {
+    /**
+     * 0.15.0: Neue Bereiche, die bisher über einen anderen Bereich mitgeregelt wurden. Ohne eigene Einstellung
+     * übernehmen sie dessen Stufe – so verliert niemand Rechte, und ältere Apps (ohne diese Einträge) ändern nichts.
+     */
+    val DERIVED: Map<Module, Module> = mapOf(
+        Module.DAY_PLANS to Module.TASKS, Module.ROUTINES to Module.TASKS, Module.SCANNER to Module.CALENDAR, Module.LEVEL to Module.HOME,
+    )
+
+    /** Erste App-Version (versionCode), die die Bereiche aus [DERIVED] kennt; ältere bekommen sie nicht geschickt. */
+    const val DERIVED_SINCE_APP = 46
+
+    /** Fehlende abgeleitete Bereiche mit der Stufe ihres Ursprungs füllen. */
+    fun withDerived(levels: Map<Module, PermissionLevel>): Map<Module, PermissionLevel> =
+        levels + DERIVED.filterKeys { it !in levels }.mapNotNull { (m, src) -> levels[src]?.let { m to it } }
+
+    /** Für ältere Apps: unbekannte Bereiche entfernen (sonst scheitert das Einlesen). */
+    fun forApp(levels: Map<Module, PermissionLevel>, appVersion: Int): Map<Module, PermissionLevel> =
+        if (appVersion >= DERIVED_SINCE_APP) levels else levels - DERIVED.keys
+
     /** Haushaltsbuch ist für Kinder und Gäste niemals freigebbar. */
     val PARENT_ONLY: Set<Module> = setOf(Module.HOUSEHOLD_BOOK, Module.SUBSCRIPTIONS)
 
@@ -114,8 +142,9 @@ object Permissions {
             // Jugendliche: eigener (privater) Periodenkalender
             PermissionTemplate.TEEN -> older + (Module.CYCLE to write)
         }
+        val full = withDerived(base)
         return Module.entries.associateWith { module ->
-            if (module in PARENT_ONLY) PermissionLevel.NONE else base[module] ?: PermissionLevel.NONE
+            if (module in PARENT_ONLY) PermissionLevel.NONE else full[module] ?: PermissionLevel.NONE
         }
     }
 
@@ -125,14 +154,14 @@ object Permissions {
     fun device(): Map<Module, PermissionLevel> = Module.entries.associateWith { module ->
         when (module) {
             Module.HOME, Module.CALENDAR, Module.TASKS, Module.SHOPPING, Module.MEALS, Module.PINBOARD,
-            Module.WEATHER, Module.HOLIDAYS, Module.MAP -> PermissionLevel.READ
+            Module.WEATHER, Module.HOLIDAYS, Module.MAP, Module.DAY_PLANS -> PermissionLevel.READ
             else -> PermissionLevel.NONE
         }
     }
 
     fun guest(): Map<Module, PermissionLevel> = Module.entries.associateWith { module ->
         when (module) {
-            Module.CALENDAR, Module.EMERGENCY, Module.HOME -> PermissionLevel.READ
+            Module.CALENDAR, Module.EMERGENCY, Module.HOME, Module.LEVEL -> PermissionLevel.READ
             Module.CHAT -> PermissionLevel.WRITE
             else -> PermissionLevel.NONE
         }
