@@ -51,7 +51,8 @@ class NotificationService(
             recipients.distinctBy { it.memberId }.forEach { r ->
                 if (r.memberId == actorId && kind != NotificationKind.TEST) return@forEach
                 // Infoscreens zeigen keine Benachrichtigungen an
-                if (r.role == Role.DEVICE) return@forEach
+                // – außer Fernbefehlen der Eltern (0.16.2), die der Infoscreen still ausführt
+                if (r.role == Role.DEVICE && DeviceCommands.parse(deepLink) == null) return@forEach
                 val prefs = prefsOf(r.memberId)
                 if (!prefs.enabled(kind, r.role)) return@forEach
                 if (!kind.mandatory && (prefs.pausedUntil ?: 0) > now) return@forEach

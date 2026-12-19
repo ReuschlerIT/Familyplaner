@@ -1,3 +1,34 @@
+# Update: Version 0.16.2
+
+Datum: 19. Dezember 2026 · Infoscreen fernsteuern, Absturz am Infoscreen behoben, Quiz-Kategorie reihum
+
+## Deutsch
+
+### Neu
+- *Mehr → Infoscreens*: Infoscreen-App vom Elterngerät **starten** und **aktualisieren**.
+
+### Geändert
+- Familien-Quiz: Jede Runde wählt ein anderer Spieler die Kategorie (reihum), nicht mehr nur, wer das Spiel gestartet hat.
+
+### Behoben
+- Absturz am Infoscreen kurz nach dem Start auf langsamen Tablets (Hintergrunddienst für Anrufe meldete sich nicht rechtzeitig bei Android).
+
+### Hinweis
+- Server zuerst aktualisieren (`sudo familyplaner-update`), dann den Infoscreen einmal von Hand auf 0.16.2 bringen. Danach geht es aus der Ferne.
+
+### Getestet
+- Automatische Tests bestanden (neu: Fernbefehle nur von Eltern und nur an Infoscreens, Quiz-Wahl reihum). Fernstart und Fernupdate nicht auf Geräten ausprobiert.
+
+## English
+
+Version 0.16.2 (19 December 2026): parents can start and update the infoscreen app remotely; fixed a crash on slow infoscreen tablets shortly after start; family quiz – players take turns choosing the category.
+
+## Français
+
+Version 0.16.2 (19 décembre 2026) : les parents peuvent démarrer et mettre à jour l’application de l’écran d’information à distance ; correction d’un plantage au démarrage sur les tablettes lentes ; quiz familial – les joueurs choisissent la catégorie à tour de rôle.
+
+---
+
 # Update: Version 0.16.1
 
 Datum: 19. Dezember 2026 · Strichmännchen-Regel, Hochformat im Bilderrahmen

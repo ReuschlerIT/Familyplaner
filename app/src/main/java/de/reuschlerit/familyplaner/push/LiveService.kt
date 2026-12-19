@@ -31,10 +31,8 @@ class LiveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP || !enabled(this)) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        // 0.16.2: Android verlangt startForeground() nach jedem startForegroundService() – auch wenn der Dienst
+        // gleich wieder endet. Sonst stürzt die App ab (ForegroundServiceDidNotStartInTimeException, Infoscreen).
         val ok = runCatching {
             val type = when {
                 Build.VERSION.SDK_INT >= 34 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING
@@ -43,7 +41,11 @@ class LiveService : Service() {
             }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(this), type)
         }.isSuccess
-        if (!ok) { stopSelf(); return START_NOT_STICKY }
+        if (!ok || intent?.action == ACTION_STOP || !enabled(this)) {
+            if (ok) ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         sync.setKeepAlive(true)
         return START_STICKY
     }
@@ -69,14 +71,34 @@ class LiveService : Service() {
 
         fun setEnabled(context: Context, on: Boolean) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
-            if (on) ensure(context) else stop(context)
+            if (on) ensure(context, foreground = true) else stop(context)
         }
 
-        /** Dienst starten, falls gewünscht. Aus dem Hintergrund erlaubt Android das nicht immer; dann beim nächsten Öffnen. */
-        fun ensure(context: Context) {
-            if (!enabled(context)) return
-            runCatching { ContextCompat.startForegroundService(context, Intent(context, LiveService::class.java)) }
-                .onFailure { android.util.Log.i("FpLive", "Dauerverbindung jetzt nicht startbar: ${it.message}") }
+        @Volatile private var pending = false
+
+        /**
+         * Dienst starten, falls gewünscht. Aus dem Hintergrund erlaubt Android das nicht immer; dann beim nächsten Öffnen.
+         * 0.16.2: erst, wenn der Haupt-Thread frei ist. Android gibt dem Dienst ab startForegroundService() nur
+         * 10 Sekunden; auf langsamen Tablets dauert allein der App-Start länger (Absturz am Infoscreen).
+         * Ist die App sichtbar ([foreground]), genügt startService() – ganz ohne diese Frist.
+         */
+        fun ensure(context: Context, foreground: Boolean = false) {
+            if (!enabled(context) || pending) return
+            val app = context.applicationContext
+            val start = {
+                pending = false
+                val i = Intent(app, LiveService::class.java)
+                runCatching { if (foreground) app.startService(i) else ContextCompat.startForegroundService(app, i) }
+                    .recoverCatching { ContextCompat.startForegroundService(app, i) }
+                    .onFailure { android.util.Log.i("FpLive", "Dauerverbindung jetzt nicht startbar: ${it.message}") }
+            }
+            val main = android.os.Looper.getMainLooper()
+            pending = true
+            if (android.os.Looper.myLooper() == main) {
+                android.os.Looper.myQueue().addIdleHandler { start(); false }
+            } else {
+                android.os.Handler(main).post { android.os.Looper.myQueue().addIdleHandler { start(); false } }
+            }
         }
 
         fun stop(context: Context) {

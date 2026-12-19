@@ -149,6 +149,8 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         authedBody(HttpMethod.Put, "/location/settings/$memberId", req)
     suspend fun sos(req: SosRequest): SosResponse = authedBody(HttpMethod.Post, "/sos", req)
     suspend fun findPhone(memberId: String): FindPhoneResponse = authed(HttpMethod.Post, "/find-phone/$memberId")
+    /** 0.16.2: Infoscreen fernsteuern ([DeviceCommands]). */
+    suspend fun deviceCommand(memberId: String, action: String): FindPhoneResponse = authed(HttpMethod.Post, "/devices/$memberId/${action.lowercase()}")
     suspend fun searchPlaces(query: String, lat: Double?, lon: Double?): List<AddressResult> =
         authed(HttpMethod.Get, "/places/search?q=" + java.net.URLEncoder.encode(query, "UTF-8") + (if (lat != null && lon != null) "&lat=$lat&lon=$lon" else ""))
     suspend fun reverse(lat: Double, lon: Double): AddressResult? {

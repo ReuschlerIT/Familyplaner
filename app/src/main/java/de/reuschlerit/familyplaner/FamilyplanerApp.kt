@@ -65,7 +65,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
             override fun onStart(owner: LifecycleOwner) {
                 sync.startLive()
                 // Dauerverbindung für Anrufe (im Vordergrund darf Android den Dienst immer starten)
-                if (store.session.value != null) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp)
+                if (store.session.value != null) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp, foreground = true)
             }
             override fun onStop(owner: LifecycleOwner) = sync.stopLive()
         })

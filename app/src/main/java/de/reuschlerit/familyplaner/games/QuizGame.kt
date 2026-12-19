@@ -63,7 +63,7 @@ fun QuizGame(ctx: GameCtx) {
                 }
             }
             ctx.myTurn -> {
-                Text("${ctx.name(g.players.first())} hat ${categoryEmoji(st.category ?: "")} ${st.category} gewählt. Du bekommst dieselben ${questions.size} Fragen.",
+                Text("${ctx.name(g.players[Quiz.starter(g.round, g.players.size)])} hat ${categoryEmoji(st.category ?: "")} ${st.category} gewählt. Du bekommst dieselben ${questions.size} Fragen.",
                     style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = { playing = true }, modifier = Modifier.fillMaxWidth()) { Text("Fragen starten (${Quiz.seconds(g.level)} s pro Frage)") }
             }

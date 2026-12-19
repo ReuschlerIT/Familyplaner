@@ -11,7 +11,8 @@ class GamesTest {
         assertEquals("a", g.current)
         g = Games.advance(g); assertEquals("b", g.current); assertEquals(1, g.round)
         g = Games.advance(g); g = Games.advance(g)
-        assertEquals("a", g.current); assertEquals(2, g.round); assertFalse(g.finished)
+        // Quiz (0.16.2): Runde 2 beginnt der Nächste
+        assertEquals("b", g.current); assertEquals(2, g.round); assertFalse(g.finished)
         repeat(3) { g = Games.advance(g) }
         assertTrue(g.finished)
     }
@@ -79,6 +80,35 @@ class GamesTest {
         assertEquals(3, g.quiz!!.used.size)
         assertEquals(15, Quiz.points(GameLevel.EASY, true, 25))
         assertEquals(0, Quiz.points(GameLevel.HARD, false, 15))
+    }
+
+    @Test
+    fun quizCategoryChooserRotates() {
+        var g = Games.new(GameKind.QUIZ, listOf("a", "b", "c"), GameLevel.EASY, 3, "a")
+        val qs = Quiz.pick("Tiere", GameLevel.EASY, emptyList(), 1)
+        // Runde 1: a wählt, dann b, c
+        g = Quiz.submit(g, "a", "Tiere", qs, listOf(1, 1, 1), "A")
+        g = Quiz.submit(g, "b", null, null, listOf(0, 0, 0), "B")
+        g = Quiz.submit(g, "c", null, null, listOf(0, 0, 0), "C")
+        // Runde 2: b beginnt und wählt die Kategorie
+        assertEquals(2, g.round); assertEquals("b", g.current); assertTrue(g.quiz!!.questions.isEmpty())
+        g = Quiz.submit(g, "b", "Sport", qs, listOf(0, 0, 0), "B")
+        assertEquals("Sport", g.quiz!!.category); assertEquals("c", g.current)
+        g = Quiz.submit(g, "c", null, null, listOf(0, 0, 0), "C")
+        assertEquals("a", g.current); assertEquals(2, g.round)
+        g = Quiz.submit(g, "a", null, null, listOf(0, 0, 0), "A")
+        // Runde 3: c beginnt
+        assertEquals(3, g.round); assertEquals("c", g.current); assertEquals(null, g.quiz!!.category)
+        g = Quiz.submit(g, "c", "Tiere", qs, listOf(0, 0, 0), "C")
+        g = Quiz.submit(g, "a", null, null, listOf(0, 0, 0), "A")
+        assertFalse(g.finished)
+        g = Quiz.submit(g, "b", null, null, listOf(0, 0, 0), "B")
+        assertTrue(g.finished)
+        // Überspringen am Rundenende: nächste Runde beginnt trotzdem der Richtige
+        var h = Games.new(GameKind.QUIZ, listOf("a", "b"), GameLevel.EASY, 5, "a")
+        h = Quiz.submit(h, "a", "Tiere", qs, listOf(0, 0, 0), "A")
+        h = Games.advance(h.copy(moves = h.moves + 1))
+        assertEquals(2, h.round); assertEquals("b", h.current)
     }
 
     @Test

@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Familieninsel, Tic-Tac-Toe und Vier in einer Reihe: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.1
+### 4.3 Neu in Version 0.8.0 bis 0.16.2
+
+**Infoscreen fernsteuern, Absturz behoben, Quiz reihum (0.16.2)**
+
+- *Mehr → Infoscreens* → beim Tablet das Fernbedienungs-Symbol → **App starten** oder **App aktualisieren**. Der Befehl kommt über die Push-Verbindung an, auch wenn die App am Tablet geschlossen oder abgestürzt ist.
+- **App starten:** Damit die App von selbst nach vorn kommt, muss am Tablet einmal *Einstellungen → Apps → Familyplaner → Über anderen Apps einblenden* erlaubt sein (oder das Tablet ist als verwaltetes Gerät eingerichtet). Sonst erscheint eine Meldung „Familyplaner antippen zum Starten“; bei ausgeschaltetem Bildschirm öffnet sie die App direkt.
+- **App aktualisieren:** Das Tablet lädt die neueste Version vom eigenen Server. Als verwaltetes Gerät installiert es still und startet neu. Sonst öffnet sich der Android-Installationsdialog; dort muss jemand **Installieren** tippen (das Anheften wird dafür kurz gelöst).
+- **Behoben:** Auf langsamen Tablets stürzte die App kurz nach dem Start ab („Familyplaner wurde beendet“). Ursache war der Hintergrunddienst für Anrufe, den Android nach 10 Sekunden ohne Rückmeldung beendet. Er startet jetzt erst, wenn die App fertig geladen ist.
+- **Familien-Quiz:** Jede Runde beginnt ein anderer Spieler und wählt die Kategorie – Runde 1 der erste, Runde 2 der zweite usw.
 
 **Strichmännchen und Bilderrahmen (0.16.1)**
 
@@ -1189,6 +1197,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.2)
+
+- Ohne Geräteverwaltung kann Android ein Update nicht ohne Tippen am Tablet installieren; danach startet die App erst nach „Öffnen“ oder dem nächsten Fernstart.
+- Fernbefehle wirken nur, wenn der Infoscreen schon 0.16.2 hat und eine Push-Verbindung besteht (UnifiedPush/ntfy oder offene App). Ältere Infoscreens einmal von Hand aktualisieren.
+- Ein Befehl gilt 10 Minuten; war das Tablet so lange offline, wird er verworfen.
+- Quiz: Alle Mitspielenden sollten 0.16.2 haben; in schon laufenden Spielen gilt die neue Reihenfolge ab der nächsten Runde.
 
 ### Bekannte Einschränkungen (Version 0.16.1)
 

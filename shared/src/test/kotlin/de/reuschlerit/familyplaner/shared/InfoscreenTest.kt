@@ -148,6 +148,11 @@ class InfoscreenPermissionsTest {
         assertEquals(2, PhotoFrames.nextIndex(listOf("x", "a", "b", "c"), "a"))
         assertEquals(0, PhotoFrames.nextIndex(listOf("a", "c"), "weg"))
         assertEquals(-1, PhotoFrames.nextIndex(emptyList(), "a"))
+        // Fernbefehle an den Infoscreen
+        assertEquals("START", DeviceCommands.parse(DeviceCommands.link("start")))
+        assertEquals("UPDATE", DeviceCommands.parse("familyplaner://device/update"))
+        assertEquals(null, DeviceCommands.parse("familyplaner://device/wipe"))
+        assertEquals(null, DeviceCommands.parse("familyplaner://open/home"))
         // Bereinigen und Rechte: Bilderrahmen darf die Galerie lesen
         val s = InfoscreenConfig(mode = "X", frameSeconds = 1, frameTransition = "BOOM", frameFit = "?").sanitized()
         assertEquals("INFO", s.mode); assertEquals(3, s.frameSeconds); assertEquals("MIX", s.frameTransition); assertEquals("FILL", s.frameFit)

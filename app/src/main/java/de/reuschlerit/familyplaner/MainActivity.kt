@@ -23,6 +23,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : androidx.fragment.app.FragmentActivity() {
     @Inject lateinit var account: AccountRepository
+    @Inject lateinit var updater: de.reuschlerit.familyplaner.update.AppUpdater
 
     /** Zuletzt geöffneter Link (Einladung oder Benachrichtigung). */
     private val incomingIntent = MutableStateFlow<Intent?>(null)
@@ -34,6 +35,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         enableEdgeToEdge()
         incomingIntent.value = intent
         startAlarmFrom(intent)
+        de.reuschlerit.familyplaner.kiosk.RemoteControl.handle(this, intent, updater)
         if (Build.VERSION.SDK_INT >= 33) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -69,6 +71,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         super.onNewIntent(intent)
         incomingIntent.value = intent
         startAlarmFrom(intent)
+        de.reuschlerit.familyplaner.kiosk.RemoteControl.handle(this, intent, updater)
     }
 
     private fun startAlarmFrom(i: Intent?) {

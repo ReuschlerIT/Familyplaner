@@ -60,6 +60,7 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
     var askName by remember { mutableStateOf(false) }
     var link by remember { mutableStateOf<Pair<String, InviteDto>?>(null) }
     var remove by remember { mutableStateOf<MemberDto?>(null) }
+    var remote by remember { mutableStateOf<MemberDto?>(null) }
 
     fun invite(title: String, req: InviteCreateRequest) = scope.launch {
         runCatching { vm.api.createInvite(req) }.onSuccess { link = title to it }.onFailure { error = it.message }
@@ -87,12 +88,49 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                             Text(s.name, fontWeight = FontWeight.SemiBold)
                             Text("Antippen zum Einrichten", style = MaterialTheme.typography.bodySmall)
                         }
+                        IconButton(onClick = { remote = s }) { Icon(Icons.Default.SettingsRemote, "Starten / Aktualisieren") }
                         IconButton(onClick = { invite(s.name, InviteCreateRequest(Role.DEVICE, 60, forMemberId = s.id)) }) { Icon(Icons.Default.QrCode, "Tablet neu verbinden") }
                         IconButton(onClick = { remove = s }) { Icon(Icons.Default.Delete, "Entfernen") }
                     }
                 }
             }
         }
+    }
+
+    // 0.16.2: Infoscreen aus der Ferne starten oder aktualisieren
+    remote?.let { s ->
+        var result by remember(s.id) { mutableStateOf<String?>(null) }
+        fun send(action: String, ok: String) {
+            result = "Wird gesendet …"
+            scope.launch {
+                result = runCatching { vm.api.deviceCommand(s.id, action) }.fold(
+                    { if (it.notified > 0) ok else "Nicht gesendet." },
+                    { "Fehler: ${it.message}" },
+                )
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { remote = null },
+            icon = { Icon(Icons.Default.SettingsRemote, null) },
+            title = { Text("Infoscreen „${s.name}“") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Der Befehl erreicht das Tablet über die Push-Verbindung, auch wenn die App dort geschlossen ist.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { send(DeviceCommands.START, "Gesendet – die App startet am Tablet.") }, Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("App starten")
+                    }
+                    OutlinedButton(onClick = { send(DeviceCommands.UPDATE, "Gesendet – das Tablet lädt die neueste Version.") }, Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.SystemUpdate, null); Spacer(Modifier.width(6.dp)); Text("App aktualisieren")
+                    }
+                    Text("Ohne Geräteverwaltung muss am Tablet einmal „Über anderen Apps einblenden“ erlaubt sein, damit die App von selbst " +
+                        "nach vorn kommt, und beim Update dort jemand „Installieren“ tippen. Als verwaltetes Gerät geht beides ohne Tippen.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    result?.let { Text(it, fontWeight = FontWeight.Bold) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { remote = null }) { Text("Schließen") } },
+        )
     }
 
     if (askName) {

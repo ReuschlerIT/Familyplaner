@@ -518,6 +518,11 @@ fun Application.familyplanerModule(services: Services) {
                     services.rateLimiter.check("find:" + caller.memberId, 20)
                     call.respond(services.locations.findPhone(caller, call.parameters["member"]!!))
                 }
+                post("/devices/{member}/{action}") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("device:" + caller.memberId, 30)
+                    call.respond(services.locations.deviceCommand(caller, call.parameters["member"]!!, call.parameters["action"]!!))
+                }
                 get("/places/search") {
                     val caller = call.caller()
                     services.rateLimiter.check("places:" + caller.memberId, 30)

@@ -325,6 +325,15 @@ class ServerFlowTest {
         assertFalse(loc.sharing)
         // Keine Beitrittsanfrage entstanden
         assertTrue(client.get("$base/join-requests") { bearerAuth(parent.accessToken) }.body<List<JoinRequestDto>>().isEmpty())
+        // 0.16.2: Fernbefehle – nur Eltern, nur an Infoscreens, nur bekannte Befehle
+        assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/start") { bearerAuth(parent.accessToken) }.status)
+        assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/update") { bearerAuth(parent.accessToken) }.status)
+        val inbox = client.get("$base/notifications") { bearerAuth(dev.accessToken) }.body<NotificationList>()
+        assertEquals(setOf("START", "UPDATE"), inbox.items.mapNotNull { DeviceCommands.parse(it.deepLink) }.toSet())
+        assertEquals(HttpStatusCode.BadRequest, client.post("$base/devices/${me.member.id}/wipe") { bearerAuth(parent.accessToken) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/start") { bearerAuth(dev.accessToken) }.status)
+        val parentId = client.get("$base/me") { bearerAuth(parent.accessToken) }.body<MeResponse>().member.id
+        assertEquals(HttpStatusCode.NotFound, client.post("$base/devices/$parentId/start") { bearerAuth(parent.accessToken) }.status)
     }
 
     @Test

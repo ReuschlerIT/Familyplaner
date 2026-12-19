@@ -372,6 +372,13 @@ class SyncRepository @Inject constructor(
         if (fresh.isEmpty()) return@withLock
         val members = db.members().all().associateBy { it.id }
         fresh.forEach { n ->
+            // 0.16.2: Fernbefehl der Eltern an diesen Infoscreen – still ausführen (nur frische)
+            DeviceCommands.parse(n.deepLink)?.let { cmd ->
+                runCatching { api.markNotificationsRead(MarkReadRequest(ids = listOf(n.id))) }
+                if (System.currentTimeMillis() - n.createdAt < 10 * 60_000L)
+                    de.reuschlerit.familyplaner.kiosk.RemoteControl.run(context, cmd, updater.get())
+                return@forEach
+            }
             // „Handy suchen“: sofort laut klingeln (nur wenn die Anfrage frisch ist)
             if (n.kind == NotificationKind.FIND_PHONE && System.currentTimeMillis() - n.createdAt < 10 * 60_000L) {
                 de.reuschlerit.familyplaner.sos.SosAlarm.start(context, find = true)

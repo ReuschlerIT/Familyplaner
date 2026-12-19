@@ -297,6 +297,16 @@ class LocationService(
         return FindPhoneResponse(n)
     }
 
+    /** 0.16.2: Eltern starten bzw. aktualisieren die App auf einem Infoscreen aus der Ferne. */
+    fun deviceCommand(caller: Caller, memberId: String, action: String): FindPhoneResponse {
+        if (!caller.isParent) throw forbidden("Nur Eltern können einen Infoscreen steuern.")
+        val a = DeviceCommands.normalize(action) ?: throw badRequest("action", "Unbekannter Befehl.")
+        val target = family.activeMembers(caller.familyId).firstOrNull { it.first == memberId && it.second == Role.DEVICE }
+            ?.let { Recipient(it.first, it.second) } ?: throw notFound()
+        val title = if (a == DeviceCommands.START) "Infoscreen starten" else "Infoscreen aktualisieren"
+        return FindPhoneResponse(notifications.emit(caller.familyId, listOf(target), NotificationKind.TEST, title, "", DeviceCommands.link(a), actorId = caller.memberId))
+    }
+
     // ---------------- Hintergrundprüfungen (jede Minute) ----------------
 
     fun monitor() {

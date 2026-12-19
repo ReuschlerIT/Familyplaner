@@ -12,7 +12,7 @@ import kotlin.random.Random
 
 @Serializable
 enum class GameKind(val title: String, val emoji: String, val description: String) {
-    QUIZ("Familien-Quiz", "❓", "Reihum Fragen beantworten – wer weiß am meisten?"),
+    QUIZ("Familien-Quiz", "❓", "Reihum Fragen beantworten – jede Runde wählt ein anderer die Kategorie."),
     WORDS("Strichmännchen", "✏️", "Buchstaben raten, bevor das Strichmännchen fertig ist. Wer richtig rät, bleibt dran."),
     ISLAND("Familieninsel", "🏝️", "Gemeinsam eine Insel aufbauen: sammeln, basteln, bauen, Tiere halten. Ohne Gewinner."),
     TICTACTOE("Tic-Tac-Toe", "⭕", "Zu zweit auf 3 × 3 Feldern: Wer zuerst drei in einer Reihe hat, gewinnt die Runde."),
@@ -69,6 +69,7 @@ object Games {
 
     /** Nächster Spieler (optional einen überspringen, z. B. wer das Wort ausgedacht hat). Am Ende der Reihe beginnt eine neue Runde. */
     fun advance(g: GameData, skip: String? = null): GameData {
+        if (g.kind == GameKind.QUIZ) return advanceQuiz(g, skip)
         var turn = g.turn
         var round = g.round
         var wrapped = false
@@ -76,6 +77,23 @@ object Games {
             turn = (turn + 1) % g.players.size
             if (turn == 0) { round++; wrapped = true }
             if (g.players[turn] != skip || g.players.size == 1) return finishIfDone(g.copy(turn = turn, round = round), wrapped)
+        }
+        return finishIfDone(g.copy(turn = turn, round = round), wrapped)
+    }
+
+    /**
+     * 0.16.2: Im Quiz beginnt jede Runde ein anderer Spieler (reihum) und wählt die Kategorie.
+     * Runde 1 beginnt Spieler 1, Runde 2 Spieler 2 usw.; die Runde endet, wenn alle einmal dran waren.
+     */
+    private fun advanceQuiz(g: GameData, skip: String?): GameData {
+        val n = g.players.size
+        var turn = g.turn
+        var round = g.round
+        var wrapped = false
+        repeat(n) {
+            val next = (turn + 1) % n
+            if (next == Quiz.starter(round, n)) { round++; wrapped = true; turn = Quiz.starter(round, n) } else turn = next
+            if (g.players[turn] != skip || n == 1) return finishIfDone(g.copy(turn = turn, round = round), wrapped)
         }
         return finishIfDone(g.copy(turn = turn, round = round), wrapped)
     }
@@ -146,6 +164,9 @@ object Quiz {
     fun points(level: GameLevel, correct: Boolean, secondsLeft: Int): Int =
         if (!correct) 0 else basePoints(level) + ceil(secondsLeft.coerceIn(0, seconds(level)) * 5.0 / seconds(level)).toInt()
 
+    /** Wer Runde [round] beginnt und die Kategorie wählt (reihum, 0.16.2). */
+    fun starter(round: Int, players: Int): Int = if (players <= 0) 0 else Math.floorMod(round - 1, players)
+
     fun categories(): List<String> = (QuizBank.questions.map { it.cat }.distinct() + MATH)
 
     /** Drei Kategorien zur Auswahl (je Runde anders). */
@@ -197,12 +218,12 @@ object Quiz {
         val qs = st.questions.ifEmpty { questions.orEmpty() }
         val total = pointsPerQuestion.sum()
         val correct = pointsPerQuestion.count { it > 0 }
-        val lastOfRound = g.turn == g.players.lastIndex
+        val lastOfRound = (g.turn + 1) % g.players.size == starter(g.round, g.players.size)
         val newState = st.copy(
             category = if (lastOfRound) null else (st.category ?: category),
             questions = if (lastOfRound) emptyList() else qs,
             used = (st.used + qs.map { it.id }.filter { it >= 0 }).distinct().takeLast(400),
-            results = (if (g.turn == 0) emptyMap() else st.results) + (member to pointsPerQuestion),
+            results = (if (g.turn == starter(g.round, g.players.size)) emptyMap() else st.results) + (member to pointsPerQuestion),
         )
         val scored = Games.addScore(g, member, total)
         return Games.advance(scored.copy(quiz = newState, moves = g.moves + 1, lastBy = member,

@@ -139,6 +139,22 @@ object HomeLayouts {
  * [theme] LIGHT, DARK, NIGHT (nachts dunkel) oder SKY (Wetter-Blau), [accent] Name einer Akzentfarbe, [corners] ROUND/SOFT/SHARP,
  * [background] NONE, COLOR, GRADIENT, IMAGE (Foto [bgImageMediaId]) oder WEATHER (Himmel zum aktuellen Wetter).
  */
+/**
+ * 0.16.2: Fernbefehle der Eltern an einen Infoscreen („App starten“, „App aktualisieren“). Sie reisen als
+ * Benachrichtigung mit eigenem Link; der Infoscreen führt sie aus und zeigt nichts an.
+ */
+object DeviceCommands {
+    const val START = "START"
+    const val UPDATE = "UPDATE"
+    const val LINK = "familyplaner://device/"
+    val ALL = listOf(START, UPDATE)
+
+    /** Großschreibung egal; unbekannt = null. */
+    fun normalize(action: String): String? = action.uppercase().takeIf { it in ALL }
+    fun link(action: String) = LINK + action.lowercase()
+    fun parse(deepLink: String): String? = if (deepLink.startsWith(LINK)) normalize(deepLink.removePrefix(LINK)) else null
+}
+
 @Serializable
 data class InfoscreenConfig(
     val theme: String = "LIGHT",
