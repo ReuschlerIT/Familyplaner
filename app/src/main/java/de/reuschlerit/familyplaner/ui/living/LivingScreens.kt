@@ -339,7 +339,8 @@ fun DeparturesScreen(nav: NavHostController, vm: LivingViewModel = hiltViewModel
                         Row(Modifier.fillMaxWidth().clickable(enabled = canWrite) { editLine = Triple(s.id, s.data, i) }.padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("${l.emoji} ${l.line} → ${l.direction}", Modifier.weight(1f))
-                            Text(DayType.entries.joinToString(" / ") { "${l.times[it].orEmpty().size}" }, style = MaterialTheme.typography.bodySmall)
+                            Text((listOf(l.times[DayType.WEEKDAY].orEmpty().size) + (if (l.friday.isNotEmpty()) listOf(l.friday.size) else emptyList()) +
+                                listOf(l.times[DayType.SATURDAY].orEmpty().size, l.times[DayType.SUNDAY].orEmpty().size)).joinToString(" / "), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     if (canWrite) TextButton(onClick = { editLine = Triple(s.id, s.data, -1) }) { Icon(Icons.Default.Add, null); Text(" Linie hinzufügen") }
@@ -396,19 +397,43 @@ private fun LineDialog(l: TransitLine, isNew: Boolean, onDelete: (() -> Unit)?, 
     var direction by remember { mutableStateOf(l.direction) }
     var emoji by remember { mutableStateOf(l.emoji) }
     val texts = remember { mutableStateMapOf<DayType, String>().apply { DayType.entries.forEach { put(it, l.times[it].orEmpty().joinToString(" ")) } } }
-    var ocrFor by remember { mutableStateOf<DayType?>(null) }
+    var friday by remember { mutableStateOf(l.friday.joinToString(" ")) }
+    // Ziel des Fotos: null = ganzer Aushang (alle Spalten), sonst nur dieses Feld ("FRIDAY" = Freitag)
+    var ocrFor by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val camFile = remember { File(context.cacheDir, "scans").apply { mkdirs() }.let { File(it, "fahrplan.jpg") } }
     val camUri = remember { FileProvider.getUriForFile(context, context.packageName + ".files", camFile) }
     fun process(uri: Uri) {
-        val target = ocrFor ?: return
+        val target = ocrFor
         busy = true
         scope.launch {
-            runCatching { recognize(context, uri) }
-                .onSuccess { t ->
+            runCatching { de.reuschlerit.familyplaner.ui.extras.recognizeWords(context, uri) }
+                .onSuccess { (t, words) ->
+                    // 0.16.5: Ganzer Aushang mit Spalten (Mo–Do / Fr / Sa / So) → alle Felder auf einmal
+                    val scan = Departures.parseTable(words)
+                    if (scan != null && (scan.columns >= 2 || target == null)) {
+                        texts[DayType.WEEKDAY] = scan.weekday.joinToString(" ")
+                        friday = scan.friday.joinToString(" ")
+                        if (scan.saturday.isNotEmpty() || target == null) texts[DayType.SATURDAY] = scan.saturday.joinToString(" ")
+                        if (scan.sunday.isNotEmpty() || target == null) texts[DayType.SUNDAY] = scan.sunday.joinToString(" ")
+                        if (line.isBlank()) scan.line?.let { line = it.take(12) }
+                        if (direction.isBlank()) scan.direction?.let { direction = it }
+                        Feedback.show(buildList {
+                            add("${if (scan.splitFriday) "Mo–Do" else "Mo–Fr"} ${scan.weekday.size}")
+                            if (scan.splitFriday) add("Fr ${scan.friday.size}")
+                            add("Sa ${scan.saturday.size}"); add("So ${scan.sunday.size}")
+                        }.joinToString(" · ", "Tabelle erkannt: ", " – bitte prüfen"))
+                        return@onSuccess
+                    }
                     val times = Departures.parseTimes(t)
-                    if (times.isEmpty()) Feedback.show("Keine Uhrzeiten erkannt. Bitte gerade und scharf fotografieren, nur eine Spalte.")
-                    else { texts[target] = times.joinToString(" "); Feedback.show("${times.size} Abfahrten erkannt – bitte prüfen") }
+                    when {
+                        times.isEmpty() -> Feedback.show("Keine Uhrzeiten erkannt. Bitte den ganzen Aushang gerade und scharf fotografieren.")
+                        target == "FRIDAY" -> { friday = times.joinToString(" "); Feedback.show("${times.size} Abfahrten erkannt – bitte prüfen") }
+                        else -> {
+                            texts[target?.let { DayType.valueOf(it) } ?: DayType.WEEKDAY] = times.joinToString(" ")
+                            Feedback.show("${times.size} Abfahrten erkannt (keine Spalten gefunden) – bitte prüfen")
+                        }
+                    }
                 }
                 .onFailure { Feedback.show("Texterkennung fehlgeschlagen: ${it.message}") }
             busy = false
@@ -428,16 +453,25 @@ private fun LineDialog(l: TransitLine, isNew: Boolean, onDelete: (() -> Unit)?, 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("🚌", "🚆", "🚊", "🚇", "⛴️").forEach { e -> FilterChip(emoji == e, { emoji = e }, label = { Text(e) }) }
                 }
-                Text("Abfahrtszeiten (z. B. 6:05 6:25 6:45). Am einfachsten den Aushang abfotografieren – je Spalte (Mo–Fr, Samstag, Sonntag) ein Foto.",
+                Text("Abfahrtszeiten (z. B. 6:05 6:25 6:45). Am einfachsten den ganzen Aushang abfotografieren: Die Spalten Montag – Donnerstag/Freitag, Samstag und Sonntag/Feiertag werden automatisch zugeordnet.",
                     style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Button(onClick = { ocrFor = null; takePhoto.launch(camUri) }) { Text("📷 Ganzer Aushang") }
+                    OutlinedButton(onClick = { ocrFor = null; pick.launch("image/*") }) { Text("🖼️ Aus Galerie") }
+                }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                val split = friday.isNotBlank()
                 DayType.entries.forEach { t ->
-                    OutlinedTextField(texts[t].orEmpty(), { texts[t] = it }, label = { Text(t.label) }, minLines = 2, maxLines = 5,
+                    OutlinedTextField(texts[t].orEmpty(), { texts[t] = it }, label = { Text(if (t == DayType.WEEKDAY && split) "Montag – Donnerstag" else t.label) }, minLines = 2, maxLines = 5,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), modifier = Modifier.fillMaxWidth())
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        AssistChip(onClick = { ocrFor = t; takePhoto.launch(camUri) }, label = { Text("📷 Aushang") })
-                        AssistChip(onClick = { ocrFor = t; pick.launch("image/*") }, label = { Text("🖼️ Aus Galerie") })
-                        if (t != DayType.WEEKDAY) AssistChip(onClick = { texts[t] = texts[DayType.WEEKDAY].orEmpty() }, label = { Text("wie Mo–Fr") })
+                        AssistChip(onClick = { ocrFor = t.name; takePhoto.launch(camUri) }, label = { Text("📷 Nur diese Spalte") })
+                        AssistChip(onClick = { ocrFor = t.name; pick.launch("image/*") }, label = { Text("🖼️ Galerie") })
+                        if (t != DayType.WEEKDAY) AssistChip(onClick = { texts[t] = texts[DayType.WEEKDAY].orEmpty() }, label = { Text(if (split) "wie Mo–Do" else "wie Mo–Fr") })
+                    }
+                    if (t == DayType.WEEKDAY) {
+                        OutlinedTextField(friday, { friday = it }, label = { Text("Freitag (nur wenn abweichend)") }, minLines = 1, maxLines = 5,
+                            placeholder = { Text("leer = wie Montag – Freitag") }, modifier = Modifier.fillMaxWidth())
                     }
                 }
                 onDelete?.let { TextButton(onClick = it) { Text("Linie löschen", color = MaterialTheme.colorScheme.error) } }
@@ -445,7 +479,8 @@ private fun LineDialog(l: TransitLine, isNew: Boolean, onDelete: (() -> Unit)?, 
         },
         confirmButton = {
             TextButton(enabled = line.isNotBlank() && direction.isNotBlank(), onClick = {
-                onSave(TransitLine(line.trim(), direction.trim(), emoji, DayType.entries.associateWith { Departures.parseTimes(texts[it].orEmpty()) }))
+                onSave(TransitLine(line.trim(), direction.trim(), emoji, DayType.entries.associateWith { Departures.parseTimes(texts[it].orEmpty()) },
+                    friday = Departures.parseTimes(friday)))
             }) { Text("Speichern") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },

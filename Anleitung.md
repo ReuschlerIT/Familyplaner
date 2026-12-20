@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle und Dame: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.4
+### 4.3 Neu in Version 0.8.0 bis 0.16.5
+
+**Fahrplan: ganzen Aushang fotografieren (0.16.5)**
+
+- *Abfahrten → Linie hinzufügen/bearbeiten → **📷 Ganzer Aushang*** (oder *Aus Galerie*): Ein Foto vom ganzen Aushang genügt. Die App erkennt die Spalten **Montag – Donnerstag**, **Freitag**, **Samstag** und **Sonntag / Feiertag** und füllt alle Felder auf einmal. Linie und Richtung („Tram 5, Richtung: Zoopark“) werden übernommen, wenn die Felder noch leer sind.
+- Neues Feld **Freitag (nur wenn abweichend)**: Zeigt der Aushang Freitag getrennt, gilt am Freitag dieser Plan, an Montag bis Donnerstag der erste. Bleibt es leer, gilt der erste Plan von Montag bis Freitag.
+- Umgebrochene Zeilen (z. B. eine zweite Zeile unter „7“) werden der Stunde darüber zugeordnet; Fußnoten-Buchstaben an den Minuten (G, z, R, N …) werden ignoriert.
+- Einzelne Spalten lassen sich weiterhin mit *📷 Nur diese Spalte* nachfotografieren.
+- Tipp: Den Aushang möglichst gerade und formatfüllend fotografieren, mit der Kopfzeile (Montag … Sonntag) und der Stundenspalte links.
 
 **Nachrichten auf dem Gerät, Essensplan, Galerie, Quiz-Profilbilder, Knöpfe (0.16.4)**
 
@@ -1177,7 +1185,8 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Vorrat kommt nicht auf die Einkaufsliste | Beim Artikel *Automatisch auf die Einkaufsliste* an? Mindestbestand prüfen (0 = erst wenn leer). |
 | Keine Nachricht beim Laden | Zone mit *Das ist ein Laden* anlegen, Standort teilen, Benachrichtigungsart „Einkaufsliste“ an; es muss etwas für diesen Laden (oder ohne Laden) offen sein. |
 | Automatik schaltet nicht | Zone stimmt? Standort der Personen geteilt? Zeitfenster und „nur wenn dunkel“ prüfen; nach einem Lauf 5 Minuten Pause. |
-| Fahrplan-Foto erkennt keine Zeiten | Gerade, scharf und nur eine Spalte fotografieren; sonst Zeiten von Hand eintippen (z. B. „6:05 6:25“). |
+| Fahrplan-Foto erkennt keine Zeiten | Ganzen Aushang gerade und scharf fotografieren (mit Kopfzeile und Stundenspalte); notfalls *Nur diese Spalte* oder Zeiten von Hand eintippen (z. B. „6:05 6:25“). |
+| Fahrplan-Foto füllt nur „Montag – Freitag“ | Ab 0.16.5 behoben: *📷 Ganzer Aushang* ordnet Mo–Do, Fr, Sa und So/Feiertag getrennt zu. |
 | Bildschirm wird trotz Bewegungsmelder nicht dunkel | Modus *Nur während der Nachtruhe* gilt nur in der Nachtruhe-Zeit; sonst *Den ganzen Tag* wählen. Home Assistant muss erreichbar sein. |
 | Server-Zustand: „keine Sicherung gefunden“ | Erst Sicherungen ab Version 0.10.0 werden erkannt: einmal das Sicherungsskript laufen lassen (Serverbefehle.md, Abschnitt 9). |
 | Release-App: Update wird nicht installiert | Die Release-App ist eine eigene App. Einmal von Hand installieren, neu verbinden, alte App deinstallieren. |
@@ -1219,6 +1228,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.5)
+
+- Die Spaltenerkennung braucht die Kopfzeile mit den Tagen und die Stundenspalte links. Stark schräge oder gewölbte Fotos können Zeiten in die falsche Stunde rutschen lassen – bitte nach dem Foto prüfen.
+- Fußnoten („nur an Schultagen“, „nur bis Rieth“) werden nicht ausgewertet; solche Fahrten erscheinen wie alle anderen.
+- Fahrten nach Mitternacht (Zeilen 0 und 1) zählen zum selben Tag, also am frühen Morgen.
+- Den eigenen Freitag-Plan zeigen nur Apps ab 0.16.5; ältere zeigen am Freitag den Plan Montag – Donnerstag.
 
 ### Bekannte Einschränkungen (Version 0.16.4)
 

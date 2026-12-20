@@ -547,7 +547,7 @@ class SyncService(
                 if (s.lines.size > 20) throw badRequest("too_many", "Höchstens 20 Linien je Haltestelle.")
                 return FamilyJson.encodeToJsonElement(s.copy(stop = s.stop.trim().take(60), walkMinutes = s.walkMinutes.coerceIn(0, 60), note = s.note?.take(200),
                     lines = s.lines.map { l -> l.copy(line = l.line.trim().take(12), direction = l.direction.trim().take(60), emoji = l.emoji.take(8),
-                        times = l.times.mapValues { (_, t) -> Departures.normalize(t).take(300) }) }))
+                        times = l.times.mapValues { (_, t) -> Departures.normalize(t).take(300) }, friday = Departures.normalize(l.friday).take(300)) }))
             }
 
             RecordTypes.WASTE_PICKUP -> {

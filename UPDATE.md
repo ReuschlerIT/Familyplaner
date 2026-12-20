@@ -1,3 +1,29 @@
+# Update: Version 0.16.5
+
+Datum: 20. Dezember 2026 · Fahrplan: ganzen Aushang fotografieren
+
+## Deutsch
+
+### Neu
+- Fahrplan: **📷 Ganzer Aushang** erkennt die Spalten Montag – Donnerstag, Freitag, Samstag und Sonntag/Feiertag und füllt alle Felder auf einmal; Linie und Richtung werden mit übernommen.
+- Eigener Freitag-Plan (Feld „Freitag (nur wenn abweichend)“).
+
+### Behoben
+- Beim Foto-Import landeten alle Zeiten unter „Montag – Freitag“; Freitag, Samstag, Sonntag und Feiertag blieben leer.
+
+### Getestet
+- Automatische Tests bestanden (neu: Aushang mit getrennter Freitag-Spalte, Mo–Fr in einer Spalte, umgebrochene Zeile, schräges Foto, Nachbaraushang am Rand, Freitag-Plan am Freitag). Nicht mit echten Fotos auf einem Handy ausprobiert.
+
+## English
+
+Version 0.16.5 (20 December 2026): timetable import reads the whole poster – Monday–Thursday, Friday, Saturday and Sunday/holiday columns are recognised separately, with a separate Friday schedule.
+
+## Français
+
+Version 0.16.5 (20 décembre 2026) : l’import d’horaires lit l’affiche entière – les colonnes lundi–jeudi, vendredi, samedi et dimanche/jours fériés sont reconnues séparément, avec un horaire du vendredi distinct.
+
+---
+
 # Update: Version 0.16.4
 
 Datum: 20. Dezember 2026 · Nachrichten auf dem Gerät, Essensplan, Galerie, Quiz-Profilbilder, Knöpfe ohne Querscrollen

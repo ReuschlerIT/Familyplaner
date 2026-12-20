@@ -59,6 +59,21 @@ internal suspend fun recognize(context: Context, uri: Uri): String = suspendCanc
         .addOnFailureListener { cont.resumeWithException(it); client.close() }
 }
 
+/** 0.16.5: Texterkennung mit Lage jedes Worts (für Tabellen wie Fahrplanaushänge). */
+internal suspend fun recognizeWords(context: Context, uri: Uri): Pair<String, List<de.reuschlerit.familyplaner.shared.OcrWord>> = suspendCancellableCoroutine { cont ->
+    val image = InputImage.fromFilePath(context, uri)
+    val client = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    client.process(image)
+        .addOnSuccessListener { r ->
+            val words = r.textBlocks.flatMap { b -> b.lines.flatMap { l -> l.elements } }.mapNotNull { e ->
+                val box = e.boundingBox ?: return@mapNotNull null
+                de.reuschlerit.familyplaner.shared.OcrWord(e.text, box.left, box.top, box.right, box.bottom)
+            }
+            cont.resume(r.text to words); client.close()
+        }
+        .addOnFailureListener { cont.resumeWithException(it); client.close() }
+}
+
 /** Foto verkleinern (max. 1600 px) für den Beleg im Haushaltsbuch bzw. an der Pinnwand. */
 private suspend fun jpeg(context: Context, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
     runCatching {

@@ -246,7 +246,34 @@ data class TransitLine(
     val emoji: String = "🚌",
     /** Abfahrtszeiten „HH:mm“ je Tagesart. */
     val times: Map<DayType, List<String>> = emptyMap(),
+    /**
+     * 0.16.5: Freitag, wenn er vom Rest der Woche abweicht (Aushang „Montag – Donnerstag | Freitag“). Leer = wie WEEKDAY.
+     * Eigenes Feld statt neuer Tagesart, damit ältere Apps den Fahrplan weiter lesen können.
+     */
+    val friday: List<String> = emptyList(),
 )
+
+/** Ein erkanntes Wort mit Lage im Foto (Pixel). */
+data class OcrWord(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    val cx get() = (left + right) / 2
+    val cy get() = (top + bottom) / 2
+    val height get() = bottom - top
+}
+
+/** Aus einem Aushang-Foto erkannte Tabelle. Leere Listen = Spalte nicht gefunden. */
+data class TimetableScan(
+    val weekday: List<String> = emptyList(),
+    /** Nur gesetzt, wenn der Aushang Freitag getrennt von Montag – Donnerstag zeigt. */
+    val friday: List<String> = emptyList(),
+    val saturday: List<String> = emptyList(),
+    val sunday: List<String> = emptyList(),
+    /** true: Spalte „Montag – Donnerstag“ (Freitag eigene Spalte). */
+    val splitFriday: Boolean = false,
+    val line: String? = null,
+    val direction: String? = null,
+) {
+    val columns get() = listOf(weekday, friday, saturday, sunday).count { it.isNotEmpty() }
+}
 
 /** Fahrplan einer Haltestelle (abgetippt oder vom Fahrplanaushang fotografiert). */
 @Serializable
@@ -292,15 +319,127 @@ object Departures {
         return normalize(out)
     }
 
+    // ---------------------------------------------------------------- Aushang als Tabelle (0.16.5)
+
+    private enum class Col { WEEKDAY, FRIDAY, SATURDAY, SUNDAY }
+
+    private fun norm(s: String) = s.lowercase().replace('ä', 'a').replace('ö', 'o').replace('ü', 'u').replace("ß", "ss")
+
+    private fun headerCol(word: String): Col? {
+        val w = norm(word).trim(' ', ',', '/', '-', '–', ':', '.')
+        return when {
+            w == "montag" || w == "mo" || w.startsWith("werktag") || w == "mo-fr" || w == "mo-do" || w == "mo–fr" || w == "mo–do" -> Col.WEEKDAY
+            w == "freitag" || w == "fr" -> Col.FRIDAY
+            w == "samstag" || w == "sonnabend" || w == "sa" -> Col.SATURDAY
+            w == "sonntag" || w == "feiertag" || w == "so" || w.startsWith("sonn-") || w == "sonn" -> Col.SUNDAY
+            else -> null
+        }
+    }
+
+    /** Minuten aus einem Tabellenwort („05“, „24ı“, „35N“, „15●17●25“, „05z09ı“). */
+    internal fun minutesIn(text: String): List<String> =
+        // „O5“ → „05“ (häufiger Lesefehler bei kurzen Zahlen)
+        Regex("""\d+""").findAll(if (text.length <= 6) text.replace('O', '0').replace('o', '0') else text).flatMap { m ->
+            val d = m.value
+            if (d.length % 2 == 0) d.chunked(2).asSequence() else emptySequence()
+        }.filter { it.toInt() in 0..59 }.toList()
+
+    /**
+     * Fahrplanaushang als Tabelle lesen: Spaltenköpfe (Montag[–Donnerstag], Freitag, Samstag, Sonntag/Feiertag) geben die
+     * Spalten vor, die Stunden links die Zeilen. Jede Minute wird nach ihrer Lage im Foto zugeordnet; umgebrochene
+     * Zeilen (z. B. „55“ unter der 7) zählen zur Stunde darüber. Gibt null zurück, wenn keine Tabelle erkannt wurde.
+     */
+    fun parseTable(words: List<OcrWord>): TimetableScan? {
+        if (words.isEmpty()) return null
+        // Spaltenköpfe: je Spalte das oberste passende Wort (Hinweise unter der Tabelle erwähnen „wie Samstag“ usw.)
+        val heads = words.mapNotNull { w -> headerCol(w.text)?.let { it to w } }
+        val thursday = words.any { norm(it.text).trim(' ', '-', '–', ',').let { t -> t == "donnerstag" || t == "do" || t.startsWith("thursday") } }
+        val byCol = heads.groupBy({ it.first }, { it.second }).mapValues { (_, l) -> l.minBy { it.top } }.toMutableMap()
+        val wd = byCol[Col.WEEKDAY] ?: return null
+        // „Montag – Freitag“: Freitag gehört zur ersten Spalte, keine eigene Spalte
+        byCol[Col.FRIDAY]?.let { f -> if (!thursday || f.left < wd.right + wd.height) byCol.remove(Col.FRIDAY) }
+        // Köpfe müssen etwa auf einer Höhe stehen
+        byCol.entries.removeIf { (c, w) -> c != Col.WEEKDAY && kotlin.math.abs(w.cy - wd.cy) > 4 * maxOf(wd.height, 10) }
+        if (byCol.size < 2) return null
+        val cols = byCol.entries.sortedBy { it.value.left }
+        val headBottom = cols.maxOf { it.value.bottom }
+        val firstLeft = cols.first().value.left
+        val gap = cols.zipWithNext { a, b -> b.value.left - a.value.left }.minOrNull() ?: 100
+        val tol = gap / 8
+
+        // Stunden: Zahlen 0..23 links der ersten Spalte, unter den Köpfen
+        val hours = words.filter { w ->
+            w.top > headBottom && w.right <= firstLeft + tol && w.right >= firstLeft - gap * 6 / 10 && w.text.trim().matches(Regex("""\d{1,2}""")) && w.text.trim().toInt() in 0..23
+        }.let { c ->
+            // Nur Zahlen, die untereinander in einer Spalte stehen (nicht Reste eines Nachbaraushangs am Bildrand)
+            if (c.isEmpty()) c else { val mid = c.map { it.right }.sorted()[c.size / 2]; c.filter { kotlin.math.abs(it.right - mid) <= maxOf(gap / 6, 8) } }
+        }.sortedBy { it.cy }
+        if (hours.size < 3) return null
+        val rowH = hours.zipWithNext { a, b -> b.cy - a.cy }.filter { it > 0 }.sorted().let { it[it.size / 2] }.coerceAtLeast(1)
+        // Schräglage des Fotos: Neigung der Kopfzeile, damit Zeilen rechts nicht in die Nachbarstunde rutschen
+        val slope = cols.first().value.let { a -> cols.last().value.let { b -> if (b.cx != a.cx) (b.cy - a.cy).toDouble() / (b.cx - a.cx) else 0.0 } }
+        val hourX = hours.map { it.cx }.sorted()[hours.size / 2]
+        fun level(w: OcrWord) = w.cy - (slope * (w.cx - hourX)).toInt()
+        val top = hours.first().cy - rowH * 6 / 10
+        val bottom = hours.last().cy + rowH * 16 / 10
+
+        val out = Col.entries.associateWith { mutableListOf<String>() }
+        words.forEach { w ->
+            val y = level(w)
+            if (y < top || y > bottom || w.left < firstLeft - tol || w in hours) return@forEach
+            if (w.top <= headBottom) return@forEach
+            val col = cols.lastOrNull { it.value.left - tol <= w.cx }?.key ?: return@forEach
+            // Zeile: letzte Stunde, deren Mitte über (oder fast auf) dem Wort liegt – umgebrochene Zeilen gehören zur Stunde darüber
+            val hour = hours.lastOrNull { level(it) <= y + rowH * 4 / 10 } ?: return@forEach
+            val h = hour.text.trim().toInt()
+            minutesIn(w.text).forEach { m -> out.getValue(col) += "%02d:%s".format(h, m) }
+        }
+        val split = Col.FRIDAY in byCol
+        val scan = TimetableScan(
+            weekday = normalize(out.getValue(Col.WEEKDAY)),
+            friday = if (split) normalize(out.getValue(Col.FRIDAY)) else emptyList(),
+            saturday = normalize(out.getValue(Col.SATURDAY)),
+            sunday = normalize(out.getValue(Col.SUNDAY)),
+            splitFriday = split,
+            line = lineOf(words), direction = directionOf(words),
+        )
+        return scan.takeIf { it.columns >= 1 && it.weekday.isNotEmpty() }
+    }
+
+    /** „Tram 5“, „Bus 51“, „Linie 1, N1“ → „5“, „51“, „1“. */
+    private fun lineOf(words: List<OcrWord>): String? {
+        val sorted = words.sortedWith(compareBy({ it.cy / maxOf(it.height, 1) }, { it.left }))
+        sorted.forEachIndexed { i, w ->
+            if (norm(w.text).trim(':') in setOf("tram", "bus", "linie", "strassenbahn", "s-bahn", "u-bahn")) {
+                val next = words.filter { it !== w && kotlin.math.abs(it.cy - w.cy) < maxOf(w.height, 10) && it.left > w.left }.minByOrNull { it.left }
+                next?.text?.trim(',', ' ')?.takeIf { it.isNotEmpty() && it.length <= 6 }?.let { return it }
+            }
+        }
+        return null
+    }
+
+    /** Text rechts von „Richtung:“ auf derselben Zeile. */
+    private fun directionOf(words: List<OcrWord>): String? {
+        val r = words.firstOrNull { norm(it.text).trim(':') == "richtung" } ?: return null
+        val rest = words.filter { it !== r && it.left > r.left && kotlin.math.abs(it.cy - r.cy) < maxOf(r.height, 10) }.sortedBy { it.left }
+            .takeWhile { headerCol(it.text) == null }.joinToString(" ") { it.text }.trim(':', ' ')
+        return rest.takeIf { it.isNotBlank() }?.take(60)
+    }
+
+    /** Abfahrten einer Linie an [date] (Freitag eigene Liste, falls vorhanden). */
+    fun timesOn(l: TransitLine, date: LocalDate, holidays: Set<LocalDate> = emptySet()): List<String> {
+        val type = dayType(date, holidays)
+        return if (type == DayType.WEEKDAY && date.dayOfWeek == DayOfWeek.FRIDAY && l.friday.isNotEmpty()) l.friday else l.times[type].orEmpty()
+    }
+
     /** Nächste Abfahrten ab [now] (heute und morgen früh), Fußweg berücksichtigt. */
     fun next(stops: List<StopTimetableData>, now: LocalDateTime, holidays: Set<LocalDate> = emptySet(), max: Int = 6): List<Departure> {
         val out = mutableListOf<Departure>()
         listOf(now.toLocalDate(), now.toLocalDate().plusDays(1)).forEach { day ->
-            val type = dayType(day, holidays)
             stops.forEach { s ->
                 val earliest = now.plusMinutes(s.walkMinutes.toLong())
                 s.lines.forEach { l ->
-                    l.times[type].orEmpty().forEach { t ->
+                    timesOn(l, day, holidays).forEach { t ->
                         val at = runCatching { day.atTime(LocalTime.parse(t)) }.getOrNull() ?: return@forEach
                         if (!at.isBefore(earliest) && at.isBefore(now.plusHours(18))) out += Departure(s.stop, l.line, l.direction, l.emoji, at)
                     }
