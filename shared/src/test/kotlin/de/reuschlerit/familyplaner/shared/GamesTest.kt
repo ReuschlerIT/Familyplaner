@@ -83,6 +83,24 @@ class GamesTest {
     }
 
     @Test
+    fun quizPicksAreSharedWithinRound() {
+        var g = Games.new(GameKind.QUIZ, listOf("a", "b", "c"), GameLevel.EASY, 2, "a")
+        val qs = Quiz.pick("Tiere", GameLevel.EASY, emptyList(), 1)
+        g = Quiz.submit(g, "a", "Tiere", qs, listOf(10, 0, 0), "A", listOf(0, 2, -1))
+        assertEquals(mapOf("a" to listOf(0, 2, -1)), g.quiz!!.picks)
+        g = Quiz.submit(g, "b", null, null, listOf(0, 0, 0), "B", listOf(1, 1, 1))
+        assertEquals(setOf("a", "b"), g.quiz!!.picks.keys)
+        g = Quiz.submit(g, "c", null, null, listOf(0, 0, 0), "C", listOf(3, 3, 3, 3, 3))
+        assertEquals(3, g.quiz!!.picks["c"]!!.size)
+        // Neue Runde: der Startende setzt die Liste zurück
+        g = Quiz.submit(g, "b", "Sport", qs, listOf(0, 0, 0), "B", listOf(2, 2, 2))
+        assertEquals(mapOf("b" to listOf(2, 2, 2)), g.quiz!!.picks)
+        // Alte Apps ohne Auswahl: leere Liste, kein Fehler
+        g = Quiz.submit(g, "c", null, null, listOf(0, 0, 0), "C")
+        assertEquals(emptyList(), g.quiz!!.picks["c"])
+    }
+
+    @Test
     fun quizCategoryChooserRotates() {
         var g = Games.new(GameKind.QUIZ, listOf("a", "b", "c"), GameLevel.EASY, 3, "a")
         val qs = Quiz.pick("Tiere", GameLevel.EASY, emptyList(), 1)

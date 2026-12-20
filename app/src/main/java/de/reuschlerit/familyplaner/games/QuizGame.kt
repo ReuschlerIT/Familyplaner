@@ -40,9 +40,9 @@ fun QuizGame(ctx: GameCtx) {
         if (!g.finished) Text("Runde ${g.round} von ${g.rounds}" + (st.category?.let { " · ${categoryEmoji(it)} $it" } ?: ""),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
-            ctx.myTurn && playing && questions.isNotEmpty() -> QuizPlay(ctx, questions) { points ->
+            ctx.myTurn && playing && questions.isNotEmpty() -> QuizPlay(ctx, questions, if (st.questions.isNotEmpty()) st.picks else emptyMap()) { points, picks ->
                 val me = ctx.myId ?: return@QuizPlay
-                ctx.move { cur -> if (cur.moves != g.moves) null else Quiz.submit(cur, me, category, questions, points, ctx.name(me)) }
+                ctx.move { cur -> if (cur.moves != g.moves) null else Quiz.submit(cur, me, category, questions, points, ctx.name(me), picks) }
             }
             ctx.myTurn && questions.isEmpty() -> {
                 Text("Du beginnst die Runde – wähle eine Kategorie:", style = MaterialTheme.typography.titleMedium)
@@ -91,11 +91,12 @@ private fun RoundResults(ctx: GameCtx, st: QuizState) {
 }
 
 @Composable
-private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, onDone: (List<Int>) -> Unit) {
+private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, others: Map<String, List<Int>>, onDone: (List<Int>, List<Int>) -> Unit) {
     val level = ctx.g.level
     val total = Quiz.seconds(level)
     var index by remember { mutableIntStateOf(0) }
     val points = remember { mutableStateListOf<Int>() }
+    val picks = remember { mutableStateListOf<Int>() }
     var chosen by remember { mutableStateOf<Int?>(null) }
     var timedOut by remember { mutableStateOf(false) }
     // Restzeit 1 → 0 nach echter Uhrzeit (unabhängig von „Animationen entfernen“ am Handy)
@@ -113,17 +114,17 @@ private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, onDone: (List<
         val start = System.currentTimeMillis()
         while (chosen == null) {
             left = (1f - (System.currentTimeMillis() - start) / (total * 1000f)).coerceAtLeast(0f)
-            if (left <= 0f) { timedOut = true; points += 0; break }
+            if (left <= 0f) { timedOut = true; points += 0; picks += -1; break }
             delay(50)
         }
     }
     LaunchedEffect(revealed, index) {
         if (!revealed) return@LaunchedEffect
-        delay(1600)
+        delay(if (others.isEmpty()) 1600 else 2600)   // etwas länger, wenn Profilbilder der anderen erscheinen
         if (index < questions.lastIndex) index++ else finished = true
     }
     if (finished) {
-        LaunchedEffect(Unit) { delay(1800); onDone(points.toList()) }
+        LaunchedEffect(Unit) { delay(1800); onDone(points.toList(), picks.toList()) }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val right = points.count { it > 0 }
             Text(if (right == questions.size) "🌟" else if (right > 0) "👍" else "🙈", fontSize = 64.sp)
@@ -163,6 +164,7 @@ private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, onDone: (List<
                 chosen = orig
                 val secondsLeft = kotlin.math.ceil(left * total).toInt()
                 points += Quiz.points(level, isRight, secondsLeft)
+                picks += orig
             },
             shape = RoundedCornerShape(14.dp), color = bg,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -171,10 +173,21 @@ private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, onDone: (List<
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     color = if (revealed && (isRight || isChosen)) Color.White else MaterialTheme.colorScheme.onSurface)
-                if (revealed && isRight) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                // 0.16.4: Nach der eigenen Wahl erscheinen die Profilbilder derer, die diese Antwort schon gewählt haben
+                val who = others.filter { (p, l) -> p != ctx.myId && l.getOrNull(index) == orig }.keys.toList()
+                AnimatedVisibility(revealed && who.isNotEmpty(), enter = fadeIn() + scaleIn()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy((-6).dp), modifier = Modifier.padding(start = 6.dp)) {
+                        who.take(5).forEach { PlayerAvatar(ctx, it, 28.dp) }
+                    }
+                }
+                if (revealed && isRight) Text("✓", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
             }
         }
     }
+    // Wer hatte keine Zeit mehr?
+    val late = others.filter { (p, l) -> p != ctx.myId && l.getOrNull(index) == -1 }.keys
+    if (revealed && late.isNotEmpty()) Text("⏰ Keine Antwort: " + late.joinToString { ctx.name(it) }, style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
     AnimatedVisibility(revealed, enter = fadeIn() + slideInVertically { it / 2 }) {
         val last = points.lastOrNull() ?: 0
         Text(if (timedOut) "⏰ Zeit um!" else if (last > 0) "Richtig! +$last" else "Leider falsch", style = MaterialTheme.typography.titleLarge,

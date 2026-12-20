@@ -1,3 +1,35 @@
+# Update: Version 0.16.4
+
+Datum: 20. Dezember 2026 · Nachrichten auf dem Gerät, Essensplan, Galerie, Quiz-Profilbilder, Knöpfe ohne Querscrollen
+
+## Deutsch
+
+### Neu
+- Familien-Quiz: Nach der eigenen Antwort zeigen Profilbilder, wer welche Antwort gewählt hat.
+- Chat-Bilder, Sprachnachrichten und Dateien werden dauerhaft auf dem Gerät gespeichert; die Benachrichtigungsliste ebenso.
+
+### Geändert
+- Essensplan: heutiger Tag ganz oben, vergangene Tage der Woche am Ende.
+- Knopf- und Auswahlreihen in der ganzen App brechen um, statt seitlich über den Bildschirm zu scrollen.
+- „So sammelst du XP“: Eintrag zur Familieninsel entfernt; App-Suche mit Mühle und Dame.
+
+### Behoben
+- Galerie: Anzahl der Einträge unten links abgeschnitten.
+- Foto-Ansicht: Bildunterschrift und Kommentare lagen unter der Navigationsleiste bzw. hinter der Tastatur.
+
+### Getestet
+- Automatische Tests bestanden (neu: Quiz-Auswahl je Runde). Nicht auf Geräten ausprobiert.
+
+## English
+
+Version 0.16.4 (20 December 2026): family quiz shows the avatars of players on the answers they chose; chat images, voice messages, files and the notification list are kept on the device; meal plan starts with today; button rows wrap instead of scrolling sideways; gallery count and photo comments are no longer cut off.
+
+## Français
+
+Version 0.16.4 (20 décembre 2026) : le quiz familial affiche les photos de profil des joueurs sur les réponses choisies ; les images, messages vocaux et fichiers du chat ainsi que la liste des notifications sont conservés sur l’appareil ; le planning des repas commence par aujourd’hui ; les rangées de boutons passent à la ligne au lieu de défiler ; le nombre d’éléments de la galerie et les commentaires des photos ne sont plus coupés.
+
+---
+
 # Update: Version 0.16.3
 
 Datum: 19. Dezember 2026 · Mühle und Dame, Videos im Bilderrahmen, Sicherung ohne Medien

@@ -225,7 +225,7 @@ fun MapScreen(vm: FamilyViewModel, nav: NavHostController, focusMemberId: String
                         }
                     }
                 }
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     AssistChip(onClick = { nav.navigate("zones") }, label = { Text("Zonen") }, leadingIcon = { Icon(Icons.Default.Shield, null) },
                         colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface))
                     AssistChip(onClick = { nav.navigate("history/${selected ?: vm.myId}") }, label = { Text("Verlauf") }, leadingIcon = { Icon(Icons.Default.Timeline, null) },
@@ -336,7 +336,7 @@ private fun MemberLocationCard(vm: FamilyViewModel, nav: NavHostController, loc:
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
             if (vm.isParent || loc.memberId == vm.myId) OutlinedButton(onClick = { nav.navigate("history/${loc.memberId}") }) { Text("Verlauf") }
             if (loc.memberId != vm.myId) {
                 OutlinedButton(onClick = { vm.openDirectChat(loc.memberId) { nav.navigate("chat/$it") } }) { Text("Chat") }

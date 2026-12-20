@@ -232,7 +232,7 @@ fun TimetableEditScreen(nav: NavHostController, memberId: String, vm: ModulesVie
             }
             if (t.abWeeks) {
                 Text("Diese Woche ist eine ${Timetables.weekType(t, LocalDate.now())}-Woche.", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
                         val thisMonday = Meals.mondayOf(LocalDate.now())
                         t = t.copy(weekAStart = (if (Timetables.weekType(t, LocalDate.now()) == "A") thisMonday.plusWeeks(1) else thisMonday).toString())
@@ -308,7 +308,7 @@ private fun LessonDialog(existing: Lesson?, onDismiss: () -> Unit, onSave: (Less
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(subject, { subject = it.take(40) }, label = { Text("Fach") }, singleLine = true)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     commonSubjects.forEach { s -> SuggestionChip(onClick = { subject = s }, label = { Text(s) }) }
                 }
                 OutlinedTextField(room, { room = it.take(20) }, label = { Text("Raum (optional)") }, singleLine = true)
@@ -528,7 +528,7 @@ private fun GoalDialog(wishes: List<Item<WishData>>, onDismiss: () -> Unit, onSa
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (wishes.isNotEmpty()) {
                     Text("Vom Wunschzettel:", style = MaterialTheme.typography.labelMedium)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         wishes.forEach { w ->
                             FilterChip(selected = wishId == w.id, onClick = {
                                 wishId = w.id; title = w.data.title

@@ -87,7 +87,7 @@ fun WeatherScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
             contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilterChip(placeId == null, { placeId = null; data = null }, label = { Text("🏠 Zuhause") })
                     places.forEach { p -> FilterChip(placeId == p.id, { placeId = p.id; data = null }, label = { Text("📍 " + p.data.name) }) }
                 }

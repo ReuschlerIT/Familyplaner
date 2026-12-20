@@ -116,7 +116,8 @@ object AppSearch {
                 add(SearchEntry("Vier in einer Reihe", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "vier gewinnt connect four steine"))
                 add(SearchEntry("Familien-Quiz", "Familienspiele", Icons.Default.Quiz, 0xFF0EA5E9, "games", "quiz fragen wissen"))
                 add(SearchEntry("Strichmännchen", "Familienspiele", Icons.Default.Draw, 0xFF0EA5E9, "games", "galgenmännchen wort raten buchstaben"))
-                add(SearchEntry("Familieninsel", "Familienspiele", Icons.Default.Landscape, 0xFF0EA5E9, "games", "insel bauen bauernhof"))
+                add(SearchEntry("Mühle", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "mühle muehle neun steine brettspiel"))
+                add(SearchEntry("Dame", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "dame checkers brettspiel springen"))
             }
             if (vm.canSee(Module.MEALS)) add(SearchEntry("Essenswünsche", "Was die Kinder gern essen möchten", Icons.Default.Restaurant, 0xFFC2410C, "meals/wishes", "wunsch essen kinder lieblingsessen"))
             if (vm.canSee(Module.WEATHER)) add(SearchEntry("Wetter-Orte", "Urlaubsorte und weitere Orte fürs Wetter", Icons.Default.Place, 0xFFEAB308, "weather-places", "ort orte urlaubsort wetter stadt"))
@@ -346,7 +347,7 @@ fun AppSearchScreen(vm: FamilyViewModel, nav: NavHostController) {
                     val groups = content.groupBy { AppSearch.kindOf(it.type).label }
                     item {
                         SearchHeader("Inhalte", content.size)
-                        if (groups.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (groups.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             FilterChip(kindFilter == null, { kindFilter = null }, label = { Text("Alle") })
                             groups.forEach { (label, list) -> FilterChip(kindFilter == label, { kindFilter = if (kindFilter == label) null else label }, label = { Text("$label (${list.size})") }) }
                         }

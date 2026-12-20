@@ -75,14 +75,14 @@ fun DiscoverTab(vm: ModulesViewModel, nav: NavHostController) {
                     trailingIcon = { if (text.isNotEmpty()) IconButton(onClick = { text = "" }) { Icon(Icons.Default.Close, "Leeren") } },
                     singleLine = true, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth(),
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilterChip(source == "all", { source = "all" }, label = { Text("Alle Seiten", maxLines = 1) })
                     RecipeSources.all.forEach { (key, name) ->
                         FilterChip(source == key, { source = key }, label = { Text(name, maxLines = 1) },
                             leadingIcon = { Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(SOURCE_COLORS[key] ?: Color.Gray)) })
                     }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     QUICK_FILTERS.forEach { (emoji, label) ->
                         val on = filter == label
                         Surface(

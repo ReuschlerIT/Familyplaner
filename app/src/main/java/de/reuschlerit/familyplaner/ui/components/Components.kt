@@ -62,8 +62,13 @@ fun MemberAvatar(member: MemberDto?, size: Dp = 40.dp, modifier: Modifier = Modi
 
 /** Bild vom Server (z. B. im Chat oder auf der Pinnwand). */
 @Composable
-fun ServerImage(mediaId: String, thumb: Boolean, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+fun ServerImage(mediaId: String, thumb: Boolean, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, keep: Boolean = false) {
     val url = LocalMediaUrl.current(mediaId, thumb)
+    if (keep) {
+        // 0.16.4: Chat-Bilder dauerhaft speichern
+        val app = androidx.compose.ui.platform.LocalContext.current.applicationContext as? de.reuschlerit.familyplaner.FamilyplanerApp
+        if (app != null) { AsyncImage(model = url, contentDescription = null, imageLoader = app.chatImageLoader, contentScale = contentScale, modifier = modifier); return }
+    }
     AsyncImage(model = url, contentDescription = null, contentScale = contentScale, modifier = modifier)
 }
 

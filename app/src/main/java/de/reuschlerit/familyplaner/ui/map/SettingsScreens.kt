@@ -130,7 +130,7 @@ fun LocationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, mapVm: M
                         Switch(mine.visibleOnInfoscreen, { mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(visibleOnInfoscreen = it)) { e -> message = e } })
                     }
                     Text("Pausieren", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         AssistChip(onClick = { mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(pausedUntil = System.currentTimeMillis() + 3_600_000)) }, label = { Text("1 Std.") })
                         AssistChip(onClick = {
                             mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(pausedUntil = LocalDate.now().plusDays(1).atTime(7, 0).toMillis()))
@@ -309,7 +309,7 @@ fun NotificationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, memb
             item {
                 FpCard {
                     Text("Alle pausieren (außer SOS)", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         AssistChip(enabled = !locked, onClick = { save(p.copy(pausedUntil = System.currentTimeMillis() + 3_600_000)) }, label = { Text("1 Std.") })
                         AssistChip(enabled = !locked, onClick = { save(p.copy(pausedUntil = LocalDate.now().plusDays(1).atTime(7, 0).toMillis())) }, label = { Text("bis morgen") })
                         if ((p.pausedUntil ?: 0) > System.currentTimeMillis()) AssistChip(enabled = !locked, onClick = { save(p.copy(pausedUntil = null)) }, label = { Text("Fortsetzen") })
@@ -427,11 +427,12 @@ private fun iconFor(kind: NotificationKind): ImageVector = when (kind) {
 
 @Composable
 fun NotificationCenterScreen(vm: FamilyViewModel, nav: NavHostController, mapVm: MapViewModel = hiltViewModel()) {
-    var list by remember { mutableStateOf<NotificationList?>(null) }
+    var list by remember { mutableStateOf(mapVm.cachedNotifications()) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
-    LaunchedEffect(reload) { mapVm.notifications().onSuccess { list = it; error = null }.onFailure { error = it.message } }
+    // 0.16.4: gespeicherte Liste sofort zeigen; Fehler nur, wenn auch nichts gespeichert ist
+    LaunchedEffect(reload) { mapVm.notifications().onSuccess { list = it; error = null }.onFailure { if (list == null) error = it.message } }
 
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },

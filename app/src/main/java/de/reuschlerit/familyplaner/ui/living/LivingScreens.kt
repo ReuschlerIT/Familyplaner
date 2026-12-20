@@ -160,7 +160,7 @@ fun PantryScreen(nav: NavHostController, vm: LivingViewModel = hiltViewModel()) 
         val soon = Pantry.expiring(shown.map { it.data }, today, 3).toSet()
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (places.size > 1) item {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FilterChip(placeFilter == null, { placeFilter = null }, label = { Text("Alles") })
                     places.forEach { p -> FilterChip(placeFilter == p, { placeFilter = p }, label = { Text(p) }) }
                 }
@@ -425,7 +425,7 @@ private fun LineDialog(l: TransitLine, isNew: Boolean, onDelete: (() -> Unit)?, 
                     OutlinedTextField(line, { line = it.take(12) }, label = { Text("Linie") }, singleLine = true, modifier = Modifier.width(100.dp))
                     OutlinedTextField(direction, { direction = it.take(60) }, label = { Text("Richtung") }, singleLine = true)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("🚌", "🚆", "🚊", "🚇", "⛴️").forEach { e -> FilterChip(emoji == e, { emoji = e }, label = { Text(e) }) }
                 }
                 Text("Abfahrtszeiten (z. B. 6:05 6:25 6:45). Am einfachsten den Aushang abfotografieren – je Spalte (Mo–Fr, Samstag, Sonntag) ein Foto.",
@@ -434,7 +434,7 @@ private fun LineDialog(l: TransitLine, isNew: Boolean, onDelete: (() -> Unit)?, 
                 DayType.entries.forEach { t ->
                     OutlinedTextField(texts[t].orEmpty(), { texts[t] = it }, label = { Text(t.label) }, minLines = 2, maxLines = 5,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         AssistChip(onClick = { ocrFor = t; takePhoto.launch(camUri) }, label = { Text("📷 Aushang") })
                         AssistChip(onClick = { ocrFor = t; pick.launch("image/*") }, label = { Text("🖼️ Aus Galerie") })
                         if (t != DayType.WEEKDAY) AssistChip(onClick = { texts[t] = texts[DayType.WEEKDAY].orEmpty() }, label = { Text("wie Mo–Fr") })
@@ -581,7 +581,7 @@ private fun DayPlanDialog(vm: LivingViewModel, p: DayPlanData, isNew: Boolean, o
                     OutlinedTextField(title, { title = it.take(40) }, label = { Text("Name (z. B. Morgens)") }, singleLine = true)
                 }
                 Text("An welchen Tagen?", style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEachIndexed { i, d ->
                         FilterChip((i + 1) in days, { days = if ((i + 1) in days) days - (i + 1) else days + (i + 1) }, label = { Text(d) })
                     }

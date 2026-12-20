@@ -200,14 +200,14 @@ private fun SubscriptionDialog(vm: ExtrasViewModel, d: SubscriptionData?, onDism
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name, z. B. Musikschule") }, singleLine = true)
                 OutlinedTextField(provider, { provider = it.take(80) }, label = { Text("Anbieter (optional)") }, singleLine = true)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Subscriptions.CATEGORIES.forEach { (c, e) -> FilterChip(category == c, { category = c }, label = { Text("$e $c") }) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(cost, { cost = it.take(10) }, label = { Text("Betrag €") }, singleLine = true, modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     BillingInterval.entries.forEach { i -> FilterChip(interval == i, { interval = i }, label = { Text(i.label) }) }
                 }
                 DateButton(start, "Beginn") { start = it }
@@ -225,7 +225,7 @@ private fun SubscriptionDialog(vm: ExtrasViewModel, d: SubscriptionData?, onDism
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Schon gekündigt", Modifier.weight(1f)); Switch(cancelled, { cancelled = it }) }
                 if (cancelled) DateButton(cancelledTo, "Gekündigt zum") { cancelledTo = it }
                 Text("Für wen?", style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     vm.people.forEach { m -> FilterChip(m.id in who, { who = if (m.id in who) who - m.id else who + m.id }, label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 20.dp) }) }
                 }
                 OutlinedTextField(customer, { customer = it.take(80) }, label = { Text("Kunden-/Vertragsnummer") }, singleLine = true)
@@ -441,14 +441,14 @@ private fun MemoryDialog(vm: ExtrasViewModel, d: MemoryData?, initialKind: Memor
         title = { Text(if (d == null) "Neues Erinnerungsstück" else kind.label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MemoryKind.entries.forEach { k ->
                         if (k == MemoryKind.LETTER || k == MemoryKind.VOICE) { if (!vm.isParent) return@forEach }
                         FilterChip(kind == k, { kind = k; mediaId = null; if (k == MemoryKind.QUOTE || k == MemoryKind.PHOTO) lock = false }, label = { Text("${k.emoji} ${k.label}") })
                     }
                 }
                 Text(if (kind == MemoryKind.QUOTE) "Wer hat's gesagt?" else "Für wen?", style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     vm.people.forEach { m -> FilterChip(forId == m.id, { forId = m.id; TimeCapsule.eighteenth(m.birthday)?.let { if (d?.unlockOn == null) unlock = it } },
                         label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 20.dp) }) }
                 }
@@ -604,7 +604,7 @@ private fun PollDialog(onDismiss: () -> Unit, onCreate: (FamilyPollData) -> Unit
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Mehrere Antworten erlaubt", Modifier.weight(1f)); Switch(multiple, { multiple = it }) }
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Ergebnis erst nach eigener Stimme", Modifier.weight(1f)); Switch(hide, { hide = it }) }
                 Text("Endet automatisch nach", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(0 to "offen", 1 to "1 Tag", 2 to "2 Tagen", 7 to "1 Woche").forEach { (d, l) -> FilterChip(days == d, { days = d }, label = { Text(l) }) }
                 }
             }
@@ -652,7 +652,7 @@ fun WasteScreen(nav: NavHostController, vm: ExtrasViewModel = hiltViewModel()) {
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (places.size > 1 || vm.isParent) item {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (places.size > 1) FilterChip(selected == null, { selected = null }, label = { Text("Alle") })
                     if (places.size > 1) places.forEach { p -> FilterChip(selected == p.id, { selected = p.id }, label = { Text("🏠 ${p.name}") }) }
                     if (vm.isParent) AssistChip(onClick = { setup = WastePlace(java.util.UUID.randomUUID().toString().take(8), "") },
@@ -742,11 +742,11 @@ private fun WasteSetupDialog(vm: ExtrasViewModel, s: WastePlace, remindHour: Int
                 OutlinedTextField(url, { url = it.trim().take(1000) }, label = { Text("Link zum Abfuhrkalender (iCal/ICS)") }, singleLine = true,
                     placeholder = { Text("https://…/abfuhrkalender.ics") })
                 Text("Wer wohnt hier? (bekommt die Erinnerung; keine Auswahl = alle)", style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     vm.people.forEach { m -> FilterChip(m.id in residents, { residents = if (m.id in residents) residents - m.id else residents + m.id }, label = { Text(m.name) }) }
                 }
                 Text("Erinnerung am Vorabend um (gilt für alle Wohnorte)", style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(16, 17, 18, 19, 20, 21).forEach { h -> FilterChip(hour == h, { hour = h }, label = { Text("$h Uhr") }) }
                 }
                 Text("Wer stellt raus?", style = MaterialTheme.typography.labelLarge)
@@ -755,14 +755,14 @@ private fun WasteSetupDialog(vm: ExtrasViewModel, s: WastePlace, remindHour: Int
                         WasteBin(k, 22.dp)
                         Text(" ${k.label}" + if (k in muted) " (keine Erinnerung)" else "", fontWeight = FontWeight.SemiBold)
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilterChip(responsible[k] == null && k !in muted, { responsible.remove(k); muted = muted - k }, label = { Text(if (rotation.isEmpty()) "niemand" else "reihum") })
                         vm.people.forEach { m -> FilterChip(responsible[k] == m.id, { responsible[k] = m.id; muted = muted - k }, label = { Text(m.name) }) }
                         FilterChip(k in muted, { muted = if (k in muted) muted - k else muted + k }, label = { Text("🔕") })
                     }
                 }
                 Text("Reihum (wöchentlich wechselnd, für alle ohne feste Person)", style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     vm.people.forEach { m -> FilterChip(m.id in rotation, { rotation = if (m.id in rotation) rotation - m.id else rotation + m.id }, label = { Text(m.name) }) }
                 }
                 onDelete?.let { del -> TextButton(onClick = del) { Text("Wohnort entfernen", color = MaterialTheme.colorScheme.error) } }
@@ -886,7 +886,7 @@ private fun SmartEditDialog(d: SmartDeviceData, onDismiss: () -> Unit, onDelete:
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(room, { room = it.take(40) }, label = { Text("Raum") }, singleLine = true)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("🔌", "💡", "📺", "🎄", "☕", "🌀", "🪟", "🌡️", "🔊", "🎮").forEach { e ->
                         Box(Modifier.size(36.dp).clip(CircleShape).background(if (e == emoji) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).clickable { emoji = e },
                             contentAlignment = Alignment.Center) { Text(e, fontSize = 20.sp) }

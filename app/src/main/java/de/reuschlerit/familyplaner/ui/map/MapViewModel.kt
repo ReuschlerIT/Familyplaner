@@ -149,7 +149,19 @@ class MapViewModel @Inject constructor(
     suspend fun savePrefs(memberId: String, prefs: NotificationPrefs): Result<NotificationPrefs> =
         runCatching { api.setNotificationPrefs(memberId, prefs) }.onSuccess { if (memberId == myId) sync.refreshNotificationPrefs() }
 
-    suspend fun notifications(): Result<NotificationList> = runCatching { api.notifications() }.onSuccess { sync.setUnread(it.unread) }
+    /** 0.16.4: Liste auf dem Gerät speichern – beim Öffnen sofort da (auch offline), danach vom Server aufgefrischt. */
+    private val notifFile get() = java.io.File(context.filesDir, "notifications.json")
+
+    fun cachedNotifications(): NotificationList? = runCatching {
+        de.reuschlerit.familyplaner.shared.FamilyJson.decodeFromString(NotificationList.serializer(), notifFile.readText())
+    }.getOrNull()
+
+    suspend fun notifications(): Result<NotificationList> = runCatching { api.notifications() }.onSuccess { list ->
+        sync.setUnread(list.unread)
+        runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            notifFile.writeText(de.reuschlerit.familyplaner.shared.FamilyJson.encodeToString(NotificationList.serializer(), list))
+        } }
+    }
 
     fun markAllRead(onDone: () -> Unit) = viewModelScope.launch {
         runCatching { api.markNotificationsRead(MarkReadRequest(all = true)) }

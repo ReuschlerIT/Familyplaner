@@ -459,7 +459,7 @@ fun ChatScreen(vm: FamilyViewModel, nav: NavHostController, chatId: String) {
     fullImage?.let { id ->
         Dialog(onDismissRequest = { fullImage = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black).clickable { fullImage = null }, contentAlignment = Alignment.Center) {
-                ServerImage(id, thumb = false, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                ServerImage(id, thumb = false, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit, keep = true)
                 Box(Modifier.align(Alignment.BottomCenter).padding(24.dp)) { de.reuschlerit.familyplaner.ui.phase3.AddToAlbumButton(id) }
             }
         }
@@ -553,7 +553,7 @@ private fun MessageBubble(
                     m.deletedForAll -> Text("🚫 Diese Nachricht wurde gelöscht", fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     m.poll != null -> PollView(vm, item)
                     m.mediaKind == MediaKind.IMAGE && m.mediaId != null -> {
-                        ServerImage(m.mediaId!!, thumb = true, modifier = Modifier.size(220.dp).clip(RoundedCornerShape(8.dp)).clickable { onImage(m.mediaId!!) })
+                        ServerImage(m.mediaId!!, thumb = true, modifier = Modifier.size(220.dp).clip(RoundedCornerShape(8.dp)).clickable { onImage(m.mediaId!!) }, keep = true)
                         if (m.text.isNotBlank()) Text(m.text, Modifier.padding(top = 4.dp))
                     }
                     m.mediaKind == MediaKind.AUDIO && m.mediaId != null -> VoicePlayer(vm, m.mediaId!!, m.durationMs, MaterialTheme.colorScheme.primary)

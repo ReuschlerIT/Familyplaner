@@ -2,6 +2,8 @@
 <!-- Dateien aus dem Chat, die mit anderen Apps geöffnet werden (nur Cache) -->
 <paths>
     <cache-path name="files" path="files/" />
+    <!-- 0.16.4: Chat-Dateien dauerhaft auf dem Gerät -->
+    <files-path name="chatfiles" path="chat/files/" />
     <!-- Heruntergeladenes App-Update -->
     <cache-path name="updates" path="updates/" />
     <!-- Fotos für den Zettel- und Kassenbon-Scanner -->

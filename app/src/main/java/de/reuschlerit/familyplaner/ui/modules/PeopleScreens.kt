@@ -64,7 +64,7 @@ fun WishlistScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel(
         if (canAdd) FloatingActionButton(onClick = { creating = true }) { Icon(Icons.Default.Add, "Wunsch hinzufügen") }
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 members.forEach { m ->
                     FilterChip(selected = m.id == target, onClick = { forId = m.id }, label = { Text(if (m.id == vm.myId) "Meine Wünsche" else m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) })
                 }
@@ -228,7 +228,7 @@ fun BirthdaysScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel
                             color = if (days <= 7) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (e.id != vm.myId && canWrite) AssistChip(onClick = { ideasFor = e }, label = { Text("💡 Geschenkideen" + if (openIdeas > 0) " ($openIdeas)" else "") })
                         if (days <= 1 && e.member != null && e.member.id != vm.myId && vm.canSee(Module.CHAT)) AssistChip(
                             onClick = { vm.openChatWith(e.member.id) { chat -> nav.navigate("chat/$chat") } },
@@ -470,12 +470,12 @@ private fun RideDialog(vm: ModulesViewModel, item: Item<RideData>?, weeklyDefaul
                     Text(p.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().clickable { lat = p.lat; lon = p.lon; places = emptyList() }.padding(6.dp))
                 }
                 Text("Wer fährt mit?", style = MaterialTheme.typography.labelMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     members.filter { it.role == Role.CHILD }.forEach { m ->
                         FilterChip(selected = m.id in kids, onClick = { kids = if (m.id in kids) kids - m.id else kids + m.id }, label = { Text(m.name) })
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     RideDirection.entries.forEach { dir -> FilterChip(selected = direction == dir, onClick = { direction = dir }, label = { Text(dir.label, fontSize = 12.sp) }) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Jede Woche", Modifier.weight(1f)); Switch(weekly, { weekly = it }) }
@@ -494,7 +494,7 @@ private fun RideDialog(vm: ModulesViewModel, item: Item<RideData>?, weeklyDefaul
                 }
                 if (canPickDriver) {
                     Text("Fahrer/in", style = MaterialTheme.typography.labelMedium)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilterChip(selected = driver == null, onClick = { driver = null }, label = { Text("offen") })
                         members.filter { it.role != Role.CHILD }.forEach { m -> FilterChip(selected = driver == m.id, onClick = { driver = m.id }, label = { Text(m.name) }) }
                     }

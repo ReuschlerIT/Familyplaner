@@ -65,7 +65,13 @@ fun formatDuration(ms: Long): String {
 @Composable
 fun VoicePlayer(vm: FamilyViewModel, mediaId: String, durationMs: Long?, tint: androidx.compose.ui.graphics.Color) {
     val context = LocalContext.current
-    val file = remember(mediaId) { File(context.cacheDir, "audio/$mediaId.m4a") }
+    // 0.16.4: dauerhaft auf dem Gerät (früher im Zwischenspeicher, den Android leeren darf)
+    val file = remember(mediaId) {
+        File(context.filesDir, "chat/audio/$mediaId.m4a").also { f ->
+            val old = File(context.cacheDir, "audio/$mediaId.m4a")
+            if (!f.exists() && old.exists()) { f.parentFile?.mkdirs(); old.renameTo(f) }
+        }
+    }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var playing by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -129,7 +135,7 @@ fun VoicePlayer(vm: FamilyViewModel, mediaId: String, durationMs: Long?, tint: a
 
 /** Datei (z. B. PDF) laden und mit einer passenden App öffnen. */
 fun openMediaFile(context: Context, vm: FamilyViewModel, mediaId: String, name: String?, onError: (String) -> Unit) {
-    val dir = File(context.cacheDir, "files").apply { mkdirs() }
+    val dir = File(context.filesDir, "chat/files").apply { mkdirs() }   // 0.16.4: dauerhaft
     val file = File(dir, (name ?: mediaId).replace(Regex("[^\\w.\\-]"), "_"))
     fun open() {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)

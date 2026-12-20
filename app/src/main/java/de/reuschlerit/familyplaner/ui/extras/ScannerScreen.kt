@@ -160,7 +160,7 @@ private fun EventResult(vm: ExtrasViewModel, text: String, photo: Uri, onDone: (
         }
         OutlinedTextField(location, { location = it.take(200) }, label = { Text("Ort") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Text("Für wen?", style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             vm.people.forEach { m -> FilterChip(m.id in who, { who = if (m.id in who) who - m.id else who + m.id }, label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 20.dp) }) }
         }
         OutlinedTextField(notes, { notes = it.take(4000) }, label = { Text("Erkannter Text / Notizen") }, minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth())
@@ -207,7 +207,7 @@ private fun ReceiptResult(vm: ExtrasViewModel, text: String, photo: Uri, onDone:
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
         DateButton(date, "Datum") { date = it }
         OutlinedTextField(shop, { shop = it.take(80) }, label = { Text("Geschäft / Text") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Household.EXPENSE_CATEGORIES.forEach { (c, e) -> FilterChip(category == c, { category = c }, label = { Text("$e $c") }) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) { Text("Foto als Beleg speichern", Modifier.weight(1f)); Switch(keepPhoto, { keepPhoto = it }) }

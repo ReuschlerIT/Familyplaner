@@ -398,7 +398,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle und Dame: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.3
+### 4.3 Neu in Version 0.8.0 bis 0.16.4
+
+**Nachrichten auf dem Gerät, Essensplan, Galerie, Quiz-Profilbilder, Knöpfe (0.16.4)**
+
+- **Chat-Bilder, Sprachnachrichten und Dateien** bleiben dauerhaft auf dem Handy, sobald sie einmal geladen sind (eigener Speicher, bis 1 GB für Bilder). Sie werden nicht mehr neu vom Server geholt, auch nicht, wenn Android den Zwischenspeicher leert oder viele Galerie-Fotos angesehen werden. Chat-Texte lagen schon immer auf dem Gerät. Beim Abmelden wird alles gelöscht.
+- **Benachrichtigungen** (Glocke): Die Liste wird auf dem Gerät gespeichert und erscheint beim Öffnen sofort, auch offline; danach wird sie vom Server aufgefrischt.
+- **Essensplan:** In der laufenden Woche steht **heute ganz oben**, dann die folgenden Tage. Vergangene Tage der Woche rutschen blass ans Ende („vorbei“).
+- **Galerie:** Die Anzahl unter einem Album („280 Einträge“) wird nicht mehr von der runden Ecke abgeschnitten.
+- **Foto öffnen:** Bildunterschrift, Reaktionen und Kommentare liegen nicht mehr unter der Navigationsleiste und werden von der Tastatur nicht verdeckt.
+- **Familien-Quiz:** Sobald du geantwortet hast, siehst du an jeder Antwort die **Profilbilder** der Mitspielenden, die diese Antwort vorher gewählt haben. Wer keine Zeit mehr hatte, steht darunter.
+- **Knöpfe überall sichtbar:** Reihen mit Knöpfen und Auswahlfeldern scrollen nicht mehr seitlich über den Bildschirmrand hinaus, sondern brechen in die nächste Zeile um (z. B. *Geräte → Gerät*, *Fahrplan → Linie hinzufügen*, Kategorien, Filter).
+- Unter *Level & Sticker → So sammelst du XP* steht die Familieninsel nicht mehr; die App-Suche findet stattdessen Mühle und Dame.
 
 **Mühle und Dame, Videos im Bilderrahmen, Sicherung ohne Medien (0.16.3)**
 
@@ -1208,6 +1219,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.4)
+
+- Quiz-Profilbilder erscheinen nur für Mitspielende mit 0.16.4; wer mit einer älteren App gespielt hat, wird an den Antworten nicht angezeigt. In einer schon laufenden Runde gilt das ab der nächsten Runde.
+- Chat-Medien, die vor 0.16.4 im Zwischenspeicher lagen, werden einmal neu geladen (Sprachnachrichten werden übernommen).
+- Die gespeicherten Chat-Bilder brauchen Platz auf dem Handy (höchstens 1 GB, die ältesten werden dann ersetzt).
 
 ### Bekannte Einschränkungen (Version 0.16.3)
 

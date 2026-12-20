@@ -66,7 +66,7 @@ fun TimeButton(time: LocalTime, modifier: Modifier = Modifier, onPick: (LocalTim
 
 @Composable
 private fun MemberChips(members: List<MemberDto>, selected: Set<String>, single: Boolean = false, onChange: (Set<String>) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         members.forEach { m ->
             FilterChip(selected = m.id in selected, onClick = {
                 onChange(if (single) setOf(m.id) else if (m.id in selected) selected - m.id else selected + m.id)
@@ -328,7 +328,7 @@ private fun PackTab(vm: Phase3ViewModel, trip: Item<TripData>, items: List<Item<
     }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 travellers.forEach { m ->
                     val list = items.filter { it.data.memberId == m.id }
                     FilterChip(person == m.id, { person = m.id }, label = { Text("${m.name} ${list.count { it.data.packed }}/${list.size}") }, leadingIcon = { MemberAvatar(m, 20.dp) })
@@ -344,7 +344,7 @@ private fun PackTab(vm: Phase3ViewModel, trip: Item<TripData>, items: List<Item<
         }
         if (mine.isEmpty() && canEdit) item {
             Text("Vorschläge:", style = MaterialTheme.typography.labelMedium)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Packing.suggestions(isChild, summer).forEach { (s, e) -> AssistChip(onClick = { add(s, e) }, label = { Text("$e $s") }) }
             }
             TextButton(onClick = { Packing.suggestions(isChild, summer).forEach { (s, e) -> add(s, e) } }) { Text("Alle Vorschläge übernehmen") }
@@ -659,7 +659,7 @@ private fun AppointmentDialog(vm: Phase3ViewModel, members: List<MemberDto>, d: 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MemberChips(allowed, setOfNotNull(memberId), single = true) { memberId = it.firstOrNull() }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     AppointmentKind.entries.forEach { k -> FilterChip(kind == k, { kind = k }, label = { Text("${k.emoji} ${k.label}") }) }
                 }
                 OutlinedTextField(title, { title = it.take(100) }, label = { Text("Titel (z. B. U9, Tetanus-Impfung)") }, singleLine = true)
@@ -736,7 +736,7 @@ private fun CountdownDialog(d: CountdownData?, onDismiss: () -> Unit, onDelete: 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(title, { title = it.take(60) }, label = { Text("Worauf freut ihr euch?") }, singleLine = true)
                 DateButton(date) { date = it }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     countdownEmojis.forEach { e ->
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(if (e == emoji) MaterialTheme.colorScheme.primaryContainer else Color.Transparent).clickable { emoji = e },
                             contentAlignment = Alignment.Center) { Text(e, fontSize = 22.sp) }

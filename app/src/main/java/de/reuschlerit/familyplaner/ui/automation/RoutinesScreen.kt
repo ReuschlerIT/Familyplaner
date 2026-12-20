@@ -165,7 +165,7 @@ private fun RoutineDialog(
                         FilterChip(selected = d in days, onClick = { days = if (d in days) days - d else days + d }, label = { Text(n) })
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     AssistChip(onClick = { days = (1..5).toSet() }, label = { Text("Mo–Fr") })
                     AssistChip(onClick = { days = (1..7).toSet() }, label = { Text("Täglich") })
                     AssistChip(onClick = { days = setOf(7, 1, 2, 3, 4) }, label = { Text("So–Do") })

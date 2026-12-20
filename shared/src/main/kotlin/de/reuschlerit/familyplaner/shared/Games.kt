@@ -156,6 +156,8 @@ data class QuizState(
     val used: List<Int> = emptyList(),
     /** Punkte je Frage der letzten Antworten, je Spieler (für die Anzeige „wer hatte was richtig“). */
     val results: Map<String, List<Int>> = emptyMap(),
+    /** 0.16.4: gewählte Antwort je Frage (Index in QuizQuestion.a, -1 = Zeit um), je Spieler – zeigt Profilbilder an den Antworten. */
+    val picks: Map<String, List<Int>> = emptyMap(),
 )
 
 object Quiz {
@@ -218,7 +220,8 @@ object Quiz {
      * Der Spieler am Zug hat die Fragen der Runde beantwortet ([pointsPerQuestion]).
      * Wählt er als Erster der Runde eine Kategorie, übergibt er [category] und [questions].
      */
-    fun submit(g: GameData, member: String, category: String?, questions: List<QuizQuestion>?, pointsPerQuestion: List<Int>, memberName: String): GameData {
+    fun submit(g: GameData, member: String, category: String?, questions: List<QuizQuestion>?, pointsPerQuestion: List<Int>, memberName: String,
+               picks: List<Int> = emptyList()): GameData {
         val st = g.quiz ?: QuizState()
         val qs = st.questions.ifEmpty { questions.orEmpty() }
         val total = pointsPerQuestion.sum()
@@ -229,6 +232,7 @@ object Quiz {
             questions = if (lastOfRound) emptyList() else qs,
             used = (st.used + qs.map { it.id }.filter { it >= 0 }).distinct().takeLast(400),
             results = (if (g.turn == starter(g.round, g.players.size)) emptyMap() else st.results) + (member to pointsPerQuestion),
+            picks = (if (g.turn == starter(g.round, g.players.size)) emptyMap() else st.picks) + (member to picks.take(qs.size)),
         )
         val scored = Games.addScore(g, member, total)
         return Games.advance(scored.copy(quiz = newState, moves = g.moves + 1, lastBy = member,

@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -186,11 +187,15 @@ private fun WeekPlan(vm: ModulesViewModel, nav: NavHostController) {
                 }
             }
         }
-        items((0..6).map { start.plusDays(it.toLong()) }, key = { it.toString() }) { day ->
+        // 0.16.4: In der laufenden Woche steht heute ganz oben, danach die restlichen Tage; vergangene Tage kommen ans Ende
+        val week = (0..6).map { start.plusDays(it.toLong()) }
+        val ordered = if (today in week) week.filter { !it.isBefore(today) } + week.filter { it.isBefore(today) } else week
+        items(ordered, key = { it.toString() }) { day ->
             val dayMeals = meals.filter { it.data.date == day.toString() }
-            FpCard {
+            val past = today in week && day.isBefore(today)
+            FpCard(Modifier.alpha(if (past) 0.6f else 1f)) {
                 Text(
-                    day.format(DateTimeFormatter.ofPattern("EEEE, d. MMM", DE)) + if (day == today) " · heute" else "",
+                    day.format(DateTimeFormatter.ofPattern("EEEE, d. MMM", DE)) + when { day == today -> " · heute"; past -> " · vorbei"; else -> "" },
                     fontWeight = FontWeight.SemiBold, color = if (day == today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -562,7 +567,7 @@ fun PlanPicker(onDismiss: () -> Unit, onPick: (LocalDate, MealSlot) -> Unit) {
                         FilterChip(selected = d == day, onClick = { day = d }, label = { Text(d.format(DateTimeFormatter.ofPattern("EE d.M.", DE))) })
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MealSlot.entries.forEach { s -> FilterChip(selected = s == slot, onClick = { slot = s }, label = { Text(s.label) }) }
                 }
             }

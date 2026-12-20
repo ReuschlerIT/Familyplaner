@@ -219,7 +219,7 @@ private fun BarChart(values: List<Pair<Long, Long>>, labels: List<String>, modif
 
 @Composable
 private fun CategoryChips(income: Boolean, selected: String, onSelect: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         (if (income) Household.INCOME_CATEGORIES else Household.EXPENSE_CATEGORIES).forEach { (c, e) ->
             FilterChip(selected = selected == c, onClick = { onSelect(c) }, label = { Text("$e $c") })
         }
@@ -342,7 +342,7 @@ private fun StandingDialog(item: Item<StandingOrderData>?, onDismiss: () -> Unit
                 OutlinedTextField(text, { text = it.take(100) }, label = { Text("Bezeichnung (z. B. Miete)") }, singleLine = true)
                 OutlinedTextField(amount, { amount = it.take(12) }, label = { Text("Betrag in €") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 CategoryChips(income, category) { category = it }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     StandingInterval.entries.forEach { i -> FilterChip(selected = interval == i, onClick = { interval = i }, label = { Text(i.label, fontSize = 12.sp) }) }
                 }
                 Text("Erster Termin", style = MaterialTheme.typography.labelMedium)
@@ -596,7 +596,7 @@ private fun CodeDialog(vm: Phase3ViewModel, initial: CodeData?, onDismiss: () ->
         title = { Text(if (initial == null) "Neuer Eintrag" else "Bearbeiten") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     CodeKind.entries.filter { it != CodeKind.TICKET }.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text("${k.emoji} ${k.label}") }) }
                 }
                 OutlinedTextField(title, { title = it.take(80) }, label = { Text(when (kind) { CodeKind.CARD -> "Name (z. B. dm Payback)"; CodeKind.WIFI -> "Name (z. B. WLAN Zuhause)"; else -> "Titel (z. B. Alarmanlage)" }) }, singleLine = true)
@@ -606,7 +606,7 @@ private fun CodeDialog(vm: Phase3ViewModel, initial: CodeData?, onDismiss: () ->
                             scan.launch(ScanOptions().setPrompt("Barcode der Karte scannen").setBeepEnabled(false).setOrientationLocked(false))
                         }) { Icon(Icons.Default.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); Text("Karte scannen") }
                         OutlinedTextField(value, { value = it.take(500) }, label = { Text("Kartennummer") }, singleLine = true)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf(CodeFormat.TEXT, CodeFormat.EAN_13, CodeFormat.CODE_128, CodeFormat.QR_CODE, CodeFormat.CODE_39, CodeFormat.EAN_8, CodeFormat.PDF_417).forEach { f ->
                                 FilterChip(selected = format == f, onClick = { format = f }, label = { Text(if (f == CodeFormat.TEXT) "nur Nummer" else f.name.replace('_', '-'), fontSize = 11.sp) })
                             }
@@ -635,7 +635,7 @@ private fun CodeDialog(vm: Phase3ViewModel, initial: CodeData?, onDismiss: () ->
                 }
                 Text("Wer darf das sehen?", style = MaterialTheme.typography.labelLarge)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Alle in der Familie (mit Recht)", Modifier.weight(1f)); Switch(shareAll, { shareAll = it }) }
-                if (!shareAll) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!shareAll) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     members.filter { it.id != vm.myId }.forEach { m ->
                         FilterChip(selected = m.id in shared, onClick = { shared = if (m.id in shared) shared - m.id else shared + m.id }, label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 20.dp) })
                     }

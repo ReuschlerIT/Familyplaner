@@ -57,13 +57,14 @@ fun GalleryScreen(nav: NavHostController, vm: Phase3ViewModel = hiltViewModel())
             items(albums.sortedByDescending { it.updatedAt }, key = { it.id }) { a ->
                 val inAlbum = photos.filter { it.data.albumId == a.id }
                 val cover = a.data.coverMediaId ?: inAlbum.maxByOrNull { it.data.takenAt ?: 0 }?.data?.mediaId
-                Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { nav.navigate("gallery/${a.id}") }) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                // 0.16.4: nur das Bild runden – vorher schnitt die runde Ecke die Anzahl unten links ab
+                Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { nav.navigate("gallery/${a.id}") }.padding(bottom = 6.dp)) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                         if (cover != null) ServerImage(cover, thumb = true, modifier = Modifier.fillMaxSize()) else Text("🖼️", fontSize = 40.sp)
                         if (a.data.visibleTo != null) Icon(Icons.Default.Lock, "Nur für ausgewählte", Modifier.align(Alignment.TopEnd).padding(6.dp).size(18.dp), tint = Color.White)
                     }
-                    Text(a.data.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-                    Text("${inAlbum.size} Einträge", style = MaterialTheme.typography.labelSmall)
+                    Text(a.data.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp))
+                    Text("${inAlbum.size} ${if (inAlbum.size == 1) "Eintrag" else "Einträge"}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp))
                 }
             }
         }
@@ -139,7 +140,7 @@ private fun AlbumDialog(vm: Phase3ViewModel, d: AlbumData?, onDismiss: () -> Uni
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Nur für ausgewählte Mitglieder", Modifier.weight(1f)); Switch(restricted, { restricted = it }) }
                 if (restricted) {
                     Text("Eltern und du sehen es immer.", style = MaterialTheme.typography.labelSmall)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         members.filter { it.id != vm.myId && it.role != Role.PARENT }.forEach { m ->
                             FilterChip(m.id in visible, { visible = if (m.id in visible) visible - m.id else visible + m.id }, label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 20.dp) })
                         }
@@ -226,9 +227,10 @@ private fun PhotoViewer(vm: Phase3ViewModel, p: Item<PhotoData>, canDelete: Bool
     var error by remember { mutableStateOf<String?>(null) }
     var caption by remember(p.id) { mutableStateOf(p.data.caption ?: "") }
     val canWrite = vm.canWrite(Module.GALLERY)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    // 0.16.4: Inhalt nicht mehr hinter Statusleiste, Navigationsleiste und Tastatur
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = Color.Black) {
-            Column {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Schließen", tint = Color.White) }
                     Text(vm.member(p.ownerId)?.name ?: "", color = Color.White, modifier = Modifier.weight(1f))
@@ -247,7 +249,7 @@ private fun PhotoViewer(vm: Phase3ViewModel, p: Item<PhotoData>, canDelete: Bool
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(10.dp).heightIn(max = 300.dp)) {
                         ErrorText(error)
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             reactionEmojis.forEach { e ->
                                 val count = p.data.reactions.values.count { it == e }
                                 FilterChip(p.data.reactions[vm.myId] == e, { vm.react(p, e) }, label = { Text(if (count > 0) "$e $count" else e) })

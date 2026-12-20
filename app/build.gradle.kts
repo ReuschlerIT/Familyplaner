@@ -25,8 +25,8 @@ android {
         applicationId = "de.reuschlerit.familyplaner"
         minSdk = 26
         targetSdk = 35
-        versionCode = 51
-        versionName = "0.16.3"
+        versionCode = 52
+        versionName = "0.16.4"
         // Nur echte Handy-Prozessoren (hält die APK trotz WebRTC/MapLibre kleiner)
         // (-Pfp.allAbis baut zusätzlich x86_64, z. B. für den Emulator)
         ndk { abiFilters += if (project.hasProperty("fp.allAbis")) listOf("arm64-v8a", "armeabi-v7a", "x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
@@ -58,6 +58,8 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // 0.16.4: FlowRow (Knopfreihen umbrechen statt seitlich scrollen)
+        freeCompilerArgs += "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi"
     }
     buildFeatures {
         compose = true

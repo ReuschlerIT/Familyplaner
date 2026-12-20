@@ -55,6 +55,16 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
         .crossfade(true)
         .build()
 
+    /**
+     * 0.16.4: Bilder aus Chats dauerhaft auf dem Gerät (eigener Speicher, den Android nicht leert und den die Galerie
+     * nicht verdrängt) – einmal geladen, kommen sie nie wieder vom Server.
+     */
+    val chatImageLoader: ImageLoader by lazy {
+        coil.Coil.imageLoader(this).newBuilder()
+            .diskCache { DiskCache.Builder().directory(filesDir.resolve("chat/images")).maxSizeBytes(1024L * 1024 * 1024).build() }
+            .build()
+    }
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 

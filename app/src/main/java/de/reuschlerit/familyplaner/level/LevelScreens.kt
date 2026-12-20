@@ -216,7 +216,7 @@ fun LevelScreen(nav: NavHostController, vm: LevelViewModel = hiltViewModel()) {
             item {
                 FpCard {
                     Text("🏆 Familien-Rangliste", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         LevelViewModel.Companion.Period.entries.forEach { p -> FilterChip(period == p, onClick = { period = p }, label = { Text(p.label) }) }
                     }
                     val ranked = people.map { it to LevelViewModel.score(entries, it.id, period) }.sortedByDescending { it.second }
@@ -268,7 +268,6 @@ fun LevelScreen(nav: NavHostController, vm: LevelViewModel = hiltViewModel()) {
                         "🏆" to "Spiel gewonnen: 30 XP (Mittel +5, Schwer +10)",
                         "🎲" to "Mitgespielt: 10 XP",
                         "🤖" to "Sieg gegen den Computer: 10 / 15 / 25 XP",
-                        "🏝️" to "Neues Zeitalter auf der Familieninsel: 25 XP für alle",
                         "⏱️" to "Aus Spielen höchstens ${Xp.GAME_DAILY_CAP} XP pro Tag",
                         "📒" to "Je Level 10 Sticker – bis Level ${Levels.MAX} (${Levels.TOTAL_STICKERS} Sticker)",
                     ).forEach { (e, t) -> Row(Modifier.padding(top = 6.dp)) { Text(e, Modifier.width(30.dp)); Text(t, style = MaterialTheme.typography.bodyMedium) } }
@@ -309,7 +308,7 @@ fun StickerAlbumScreen(nav: NavHostController, memberId: String? = null, vm: Lev
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             val people = members.filter { it.role != Role.GUEST }
-            if (people.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (people.size > 1) FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 people.forEach { m -> FilterChip(who == m.id, onClick = { who = m.id }, label = { Text(if (m.id == myId) "Meins" else m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) }) }
             }
             HorizontalPager(pager, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), pageSpacing = 12.dp) { page ->

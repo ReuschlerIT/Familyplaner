@@ -46,6 +46,7 @@ data class Item<T>(val id: String, val ownerId: String, val data: T, val updated
 /** Anmeldung, Kopplung, Familie, Mitglieder und Rechte. */
 @Singleton
 class AccountRepository @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: Context,
     private val api: ApiClient,
     private val store: SessionStore,
     private val db: AppDatabase,
@@ -142,6 +143,8 @@ class AccountRepository @Inject constructor(
         store.clear()
         db.records().clear()
         db.members().clear()
+        // 0.16.4: dauerhaft gespeicherte Chat-Medien und Benachrichtigungen gehören zur Anmeldung
+        runCatching { appContext.filesDir.resolve("chat").deleteRecursively(); appContext.filesDir.resolve("notifications.json").delete() }
         _me.value = null
     }
 

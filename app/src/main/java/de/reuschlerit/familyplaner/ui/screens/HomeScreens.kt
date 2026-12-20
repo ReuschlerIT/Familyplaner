@@ -564,7 +564,7 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
                 )
                 IconButton(onClick = { vm.addShopping(text, storeFilter); text = "" }) { Icon(Icons.Default.Add, "Hinzufügen") }
             }
-            if (stores.isNotEmpty() && !pictures) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (stores.isNotEmpty() && !pictures) FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilterChip(storeFilter == null, { storeFilter = null }, label = { Text("Alle Läden") })
                 stores.forEach { s -> FilterChip(storeFilter.equals(s, true), { storeFilter = s }, label = { Text("🛒 $s") }) }
             }

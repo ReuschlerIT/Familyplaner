@@ -319,8 +319,8 @@ fun GuardChildScreen(nav: NavHostController, memberId: String, vm: GuardViewMode
         }
         Column(Modifier.padding(pad)) {
             // Geräte-Auswahl: alle Geräte (Konto) oder ein Gerät mit eigenen Regeln
-            if (ownRules.isNotEmpty() || kidDevices.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (ownRules.isNotEmpty() || kidDevices.size > 1) FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilterChip(device == null, { device = null }, label = { Text("Alle Geräte") })
                 ownRules.forEach { r -> FilterChip(device == r.deviceId, { device = r.deviceId }, label = { Text("📱 ${r.deviceName ?: devName(r.deviceId)}") }) }
                 if (kidDevices.any { d -> ownRules.none { it.deviceId == d.id } }) AssistChip({ addOpen = true }, label = { Text("+ Eigene Regeln für ein Gerät") })
@@ -434,7 +434,7 @@ private fun OverviewTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatus
             }
         }
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 // 0.14.5: „Jetzt sperren“ = Bildschirm sperren (wie Gerät → Bildschirm → Sperren): Eltern-PIN, Tasten aus
                 if (r.locked || r.screenLocked) Button(onClick = { vm.saveRules(r.copy(locked = false, screenLocked = false), "Entsperrt ✓") }) { Icon(Icons.Default.LockOpen, null); Spacer(Modifier.width(6.dp)); Text("Entsperren") }
                 else Button(onClick = {
@@ -492,7 +492,7 @@ private fun RequestCard(vm: GuardViewModel, q: Item<GuardRequestData>) {
         Text("${q.data.kind.label}${q.data.appLabel?.let { ": $it" } ?: ""}", fontWeight = FontWeight.SemiBold)
         Text("Wünscht sich ${Guard.minutesText(q.data.minutes)} · ${ago(q.data.createdAt)}", style = MaterialTheme.typography.bodySmall)
         q.data.message?.let { Text("„$it“", style = MaterialTheme.typography.bodyMedium) }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(15, 30, 60, 120).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text(Guard.minutesText(m), maxLines = 1, softWrap = false) }) }
             if (q.data.kind == GuardRequestKind.APP) FilterChip(minutes == 0, { minutes = 0 }, label = { Text("Dauerhaft") })
         }
@@ -549,7 +549,7 @@ private fun TimesTab(vm: GuardViewModel, r: DeviceRulesData) {
             }
         }
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Guard.PRESETS.filter { p -> windows.none { it.label == p.label } }.forEach { p ->
                     AssistChip(onClick = { windows = windows + p }, label = { Text("+ ${p.label} (${p.from}–${p.to})") })
                 }
@@ -703,7 +703,7 @@ private fun DeviceTab(nav: NavHostController, vm: GuardViewModel, memberId: Stri
             FpCard {
                 Text("Ton", style = MaterialTheme.typography.titleMedium)
                 st?.ringer?.let { Text("Jetzt: " + when (it) { "SILENT" -> "Lautlos"; "VIBRATE" -> "Vibration"; else -> "Ton an" } + (st.volume?.let { v -> " · $v %" } ?: ""), style = MaterialTheme.typography.bodySmall) }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     OutlinedButton(onClick = { vm.command(memberId, GuardCommandKind.RINGER_NORMAL) }) { Icon(Icons.Default.VolumeUp, null); Spacer(Modifier.width(4.dp)); Text("Ton an") }
                     OutlinedButton(onClick = { vm.command(memberId, GuardCommandKind.RINGER_VIBRATE) }) { Icon(Icons.Default.Vibration, null); Spacer(Modifier.width(4.dp)); Text("Vibration") }
                     OutlinedButton(onClick = { vm.command(memberId, GuardCommandKind.RINGER_SILENT) }) { Icon(Icons.Default.VolumeOff, null); Spacer(Modifier.width(4.dp)); Text("Lautlos") }
@@ -717,7 +717,7 @@ private fun DeviceTab(nav: NavHostController, vm: GuardViewModel, memberId: Stri
         item {
             FpCard {
                 Text("Bildschirm", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (r.screenLocked) Button(onClick = { vm.saveRules(r.copy(screenLocked = false), "Bildschirm entsperrt ✓") }) {
                         Icon(Icons.Default.LockOpen, null); Spacer(Modifier.width(4.dp)); Text("Entsperren")
                     } else OutlinedButton(onClick = {
@@ -734,7 +734,7 @@ private fun DeviceTab(nav: NavHostController, vm: GuardViewModel, memberId: Stri
                 Text("Live ansehen", style = MaterialTheme.typography.titleMedium)
                 Text("Das Kind sieht eine Anfrage und muss zustimmen. Während der Übertragung zeigt sein Handy einen Hinweis und kann jederzeit beenden (höchstens 10 Minuten).",
                     style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Button(onClick = { vm.startLive(memberId, LiveSource.SCREEN) { nav.navigate("guard-live/$it") } }) { Icon(Icons.Default.ScreenShare, null); Spacer(Modifier.width(4.dp)); Text("Bildschirm") }
                     OutlinedButton(onClick = { vm.startLive(memberId, LiveSource.CAMERA_BACK) { nav.navigate("guard-live/$it") } }) { Icon(Icons.Default.PhotoCamera, null); Spacer(Modifier.width(4.dp)); Text("Kamera hinten") }
                     OutlinedButton(onClick = { vm.startLive(memberId, LiveSource.CAMERA_FRONT) { nav.navigate("guard-live/$it") } }) { Icon(Icons.Default.CameraFront, null); Spacer(Modifier.width(4.dp)); Text("Kamera vorne") }
@@ -995,7 +995,7 @@ fun ChildGuardScreen(nav: NavHostController, vm: GuardViewModel) {
             title = { Text("Anfrage an Mama oder Papa") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(GuardRequestKind.MORE_TIME, GuardRequestKind.UNLOCK).forEach { k -> FilterChip(kind == k, { kind = k }, label = { Text(k.label) }) }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
