@@ -20,6 +20,8 @@ enum class GameKind(val title: String, val emoji: String, val description: Strin
     CONNECT4("Vier in einer Reihe", "🔴", "Steine in Spalten fallen lassen: Wer zuerst vier verbindet, gewinnt die Runde."),
     MILL("Mühle", "⚪", "Steine setzen und ziehen: Wer drei in einer Reihe hat, nimmt dem anderen einen Stein weg."),
     CHECKERS("Dame", "⚫", "Schräg ziehen und über gegnerische Steine springen. Wer die letzte Reihe erreicht, wird Dame."),
+    /** 0.16.6 (ältere Apps blenden solche Spiele einfach aus). */
+    RUMMY("Zahlen-Rommé", "🔢", "Zahlensteine zu Reihen und Gruppen auslegen. Wer zuerst alle Steine los ist, gewinnt die Runde."),
     ;
 
     /** Lässt sich neu starten (die Familieninsel nicht mehr). */
@@ -52,6 +54,8 @@ data class GameData(
     val words: WordsState? = null,
     /** Brettspiele: Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame. */
     val board: BoardState? = null,
+    /** 0.16.6: Zahlen-Rommé. */
+    val rummy: RummyState? = null,
 ) {
     val current: String? get() = players.getOrNull(turn)
     fun score(member: String) = scores[member] ?: 0
@@ -61,7 +65,8 @@ object Games {
     const val MAX_PLAYERS = 8
 
     fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt()): GameData {
-        val p = players.distinct().take(if (Board.isBoard(kind)) 2 else MAX_PLAYERS)
+        val p = players.distinct().take(if (Board.isBoard(kind)) 2 else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else MAX_PLAYERS)
+            .let { l -> if (kind == GameKind.RUMMY) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
             kind = kind, title = kind.title, level = level, players = p,
             rounds = if (kind == GameKind.ISLAND) 0 else rounds.coerceIn(1, 20),
@@ -69,6 +74,7 @@ object Games {
             scores = p.associateWith { 0 }, createdBy = createdBy,
             quiz = if (kind == GameKind.QUIZ) QuizState() else null,
             words = if (kind == GameKind.WORDS) WordsState() else null,
+            rummy = if (kind == GameKind.RUMMY) Rummy.deal(p.size, 0, seed) else null,
         )
     }
 
@@ -125,12 +131,15 @@ object Games {
         if (Board.isBoard(new.kind)) {
             if (new.players.size != 2) return "bad_players"
             if (new.board == null) return "bad_board"
+        } else if (new.kind == GameKind.RUMMY) {
+            if (new.players.size !in Rummy.MIN_PLAYERS..Rummy.MAX_PLAYERS || new.rummy == null) return "bad_players"
         } else if (Board.CPU in new.players) return "bad_players"
         if (old == null) {
             if (caller !in new.players && !admin) return "not_player"
             if (new.moves != 0 || new.finished) return "bad_start"
             if (new.scores.values.any { it != 0 }) return "bad_start"
             if (Board.isBoard(new.kind) && (new.board != Board.create(new.kind) || new.players[0] == Board.CPU)) return "bad_start"
+            if (new.kind == GameKind.RUMMY && !Rummy.validStart(new)) return "bad_start"
             return null
         }
         if (old.kind != new.kind) return "bad_kind"
@@ -139,6 +148,7 @@ object Games {
         if (old.players != new.players && !admin) return "not_admin"
         if (caller != old.current && !admin) return "not_your_turn"
         if (Board.isBoard(new.kind)) return Board.check(old, new, caller, admin)
+        if (new.kind == GameKind.RUMMY) return Rummy.check(old, new, caller, admin)
         return null
     }
 }

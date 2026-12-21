@@ -172,8 +172,14 @@ object GuardEngine {
         if (pkg.contains("providers.media") || pkg.contains("photopicker") || pkg == "com.android.documentsui" || pkg == "com.google.android.documentsui") return true
         val imes = runCatching { app.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName } }.getOrDefault(emptyList())
         if (pkg in imes) return true
+        // 0.16.6: Sprachausgabe (Vorlesen im Kinder-Modus) nie anhalten
+        if (pkg in ttsEngines()) return true
         return pkg == dialer()
     }
+
+    private fun ttsEngines(): Set<String> = runCatching {
+        app.packageManager.queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0).map { it.serviceInfo.packageName }.toSet()
+    }.getOrDefault(emptySet()) + setOf("com.google.android.tts", "com.samsung.SMT", "com.svox.pico")
 
     /** Pakete, die während der harten Sperre starten dürfen: Telefon, Notruf, „Immer erlaubt“-Apps. */
     fun lockTaskAllowed(): List<String> = (listOfNotNull(app.packageName, dialer(), "com.android.phone", "com.android.server.telecom", "com.android.emergency") +

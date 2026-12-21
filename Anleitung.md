@@ -395,10 +395,24 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
 | **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
 | **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.5). Tag im Kalender antippen für Periodenbeginn, Notiz und Bearbeiten (4.4). |
-| **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle und Dame: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
+| **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame und Zahlen-Rommé: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.5
+### 4.3 Neu in Version 0.8.0 bis 0.16.6
+
+**Zahlen-Rommé, Mühle-Regel, beendete Spiele löschen, Vorlesen (0.16.6)**
+
+- **Neues Familienspiel Zahlen-Rommé** (*Mehr → Familienspiele*) für 2–4 Personen, auf Wunsch mit dem Computer (Leicht, Mittel, Schwer), über mehrere Runden.
+  - Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Orange und Schwarz, jeder doppelt, dazu zwei Joker ★).
+  - **Folge:** mindestens 3 aufeinanderfolgende Zahlen einer Farbe (z. B. 7 8 9). **Gruppe:** 3 oder 4 gleiche Zahlen in verschiedenen Farben (z. B. 7 7 7). Der Joker ersetzt jeden Stein.
+  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne an andere Reihen anzulegen. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
+  - Danach darf man **anlegen** und die Reihen auf dem Tisch **umbauen** – am Ende des Zugs muss jede Reihe gültig sein, sonst ist sie rot umrandet und *Fertig* erklärt, was fehlt.
+  - **Bedienung:** Steine antippen (sie heben sich an), dann **＋** an einer Reihe (anlegen) oder **＋ Neue Reihe**. *↩ Zur Hand* nimmt eigene Steine zurück, *Zurücksetzen* stellt den Zugbeginn wieder her, **✓ Fertig** beendet den Zug. Wer nichts legen kann oder will, tippt **＋ Ziehen** (ist der Stapel leer: *Passen*).
+  - **789 / 777** sortiert die eigenen Steine nach Farbe oder nach Zahl.
+  - Wer zuerst keine Steine mehr hat, gewinnt die Runde und bekommt die Punkte, die die anderen noch auf der Hand haben (Joker 30). Ist der Stapel leer und passen alle, gewinnt, wer die wenigsten Punkte auf der Hand hat.
+- **Mühle:** Steine in einer Mühle sind jetzt **immer geschützt** – auch wenn die andere Person nur noch ihre letzten drei Steine als Mühle hat. Gibt es keinen freien Stein, wird beim Schließen einer Mühle nichts weggenommen.
+- **Beendete Spiele gesammelt löschen:** In der Spieleliste steht neben *Beendet* der Knopf **Alle löschen**. Gelöscht werden alle beendeten Spiele, die man löschen darf (selbst gestartet; Eltern: alle). Laufende Spiele bleiben.
+- **Vorlesen (Kinder-Modus, Essensplan):** Die Sprachausgabe wird jetzt zuverlässig gefunden (Android 11 und neuer) und startet neu, wenn sie ausgefallen war. Der Kinderschutz hält die Sprachausgabe-App nicht mehr an. Ist der Ton ganz leise gestellt, erscheint ein Hinweis.
 
 **Fahrplan: ganzen Aushang fotografieren (0.16.5)**
 
@@ -422,7 +436,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 **Mühle und Dame, Videos im Bilderrahmen, Sicherung ohne Medien (0.16.3)**
 
 - **Neue Familienspiele Mühle und Dame** (*Mehr → Familienspiele*), für zwei Personen oder gegen den Computer (Leicht, Mittel, Schwer), über mehrere Runden. Wer eine Runde gewinnt, bekommt einen Sieg; die nächste Runde beginnt die andere Person.
-  - **Mühle:** Erst setzt jede Person abwechselnd 9 Steine, dann wird entlang der Linien gezogen. Drei in einer Reihe sind eine Mühle: Dann einen roten markierten Stein der anderen Person antippen, er wird weggenommen (Steine in einer Mühle nur, wenn es keine anderen gibt). Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne möglichen Zug ist die Runde verloren.
+  - **Mühle:** Erst setzt jede Person abwechselnd 9 Steine, dann wird entlang der Linien gezogen. Drei in einer Reihe sind eine Mühle: Dann einen roten markierten Stein der anderen Person antippen, er wird weggenommen (ab 0.16.6 nie einen Stein aus einer Mühle). Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne möglichen Zug ist die Runde verloren.
   - **Dame** (8×8, nur dunkle Felder): Steine ziehen schräg nach vorn. **Schlagen ist Pflicht**, auch rückwärts und mehrmals hintereinander – dafür die Felder des Sprungs nacheinander antippen. Wer die letzte Reihe erreicht, wird **Dame** (goldene Krone) und zieht und schlägt beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert. 50 Züge ohne Schlagen und ohne Bewegung eines einfachen Steins: unentschieden.
   - Bedienung: eigenen Stein antippen (gold umrandet), dann ein grün markiertes Ziel. Der letzte Zug ist blau hinterlegt. Die zweite Person sieht das Damebrett von ihrer Seite.
 - **Familieninsel entfernt.** Sie lässt sich nicht mehr starten; alte Insel-Spiele werden in der Liste ausgeblendet. Schon verdiente XP bleiben.
@@ -1001,7 +1015,8 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
   - Fünf Zeitalter: Gestrandet → Lager → Dorf → Bauernhof → Inselstadt. Was für das nächste Zeitalter fehlt, steht oben in der Karte.
   - Wenn alle einmal dran waren, liefern Tiere und Gebäude Waren (Eier, Wolle, Milch, Honig, Fisch …) und manchmal passiert etwas Schönes, z. B. Delfine bringen Fisch. Auf *Schwer* kann ein Sturm etwas Holz wegwehen.
   - Punkte zeigen, wer wie viel beigetragen hat, und die Summe der ganzen Familie.
-- Wer ein Spiel gestartet hat und Eltern können über **⋮** jemanden **überspringen**, das Spiel **beenden** oder **löschen**.
+- **Zahlen-Rommé** (ab 0.16.6, siehe 4.3): 2–4 Personen, auch mit dem Computer; Zahlensteine zu Folgen und Gruppen auslegen, wer zuerst alle los ist, gewinnt die Runde.
+- Wer ein Spiel gestartet hat und Eltern können über **⋮** jemanden **überspringen**, das Spiel **beenden** oder **löschen**. Alle beendeten Spiele auf einmal: **Alle löschen** neben *Beendet* (ab 0.16.6).
 - Kinder dürfen standardmäßig mitspielen. Eltern können das unter *Mehr → Familienmitglieder* → Schild-Symbol → **Familienspiele** ändern.
 
 ### 4.5 Neu in Version 0.6.0
@@ -1228,6 +1243,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.6)
+
+- Zahlen-Rommé braucht auf allen beteiligten Handys 0.16.6; ältere Apps zeigen das Spiel nicht an. Höchstens ein Computer spielt mit.
+- Beim Zahlen-Rommé bekommt jede App den ganzen Spielstand; sie zeigt fremde Steine nur nicht an. Wer ein Spiel ⋮ überspringen möchte: Das geht beim Zahlen-Rommé nicht – stattdessen *Spiel beenden*.
+- Der Computer legt Reihen aus seinen Steinen und legt an, baut aber keine Reihen auf dem Tisch um.
+- Ob das Vorlesen auf einem bestimmten Gerät klappt, hängt von der dort eingerichteten Sprachausgabe ab (*Android-Einstellungen → Bedienungshilfen → Sprachausgabe*, Sprache Deutsch). Am Kindergerät nicht ausprobiert.
 
 ### Bekannte Einschränkungen (Version 0.16.5)
 

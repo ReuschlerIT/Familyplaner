@@ -16,18 +16,59 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Vorlese-Funktion (Android-Sprachausgabe) für den Kinder-Modus und den Essensplan. */
+/**
+ * Vorlese-Funktion (Android-Sprachausgabe) für den Kinder-Modus und den Essensplan.
+ * 0.16.6: Startet die Sprach-Engine neu, wenn sie nicht bereit ist oder ausgefallen ist (vorher blieb sie nach einem
+ * Fehlstart für immer stumm), liest den ersten Text nach dem Start nach und meldet, wenn der Ton aus ist.
+ */
 @Singleton
-class Speaker @Inject constructor(@ApplicationContext context: Context) {
-    private var ready = false
-    private val tts = TextToSpeech(context) { status ->
-        ready = status == TextToSpeech.SUCCESS
-    }.also { it.language = Locale.GERMAN }
+class Speaker @Inject constructor(@ApplicationContext private val context: Context) {
+    @Volatile private var ready = false
+    private var tts: TextToSpeech? = null
+    private var startedAt = 0L
+    @Volatile private var pending: String? = null
+
+    init { start() }
+
+    private fun start() {
+        startedAt = System.currentTimeMillis()
+        ready = false
+        runCatching { tts?.shutdown() }
+        tts = runCatching {
+            TextToSpeech(context.applicationContext) { status ->
+                ready = status == TextToSpeech.SUCCESS
+                if (ready) { configure(); pending?.let { pending = null; say(it) } }
+                else {
+                    android.util.Log.w("FPSpeaker", "Sprachausgabe nicht verfügbar (Status $status)")
+                    if (pending != null) { pending = null; hint("Sprachausgabe nicht verfügbar – bitte in den Android-Einstellungen eine Sprachausgabe einrichten.") }
+                }
+            }
+        }.onFailure { android.util.Log.w("FPSpeaker", "Start fehlgeschlagen", it) }.getOrNull()
+    }
+
+    private fun configure() {
+        val t = tts ?: return
+        if (t.setLanguage(Locale.GERMANY) < TextToSpeech.LANG_AVAILABLE) t.setLanguage(Locale.GERMAN)
+        t.setAudioAttributes(android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+    }
+
+    private fun say(text: String) {
+        val t = tts
+        val r = t?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fp-" + text.hashCode()) ?: TextToSpeech.ERROR
+        if (r == TextToSpeech.ERROR) { pending = text; start() }   // Engine weg (z. B. aktualisiert) – neu verbinden
+    }
+
+    private fun hint(text: String) = de.reuschlerit.familyplaner.ui.components.Feedback.show(text)
 
     fun speak(text: String) {
         if (text.isBlank()) return
-        tts.language = Locale.GERMAN
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "fp-" + text.hashCode())
+        val am = context.getSystemService(android.media.AudioManager::class.java)
+        if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) hint("🔇 Der Ton ist aus – bitte lauter stellen.")
+        if (ready) { say(text); return }
+        pending = text
+        // Noch nicht bereit: nach 3 s ohne Erfolg neu starten
+        if (System.currentTimeMillis() - startedAt > 3000) start()
     }
 
     val available: Boolean get() = ready

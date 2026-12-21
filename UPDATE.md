@@ -1,3 +1,35 @@
+# Update: Version 0.16.6
+
+Datum: 21. Dezember 2026 · Zahlen-Rommé, Mühle-Regel, Spiele gesammelt löschen, Vorlesen
+
+## Deutsch
+
+### Neu
+- Familienspiel **Zahlen-Rommé** für 2–4 Personen, auch mit dem Computer: Zahlensteine zu Folgen und Gruppen auslegen, anlegen und umbauen; wer zuerst alle Steine los ist, gewinnt die Runde.
+- **Alle löschen** für beendete Spiele in der Spieleliste.
+
+### Geändert
+- Mühle: Steine in einer Mühle sind immer geschützt, auch bei den letzten drei Steinen.
+
+### Behoben
+- Vorlesen (Kinder-Modus, Essensplan) blieb stumm: Die Sprachausgabe wird unter Android 11+ gefunden, startet nach einem Ausfall neu und wird vom Kinderschutz nicht angehalten.
+
+### Hinweis
+- Zahlen-Rommé sehen nur Apps ab 0.16.6. Server und Apps aktualisieren.
+
+### Getestet
+- Automatische Tests bestanden (neu: Reihen/Joker, erstes Auslegen 30 Punkte, Umbauen und Rundensieg, Server lehnt gefälschte Stände ab, ganze Spiele mit Computer auf allen Stufen, Mühle-Schutz). Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.16.6 (21 December 2026): new family game "Number Rummy" (2–4 players, optionally with the computer), delete all finished games at once, mill stones are always protected in Nine Men's Morris, text-to-speech fixed on Android 11+.
+
+## Français
+
+Version 0.16.6 (21 décembre 2026) : nouveau jeu familial « Rami des chiffres » (2 à 4 joueurs, avec l’ordinateur si on veut), suppression de toutes les parties terminées en une fois, au jeu du moulin les pions d’un moulin sont toujours protégés, synthèse vocale réparée sous Android 11+.
+
+---
+
 # Update: Version 0.16.5
 
 Datum: 20. Dezember 2026 · Fahrplan: ganzen Aushang fotografieren

@@ -45,6 +45,7 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
     val me by vm.me.collectAsStateWithLifecycle()
     val members by vm.members.collectAsStateWithLifecycle()
     var newKind by remember { mutableStateOf<GameKind?>(null) }
+    var confirmClear by remember { mutableStateOf<List<String>?>(null) }
     val myId = me?.member?.id
 
     SubScaffold("Familienspiele", nav) { pad ->
@@ -71,10 +72,29 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
             val done = mine.filter { it.data.finished }
             if (running.isNotEmpty()) item { Text("Laufende Spiele", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
             items(running, key = { it.id }) { g -> GameRow(g, myId, members) { nav.navigate("game/${g.id}") } }
-            if (done.isNotEmpty()) item { Text("Beendet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
+            if (done.isNotEmpty()) item {
+                // 0.16.6: alle beendeten Spiele auf einmal löschen (nur die, die man löschen darf)
+                val deletable = done.filter { vm.isAdmin(it) }.map { it.id }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Beendet (${done.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    if (deletable.isNotEmpty()) TextButton(onClick = { confirmClear = deletable }) {
+                        Icon(Icons.Default.DeleteSweep, null); Spacer(Modifier.width(4.dp)); Text("Alle löschen")
+                    }
+                }
+            }
             items(done.take(20), key = { it.id }) { g -> GameRow(g, myId, members) { nav.navigate("game/${g.id}") } }
             item { Spacer(Modifier.height(40.dp)) }
         }
+    }
+    confirmClear?.let { ids ->
+        AlertDialog(
+            onDismissRequest = { confirmClear = null },
+            title = { Text("Beendete Spiele löschen?") },
+            text = { Text("${ids.size} beendete${if (ids.size == 1) "s Spiel verschwindet" else " Spiele verschwinden"} für alle Mitspieler. Laufende Spiele bleiben." +
+                if (ids.size < games.count { it.data.finished && (myId in it.data.players || vm.isParent) }) "\n\nSpiele, die andere gestartet haben, kannst nur du als Elternteil oder die startende Person löschen – sie bleiben stehen." else "") },
+            confirmButton = { TextButton(onClick = { vm.deleteAll(ids); confirmClear = null }) { Text("Alle löschen") } },
+            dismissButton = { TextButton(onClick = { confirmClear = null }) { Text("Abbrechen") } },
+        )
     }
     newKind?.let { k ->
         NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, onDismiss = { newKind = null }) { players, level, rounds ->
@@ -88,6 +108,7 @@ private fun kindColor(k: GameKind) = when (k) {
     GameKind.QUIZ -> Color(0xFF7C3AED); GameKind.WORDS -> Color(0xFFEA580C); GameKind.ISLAND -> Color(0xFF0891B2)
     GameKind.TICTACTOE -> Color(0xFF2563EB); GameKind.CONNECT4 -> Color(0xFFDC2626)
     GameKind.MILL -> Color(0xFF92400E); GameKind.CHECKERS -> Color(0xFF334155)
+    GameKind.RUMMY -> Color(0xFF059669)
 }
 
 /** Kleine Rangliste über den Spielen (öffnet „Level & Sticker“). */
@@ -164,6 +185,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
     var level by remember { mutableStateOf(GameLevel.EASY) }
     var rounds by remember { mutableIntStateOf(if (kind == GameKind.QUIZ) 4 else 3) }
     val board = Board.isBoard(kind)
+    val rummy = kind == GameKind.RUMMY
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("${kind.emoji} ${kind.title}") },
@@ -183,12 +205,20 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     }
                 } else Text("Wer spielt mit? (Reihenfolge = Antippen)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 if (!board) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val max = if (rummy) Rummy.MAX_PLAYERS else Games.MAX_PLAYERS
                     members.forEach { m ->
                         val idx = players.indexOf(m.id)
-                        FilterChip(idx >= 0, onClick = { players = if (idx >= 0) players - m.id else (players + m.id).take(Games.MAX_PLAYERS) },
-                            label = { Text(if (idx >= 0) "${idx + 1}. ${m.name}" else m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) })
+                        FilterChip(idx >= 0, onClick = {
+                            players = if (idx >= 0) players - m.id else (players.filter { it != Board.CPU } + m.id + players.filter { it == Board.CPU }).take(max)
+                        }, label = { Text(if (idx >= 0) "${idx + 1}. ${m.name}" else m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) })
                     }
+                    // 0.16.6: Zahlen-Rommé auch mit dem Computer (spielt immer als Letzter)
+                    if (rummy) FilterChip(Board.CPU in players, onClick = {
+                        players = if (Board.CPU in players) players - Board.CPU else if (players.size < max) players + Board.CPU else players
+                    }, label = { Text("Computer") }, leadingIcon = { Text("🤖") })
                 }
+                if (rummy) Text("2 bis 4 Mitspielende. Jede Person sieht nur die eigenen Steine.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                 Text("Schwierigkeit", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     GameLevel.entries.forEach { l -> FilterChip(level == l, onClick = { level = l }, label = { Text(l.label) }) }
@@ -201,7 +231,8 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                 }
             }
         },
-        confirmButton = { Button(onClick = { onStart(players, level, rounds) }, enabled = players.isNotEmpty() && myId in players && (!board || players.size == 2)) { Text("Los geht's") } },
+        confirmButton = { Button(onClick = { onStart(players, level, rounds) }, enabled = players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
+            (!rummy || players.size in Rummy.MIN_PLAYERS..Rummy.MAX_PLAYERS) && players.firstOrNull() != Board.CPU) { Text("Los geht's") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }
@@ -210,8 +241,9 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.QUIZ -> "Wer eine Runde beginnt, wählt eine von drei Kategorien. Alle beantworten dieselben 3 Fragen. Richtige Antworten bringen Punkte, schnelle Antworten Bonuspunkte."
     GameKind.WORDS -> "Reihum einen Buchstaben oder das ganze Wort raten. Jeder Fehler malt ein Stück vom Strichmännchen. Ihr könnt ein Zufallswort nehmen oder euch selbst eins ausdenken."
     GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
-    GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dann nimmst du einen gegnerischen Stein weg. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
+    GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dann nimmst du einen gegnerischen Stein weg – aber nie einen, der selbst in einer Mühle steht. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
     GameKind.CHECKERS -> "Steine ziehen schräg nach vorn. Steht ein gegnerischer Stein schräg vor dir und dahinter ist frei, musst du ihn überspringen – auch mehrmals hintereinander und auch rückwärts. Wer die letzte Reihe erreicht, wird Dame und zieht beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert."
+    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in vier Farben, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Steinen. Danach darfst du anlegen und die Reihen auf dem Tisch umbauen. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
     GameKind.TICTACTOE -> "Abwechselnd ✕ und ◯ setzen. Wer zuerst drei in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde. Jede Runde beginnt die andere Person."
     GameKind.CONNECT4 -> "Abwechselnd einen Stein in eine Spalte fallen lassen. Wer zuerst vier in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde."
 }
@@ -228,7 +260,7 @@ private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
     GameKind.QUIZ -> when (l) { GameLevel.EASY -> "Kinderfragen, ${Quiz.seconds(l)} s Zeit"; GameLevel.MEDIUM -> "Gemischt, ${Quiz.seconds(l)} s Zeit"; GameLevel.HARD -> "Knifflig, ${Quiz.seconds(l)} s Zeit" }
     GameKind.WORDS -> "Kurze bis lange Wörter, ${Words.maxWrong(l)} Fehlversuche"
     GameKind.ISLAND -> ""
-    GameKind.TICTACTOE, GameKind.CONNECT4, GameKind.MILL, GameKind.CHECKERS -> when (l) {
+    GameKind.TICTACTOE, GameKind.CONNECT4, GameKind.MILL, GameKind.CHECKERS, GameKind.RUMMY -> when (l) {
         GameLevel.EASY -> "Computer spielt locker – gut zum Üben"
         GameLevel.MEDIUM -> "Computer gewinnt, wenn er kann, und wehrt ab"
         GameLevel.HARD -> "Computer rechnet voraus – schwer zu schlagen"
@@ -250,7 +282,7 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
         if (it != null && vm.isAdmin(it)) {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
             DropdownMenu(menu, { menu = false }) {
-                if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind)) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
+                if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind) && it.data.kind != GameKind.RUMMY) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
                 if (!it.data.finished) DropdownMenuItem({ Text("Spiel beenden") }, { menu = false; vm.finish(id) }, leadingIcon = { Icon(Icons.Default.Flag, null) })
                 DropdownMenuItem({ Text("Spiel löschen") }, { menu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
@@ -269,6 +301,7 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
                 GameKind.ISLAND -> Text("Die Familieninsel gibt es nicht mehr.", Modifier.align(Alignment.Center))
                 GameKind.TICTACTOE, GameKind.CONNECT4 -> BoardGame(ctx)
                 GameKind.MILL, GameKind.CHECKERS -> ClassicGame(ctx)
+                GameKind.RUMMY -> RummyGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
         }

@@ -50,7 +50,7 @@ object Xp {
         val humans = g.players.filter { it != Board.CPU }
         if (humans.isEmpty() || g.moves < g.players.size) return emptyMap()
         val title = g.kind.title
-        if (Board.isBoard(g.kind) && Board.hasCpu(g)) {
+        if (Board.hasCpu(g) && humans.size == 1) {
             val h = humans.first()
             val mine = g.score(h); val cpu = g.score(Board.CPU)
             return mapOf(h to when {

@@ -117,6 +117,7 @@ object AppSearch {
                 add(SearchEntry("Familien-Quiz", "Familienspiele", Icons.Default.Quiz, 0xFF0EA5E9, "games", "quiz fragen wissen"))
                 add(SearchEntry("Strichmännchen", "Familienspiele", Icons.Default.Draw, 0xFF0EA5E9, "games", "galgenmännchen wort raten buchstaben"))
                 add(SearchEntry("Mühle", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "mühle muehle neun steine brettspiel"))
+                add(SearchEntry("Zahlen-Rommé", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "games", "rommé romme rummy zahlensteine legespiel joker"))
                 add(SearchEntry("Dame", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "dame checkers brettspiel springen"))
             }
             if (vm.canSee(Module.MEALS)) add(SearchEntry("Essenswünsche", "Was die Kinder gern essen möchten", Icons.Default.Restaurant, 0xFFC2410C, "meals/wishes", "wunsch essen kinder lieblingsessen"))

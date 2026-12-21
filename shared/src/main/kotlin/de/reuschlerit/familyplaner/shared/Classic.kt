@@ -8,8 +8,8 @@ import kotlin.random.Random
 // Der Server spielt jeden Zug nach (Classic.check) und lehnt alles ab, was nicht regelgerecht ist.
 //
 // Mühle: 24 Punkte (3 Ringe × 8, im Uhrzeigersinn ab links oben). Erst je 9 Steine setzen, dann ziehen;
-//   mit 3 Steinen darf man springen. Wer eine Mühle schließt, nimmt einen gegnerischen Stein (nicht aus einer
-//   Mühle, außer alle stehen in Mühlen). Verloren: weniger als 3 Steine oder kein Zug mehr.
+//   mit 3 Steinen darf man springen. Wer eine Mühle schließt, nimmt einen gegnerischen Stein – nie aus einer
+//   Mühle (0.16.6: auch nicht, wenn alle Steine in Mühlen stehen; dann wird nichts genommen). Verloren: weniger als 3 Steine oder kein Zug mehr.
 // Dame: 8 × 8, je 12 Steine auf den dunklen Feldern. Steine ziehen schräg vorwärts, schlagen vorwärts und
 //   rückwärts; Schlagen ist Pflicht, mehrfach Schlagen auch. Wer die letzte Reihe erreicht, wird Dame
 //   (zieht und schlägt beliebig weit schräg). Verloren: keine Steine oder kein Zug mehr.
@@ -124,7 +124,8 @@ object Classic {
             if (!inMill(cells, path.last())) listOf(ClassicMove(path))
             else {
                 val theirs = cells.indices.filter { cells[it] == 1 - who }
-                val free = theirs.filter { !inMill(cells, it) }.ifEmpty { theirs }
+                // 0.16.6: Steine in einer Mühle sind immer geschützt (auch bei den letzten drei)
+                val free = theirs.filter { !inMill(cells, it) }
                 if (free.isEmpty()) listOf(ClassicMove(path)) else free.map { ClassicMove(path, it) }
             }
         }

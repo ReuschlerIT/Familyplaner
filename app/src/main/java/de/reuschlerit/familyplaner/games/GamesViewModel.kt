@@ -57,5 +57,13 @@ class GamesViewModel @Inject constructor(
 
     fun delete(id: String) { viewModelScope.launch { sync.delete(id) } }
 
+    /** 0.16.6: mehrere (beendete) Spiele löschen. */
+    fun deleteAll(ids: List<String>) {
+        viewModelScope.launch {
+            ids.forEach { sync.delete(it) }
+            de.reuschlerit.familyplaner.ui.components.Feedback.show("${ids.size} ${if (ids.size == 1) "Spiel" else "Spiele"} gelöscht")
+        }
+    }
+
     fun refresh() = sync.syncSoon()
 }

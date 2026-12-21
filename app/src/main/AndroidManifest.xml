@@ -54,6 +54,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- 0.16.6: Sprachausgabe (Vorlesen) – ohne diesen Eintrag findet Android 11+ die Sprach-Engine nicht -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />

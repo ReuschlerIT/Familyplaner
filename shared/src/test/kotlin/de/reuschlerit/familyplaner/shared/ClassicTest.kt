@@ -47,6 +47,20 @@ class ClassicTest {
     }
 
     @Test
+    fun millStonesAreAlwaysProtected() {
+        // 0.16.6: b hat nur noch 3 Steine, alle in einer Mühle (8-9-10) – a schließt eine Mühle und darf keinen nehmen
+        val cells = MutableList(24) { -1 }
+        cells[0] = 0; cells[1] = 0; cells[20] = 0
+        cells[8] = 1; cells[9] = 1; cells[10] = 1
+        val g = game(GameKind.MILL).let { it.copy(board = it.board!!.copy(cells = cells, hand = listOf(0, 0))) }
+        val closing = Classic.legal(GameKind.MILL, g.board!!).filter { it.path == listOf(20, 2) }
+        assertEquals(listOf(ClassicMove(listOf(20, 2))), closing)
+        assertNull(Classic.play(g, ClassicMove(listOf(20, 2), take = 9), null))
+        val after = Classic.play(g, closing[0], null)!!
+        assertEquals(3, after.board!!.cells.count { it == 1 }); assertFalse(after.board!!.over)
+    }
+
+    @Test
     fun checkersCaptureIsMandatoryAndMultiJump() {
         val cells = MutableList(64) { -1 }
         cells[5 * 8 + 0] = 0          // weißer Stein a3 (Reihe 5, Spalte 0)
