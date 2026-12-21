@@ -398,14 +398,20 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame und Zahlen-Rommé: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.6
+### 4.3 Neu in Version 0.8.0 bis 0.16.7
+
+**Zahlen-Rommé: vorne anlegen, Erstauslage ohne Joker, neue Farben (0.16.7)**
+
+- **Vorne anlegen:** Sind Steine ausgewählt, steht an jeder Reihe vorne und hinten ein **＋**. Vorne angelegt rutscht ein Joker an den Anfang der Folge (z. B. ★ 5 6 statt 5 6 ★); die Reihenfolge bleibt so auf dem Tisch.
+- **Erstes Auslegen ohne Joker:** Die ersten 30 Punkte müssen ohne Joker gelegt werden. Den Joker darf man ab dem nächsten Zug einsetzen. Auch der Computer hält sich daran.
+- **Farben:** Statt Orange gibt es jetzt **Grün** (Orange war kaum von Rot zu unterscheiden). Zusätzlich trägt jeder Stein ein Zeichen unter der Zahl: Rot ●, Blau ■, Grün ▲, Schwarz ◆.
 
 **Zahlen-Rommé, Mühle-Regel, beendete Spiele löschen, Vorlesen (0.16.6)**
 
 - **Neues Familienspiel Zahlen-Rommé** (*Mehr → Familienspiele*) für 2–4 Personen, auf Wunsch mit dem Computer (Leicht, Mittel, Schwer), über mehrere Runden.
-  - Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Orange und Schwarz, jeder doppelt, dazu zwei Joker ★).
+  - Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz – bis 0.16.6 Orange statt Grün –, jeder doppelt, dazu zwei Joker ★).
   - **Folge:** mindestens 3 aufeinanderfolgende Zahlen einer Farbe (z. B. 7 8 9). **Gruppe:** 3 oder 4 gleiche Zahlen in verschiedenen Farben (z. B. 7 7 7). Der Joker ersetzt jeden Stein.
-  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne an andere Reihen anzulegen. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
+  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne an andere Reihen anzulegen und (ab 0.16.7) ohne Joker. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
   - Danach darf man **anlegen** und die Reihen auf dem Tisch **umbauen** – am Ende des Zugs muss jede Reihe gültig sein, sonst ist sie rot umrandet und *Fertig* erklärt, was fehlt.
   - **Bedienung:** Steine antippen (sie heben sich an), dann **＋** an einer Reihe (anlegen) oder **＋ Neue Reihe**. *↩ Zur Hand* nimmt eigene Steine zurück, *Zurücksetzen* stellt den Zugbeginn wieder her, **✓ Fertig** beendet den Zug. Wer nichts legen kann oder will, tippt **＋ Ziehen** (ist der Stapel leer: *Passen*).
   - **789 / 777** sortiert die eigenen Steine nach Farbe oder nach Zahl.
@@ -1243,6 +1249,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.7)
+
+- Neue Regeln und Farben gelten erst, wenn Server und alle Mitspielenden 0.16.7 haben. Mit einer älteren App sieht man noch Orange und kann eine Erstauslage mit Joker versuchen – der Server (ab 0.16.7) lehnt sie ab.
+- Ein Spiel, das vor dem Update mit Joker in der Erstauslage eröffnet wurde, läuft normal weiter.
 
 ### Bekannte Einschränkungen (Version 0.16.6)
 

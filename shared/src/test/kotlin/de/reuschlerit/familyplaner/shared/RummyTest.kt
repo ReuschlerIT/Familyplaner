@@ -4,7 +4,7 @@ import kotlin.random.Random
 import kotlin.test.*
 
 class RummyTest {
-    // Steine: Farbe 0 Rot, 1 Blau, 2 Orange, 3 Schwarz; zweite Ausgabe +13
+    // Steine: Farbe 0 Rot, 1 Blau, 2 Grün, 3 Schwarz; zweite Ausgabe +13
     private fun r(n: Int) = n - 1
     private fun b(n: Int) = 26 + n - 1
     private fun o(n: Int) = 52 + n - 1
@@ -25,6 +25,34 @@ class RummyTest {
         assertNull(Rummy.meldValue(listOf(r(5), b(6), r(7))), "Farben gemischt")
         assertEquals(listOf(r(9), J, r(11)), Rummy.arrange(listOf(r(11), J, r(9))))
         assertEquals(listOf(J, r(12), r(13)), Rummy.arrange(listOf(r(13), r(12), J)))
+    }
+
+    @Test
+    fun prependAndJokerInFront() {
+        // 0.16.7: vorne anlegen – Joker wandert nach vorn
+        assertEquals(listOf(J, r(5), r(6)), Rummy.arrange(listOf(r(5), r(6), J), low = true))
+        assertEquals(listOf(r(5), r(6), J), Rummy.arrange(listOf(r(5), r(6), J)))
+        assertEquals(listOf(r(4), r(5), r(6), r(7)), Rummy.arrange(listOf(r(5), r(6), r(7)) + r(4), low = true))
+        // Die Reihenfolge mit Joker vorn bleibt nach dem Zug erhalten
+        val table = listOf(listOf(r(5), r(6), r(7)))
+        val g = game(listOf(J, k(1)), listOf(o(1), o(2)), table = table, opened = listOf(true, false))
+        val after = Rummy.play(g, listOf(listOf(J, r(5), r(6), r(7))), listOf(k(1)))!!
+        assertEquals(listOf(J, r(5), r(6), r(7)), after.rummy!!.table[0])
+    }
+
+    @Test
+    fun openingWithoutJoker() {
+        val g = game(listOf(r(10), r(11), J, r(13), b(1)), listOf(o(1), o(2)))
+        val s = g.rummy!!
+        val withJoker = Rummy.checkTurn(s, 0, listOf(listOf(r(10), r(11), J, r(13))), listOf(b(1)))
+        assertNotNull(withJoker); assertTrue("Joker" in withJoker)
+        // Server lehnt eine (gefälschte) Erstauslage mit Joker ab
+        val forged = g.copy(moves = g.moves + 1, turn = 1, rummy = s.copy(table = listOf(listOf(r(10), r(11), J, r(13))), racks = listOf(listOf(b(1)), s.racks[1]),
+            opened = listOf(true, false)))
+        assertEquals("bad_move", Games.validate(g, forged, "a", false))
+        // Computer legt zur Erstauslage keinen Joker
+        val cpu = Rummy.cpuTurn(RummyState(racks = listOf(listOf(r(10), r(11), J, b(9), o(9), k(9), r(12)), emptyList()), opened = listOf(false, false)), 0, GameLevel.HARD, Random(1))
+        assertNotNull(cpu); assertTrue(cpu.first.flatten().none { Rummy.isJoker(it) })
     }
 
     private fun game(vararg racks: List<Int>, table: List<List<Int>> = emptyList(), opened: List<Boolean>? = null): GameData {

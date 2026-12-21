@@ -36,7 +36,9 @@ private val WOOD = Color(0xFFC08A4E)
 private val TILE = Color(0xFFFFFBF0)
 private val SEL = Color(0xFFF59E0B)
 private val NEW = Color(0xFFDBEAFE)
-private val TILE_COLORS = listOf(Color(0xFFDC2626), Color(0xFF2563EB), Color(0xFFEA580C), Color(0xFF111827))
+// 0.16.7: Rot, Blau, Grün, Schwarz (Orange war kaum von Rot zu unterscheiden) – dazu je ein Formzeichen
+private val TILE_COLORS = listOf(Color(0xFFDC2626), Color(0xFF1D4ED8), Color(0xFF15803D), Color(0xFF111827))
+private val TILE_MARKS = listOf("●", "■", "▲", "◆")
 private val JOKER = Color(0xFF9333EA)
 
 @Composable
@@ -58,9 +60,10 @@ fun RummyGame(ctx: GameCtx) {
     val names: (String) -> String = { ctx.name(it) }
 
     fun removeSel(t: List<List<Int>>) = t.map { m -> m.filter { it !in sel } }
-    fun toMeld(i: Int) {
+    /** Auswahl an Reihe [i] anlegen; [front] = vorne (Joker kommen dann nach vorn). */
+    fun toMeld(i: Int, front: Boolean = false) {
         val moved = sel.toList()
-        table = removeSel(table).mapIndexed { k, m -> if (k == i) Rummy.arrange(m + moved) else m }.filter { it.isNotEmpty() }
+        table = removeSel(table).mapIndexed { k, m -> if (k == i) Rummy.arrange(m + moved, low = front) else m }.filter { it.isNotEmpty() }
         rack = rack - sel; sel = emptySet(); error = null
     }
     fun newMeld() {
@@ -128,6 +131,7 @@ fun RummyGame(ctx: GameCtx) {
                                 .padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i, front = true) }   // 0.16.7: vorne anlegen
                             m.forEach { t -> TileView(t, 26.dp, t in sel, t in s.last || (t in mine && changed)) { tapTable(t) } }
                             if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i) }
                         }
@@ -141,8 +145,8 @@ fun RummyGame(ctx: GameCtx) {
         }
 
         if (canPlay && !opened) {
-            val pts = fresh.filter { Rummy.valid(it) }.sumOf { Rummy.meldValue(it) ?: 0 }
-            Text("Erstes Auslegen: $pts von mindestens ${Rummy.OPEN} Punkten", style = MaterialTheme.typography.bodyMedium,
+            val pts = fresh.filter { m -> Rummy.valid(m) && m.none(Rummy::isJoker) }.sumOf { Rummy.meldValue(it) ?: 0 }
+            Text("Erstes Auslegen: $pts von mindestens ${Rummy.OPEN} Punkten (ohne Joker)", style = MaterialTheme.typography.bodyMedium,
                 color = if (pts >= Rummy.OPEN) Color(0xFF16A34A) else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
@@ -253,7 +257,11 @@ private fun TileView(t: Int, w: Dp, selected: Boolean, highlight: Boolean, onCli
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (joker) "★" else "${Rummy.number(t)}", color = if (joker) JOKER else TILE_COLORS[Rummy.color(t)],
-            fontSize = (w.value * if (joker) 0.62f else 0.5f).sp, fontWeight = FontWeight.Black)
+        if (joker) Text("★", color = JOKER, fontSize = (w.value * 0.62f).sp, fontWeight = FontWeight.Black)
+        else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val c = TILE_COLORS[Rummy.color(t)]
+            Text("${Rummy.number(t)}", color = c, fontSize = (w.value * 0.5f).sp, fontWeight = FontWeight.Black, lineHeight = (w.value * 0.52f).sp)
+            Text(TILE_MARKS[Rummy.color(t)], color = c, fontSize = (w.value * 0.24f).sp, lineHeight = (w.value * 0.26f).sp)
+        }
     }
 }

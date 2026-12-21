@@ -9,7 +9,8 @@ import kotlin.random.Random
 // 106 Steine: Zahlen 1–13 in vier Farben, jeder Stein doppelt, dazu 2 Joker. Jede Person bekommt 14 Steine.
 // Wer dran ist, legt Reihen aus oder zieht einen Stein (dann ist der Zug vorbei).
 //   Reihe = Folge (≥ 3 aufeinanderfolgende Zahlen einer Farbe) oder Gruppe (3–4 gleiche Zahlen, alle Farben verschieden).
-//   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte nur aus eigenen Steinen, ohne anzulegen.
+//   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte nur aus eigenen Steinen, ohne anzulegen
+//   und ohne Joker (0.16.7).
 //   Danach darf man anlegen und die Reihen auf dem Tisch beliebig umbauen – am Ende des Zugs muss alles gültig sein
 //   und mindestens ein eigener Stein gelegt sein.
 // Wer zuerst keine Steine mehr hat, gewinnt die Runde und bekommt die Punkte der anderen (Joker 30).
@@ -50,7 +51,8 @@ object Rummy {
     const val JOKER_VALUE = 30
     const val MIN_PLAYERS = 2
     const val MAX_PLAYERS = 4
-    val COLORS = listOf("Rot", "Blau", "Orange", "Schwarz")
+    /** 0.16.7: Grün statt Orange (Orange war schwer von Rot zu unterscheiden). */
+    val COLORS = listOf("Rot", "Blau", "Grün", "Schwarz")
 
     fun isJoker(t: Int) = t >= 104
     fun color(t: Int) = if (isJoker(t)) -1 else t / 26
@@ -61,7 +63,8 @@ object Rummy {
 
     // ------------------------------------------------------------------ Reihen
 
-    private fun runStart(m: List<Int>): Int? {
+    /** Anfang einer Folge: [low] = Joker nach vorn (niedrigster Anfang), sonst nach hinten (höchster). */
+    private fun runStart(m: List<Int>, low: Boolean = false): Int? {
         val real = m.filterNot(::isJoker)
         if (m.size !in 3..13 || real.isEmpty()) return null
         if (real.map(::color).distinct().size != 1) return null
@@ -69,7 +72,7 @@ object Rummy {
         if (nums.distinct().size != nums.size) return null
         val lo = nums.min(); val hi = nums.max()
         if (hi - lo + 1 > m.size) return null
-        return minOf(lo, 14 - m.size)   // höchstmöglicher Anfang (Joker zählen nach oben)
+        return if (low) maxOf(1, hi - m.size + 1) else minOf(lo, 14 - m.size)
     }
 
     private fun isGroup(m: List<Int>): Boolean {
@@ -87,10 +90,13 @@ object Rummy {
 
     fun valid(m: List<Int>) = meldValue(m) != null
 
-    /** Reihe ordnen: Folgen aufsteigend mit Jokern in den Lücken, Gruppen nach Farbe. Ungültiges bleibt sortiert. */
-    fun arrange(m: List<Int>): List<Int> {
+    /**
+     * Reihe ordnen: Folgen aufsteigend mit Jokern in den Lücken, Gruppen nach Farbe. Ungültiges bleibt sortiert.
+     * [low]: übrige Joker vorn statt hinten (0.16.7: beim Anlegen vorne).
+     */
+    fun arrange(m: List<Int>, low: Boolean = false): List<Int> {
         val real = m.filterNot(::isJoker); val jokers = m.filter(::isJoker)
-        val s = runStart(m)
+        val s = runStart(m, low)
         if (s != null && !(isGroup(m) && real.size >= 2 && real.map(::number).distinct().size == 1)) {
             val byNum = real.associateBy(::number)
             val j = jokers.toMutableList()
@@ -143,6 +149,8 @@ object Rummy {
             val fresh = mutableListOf<List<Int>>()
             for (m in table) { val i = oldSets.indexOf(m.toSet()); if (i >= 0) oldSets.removeAt(i) else fresh += m }
             if (oldSets.isNotEmpty() || fresh.any { m -> m.any { it !in played } }) return "Beim ersten Auslegen darfst du noch nicht an andere Reihen anlegen."
+            // 0.16.7: Die ersten 30 Punkte nur ohne Joker
+            if (fresh.any { m -> m.any(::isJoker) }) return "Beim ersten Auslegen (30 Punkte) sind keine Joker erlaubt – lege den Joker erst in einem späteren Zug."
             val points = fresh.sumOf { meldValue(it) ?: 0 }
             if (points < OPEN) return "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Steinen (jetzt $points)."
         }
@@ -189,7 +197,7 @@ object Rummy {
     private fun applyPlay(s: RummyState, who: Int, table: List<List<Int>>, rack: List<Int>): RummyState {
         val played = s.racks[who].filter { it !in rack.toSet() }
         val ns = s.copy(
-            table = table.map(::arrange), racks = s.racks.toMutableList().also { it[who] = rack },
+            table = table.map { if (valid(it) && (it == arrange(it, low = true) || it == arrange(it))) it else arrange(it) }, racks = s.racks.toMutableList().also { it[who] = rack },
             opened = s.opened.toMutableList().also { it[who] = true }, passes = 0, last = played,
         )
         return if (rack.isEmpty()) ns.copy(winner = who) else ns
@@ -272,6 +280,13 @@ object Rummy {
         old.players.forEachIndexed { i, p -> if (p != caller && p != Board.CPU && ns.racks[i] != os.racks[i]) return "bad_move" }
         // Der Stapel wird nur von vorn abgetragen
         if (ns.pool != os.pool.takeLast(ns.pool.size)) return "bad_move"
+        // 0.16.7: Erstauslage des Ziehenden ohne Joker
+        val me = old.players.indexOf(caller)
+        if (me >= 0 && !os.opened.getOrElse(me) { false }) {
+            val own = os.racks[me].toSet()
+            val oldSets = os.table.map { it.toSet() }
+            if (ns.table.any { m -> m.toSet() !in oldSets && m.all { it in own } && m.any(::isJoker) }) return "bad_move"
+        }
         return null
     }
 
@@ -337,9 +352,9 @@ object Rummy {
     /** Zug des Computers: neuer Tisch und Hand, oder null = ziehen. */
     fun cpuTurn(s: RummyState, who: Int, level: GameLevel, r: Random = Random.Default): Pair<List<List<Int>>, List<Int>>? {
         val rack = s.racks[who]
-        val jokers = if (level == GameLevel.EASY) 0 else 2
         if (level == GameLevel.EASY && r.nextInt(100) < 25) return null
         val opened = s.opened.getOrElse(who) { false }
+        val jokers = if (level == GameLevel.EASY || !opened) 0 else 2   // Erstauslage ohne Joker (0.16.7)
         var melds = if (level == GameLevel.EASY) bestSet(rack, 0, byPoints = !opened, limit = 60) else bestSet(rack, jokers, byPoints = !opened)
         if (!opened && melds.sumOf { meldValue(it)!! } < OPEN) return null
         var table = s.table + melds

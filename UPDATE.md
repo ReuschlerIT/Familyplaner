@@ -1,3 +1,29 @@
+# Update: Version 0.16.7
+
+Datum: 21. Dezember 2026 · Zahlen-Rommé: vorne anlegen, Erstauslage ohne Joker, Grün statt Orange
+
+## Deutsch
+
+### Neu
+- Zahlen-Rommé: Steine lassen sich mit **＋** auch vorne an eine Reihe anlegen (Joker rutscht dann nach vorn).
+
+### Geändert
+- Erstes Auslegen (30 Punkte) nur ohne Joker – auch beim Computer.
+- Farbe Orange durch Grün ersetzt; jeder Stein trägt zusätzlich ein Zeichen (● ■ ▲ ◆).
+
+### Getestet
+- Automatische Tests bestanden (neu: vorne anlegen mit Joker, Erstauslage ohne Joker). Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.16.7 (21 December 2026): Number Rummy – tiles can be added at the front of a run, the first 30-point meld must not use jokers, orange tiles are now green and every tile shows a colour symbol.
+
+## Français
+
+Version 0.16.7 (21 décembre 2026) : Rami des chiffres – on peut poser des tuiles au début d’une suite, la première pose de 30 points se fait sans joker, les tuiles orange deviennent vertes et chaque tuile porte un symbole de couleur.
+
+---
+
 # Update: Version 0.16.6
 
 Datum: 21. Dezember 2026 · Zahlen-Rommé, Mühle-Regel, Spiele gesammelt löschen, Vorlesen
