@@ -398,7 +398,12 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame und Zahlen-Rommé: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.7
+### 4.3 Neu in Version 0.8.0 bis 0.16.8
+
+**Zahlen-Rommé als Spieltisch im Querformat (0.16.8)**
+
+- Das Spiel dreht den Bildschirm ins **Querformat** und zeigt einen Spieltisch: **links** die Mitspielenden (rundes Bild, gelber Rand = ist dran, Name, Zahl der Steine ▮, Punkte, ✓ = hat ausgelegt), **in der Mitte** der Tisch mit den Reihen, **unten** die eigenen Steine auf einer Holzablage, **rechts** die eigenen Punkte, die Sortierknöpfe **789** und **777** und unten der große Knopf **＋** mit der Zahl der Steine im Stapel (ziehen). Hat man etwas gelegt, wird daraus **✓ Fertig**; darüber **↩** (eigene Steine zurück auf die Ablage) und **⟲** (Zug zurücksetzen).
+- Oben auf dem Tisch steht, wer dran ist und was zuletzt passiert ist. Beim Verlassen des Spiels kehrt die gewohnte Ausrichtung zurück.
 
 **Zahlen-Rommé: vorne anlegen, Erstauslage ohne Joker, neue Farben (0.16.7)**
 
@@ -1249,6 +1254,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.8)
+
+- Zahlen-Rommé übernimmt den Aufbau bekannter Legespiel-Apps (Mitspielende links, Ablage unten, Knöpfe rechts), aber bewusst nicht deren Namen, Logo, Joker-Figur oder Grafiken.
+- Auf kleinen Handys wird es im Querformat eng: Viele Reihen auf dem Tisch lassen sich nach oben und unten schieben.
 
 ### Bekannte Einschränkungen (Version 0.16.7)
 

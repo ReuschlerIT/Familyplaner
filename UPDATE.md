@@ -1,3 +1,25 @@
+# Update: Version 0.16.8
+
+Datum: 21. Dezember 2026 · Zahlen-Rommé als Spieltisch im Querformat
+
+## Deutsch
+
+### Geändert
+- Zahlen-Rommé im Querformat: Mitspielende links, Tisch in der Mitte, eigene Steine unten auf einer Holzablage, rechts Punkte, 789/777 und der große Ziehen-Knopf mit Stapelzahl (wird nach dem Legen zu „Fertig“).
+
+### Getestet
+- Automatische Tests bestanden, App gebaut. Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.16.8 (21 December 2026): Number Rummy now uses a landscape game-table layout – players on the left, table in the middle, your tiles on a wooden rack at the bottom, sort and draw buttons on the right.
+
+## Français
+
+Version 0.16.8 (21 décembre 2026) : le Rami des chiffres s’affiche en paysage comme une table de jeu – joueurs à gauche, table au centre, vos tuiles sur un chevalet en bas, boutons de tri et de pioche à droite.
+
+---
+
 # Update: Version 0.16.7
 
 Datum: 21. Dezember 2026 · Zahlen-Rommé: vorne anlegen, Erstauslage ohne Joker, Grün statt Orange
