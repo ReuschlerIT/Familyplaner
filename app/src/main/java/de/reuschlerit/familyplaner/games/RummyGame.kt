@@ -5,7 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -41,13 +44,15 @@ private val WOOD_DARK = Color(0xFF8B5A2B)
 private val TILE = Color(0xFFFFFBF0)
 private val SEL = Color(0xFFF59E0B)
 private val NEW = Color(0xFFDBEAFE)
+/** 0.16.9: zuletzt gezogener Stein (hellgrün mit grünem Rand). */
+private val DRAWN = Color(0xFFBBF7D0)
 // 0.16.7: Rot, Blau, Grün, Schwarz (Orange war kaum von Rot zu unterscheiden) – dazu je ein Formzeichen
 private val TILE_COLORS = listOf(Color(0xFFDC2626), Color(0xFF1D4ED8), Color(0xFF15803D), Color(0xFF111827))
 private val TILE_MARKS = listOf("●", "■", "▲", "◆")
 private val JOKER = Color(0xFF9333EA)
 
 @Composable
-fun RummyGame(ctx: GameCtx) {
+fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
     val g = ctx.g
     val s = g.rummy ?: return
     val me = g.players.indexOf(ctx.myId)
@@ -116,101 +121,124 @@ fun RummyGame(ctx: GameCtx) {
         }
     }
 
-    // 0.16.8: Aufbau wie ein Spieltisch im Querformat – links die Mitspielenden, in der Mitte der Tisch,
-    // unten die eigenen Steine auf der Ablage, rechts Sortieren, Fertig und Ziehen.
-    LandscapeWhileShown()
+    // 0.16.8/0.16.9: Spieltisch. Querformat nur, wenn das Handy gedreht ist (dann im Vollbild, siehe GameScreen):
+    // links die Mitspielenden, Mitte Tisch und Ablage, rechts Sortieren, Fertig und Ziehen. Hochformat: dieselben Teile untereinander.
     val fresh = table.filter { m -> m.all { it in mine } && s.table.none { it.toSet() == m.toSet() } }
-    Row(Modifier.fillMaxSize().background(BG).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        // ---------------- Links: Mitspielende
-        Column(Modifier.width(78.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            g.players.forEachIndexed { i, p ->
-                val count = if (p == ctx.myId && canPlay) rack.size else s.racks.getOrNull(i)?.size ?: 0
-                PlayerSeat(ctx, p, active = !g.finished && !s.over && g.turn == i, count = count, opened = s.opened.getOrElse(i) { false })
-            }
-        }
 
-        // ---------------- Mitte: Tisch und Ablage
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(FELT)
-                .border(2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp))) {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusLine(ctx, s, canPlay, busy)
-                    if (canPlay && !opened) {
-                        val pts = fresh.filter { m -> Rummy.valid(m) && m.none(Rummy::isJoker) }.sumOf { Rummy.meldValue(it) ?: 0 }
-                        Text("Erstes Auslegen: $pts / ${Rummy.OPEN} Punkte (ohne Joker)", fontWeight = FontWeight.SemiBold,
-                            color = if (pts >= Rummy.OPEN) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
-                    }
-                    error?.let { Text(it, color = Color(0xFFFCA5A5), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) }
-                    if (s.over) RoundResult(ctx, s)
-                    else FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        table.forEachIndexed { i, m ->
-                            val ok = Rummy.valid(m)
-                            Row(
-                                Modifier.clip(RoundedCornerShape(6.dp))
-                                    .then(if (ok) Modifier else Modifier.border(2.dp, Color(0xFFF87171), RoundedCornerShape(6.dp)))
-                                    .clickable(enabled = canPlay && sel.isNotEmpty()) { toMeld(i) }
-                                    .padding(2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i, front = true) }   // vorne anlegen
-                                m.forEach { t -> TileView(t, 30.dp, t in sel, t in s.last || (t in mine && changed)) { tapTable(t) } }
-                                if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i) }
-                            }
-                        }
-                        if (canPlay && sel.isNotEmpty()) Surface(onClick = ::newMeld, shape = RoundedCornerShape(6.dp), color = Color.White.copy(alpha = 0.08f),
-                            border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f))) {
-                            Text("＋ Neue Reihe", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+    val seats: @Composable () -> Unit = {
+        g.players.forEachIndexed { i, p ->
+            val count = if (p == ctx.myId && canPlay) rack.size else s.racks.getOrNull(i)?.size ?: 0
+            PlayerSeat(ctx, p, active = !g.finished && !s.over && g.turn == i, count = count, opened = s.opened.getOrElse(i) { false })
+        }
+    }
+    val tableArea: @Composable (Modifier) -> Unit = { mod ->
+        Box(mod.clip(RoundedCornerShape(14.dp)).background(FELT).border(2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp))) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusLine(ctx, s, canPlay, busy)
+                if (canPlay && !opened) {
+                    val pts = fresh.filter { m -> Rummy.valid(m) && m.none(Rummy::isJoker) }.sumOf { Rummy.meldValue(it) ?: 0 }
+                    Text("Erstes Auslegen: $pts / ${Rummy.OPEN} Punkte (ohne Joker)", fontWeight = FontWeight.SemiBold,
+                        color = if (pts >= Rummy.OPEN) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                }
+                error?.let { Text(it, color = Color(0xFFFCA5A5), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) }
+                if (s.over) RoundResult(ctx, s)
+                else FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    table.forEachIndexed { i, m ->
+                        val ok = Rummy.valid(m)
+                        Row(
+                            Modifier.clip(RoundedCornerShape(6.dp))
+                                .then(if (ok) Modifier else Modifier.border(2.dp, Color(0xFFF87171), RoundedCornerShape(6.dp)))
+                                .clickable(enabled = canPlay && sel.isNotEmpty()) { toMeld(i) }
+                                .padding(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i, front = true) }   // vorne anlegen
+                            m.forEach { t -> TileView(t, 30.dp, t in sel, t in s.last || (t in mine && changed)) { tapTable(t) } }
+                            if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i) }
                         }
                     }
-                    if (!s.over && table.isEmpty() && sel.isEmpty()) Text("Noch nichts ausgelegt.", color = Color.White.copy(alpha = 0.6f))
-                    if (s.over && !g.finished && ctx.myTurn) Button(onClick = ::nextRound, enabled = !busy) { Text("▶  Runde ${g.round + 1} von ${g.rounds} starten") }
+                    if (canPlay && sel.isNotEmpty()) Surface(onClick = ::newMeld, shape = RoundedCornerShape(6.dp), color = Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f))) {
+                        Text("＋ Neue Reihe", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
+                    }
                 }
-            }
-            // Ablage mit den eigenen Steinen (zwei Reihen)
-            if (me >= 0 && !s.over) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                .background(Brush.verticalGradient(listOf(WOOD_LIGHT, WOOD, WOOD_DARK))).padding(horizontal = 8.dp, vertical = 6.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Rummy.sortRack(rack, byNumber).forEach { t -> TileView(t, 36.dp, t in sel, false) { tapRack(t) } }
-                }
+                if (!s.over && table.isEmpty() && sel.isEmpty()) Text("Noch nichts ausgelegt.", color = Color.White.copy(alpha = 0.6f))
+                if (s.over && !g.finished && ctx.myTurn) Button(onClick = ::nextRound, enabled = !busy) { Text("▶  Runde ${g.round + 1} von ${g.rounds} starten") }
             }
         }
+    }
+    val rackArea: @Composable () -> Unit = {
+        if (me >= 0 && !s.over) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+            .background(Brush.verticalGradient(listOf(WOOD_LIGHT, WOOD, WOOD_DARK))).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val drawn = s.drawn.getOrElse(me) { -1 }
+                Rummy.sortRack(rack, byNumber).forEach { t -> TileView(t, 36.dp, t in sel, false, newDraw = t == drawn) { tapRack(t) } }
+            }
+        }
+    }
+    val back = canPlay && sel.any { it in mine && it !in rack }
+    val mainButton: @Composable (Modifier, Boolean) -> Unit = { mod, compact ->
+        if (canPlay && changed) BigButton("✓", "Fertig", Color(0xFF16A34A), mod, compact = compact) { submit() }
+        else BigButton(if (s.pool.isEmpty()) "⏭" else "＋", if (s.pool.isEmpty()) "Passen" else "${s.pool.size}", Color(0xFF475569), mod, enabled = canPlay, compact = compact) { draw() }
+    }
 
-        // ---------------- Rechts: Punkte, Sortieren, Aktionen, Ziehen
-        Column(Modifier.width(86.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            SidePill("${g.score(ctx.myId ?: "")}", "Punkte")
-            SideButton("789", selected = !byNumber, enabled = me >= 0) { byNumber = false }
-            SideButton("777", selected = byNumber, enabled = me >= 0) { byNumber = true }
-            Spacer(Modifier.weight(1f))
-            if (canPlay && sel.any { it in mine && it !in rack }) SideButton("↩", small = true) { backToRack() }
-            if (canPlay && changed) SideButton("⟲", small = true) { reset() }
-            if (canPlay && changed) BigButton("✓", "Fertig", Color(0xFF16A34A)) { submit() }
-            else BigButton(if (s.pool.isEmpty()) "⏭" else "＋", if (s.pool.isEmpty()) "Passen" else "${s.pool.size}", Color(0xFF475569), enabled = canPlay) { draw() }
+    BoxWithConstraints(Modifier.fillMaxSize().background(BG)) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Links: Zurück und Mitspielende
+                Column(Modifier.width(78.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", tint = Color.White) }
+                    seats()
+                }
+                // Mitte: Tisch und Ablage
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    tableArea(Modifier.weight(1f).fillMaxWidth())
+                    rackArea()
+                }
+                // Rechts: Punkte, Sortieren, Aktionen, Ziehen
+                Column(Modifier.width(86.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    SidePill("${g.score(ctx.myId ?: "")}", "Punkte")
+                    SideButton("789", Modifier.fillMaxWidth().height(52.dp), selected = !byNumber, enabled = me >= 0) { byNumber = false }
+                    SideButton("777", Modifier.fillMaxWidth().height(52.dp), selected = byNumber, enabled = me >= 0) { byNumber = true }
+                    Spacer(Modifier.weight(1f))
+                    if (back) SideButton("↩", Modifier.fillMaxWidth().height(38.dp), small = true) { backToRack() }
+                    if (canPlay && changed) SideButton("⟲", Modifier.fillMaxWidth().height(38.dp), small = true) { reset() }
+                    mainButton(Modifier.fillMaxWidth().height(110.dp), false)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) { seats() }
+                tableArea(Modifier.weight(1f).fillMaxWidth())
+                Row(Modifier.fillMaxWidth().height(56.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SideButton("789", Modifier.weight(1f).fillMaxHeight(), selected = !byNumber, enabled = me >= 0) { byNumber = false }
+                    SideButton("777", Modifier.weight(1f).fillMaxHeight(), selected = byNumber, enabled = me >= 0) { byNumber = true }
+                    if (back) SideButton("↩", Modifier.weight(0.7f).fillMaxHeight(), small = true) { backToRack() }
+                    if (canPlay && changed) SideButton("⟲", Modifier.weight(0.7f).fillMaxHeight(), small = true) { reset() }
+                    mainButton(Modifier.weight(1.6f).fillMaxHeight(), true)
+                }
+                rackArea()
+                Text("Tipp: Handy quer drehen für den großen Spieltisch.", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
 
-/** Bildschirm drehen, solange das Spiel offen ist (danach wieder wie vorher). */
+/** 0.16.9: Vollbild (Status- und Navigationsleiste ausblenden) – mit Wischen vom Rand kurz einblendbar. */
 @Composable
-private fun LandscapeWhileShown() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    DisposableEffect(Unit) {
-        var c: android.content.Context? = context
+fun FullscreenWhileShown() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(view) {
+        var c: android.content.Context? = view.context
         while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
-        val activity = c as? android.app.Activity
-        // Das Drehen baut die Activity neu auf: ursprüngliche Ausrichtung nur einmal merken und erst beim Verlassen zurücksetzen
-        if (activity != null && SavedOrientation.value == null) SavedOrientation.value = activity.requestedOrientation
-        activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        onDispose {
-            if (activity != null && !activity.isChangingConfigurations) {
-                activity.requestedOrientation = SavedOrientation.value ?: android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                SavedOrientation.value = null
-            }
-        }
+        val window = (c as? android.app.Activity)?.window
+        val ctl = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        ctl?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        ctl?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        onDispose { ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
     }
 }
-
-private object SavedOrientation { var value: Int? = null }
 
 /** Kurze Zeile oben auf dem Tisch: wer dran ist, letzter Zug. */
 @Composable
@@ -260,11 +288,10 @@ private fun SidePill(value: String, label: String) {
 }
 
 @Composable
-private fun SideButton(text: String, selected: Boolean = false, enabled: Boolean = true, small: Boolean = false, onClick: () -> Unit) {
+private fun SideButton(text: String, modifier: Modifier, selected: Boolean = false, enabled: Boolean = true, small: Boolean = false, onClick: () -> Unit) {
     Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(14.dp), shadowElevation = 3.dp,
         color = if (selected) Color.White else Color.White.copy(alpha = 0.85f),
-        border = if (selected) BorderStroke(3.dp, Color(0xFFFBBF24)) else null,
-        modifier = Modifier.fillMaxWidth().height(if (small) 38.dp else 52.dp)) {
+        border = if (selected) BorderStroke(3.dp, Color(0xFFFBBF24)) else null, modifier = modifier) {
         Box(contentAlignment = Alignment.Center) {
             Text(text, fontSize = if (small) 18.sp else 22.sp, fontWeight = FontWeight.Black, color = Color(0xFF1E293B))
         }
@@ -272,11 +299,14 @@ private fun SideButton(text: String, selected: Boolean = false, enabled: Boolean
 }
 
 @Composable
-private fun BigButton(symbol: String, label: String, color: Color, enabled: Boolean = true, onClick: () -> Unit) {
+private fun BigButton(symbol: String, label: String, color: Color, modifier: Modifier, enabled: Boolean = true, compact: Boolean = false, onClick: () -> Unit) {
     Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(18.dp), shadowElevation = 4.dp,
-        color = if (enabled) color else color.copy(alpha = 0.4f), border = BorderStroke(2.dp, Color.White.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().height(110.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        color = if (enabled) color else color.copy(alpha = 0.4f), border = BorderStroke(2.dp, Color.White.copy(alpha = 0.5f)), modifier = modifier) {
+        if (compact) Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(symbol, fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
+            Spacer(Modifier.width(6.dp))
+            Text(label, color = Color.White, fontWeight = FontWeight.Bold)
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(symbol, fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color.White)
             Text(label, color = Color.White, fontWeight = FontWeight.Bold)
         }
@@ -298,7 +328,7 @@ private fun RoundResult(ctx: GameCtx, s: RummyState) {
                         (s.gain.getOrNull(i)?.takeIf { it > 0 }?.let { " · +$it" } ?: ""), style = MaterialTheme.typography.bodyMedium)
                 }
                 if (rack.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Rummy.sortRack(rack, false).forEach { TileView(it, 20.dp, false, false, null) }
+                    Rummy.sortRack(rack, false).forEach { TileView(it, 20.dp, false, false, onClick = null) }
                 }
             }
         }
@@ -314,7 +344,7 @@ private fun AddChip(onClick: () -> Unit) {
 
 /** Ein Zahlenstein. */
 @Composable
-private fun TileView(t: Int, w: Dp, selected: Boolean, highlight: Boolean, onClick: (() -> Unit)?) {
+private fun TileView(t: Int, w: Dp, selected: Boolean, highlight: Boolean, newDraw: Boolean = false, onClick: (() -> Unit)?) {
     val shape = RoundedCornerShape(w * 0.18f)
     val joker = Rummy.isJoker(t)
     Box(
@@ -322,8 +352,8 @@ private fun TileView(t: Int, w: Dp, selected: Boolean, highlight: Boolean, onCli
             .size(w, w * 1.38f)
             .shadow(if (selected) 6.dp else 2.dp, shape)
             .clip(shape)
-            .background(if (highlight) NEW else TILE)
-            .border(if (selected) 2.5.dp else 1.dp, if (selected) SEL else Color(0xFFD6CFC0), shape)
+            .background(if (newDraw) DRAWN else if (highlight) NEW else TILE)
+            .border(if (selected || newDraw) 2.5.dp else 1.dp, if (selected) SEL else if (newDraw) Color(0xFF16A34A) else Color(0xFFD6CFC0), shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {

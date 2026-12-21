@@ -278,6 +278,16 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val it = item
+    // 0.16.9: Zahlen-Rommé im Querformat ohne Kopfzeile und Systemleisten (Vollbild)
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (it != null && it.data.kind == GameKind.RUMMY && landscape) {
+        FullscreenWhileShown()
+        Box(Modifier.fillMaxSize()) {
+            RummyGame(GameCtx(it, me?.member?.id, members, vm), onBack = { nav.popBackStack() })
+            if (it.data.finished) Confetti(Modifier.matchParentSize())
+        }
+        return
+    }
     SubScaffold(it?.data?.let { g -> "${g.kind.emoji} ${g.title.ifBlank { g.kind.title }}" } ?: "Spiel", nav, actions = {
         if (it != null && vm.isAdmin(it)) {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }

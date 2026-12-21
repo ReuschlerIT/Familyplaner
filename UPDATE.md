@@ -1,3 +1,27 @@
+# Update: Version 0.16.9
+
+Datum: 21. Dezember 2026 · Zahlen-Rommé: Querformat nur beim Drehen, Vollbild, Anlegen beim ersten Auslegen, gezogener Stein markiert
+
+## Deutsch
+
+### Geändert
+- Zahlen-Rommé dreht den Bildschirm nicht mehr selbst. Im Hochformat gibt es eine eigene Ansicht; quer gedreht füllt der Spieltisch den ganzen Bildschirm (ohne Kopfzeile und Systemleisten).
+- Beim ersten Auslegen darf man anlegen, sobald eigene Reihen mit 30 Punkten (ohne Joker) liegen.
+- Der zuletzt gezogene Stein ist hellgrün markiert.
+
+### Getestet
+- Automatische Tests bestanden (neu: Anlegen beim ersten Auslegen, kein Umbauen, gezogener Stein gemerkt). Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.16.9 (21 December 2026): Number Rummy no longer forces landscape – portrait gets its own layout, and turning the phone sideways shows the game table in full screen without bars. After a 30-point first meld you may add tiles to melds on the table in the same turn, and the last drawn tile is highlighted.
+
+## Français
+
+Version 0.16.9 (21 décembre 2026) : le Rami des chiffres ne force plus le mode paysage – le mode portrait a sa propre disposition, et en tournant le téléphone la table de jeu s’affiche en plein écran sans barres. Après une première pose de 30 points, on peut compléter les combinaisons de la table dans le même tour, et la dernière tuile piochée est mise en évidence.
+
+---
+
 # Update: Version 0.16.8
 
 Datum: 21. Dezember 2026 · Zahlen-Rommé als Spieltisch im Querformat

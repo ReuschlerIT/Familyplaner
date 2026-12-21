@@ -398,11 +398,19 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame und Zahlen-Rommé: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.8
+### 4.3 Neu in Version 0.8.0 bis 0.16.9
+
+**Zahlen-Rommé: Querformat nur beim Drehen, Vollbild, Anlegen beim ersten Auslegen, gezogener Stein markiert (0.16.9)**
+
+- **Erstes Auslegen:** Wer im selben Zug eigene, vollständige Reihen mit mindestens 30 Punkten (ohne Joker) legt, darf jetzt zusätzlich eigene Steine an Reihen auf dem Tisch **anlegen**. Die angelegten Steine zählen nicht zu den 30 Punkten. Reihen auf dem Tisch umbauen geht weiterhin erst ab dem nächsten Zug.
+- **Neu gezogener Stein:** Der zuletzt gezogene Stein ist auf der eigenen Ablage **hellgrün mit grünem Rand** markiert, bis man wieder zieht oder auslegt.
+
+- Das Spiel dreht den Bildschirm nicht mehr selbst. **Hochformat:** Mitspielende oben, Tisch in der Mitte, darunter 789 / 777 / ↩ / ⟲ und der Ziehen- bzw. Fertig-Knopf, ganz unten die eigenen Steine.
+- **Handy quer drehen** (automatisches Drehen muss am Handy an sein): Der Spieltisch füllt dann den ganzen Bildschirm – ohne Kopfzeile, Status- und Navigationsleiste. Zurück geht es mit dem Pfeil oben links oder der Zurück-Geste; die Leisten lassen sich mit einem Wisch vom Rand kurz einblenden.
 
 **Zahlen-Rommé als Spieltisch im Querformat (0.16.8)**
 
-- Das Spiel dreht den Bildschirm ins **Querformat** und zeigt einen Spieltisch: **links** die Mitspielenden (rundes Bild, gelber Rand = ist dran, Name, Zahl der Steine ▮, Punkte, ✓ = hat ausgelegt), **in der Mitte** der Tisch mit den Reihen, **unten** die eigenen Steine auf einer Holzablage, **rechts** die eigenen Punkte, die Sortierknöpfe **789** und **777** und unten der große Knopf **＋** mit der Zahl der Steine im Stapel (ziehen). Hat man etwas gelegt, wird daraus **✓ Fertig**; darüber **↩** (eigene Steine zurück auf die Ablage) und **⟲** (Zug zurücksetzen).
+- Das Spiel zeigt (ab 0.16.9 nur, wenn das Handy quer gedreht ist) einen Spieltisch: **links** die Mitspielenden (rundes Bild, gelber Rand = ist dran, Name, Zahl der Steine ▮, Punkte, ✓ = hat ausgelegt), **in der Mitte** der Tisch mit den Reihen, **unten** die eigenen Steine auf einer Holzablage, **rechts** die eigenen Punkte, die Sortierknöpfe **789** und **777** und unten der große Knopf **＋** mit der Zahl der Steine im Stapel (ziehen). Hat man etwas gelegt, wird daraus **✓ Fertig**; darüber **↩** (eigene Steine zurück auf die Ablage) und **⟲** (Zug zurücksetzen).
 - Oben auf dem Tisch steht, wer dran ist und was zuletzt passiert ist. Beim Verlassen des Spiels kehrt die gewohnte Ausrichtung zurück.
 
 **Zahlen-Rommé: vorne anlegen, Erstauslage ohne Joker, neue Farben (0.16.7)**
@@ -416,7 +424,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Neues Familienspiel Zahlen-Rommé** (*Mehr → Familienspiele*) für 2–4 Personen, auf Wunsch mit dem Computer (Leicht, Mittel, Schwer), über mehrere Runden.
   - Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz – bis 0.16.6 Orange statt Grün –, jeder doppelt, dazu zwei Joker ★).
   - **Folge:** mindestens 3 aufeinanderfolgende Zahlen einer Farbe (z. B. 7 8 9). **Gruppe:** 3 oder 4 gleiche Zahlen in verschiedenen Farben (z. B. 7 7 7). Der Joker ersetzt jeden Stein.
-  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne an andere Reihen anzulegen und (ab 0.16.7) ohne Joker. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
+  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne Joker (ab 0.16.7); ab 0.16.9 darf man danach im selben Zug auch anlegen. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
   - Danach darf man **anlegen** und die Reihen auf dem Tisch **umbauen** – am Ende des Zugs muss jede Reihe gültig sein, sonst ist sie rot umrandet und *Fertig* erklärt, was fehlt.
   - **Bedienung:** Steine antippen (sie heben sich an), dann **＋** an einer Reihe (anlegen) oder **＋ Neue Reihe**. *↩ Zur Hand* nimmt eigene Steine zurück, *Zurücksetzen* stellt den Zugbeginn wieder her, **✓ Fertig** beendet den Zug. Wer nichts legen kann oder will, tippt **＋ Ziehen** (ist der Stapel leer: *Passen*).
   - **789 / 777** sortiert die eigenen Steine nach Farbe oder nach Zahl.
@@ -1254,6 +1262,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.16.9)
+
+- Ist am Handy das automatische Drehen ausgeschaltet, bleibt Zahlen-Rommé im Hochformat.
+- Im Querformat fehlt das Menü ⋮ (Spiel beenden/löschen): dafür das Handy kurz hochkant drehen.
 
 ### Bekannte Einschränkungen (Version 0.16.8)
 

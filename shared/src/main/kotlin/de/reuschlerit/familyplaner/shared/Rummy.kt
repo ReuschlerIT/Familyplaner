@@ -9,8 +9,8 @@ import kotlin.random.Random
 // 106 Steine: Zahlen 1–13 in vier Farben, jeder Stein doppelt, dazu 2 Joker. Jede Person bekommt 14 Steine.
 // Wer dran ist, legt Reihen aus oder zieht einen Stein (dann ist der Zug vorbei).
 //   Reihe = Folge (≥ 3 aufeinanderfolgende Zahlen einer Farbe) oder Gruppe (3–4 gleiche Zahlen, alle Farben verschieden).
-//   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte nur aus eigenen Steinen, ohne anzulegen
-//   und ohne Joker (0.16.7).
+//   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte in eigenen neuen Reihen ohne Joker (0.16.7);
+//   im selben Zug darf man zusätzlich an Reihen auf dem Tisch anlegen, aber noch nicht umbauen (0.16.9).
 //   Danach darf man anlegen und die Reihen auf dem Tisch beliebig umbauen – am Ende des Zugs muss alles gültig sein
 //   und mindestens ein eigener Stein gelegt sein.
 // Wer zuerst keine Steine mehr hat, gewinnt die Runde und bekommt die Punkte der anderen (Joker 30).
@@ -40,6 +40,8 @@ data class RummyState(
     val last: List<Int> = emptyList(),
     /** Punkte der letzten Runde je Spieler (Anzeige nach Rundenende). */
     val gain: List<Int> = emptyList(),
+    /** 0.16.9: zuletzt gezogener Stein je Spieler (-1 = keiner) – wird auf der Hand hervorgehoben. */
+    val drawn: List<Int> = emptyList(),
 ) {
     val over: Boolean get() = winner != null
 }
@@ -145,10 +147,18 @@ object Rummy {
             return if (bad.size < 3) "Jede Reihe braucht mindestens 3 Steine." else "Diese Reihe passt nicht: ${bad.joinToString(" ") { label(it) }}"
         }
         if (!st.opened.getOrElse(who) { false }) {
+            // 0.16.9: Anlegen an vorhandene Reihen ist erlaubt (nur eigene Steine dazu), Umbauen noch nicht.
+            val oldTiles = st.table.flatten().toSet()
             val oldSets = st.table.map { it.toSet() }.toMutableList()
             val fresh = mutableListOf<List<Int>>()
-            for (m in table) { val i = oldSets.indexOf(m.toSet()); if (i >= 0) oldSets.removeAt(i) else fresh += m }
-            if (oldSets.isNotEmpty() || fresh.any { m -> m.any { it !in played } }) return "Beim ersten Auslegen darfst du noch nicht an andere Reihen anlegen."
+            for (m in table) {
+                val kept = m.filter { it in oldTiles }.toSet()
+                if (kept.isEmpty()) { fresh += m; continue }
+                val i = oldSets.indexOf(kept)
+                if (i < 0) return "Beim ersten Auslegen darfst du Reihen auf dem Tisch noch nicht umbauen – nur eigene Steine anlegen."
+                oldSets.removeAt(i)
+            }
+            if (oldSets.isNotEmpty()) return "Beim ersten Auslegen darfst du Reihen auf dem Tisch noch nicht umbauen – nur eigene Steine anlegen."
             // 0.16.7: Die ersten 30 Punkte nur ohne Joker
             if (fresh.any { m -> m.any(::isJoker) }) return "Beim ersten Auslegen (30 Punkte) sind keine Joker erlaubt – lege den Joker erst in einem späteren Zug."
             val points = fresh.sumOf { meldValue(it) ?: 0 }
@@ -199,14 +209,19 @@ object Rummy {
         val ns = s.copy(
             table = table.map { if (valid(it) && (it == arrange(it, low = true) || it == arrange(it))) it else arrange(it) }, racks = s.racks.toMutableList().also { it[who] = rack },
             opened = s.opened.toMutableList().also { it[who] = true }, passes = 0, last = played,
+            drawn = withDrawn(s, who, -1),
         )
         return if (rack.isEmpty()) ns.copy(winner = who) else ns
     }
 
+    private fun withDrawn(s: RummyState, who: Int, t: Int): List<Int> =
+        List(s.racks.size) { i -> if (i == who) t else s.drawn.getOrElse(i) { -1 } }
+
     private fun applyDraw(s: RummyState, who: Int, name: String): Pair<RummyState, String> {
         if (s.pool.isNotEmpty()) {
             val t = s.pool.first()
-            return s.copy(pool = s.pool.drop(1), racks = s.racks.toMutableList().also { it[who] = it[who] + t }, passes = 0, last = emptyList()) to "$name zieht einen Stein"
+            return s.copy(pool = s.pool.drop(1), racks = s.racks.toMutableList().also { it[who] = it[who] + t }, passes = 0, last = emptyList(),
+                drawn = withDrawn(s, who, t)) to "$name zieht einen Stein"
         }
         val ns = s.copy(passes = s.passes + 1, last = emptyList())
         if (ns.passes < s.racks.size) return ns to "$name passt"
@@ -359,14 +374,16 @@ object Rummy {
         if (!opened && melds.sumOf { meldValue(it)!! } < OPEN) return null
         var table = s.table + melds
         var left = rack.filter { t -> melds.none { t in it } }
-        // Anlegen an Reihen auf dem Tisch (nicht beim ersten Auslegen, nicht auf Leicht)
-        if (opened && level != GameLevel.EASY) {
+        // Anlegen an Reihen auf dem Tisch (nicht auf Leicht; beim ersten Auslegen erst nach den 30 Punkten, 0.16.9)
+        if (level != GameLevel.EASY) {
             var changed = true
             while (changed) {
                 changed = false
                 for (t in left.sortedBy { if (isJoker(it)) 1 else 0 }) {
                     // Joker nur anlegen, wenn er der letzte Stein ist (Schwer) bzw. immer (Mittel)
                     if (isJoker(t) && level == GameLevel.HARD && left.size > 1) continue
+                    if (isJoker(t) && !opened) continue   // erster Zug: keine Joker
+                    // Nur an Reihen, die schon vor dem Zug lagen oder eigene neue sind (kein Umbauen nötig)
                     val i = table.indexOfFirst { valid(it + t) }
                     if (i >= 0) { table = table.toMutableList().also { it[i] = arrange(it[i] + t) }; left = left - t; changed = true; break }
                 }

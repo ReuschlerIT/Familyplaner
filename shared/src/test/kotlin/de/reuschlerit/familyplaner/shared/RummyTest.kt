@@ -68,9 +68,14 @@ class RummyTest {
         val s = g.rummy!!
         val small = Rummy.checkTurn(s, 0, s.table + listOf(listOf(b(1), b(2), b(3))), listOf(r(10), r(11), r(12), k(10)))
         assertNotNull(small); assertTrue("30 Punkte" in small)
-        // Anlegen beim ersten Mal verboten
-        val added = Rummy.checkTurn(s, 0, listOf(listOf(k(7), k(8), k(9), k(10)), listOf(r(10), r(11), r(12))), listOf(b(1), b(2), b(3)))
-        assertNotNull(added); assertTrue("anlegen" in added)
+        // 0.16.9: Anlegen beim ersten Mal erlaubt, wenn eigene 30 Punkte liegen …
+        assertNull(Rummy.checkTurn(s, 0, listOf(listOf(k(7), k(8), k(9), k(10)), listOf(r(10), r(11), r(12))), listOf(b(1), b(2), b(3))))
+        // … aber nicht, wenn die 30 nur mit dem Anlegen zusammenkommen
+        val onlyAdd = Rummy.checkTurn(s, 0, listOf(listOf(k(7), k(8), k(9), k(10)), listOf(b(1), b(2), b(3))), listOf(r(10), r(11), r(12)))
+        assertNotNull(onlyAdd); assertTrue("30 Punkte" in onlyAdd)
+        // Umbauen noch nicht: 7-8-9 Schwarz aufteilen
+        val split = Rummy.checkTurn(s, 0, listOf(listOf(k(7), k(8)), listOf(k(9), k(10)), listOf(r(10), r(11), r(12))), listOf(b(1), b(2), b(3)))
+        assertNotNull(split)
         val ok = s.table + listOf(listOf(r(10), r(11), r(12)))
         assertNull(Rummy.checkTurn(s, 0, ok, listOf(b(1), b(2), b(3), k(10))))
         assertNotNull(Rummy.checkTurn(s, 0, ok, listOf(b(1), b(2), b(3), k(10), o(1))), "fremder Stein")
@@ -105,6 +110,7 @@ class RummyTest {
         val drawn = Rummy.draw(g)!!
         assertNull(Games.validate(g, drawn, "a", false))
         assertEquals(15, drawn.rummy!!.racks[0].size)
+        assertEquals(g.rummy!!.pool.first(), drawn.rummy!!.drawn[0], "gezogener Stein wird gemerkt")
         // Fremde Hand verändert
         val s = drawn.rummy!!
         val forged = drawn.copy(rummy = s.copy(racks = listOf(s.racks[0] - s.racks[0][0], s.racks[1] + s.racks[0][0])))
