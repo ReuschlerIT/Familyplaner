@@ -1,3 +1,30 @@
+# Update: Version 0.19.2
+
+Datum: 22. Dezember 2026 · Flipper: Kugel blieb im Loch „Andocken“ hängen (endlos Super-Jackpot)
+
+## Deutsch
+
+### Behoben
+- **Flipper:** Die Kugel kam aus dem Loch „Andocken“ nicht mehr heraus, und es gab endlos „Super-Jackpot!“. Ursache: Beim Auswerfen stand die Kugel noch im Loch und wurde sofort wieder eingefangen. Jetzt wird sie am Rand ausgeworfen, und das Loch fängt sie erst nach 0,8 Sekunden wieder.
+
+### Hinweis
+- Nur App-Update nötig.
+
+### Getestet
+- App-Build ist bestanden.
+- 80 automatische Läufe mit einer und mit zwei Kugeln: Die Kugel wird jedes Mal genau einmal eingefangen und kommt wieder heraus.
+- Nicht auf einem Handy geprüft.
+
+## English
+
+Version 0.19.2 (22 December 2026): pinball fix. The ball no longer gets stuck in the „Andocken“ saucer, which used to repeat „Super-Jackpot!“ endlessly. App update only.
+
+## Français
+
+Version 0.19.2 (22 décembre 2026) : correction du flipper. La bille ne reste plus bloquée dans le trou « Andocken », qui répétait « Super-Jackpot! » sans fin. Mise à jour de l'application uniquement.
+
+---
+
 # Update: Version 0.19.1
 
 Datum: 22. Dezember 2026 · Familienspiele als bunte Kacheln, neuer Flipper-Tisch „Sternenstation“ in 3D-Optik
