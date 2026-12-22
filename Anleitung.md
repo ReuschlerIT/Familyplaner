@@ -395,10 +395,29 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Wunschzettel** | Reservierungen sieht der Beschenkte nie. |
 | **Geburtstage** | Mit Erinnerung und geheimen Geschenkideen. |
 | **Periodenkalender** | Zyklus, Vorhersage der nächsten Periode und der fruchtbaren Tage, Tagebuch, Import aus anderen Apps. Streng privat (siehe 4.5). Tag im Kalender antippen für Periodenbeginn, Notiz und Bearbeiten (4.4). |
-| **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame und Zahlen-Rommé: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
+| **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.16.9
+### 4.3 Neu in Version 0.8.0 bis 0.18.0
+
+**3D-Tierwelt (0.18.0)**
+
+- *Mehr → Familienspiele → 🐾 3D-Tierwelt* öffnet einen drehbaren 3D-Garten (mit einem Finger drehen, mit zwei zoomen). Dort wohnen die Tiere der Familie.
+- **Eigenes Tier:** Beim ersten Öffnen suchst du dir ein Tier aus: Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte oder Elefant. Jede Art gibt es nur einmal in der Familie; vergebene Arten sind gesperrt und zeigen, wem sie gehören. Dein Tier zieht als Baby ein, alle anderen kommen zur Begrüßung, und die Familie bekommt eine Benachrichtigung.
+- **Altern in Echtzeit:** Baby (bis 3 Monate) → Kleinkind (bis 1 Jahr) → Teenager (bis 3 Jahre) → Erwachsen (bis 8 Jahre) → Weiser Senior. Der Lebensweg mit Daten steht in der Tier-Karte.
+- **Pflege (nur dein eigenes Tier):** Füttern, Pflegen, Schlafen legen und Leckerli geben. Hunger, Sauberkeit, Spaß und Energie sinken langsam. Tiere werden nie krank, höchstens traurig und müde.
+- **Leckerlis:** Für jede erledigte Aufgabe im Familyplaner gibt es 2 Leckerlis.
+- **Andere Tiere:** Antippen zum Ansehen. Du kannst winken (+1 Herz) oder zum Spielen einladen (+5 Herzen). Füttern und pflegen dürfen nur die Besitzenden.
+- **Familien-Challenge „Futter-Regen“:** 20 Sekunden lang fallende Beeren antippen. Bei 20 Beeren bekommen alle Freundschaften deines Tiers +3 Herzen.
+- **Hybrid-Baby:** Zwei erwachsene Tiere verschiedener Besitzender mit mindestens 80 Herzen können ein gemeinsames Baby bekommen (Kopf vom ersten, Körper vom zweiten Tier). Die Besitzenden des ersten Tiers stellen die Anfrage, die des zweiten nehmen an. Danach kümmern sich alle Besitzenden gemeinsam darum. Eine Vorschau geht jederzeit.
+
+**Sudoku, Wahrheit oder Pflicht, „Du bist dran“-Signal, Rommé zum Ziehen, Kalender-Tag als Fenster (0.17.0)**
+
+- **Neues Spiel Sudoku** (*Mehr → Familienspiele*): Alle Mitspielenden bekommen **dasselbe Rätsel** und lösen es **gleichzeitig** (nicht reihum). Feld antippen, dann Zahl antippen; unter jeder Zahl steht, wie oft sie noch fehlt. Eine falsche Zahl leuchtet kurz rot auf und zählt als Fehler. Oben sieht man, wie weit die anderen sind. Punkte: Leicht 100, Mittel 150, Schwer 200, minus 10 je Fehler, plus Zeitbonus und Platzbonus (30/15/5). Das Spiel endet, wenn alle fertig sind. Beim Start bekommen alle eine Benachrichtigung.
+- **Neues Spiel Wahrheit oder Pflicht**: Wer dran ist, tippt **🙊 Wahrheit** (Frage ehrlich beantworten) oder **💪 Pflicht** (kleine Aufgabe erfüllen), liest die Karte vor und tippt **✓ Geschafft** (Wahrheit 1 Punkt, Pflicht 2 Punkte) oder **Passen**. Leicht = Kinderkarten, Mittel = gemischt, Schwer = auch kniffligere Karten. Alle Karten sind familienfreundlich. Am schönsten im selben Raum.
+- **„Du bist dran!“ in allen Spielen:** Kommt man an die Reihe, während das Spiel offen ist, vibriert das Handy kurz und der Rand leuchtet mit „🎲 Du bist dran!“ auf.
+- **Zahlen-Rommé einfacher bedienen:** Steine einfach **mit dem Finger auf den Tisch ziehen** – auf eine Reihe (linke Hälfte = vorne anlegen) oder auf eine freie Stelle (neue Reihe); zurück auf die Ablage ziehen geht auch. Das Ziel leuchtet gelb auf. Wer lieber tippt: Stein antippen, dann einen Stein der Ziel-Reihe oder eine freie Stelle auf dem Tisch antippen. Die ＋-Zeichen an den Reihen gibt es nicht mehr – nichts verschiebt sich beim Auswählen.
+- **Kalender: Tag antippen** (Monatsansicht) öffnet ein Fenster mit allen Terminen des Tages (Uhrzeit, Ort, Notiz). Termin antippen = ansehen bzw. bearbeiten, **Neuer Termin** legt einen Termin für genau diesen Tag an (9:00 Uhr vorgeschlagen).
 
 **Zahlen-Rommé: Querformat nur beim Drehen, Vollbild, Anlegen beim ersten Auslegen, gezogener Stein markiert (0.16.9)**
 
@@ -1034,6 +1053,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
   - Fünf Zeitalter: Gestrandet → Lager → Dorf → Bauernhof → Inselstadt. Was für das nächste Zeitalter fehlt, steht oben in der Karte.
   - Wenn alle einmal dran waren, liefern Tiere und Gebäude Waren (Eier, Wolle, Milch, Honig, Fisch …) und manchmal passiert etwas Schönes, z. B. Delfine bringen Fisch. Auf *Schwer* kann ein Sturm etwas Holz wegwehen.
   - Punkte zeigen, wer wie viel beigetragen hat, und die Summe der ganzen Familie.
+- **Sudoku** (ab 0.17.0): alle lösen gleichzeitig dasselbe Rätsel; **Wahrheit oder Pflicht** (ab 0.17.0): reihum Fragen beantworten oder Aufgaben erfüllen (siehe 4.3).
 - **Zahlen-Rommé** (ab 0.16.6, siehe 4.3): 2–4 Personen, auch mit dem Computer; Zahlensteine zu Folgen und Gruppen auslegen, wer zuerst alle los ist, gewinnt die Runde.
 - Wer ein Spiel gestartet hat und Eltern können über **⋮** jemanden **überspringen**, das Spiel **beenden** oder **löschen**. Alle beendeten Spiele auf einmal: **Alle löschen** neben *Beendet* (ab 0.16.6).
 - Kinder dürfen standardmäßig mitspielen. Eltern können das unter *Mehr → Familienmitglieder* → Schild-Symbol → **Familienspiele** ändern.
@@ -1262,6 +1282,20 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.18.0)
+
+- Die 3D-Tierwelt braucht App 0.18.0 und den Server ab 0.18.0 (`sudo familyplaner-update`). Ältere Server lehnen die Tier-Daten ab.
+- Auf schwachen Geräten (z. B. älteren Tablets) kann der Garten ruckeln, weil das Fell aus vielen Schichten besteht.
+- Noch nicht umgesetzt: Erinnerungsfotos, Hybrid-Album, wöchentliche Familien-Quests, weitere Challenges, Benachrichtigung bei Hunger und bei Hybrid-Anfragen (Anfragen erscheinen beim Öffnen der Tierwelt).
+- Leckerlis werden aus den erledigten Aufgaben berechnet. Wird eine erledigte Aufgabe gelöscht, sinkt das Guthaben.
+
+### Bekannte Einschränkungen (Version 0.17.0)
+
+- Sudoku und Wahrheit oder Pflicht sehen nur Apps ab 0.17.0.
+- Sudoku speichert den Fortschritt gebündelt (alle 5 Zahlen, nach 15 Sekunden Pause, beim Verlassen und beim Lösen). Lösen zwei Personen genau gleichzeitig, kann eine Speicherung abgelehnt werden; sie wird mit der nächsten Zahl nachgeholt. Die Lösung steckt im Spielstand – wer es darauf anlegt, könnte schummeln.
+- Das „Du bist dran“-Signal kommt nur bei offenem Spiel; sonst wie bisher als Benachrichtigung. Tablets ohne Vibrationsmotor zeigen nur das Leuchten.
+- Rommé-Ziehen: Beim Ziehen über den Rand des Tisches hinaus wird der Stein nicht abgelegt (bleibt, wo er war).
 
 ### Bekannte Einschränkungen (Version 0.16.9)
 

@@ -1,0 +1,157 @@
+package de.reuschlerit.familyplaner.shared
+
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
+// ============================================================================
+// 0.18.0: 3D-Tierwelt. Jedes Familienmitglied hat ein eigenes Tier (jede Art nur einmal je Familie).
+// Es altert in Echtzeit über 10 Jahre (Baby → Kleinkind → Teenager → Erwachsen → Weiser Senior).
+// Pflegen dürfen nur die Besitzenden; alle anderen dürfen besuchen, winken und zum Spielen einladen.
+// Freundschaften (Herzen) gehören zu einem Tier-Paar. Zwei erwachsene, seelenverwandte Tiere (≥ 80 Herzen)
+// können mit Zustimmung beider Besitzenden ein Hybrid-Baby bekommen, um das sich dann beide kümmern.
+// Leckerlis verdient man mit erledigten Aufgaben (2 je Aufgabe).
+// Gespeichert wird über die normalen Datensätze (pet, pet_relation, pet_request) – ohne neue Tabellen.
+// ============================================================================
+
+@Serializable
+data class PetData(
+    /** Tierart (siehe [PetWorld.SPECIES]); bei Hybriden die Art des Körpers. */
+    val species: String,
+    val name: String,
+    val owners: List<String>,
+    /** Geburt (Serverzeit, Millisekunden). */
+    val bornAt: Long = 0,
+    /** Hybrid: [Art des Kopfes, Art des Körpers]; sonst leer. */
+    val hybridOf: List<String> = emptyList(),
+    /** Hybrid: Eltern-Tiere. */
+    val parents: List<String> = emptyList(),
+    /** Pflegewerte 0–100, Stand zum Zeitpunkt [careAt]; aktuelle Werte liefert [PetWorld.current]. */
+    val hunger: Int = 80,
+    val clean: Int = 80,
+    val joy: Int = 80,
+    val energy: Int = 80,
+    val careAt: Long = 0,
+    /** Ausgegebene Leckerlis (verdient: 2 je erledigte Aufgabe der Person). */
+    val treatsSpent: Int = 0,
+) {
+    val isHybrid: Boolean get() = hybridOf.isNotEmpty()
+}
+
+@Serializable
+data class PetRelationData(val a: String, val b: String, val hearts: Int = 0)
+
+@Serializable
+data class PetRequestData(val fromPet: String, val toPet: String, val by: String = "")
+
+enum class PetStage(val label: String, val fromMonths: Int) {
+    BABY("Baby", 0), TODDLER("Kleinkind", 3), TEEN("Teenager", 12), ADULT("Erwachsen", 36), SENIOR("Weiser Senior", 96)
+}
+
+enum class PetCare(val label: String) { FEED("Füttern"), WASH("Pflegen"), SLEEP("Schlafen legen"), TREAT("Leckerli geben"), PLAY("Spielen") }
+
+object PetWorld {
+    val SPECIES = listOf("sheep", "monkey", "cat", "dog", "duck", "meerkat", "bunny", "penguin", "sloth", "turtle", "elephant")
+    val NAMES = mapOf(
+        "sheep" to "Schaf", "monkey" to "Äffchen", "cat" to "Katze", "dog" to "Hund", "duck" to "Ente", "meerkat" to "Erdmännchen",
+        "bunny" to "Häschen", "penguin" to "Pinguin", "sloth" to "Faultier", "turtle" to "Schildkröte", "elephant" to "Elefant",
+    )
+    const val HYBRID_HEARTS = 80
+    const val MAX_HEARTS_STEP = 5
+    const val TREATS_PER_TASK = 2
+    private const val MONTH_MS = 30.4375 * 24 * 3600 * 1000
+
+    fun speciesName(id: String) = NAMES[id] ?: id
+    fun months(bornAt: Long, now: Long): Int = ((now - bornAt).coerceAtLeast(0) / MONTH_MS).toInt()
+    fun stage(bornAt: Long, now: Long): PetStage { val m = months(bornAt, now); return PetStage.entries.last { m >= it.fromMonths } }
+
+    /** Abnahme je Stunde (so hält ein volles Tier etwa anderthalb Tage ohne Pflege). */
+    private val RATES = doubleArrayOf(2.5, 1.5, 2.0, 1.5)
+
+    /** Werte zum Zeitpunkt [now] (langsam sinkend, nie unter 0 – Tiere werden höchstens traurig und müde). */
+    fun current(p: PetData, now: Long): PetData {
+        val h = ((now - p.careAt).coerceAtLeast(0)) / 3_600_000.0
+        fun d(v: Int, r: Double) = (v - r * h).toInt().coerceIn(0, 100)
+        return p.copy(hunger = d(p.hunger, RATES[0]), clean = d(p.clean, RATES[1]), joy = d(p.joy, RATES[2]), energy = d(p.energy, RATES[3]), careAt = now)
+    }
+
+    fun mood(p: PetData): Int = (p.hunger * 3 + p.clean + p.joy * 2 + p.energy * 2) / 8
+
+    /** Pflege durch die Besitzenden. Null = nicht möglich (z. B. kein Leckerli übrig). */
+    fun care(p: PetData, kind: PetCare, now: Long, treatsLeft: Int = 0): PetData? {
+        val c = current(p, now)
+        return when (kind) {
+            PetCare.FEED -> c.copy(hunger = (c.hunger + 35).coerceAtMost(100), energy = (c.energy + 5).coerceAtMost(100))
+            PetCare.WASH -> c.copy(clean = (c.clean + 40).coerceAtMost(100), joy = (c.joy + 5).coerceAtMost(100))
+            PetCare.SLEEP -> c.copy(energy = (c.energy + 50).coerceAtMost(100), hunger = (c.hunger - 5).coerceAtLeast(0))
+            PetCare.PLAY -> c.copy(joy = (c.joy + 20).coerceAtMost(100), energy = (c.energy - 8).coerceAtLeast(0))
+            PetCare.TREAT -> if (treatsLeft <= 0) null else c.copy(joy = (c.joy + 25).coerceAtMost(100), hunger = (c.hunger + 10).coerceAtMost(100), treatsSpent = c.treatsSpent + 1)
+        }
+    }
+
+    fun newPet(species: String, name: String, me: String, now: Long) =
+        PetData(species = species, name = name.trim().take(20), owners = listOf(me), bornAt = now, hunger = 90, clean = 95, joy = 85, energy = 90, careAt = now)
+
+    fun relId(a: String, b: String): String { val (x, y) = if (a < b) a to b else b to a; return UUID.nameUUIDFromBytes("petrel:$x:$y".toByteArray()).toString() }
+    fun relation(a: String, b: String, hearts: Int) = if (a < b) PetRelationData(a, b, hearts) else PetRelationData(b, a, hearts)
+
+    fun hybridName(head: String, body: String) = speciesName(head).take(3) + speciesName(body).takeLast(3).lowercase()
+
+    /** Dürfen [a] und [b] ein Hybrid-Baby bekommen? Null = ja, sonst Grund. */
+    fun hybridProblem(a: PetData, b: PetData, hearts: Int, now: Long): String? = when {
+        a.isHybrid || b.isHybrid -> "Hybrid-Tiere bekommen keine eigenen Babys."
+        a.owners.intersect(b.owners.toSet()).isNotEmpty() -> "Dafür braucht es zwei Tiere verschiedener Besitzender."
+        stage(a.bornAt, now) != PetStage.ADULT || stage(b.bornAt, now) != PetStage.ADULT -> "Beide Tiere müssen erwachsen sein (3 bis 8 Jahre)."
+        hearts < HYBRID_HEARTS -> "Dafür braucht es mindestens $HYBRID_HEARTS Herzen (jetzt: $hearts)."
+        else -> null
+    }
+
+    /** Verdiente minus ausgegebene Leckerlis einer Person (über alle Tiere, die ihr gehören). */
+    fun treatsLeft(tasksDone: Int, spentByMe: Int) = (tasksDone * TREATS_PER_TASK - spentByMe).coerceAtLeast(0)
+
+    // ---------------- Server-Prüfungen (Rückgabe: Fehlercode oder null)
+
+    /** Neues eigenes Tier: Art frei, Person hat noch keins, Name gesetzt. */
+    fun checkCreate(new: PetData, caller: String, family: List<PetData>): String? = when {
+        new.species !in SPECIES -> "bad_species"
+        new.isHybrid -> "bad_species"
+        new.owners != listOf(caller) -> "not_owner"
+        new.name.isBlank() -> "bad_name"
+        family.any { !it.isHybrid && it.species == new.species } -> "species_taken"
+        family.any { !it.isHybrid && caller in it.owners } -> "already_has_pet"
+        else -> null
+    }
+
+    /** Hybrid-Baby: angefragt von den Besitzenden des Kopf-Tiers, angenommen (angelegt) von denen des Körper-Tiers. */
+    fun checkHybrid(new: PetData, caller: String, a: PetData?, b: PetData?, hearts: Int, requested: Boolean, now: Long): String? = when {
+        a == null || b == null || new.parents.size != 2 -> "bad_parents"
+        new.hybridOf != listOf(a.species, b.species) || new.species != b.species -> "bad_species"
+        caller !in b.owners -> "not_owner"
+        !requested -> "no_request"
+        new.owners.toSet() != (a.owners + b.owners).toSet() -> "bad_owners"
+        hybridProblem(a, b, hearts, now) != null -> "not_ready"
+        new.name.isBlank() -> "bad_name"
+        else -> null
+    }
+
+    /** Änderung eines Tiers: nur Besitzende; Art, Besitz, Geburt und Herkunft bleiben; Leckerlis nur im Rahmen. */
+    fun checkUpdate(old: PetData, new: PetData, caller: String, treatsEarned: Int, spentOnOtherPets: Int, now: Long): String? = when {
+        caller !in old.owners -> "not_owner"
+        new.species != old.species || new.owners != old.owners || new.bornAt != old.bornAt || new.hybridOf != old.hybridOf || new.parents != old.parents -> "bad_change"
+        listOf(new.hunger, new.clean, new.joy, new.energy).any { it !in 0..100 } -> "bad_values"
+        new.careAt > now + 120_000 -> "bad_time"
+        new.name.isBlank() -> "bad_name"
+        new.treatsSpent < old.treatsSpent || new.treatsSpent - old.treatsSpent > 1 || (old.isHybrid && new.treatsSpent != old.treatsSpent) -> "bad_treats"
+        new.treatsSpent > old.treatsSpent && new.treatsSpent + spentOnOtherPets > treatsEarned -> "no_treats"
+        else -> null
+    }
+
+    /** Herzen: nur Besitzende eines der beiden Tiere, höchstens +[MAX_HEARTS_STEP] je Speichern, nie weniger. */
+    fun checkRelation(id: String, old: PetRelationData?, new: PetRelationData, callerPets: Set<String>, familyPets: Set<String>): String? = when {
+        new.a >= new.b || id != relId(new.a, new.b) -> "bad_id"
+        new.a !in familyPets || new.b !in familyPets -> "bad_pets"
+        new.a !in callerPets && new.b !in callerPets -> "not_owner"
+        old != null && (old.a != new.a || old.b != new.b) -> "bad_change"
+        new.hearts < (old?.hearts ?: 0) || new.hearts - (old?.hearts ?: 0) > MAX_HEARTS_STEP || new.hearts > 100 -> "bad_hearts"
+        else -> null
+    }
+}

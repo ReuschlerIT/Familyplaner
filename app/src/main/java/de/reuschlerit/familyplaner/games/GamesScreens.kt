@@ -51,6 +51,19 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
     SubScaffold("Familienspiele", nav) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { RankingTeaser(nav) }
+            // 0.18.0: 3D-Tierwelt
+            item {
+                Surface(onClick = { nav.navigate("petworld") }, shape = RoundedCornerShape(20.dp), color = Color(0xFF1E3A8A), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("🐾", fontSize = 40.sp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("3D-Tierwelt", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
+                            Text("Dein eigenes Tierbaby im Familiengarten – füttern, spielen, Freundschaften und Hybrid-Babys.", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
             item {
                 Text("Neues Spiel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
@@ -109,6 +122,7 @@ private fun kindColor(k: GameKind) = when (k) {
     GameKind.TICTACTOE -> Color(0xFF2563EB); GameKind.CONNECT4 -> Color(0xFFDC2626)
     GameKind.MILL -> Color(0xFF92400E); GameKind.CHECKERS -> Color(0xFF334155)
     GameKind.RUMMY -> Color(0xFF059669)
+    GameKind.SUDOKU -> Color(0xFF0D9488); GameKind.TRUTH -> Color(0xFFDB2777)
 }
 
 /** Kleine Rangliste über den Spielen (öffnet „Level & Sticker“). */
@@ -151,7 +165,7 @@ private fun KindCard(k: GameKind, modifier: Modifier, enabled: Boolean, onClick:
 @Composable
 private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto>, onClick: () -> Unit) {
     val g = item.data
-    val myTurn = !g.finished && g.current == myId
+    val myTurn = if (g.kind == GameKind.SUDOKU) !g.finished && myId in g.players && myId !in g.sudoku?.done.orEmpty() else !g.finished && g.current == myId
     val pulse = rememberInfiniteTransition(label = "turn").animateFloat(1f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "p")
     FpCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -160,6 +174,7 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
                 Text(g.title.ifBlank { g.kind.title }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val status = when {
                     g.finished -> winnerText(g) { id -> if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "?" }
+                    g.kind == GameKind.SUDOKU -> "Alle lösen gleichzeitig · ${g.sudoku?.done?.size ?: 0}/${g.players.size} fertig"
                     myTurn -> "Du bist am Zug!"
                     else -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} ist am Zug"
                 }
@@ -224,7 +239,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     GameLevel.entries.forEach { l -> FilterChip(level == l, onClick = { level = l }, label = { Text(l.label) }) }
                 }
                 Text(levelHint(kind, level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (kind != GameKind.ISLAND) {
+                if (kind != GameKind.ISLAND && kind != GameKind.SUDOKU) {
                     Text("Runden: $rounds", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
                     if (board) Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..9f, steps = 7)
                     else Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..10f, steps = 8)
@@ -243,7 +258,9 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
     GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dann nimmst du einen gegnerischen Stein weg – aber nie einen, der selbst in einer Mühle steht. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
     GameKind.CHECKERS -> "Steine ziehen schräg nach vorn. Steht ein gegnerischer Stein schräg vor dir und dahinter ist frei, musst du ihn überspringen – auch mehrmals hintereinander und auch rückwärts. Wer die letzte Reihe erreicht, wird Dame und zieht beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert."
-    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Steinen – ohne Joker. Danach darfst du vorne oder hinten anlegen und die Reihen auf dem Tisch umbauen. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
+    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Steinen – ohne Joker. Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Danach darfst du auch die Reihen auf dem Tisch umbauen. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
+    GameKind.SUDOKU -> "Alle bekommen dasselbe Rätsel und lösen es gleichzeitig. In jede Zeile, jede Spalte und jeden 3×3-Block gehören die Zahlen 1 bis 9 genau einmal. Feld antippen, dann Zahl antippen. Falsche Zahlen werden rot angezeigt und zählen als Fehler. Punkte: je nach Stufe, minus Fehler, plus Bonus für Schnelligkeit und Platz."
+    GameKind.TRUTH -> "Wer dran ist, wählt Wahrheit (eine Frage ehrlich beantworten) oder Pflicht (eine kleine Aufgabe erfüllen). Geschafft: Wahrheit 1 Punkt, Pflicht 2 Punkte. Passen ist erlaubt (0 Punkte). Am besten spielt ihr zusammen im selben Raum."
     GameKind.TICTACTOE -> "Abwechselnd ✕ und ◯ setzen. Wer zuerst drei in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde. Jede Runde beginnt die andere Person."
     GameKind.CONNECT4 -> "Abwechselnd einen Stein in eine Spalte fallen lassen. Wer zuerst vier in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde."
 }
@@ -259,6 +276,8 @@ fun winnerText(g: GameData, name: (String) -> String): String {
 private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
     GameKind.QUIZ -> when (l) { GameLevel.EASY -> "Kinderfragen, ${Quiz.seconds(l)} s Zeit"; GameLevel.MEDIUM -> "Gemischt, ${Quiz.seconds(l)} s Zeit"; GameLevel.HARD -> "Knifflig, ${Quiz.seconds(l)} s Zeit" }
     GameKind.WORDS -> "Kurze bis lange Wörter, ${Words.maxWrong(l)} Fehlversuche"
+    GameKind.SUDOKU -> "${Sudoku.givens(l)} Zahlen vorgegeben"
+    GameKind.TRUTH -> when (l) { GameLevel.EASY -> "Karten für Kinder"; GameLevel.MEDIUM -> "Gemischte Karten"; GameLevel.HARD -> "Auch kniffligere Karten" }
     GameKind.ISLAND -> ""
     GameKind.TICTACTOE, GameKind.CONNECT4, GameKind.MILL, GameKind.CHECKERS, GameKind.RUMMY -> when (l) {
         GameLevel.EASY -> "Computer spielt locker – gut zum Üben"
@@ -283,8 +302,10 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
     if (it != null && it.data.kind == GameKind.RUMMY && landscape) {
         FullscreenWhileShown()
         Box(Modifier.fillMaxSize()) {
-            RummyGame(GameCtx(it, me?.member?.id, members, vm), onBack = { nav.popBackStack() })
+            val c = GameCtx(it, me?.member?.id, members, vm)
+            RummyGame(c, onBack = { nav.popBackStack() })
             if (it.data.finished) Confetti(Modifier.matchParentSize())
+            YourTurnFlash(c.myTurn, Modifier.matchParentSize())
         }
         return
     }
@@ -292,7 +313,7 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
         if (it != null && vm.isAdmin(it)) {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
             DropdownMenu(menu, { menu = false }) {
-                if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind) && it.data.kind != GameKind.RUMMY) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
+                if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind) && it.data.kind != GameKind.RUMMY && it.data.kind != GameKind.SUDOKU) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
                 if (!it.data.finished) DropdownMenuItem({ Text("Spiel beenden") }, { menu = false; vm.finish(id) }, leadingIcon = { Icon(Icons.Default.Flag, null) })
                 DropdownMenuItem({ Text("Spiel löschen") }, { menu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
@@ -312,8 +333,11 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
                 GameKind.TICTACTOE, GameKind.CONNECT4 -> BoardGame(ctx)
                 GameKind.MILL, GameKind.CHECKERS -> ClassicGame(ctx)
                 GameKind.RUMMY -> RummyGame(ctx)
+                GameKind.SUDOKU -> SudokuGame(ctx)
+                GameKind.TRUTH -> TruthGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
+            YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())
         }
     }
     if (confirmDelete) AlertDialog(
@@ -325,10 +349,42 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
     )
 }
 
+/**
+ * 0.17.0: Kurzes Zeichen, sobald man (bei offenem Spiel) an die Reihe kommt: Vibration und ein aufleuchtender Rand
+ * mit „Du bist dran!“ in der Mitte. Nicht beim Öffnen, nur beim Wechsel „andere dran“ → „ich dran“.
+ */
+@Composable
+fun YourTurnFlash(myTurn: Boolean, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var prev by remember { mutableStateOf(myTurn) }
+    var flashKey by remember { mutableIntStateOf(0) }
+    LaunchedEffect(myTurn) {
+        if (myTurn && !prev) { flashKey++; de.reuschlerit.familyplaner.ui.components.Haptics.success(context) }
+        prev = myTurn
+    }
+    if (flashKey == 0) return
+    val p by rememberTimeProgress(flashKey, 1600)
+    if (p >= 1f) return
+    val alpha = if (p < 0.15f) p / 0.15f else (1f - (p - 0.15f) / 0.85f)
+    val primary = MaterialTheme.colorScheme.primary
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = 14.dp.toPx()
+            drawRect(primary.copy(alpha = 0.55f * alpha), style = androidx.compose.ui.graphics.drawscope.Stroke(w * 2))
+        }
+        // Kein Surface: das würde Berührungen abfangen
+        Box(Modifier.scale(0.85f + 0.15f * kotlin.math.min(1f, p * 5f)).clip(RoundedCornerShape(24.dp)).background(primary.copy(alpha = 0.92f * alpha))) {
+            Text("🎲 Du bist dran!", color = Color.White.copy(alpha = alpha), fontWeight = FontWeight.Black, fontSize = 26.sp,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp))
+        }
+    }
+}
+
 /** Was jedes Spiel braucht. */
 class GameCtx(val item: Item<GameData>, val myId: String?, val members: List<MemberDto>, val vm: GamesViewModel) {
     val g get() = item.data
-    val myTurn get() = !g.finished && g.current == myId && myId != null
+    val myTurn get() = if (g.kind == GameKind.SUDOKU) !g.finished && myId in g.players && myId !in g.sudoku?.done.orEmpty()
+        else !g.finished && g.current == myId && myId != null
     fun name(id: String?) = if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "Jemand"
     fun member(id: String?) = members.firstOrNull { it.id == id }
     fun move(change: (GameData) -> GameData?) = vm.move(item.id, change)

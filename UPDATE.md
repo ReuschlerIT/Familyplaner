@@ -1,3 +1,61 @@
+# Update: Version 0.18.0
+
+Datum: 22. Dezember 2026 · 3D-Tierwelt: eigenes Tierbaby im Familiengarten
+
+## Deutsch
+
+### Neu
+- **3D-Tierwelt** (*Familienspiele*): Jede Person sucht sich ein Tier aus (jede Art nur einmal je Familie). Es wächst in 10 echten Jahren vom Baby zum weisen Senior heran.
+- Pflege nur für das eigene Tier: Füttern, Pflegen, Schlafen legen, Leckerli geben. Leckerlis gibt es für erledigte Aufgaben.
+- Andere Tiere besuchen: winken und zum Spielen einladen bringt Herzen.
+- Familien-Challenge „Futter-Regen“ und Hybrid-Babys (Anfrage und Zustimmung beider Seiten, gemeinsame Pflege).
+- Benachrichtigung an die Familie, wenn ein neues Tier einzieht.
+
+### Hinweis
+- Server-Update nötig (`sudo familyplaner-update`). Keine Datenbank-Änderung: Die Tiere sind normale Datensätze, die der Server prüft.
+- Die 3D-Bibliothek Three.js (MIT-Lizenz) ist in der App enthalten. Der Garten läuft ohne Internet.
+
+### Getestet
+- Automatische Tests bestanden (neu: Altern, Pflege, Prüfregeln für Tierarten, Besitz, Herzen und Hybride). Garten-Seite im Browser mit Beispieldaten geprüft. Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.18.0 (22 December 2026): new 3D pet world in Family games. Everyone adopts one animal baby (each species once per family), which grows up over 10 real years. Only owners feed and care for their pet; others can visit, wave and invite to play (hearts). Includes a family challenge and hybrid babies with consent of both sides. Requires the server update.
+
+## Français
+
+Version 0.18.0 (22 décembre 2026) : nouveau monde animal en 3D dans les jeux de famille. Chaque personne adopte un bébé animal (chaque espèce une seule fois par famille) qui grandit pendant 10 années réelles. Seuls les propriétaires le nourrissent et le soignent ; les autres peuvent rendre visite, saluer et inviter à jouer (cœurs). Avec un défi familial et des bébés hybrides (accord des deux côtés). Mise à jour du serveur nécessaire.
+
+---
+
+# Update: Version 0.17.0
+
+Datum: 22. Dezember 2026 · Sudoku, Wahrheit oder Pflicht, Du-bist-dran-Signal, Rommé zum Ziehen, Kalender-Tagesfenster
+
+## Deutsch
+
+### Neu
+- Familienspiel **Sudoku**: alle lösen gleichzeitig dasselbe Rätsel, mit Fortschritt der anderen, Fehlern, Zeit und Platzpunkten.
+- Familienspiel **Wahrheit oder Pflicht** mit über 100 familienfreundlichen Karten in drei Stufen.
+- Alle Spiele: kurzes Vibrieren und Aufleuchten „Du bist dran!“, wenn man bei offenem Spiel an die Reihe kommt.
+- Kalender: Tag antippen öffnet ein Fenster mit den Terminen des Tages – ansehen, bearbeiten oder neuen Termin für diesen Tag anlegen.
+
+### Geändert
+- Zahlen-Rommé: Steine per Finger auf den Tisch ziehen (oder antippen und Ziel antippen); keine ＋-Zeichen mehr, nichts verschiebt sich.
+
+### Getestet
+- Automatische Tests bestanden (neu: Sudoku eindeutig lösbar, gleichzeitiges Lösen und Server-Prüfung, Punkte; Wahrheit oder Pflicht Runden und Punkte). Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.17.0 (22 December 2026): new family games Sudoku (everyone solves the same puzzle at the same time) and Truth or Dare; a short vibration and "It's your turn!" flash in all games; Number Rummy now uses drag and drop; tapping a calendar day opens a pop-up to view, edit or add events for that day.
+
+## Français
+
+Version 0.17.0 (22 décembre 2026) : nouveaux jeux familiaux Sudoku (tout le monde résout la même grille en même temps) et Action ou Vérité ; courte vibration et « C’est ton tour ! » dans tous les jeux ; le Rami des chiffres se joue par glisser-déposer ; toucher un jour du calendrier ouvre une fenêtre pour voir, modifier ou ajouter des rendez-vous.
+
+---
+
 # Update: Version 0.16.9
 
 Datum: 21. Dezember 2026 · Zahlen-Rommé: Querformat nur beim Drehen, Vollbild, Anlegen beim ersten Auslegen, gezogener Stein markiert

@@ -58,6 +58,10 @@ object RecordTypes {
     const val CYCLE_SETTINGS = "cycle_settings"
     // Familienspiele
     const val GAME = "game"
+    // 0.18.0 3D-Tierwelt
+    const val PET = "pet"
+    const val PET_RELATION = "pet_relation"
+    const val PET_REQUEST = "pet_request"
     // Level & Sticker: XP-Einträge schreibt nur der Server
     const val XP_ENTRY = "xp_entry"
     const val HOME_LAYOUT = "home_layout"
@@ -136,6 +140,9 @@ object RecordTypes {
         Spec(CYCLE_DAY, Module.CYCLE, CycleDayData.serializer()),
         Spec(CYCLE_SETTINGS, Module.CYCLE, CycleSettingsData.serializer()),
         Spec(GAME, Module.GAMES, GameData.serializer()),
+        Spec(PET, Module.GAMES, PetData.serializer()),
+        Spec(PET_RELATION, Module.GAMES, PetRelationData.serializer()),
+        Spec(PET_REQUEST, Module.GAMES, PetRequestData.serializer()),
         Spec(XP_ENTRY, Module.LEVEL, XpEntryData.serializer()),
         Spec(HOME_LAYOUT, Module.HOME, HomeLayoutData.serializer()),
         Spec(SUBSCRIPTION, Module.SUBSCRIPTIONS, SubscriptionData.serializer()),

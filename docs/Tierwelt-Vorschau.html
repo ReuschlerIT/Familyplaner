@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-Tierwelt Vorschau</title>
+<meta name="claude:search" content="Interaktive 3D-Vorschau einer Familien-Tierwelt: ein drehbarer Garten mit weichen Schatten, in dem fast echt wirkende Tierbabys mit weichem Fell, Pfoten und Glanzaugen in verschiedenen Altersstufen herumlaufen. Man wechselt zwischen Familienmitgliedern, füttert und pflegt nur das eigene Tier, lässt Tiere miteinander spielen, spielt eine Familien-Challenge, sieht eine Hybrid-Baby-Vorschau und simuliert ein neues Familienmitglied, das sich ein freies Tier aussucht. Virtuelles Haustier-Spiel, Familienspiel, Three.js-Szene.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1724);--ink:light-dark(#14213d,#eef2f7);--soft:light-dark(#5b6478,#9fb0c8);--line:light-dark(#e6e8ef,#243149);--card:light-dark(#f4f6fb,#162033);--blue:#1E3A8A;--coral:#ff6b4a;--coral-ink:#ffffff;--ok:#16a34a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{background:var(--blue);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(16px,2vw);flex-wrap:wrap}
+header h1{font-size:22px;line-height:1.05;margin:0;font-weight:900}
+header .crumb{font-size:14px;opacity:.8;font-weight:700}
+header .who{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+header .who span{font-size:14px;opacity:.85;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:4px 12px 4px 4px;min-height:36px;font:700 14px Nunito,sans-serif;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.chip[aria-pressed=true]{background:#fff;color:var(--blue)}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;flex:none}
+.app{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
+#stage{position:relative;overflow:hidden;background:#9fd3f5;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#14324f;font-size:18px}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:rgba(255,255,255,.92);color:#14213d;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tag i{font-style:normal;font-weight:700;color:#5b6478}
+.tag.me{background:var(--coral);color:#fff}.tag.me i{color:#ffe3dc}
+.tag.hy{background:#fde68a}
+#hud{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(20,33,61,.88);color:#fff;border-radius:16px;padding:8px 18px;font-weight:800;display:none;text-align:center}
+#hud b{font-size:24px;color:#ffd27a}
+#toast{position:absolute;left:50%;bottom:16px;transform:translate(-50%,20px);background:#14213d;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;opacity:0;transition:.25s;max-width:min(92%,520px);text-align:center;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#hint{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.85);color:#14213d;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700}
+aside{border-left:1px solid var(--line);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+aside h2{margin:0;font-size:28px;line-height:1.05;font-weight:900}
+.sub{color:var(--soft);font-weight:700;font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{background:var(--card);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800}
+.badge.own{background:var(--coral);color:#fff}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.steps div{background:var(--card);border-radius:8px;padding:6px 4px;text-align:center;font-size:13px;font-weight:700;color:var(--soft);line-height:1.2}
+.steps div.on{background:var(--blue);color:#fff}
+.steps div.done{color:var(--ink)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:92px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.bar .t{height:12px;border-radius:6px;background:var(--card);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:6px;background:var(--ok);transition:width .4s}
+.bar .t i.low{background:#ef4444}.bar .t i.mid{background:#f59e0b}
+.bar .t i.heart{background:#ec4899}
+.bar span:last-child{text-align:right;color:var(--soft)}
+section h3{margin:0 0 8px;font-size:16px;font-weight:900}
+button.act{min-height:46px;border-radius:14px;border:0;padding:8px 14px;font:800 15px Nunito,sans-serif;cursor:pointer;background:var(--card);color:var(--ink);flex:1 1 140px}
+button.act.main{background:var(--coral);color:var(--coral-ink)}
+button.act.blue{background:var(--blue);color:#fff}
+button.act:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+select,input[type=text]{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 16px Nunito,sans-serif;padding:6px 10px;flex:1 1 140px}
+.note{font-size:13px;color:var(--soft);font-weight:600}
+.lock{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;color:var(--soft)}
+.modal{position:fixed;inset:0;background:rgba(10,18,35,.55);display:none;place-items:center;padding:16px;z-index:9}
+.modal.open{display:grid}
+.sheet{background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;width:min(640px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.sheet h2{margin:0;font-size:26px;font-weight:900;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.sp{border:2px solid var(--line);border-radius:16px;padding:10px;background:var(--bg);color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:118px}
+.sp .dot{width:46px;height:46px;border-radius:50%;border:3px solid rgba(0,0,0,.1)}
+.sp small{font-weight:700;color:var(--soft);font-size:13px;text-align:center}
+.sp[aria-pressed=true]{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 10%,var(--bg))}
+.sp:disabled{cursor:not-allowed;opacity:.55}
+.sp:disabled .dot{filter:grayscale(1)}
+.checks{display:grid;gap:6px;font-weight:700;font-size:15px}
+.checks .y{color:var(--ok)}.checks .n{color:#dc2626}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:52% minmax(0,1fr)}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  header .who{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){#toast,.bar .t i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="crumb">Familienspiele → 3D-Tierwelt</div>
+    <h1>Unser Tiergarten</h1>
+  </div>
+  <div class="who"><span>Du bist:</span><div class="row" id="who"></div></div>
+</header>
+<div class="app">
+  <div id="stage">
+    <div id="loading">3D-Garten wird geladen …</div>
+    <div id="tags"></div>
+    <div id="hud"></div>
+    <div id="hint">Ziehen zum Drehen · Tier antippen zum Auswählen</div>
+    <div id="toast" role="status"></div>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+
+<div class="modal" id="pickModal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="sheet">
+    <h2 id="pickTitle">Neues Familienmitglied</h2>
+    <div class="sub">Jede Tierart gibt es nur einmal in der Familie. Vergebene Tiere sind gesperrt.</div>
+    <div class="row"><input type="text" id="newName" placeholder="Name des neuen Mitglieds" maxlength="16" value="Lea"><input type="text" id="petName" placeholder="Name des Tiers" maxlength="16" value="Krümel"></div>
+    <div class="grid" id="spGrid"></div>
+    <div class="row"><button class="act" id="pickCancel">Abbrechen</button><button class="act main" id="pickOk" disabled>Baby einziehen lassen</button></div>
+  </div>
+</div>
+
+<div class="modal" id="hyModal" role="dialog" aria-modal="true" aria-labelledby="hyTitle">
+  <div class="sheet">
+    <h2 id="hyTitle">Hybrid-Baby Vorschau</h2>
+    <div class="sub">Zwei erwachsene Tiere mit mindestens 80 Herzen können ein gemeinsames Baby bekommen. Beide Besitzende kümmern sich dann zusammen darum.</div>
+    <div class="row"><select id="hyA" aria-label="Erstes Tier"></select><select id="hyB" aria-label="Zweites Tier"></select></div>
+    <div class="checks" id="hyChecks"></div>
+    <div class="row"><button class="act" id="hyCancel">Schließen</button><button class="act main" id="hyOk">Vorschau im Garten zeigen</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- Tierarten und Altersstufen
+const SP = [
+  {id:'sheep', n:'Schaf', body:'#f4f1ea', head:'#5a4a44', ears:'side', snout:'none', tail:'puff', legs:4, shape:'round', wool:true, legc:'#5a4a44'},
+  {id:'monkey', n:'Äffchen', body:'#a0683c', face:'#f0c9a0', ears:'round', snout:'muzzle', tail:'long', legs:2, shape:'tall'},
+  {id:'cat', n:'Katze', body:'#f29b4b', face:'#fff1dd', ears:'cat', snout:'small', tail:'long', legs:4, shape:'round'},
+  {id:'dog', n:'Hund', body:'#c08a4e', face:'#f3dfc2', earc:'#7a4e2a', ears:'dog', snout:'muzzle', tail:'short', legs:4, shape:'round'},
+  {id:'duck', n:'Ente', body:'#ffd84a', ears:'none', snout:'beak', beak:'#ff8c1a', tail:'none', legs:2, shape:'round', legc:'#ff8c1a', wings:true},
+  {id:'meerkat', n:'Erdmännchen', body:'#d9b382', face:'#f1dcbc', mask:'#5b3f25', ears:'tiny', snout:'small', tail:'thin', legs:2, shape:'tall'},
+  {id:'bunny', n:'Häschen', body:'#efeaf2', inner:'#f7b6c8', ears:'bunny', snout:'small', tail:'puff', legs:4, shape:'round'},
+  {id:'penguin', n:'Pinguin', body:'#26323f', face:'#ffffff', belly:'#ffffff', ears:'none', snout:'beakSmall', beak:'#ff9a1a', tail:'none', legs:2, shape:'tall', legc:'#ff9a1a', wings:true},
+  {id:'sloth', n:'Faultier', body:'#9c8a74', face:'#eadfc9', mask:'#5a4634', ears:'none', snout:'none', tail:'none', legs:4, shape:'round', arms:true},
+  {id:'turtle', n:'Schildkröte', body:'#8fbf5a', shell:'#5b7f3a', ears:'none', snout:'none', tail:'short', legs:4, shape:'flat'},
+  {id:'elephant', n:'Elefant', body:'#a9b5c4', inner:'#f3b9c4', ears:'big', snout:'trunk', tail:'thin', legs:4, shape:'big'},
+];
+const spOf = id => SP.find(s => s.id === id);
+const STAGES = [
+  {n:'Baby', s:.55, head:1.4, fluff:1.45, from:0, speed:.8},
+  {n:'Kleinkind', s:.68, head:1.22, fluff:1.25, from:3, speed:1.3},
+  {n:'Teenager', s:.84, head:1.08, fluff:1.05, from:12, speed:1.5},
+  {n:'Erwachsen', s:1, head:1, fluff:.95, from:36, speed:1.2},
+  {n:'Weiser Senior', s:.98, head:1, fluff:.95, from:96, grey:.3, speed:.6},
+];
+
+// ---------- Datum (lokal)
+const today = new Date();
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addM = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, d.getDate());
+const monthsAgo = n => ymd(addM(today, -n));
+const ageM = s => { const b = parse(s); return (today.getFullYear() - b.getFullYear()) * 12 + today.getMonth() - b.getMonth() - (today.getDate() < b.getDate() ? 1 : 0); };
+const stageOf = s => { const m = ageM(s); let k = 0; STAGES.forEach((st, i) => { if (m >= st.from) k = i; }); return k; };
+const de = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+const ageText = s => { const m = ageM(s); if (m < 1) return 'neu geboren'; if (m < 24) return m + (m === 1 ? ' Monat' : ' Monate'); return Math.floor(m / 12) + ' Jahre'; };
+
+// ---------- Zustand (Beispielfamilie)
+const START = {
+  members: [
+    {id:'m1', n:'Mama', c:'#ff6b4a'}, {id:'m2', n:'Papa', c:'#1E3A8A'}, {id:'m3', n:'Jonas', c:'#0d9488'},
+    {id:'m4', n:'Mia', c:'#db2777'}, {id:'m5', n:'Oma', c:'#b7791f'},
+  ],
+  pets: [
+    {id:'p1', sp:'cat', n:'Minka', o:['m1'], b:monthsAgo(62), st:{h:72, c:80, f:64, e:70}},
+    {id:'p2', sp:'dog', n:'Bruno', o:['m2'], b:monthsAgo(44), st:{h:55, c:48, f:85, e:60}},
+    {id:'p3', sp:'penguin', n:'Pingo', o:['m3'], b:monthsAgo(21), st:{h:38, c:70, f:52, e:90}},
+    {id:'p4', sp:'bunny', n:'Flöckchen', o:['m4'], b:monthsAgo(7), st:{h:60, c:66, f:40, e:75}},
+    {id:'p5', sp:'turtle', n:'Kurt', o:['m5'], b:monthsAgo(104), st:{h:80, c:90, f:58, e:45}},
+  ],
+  rel: {'p1|p2':84, 'p3|p4':52, 'p1|p4':35, 'p2|p5':20, 'p4|p5':41},
+  treats: {m1:6, m2:4, m3:9, m4:12, m5:3},
+  me: 'm4', sel: 'p4', partner: '',
+};
+let S;
+const member = id => S.members.find(m => m.id === id);
+const pet = id => S.pets.find(p => p.id === id);
+const myPet = () => S.pets.find(p => p.o.length === 1 && p.o[0] === S.me) || S.pets.find(p => p.o.includes(S.me));
+const relKey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+const hearts = (a, b) => S.rel[relKey(a, b)] || 0;
+const owners = p => p.o.map(id => member(id)?.n || '?').join(' & ');
+const isMine = p => p.o.includes(S.me);
+
+// ---------- 3D-Grundlagen
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+$('loading').remove();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9fd3f5');
+scene.fog = new THREE.Fog('#9fd3f5', 30, 60);
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 200);
+camera.position.set(0, 7.5, 12.5);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, .6, 0);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minDistance = 5; controls.maxDistance = 32; controls.maxPolarAngle = 1.38;
+controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = .35;
+controls.addEventListener('start', () => controls.autoRotate = false);
+
+scene.add(new THREE.HemisphereLight('#e8f6ff', '#6a9a4a', .75));
+const sun = new THREE.DirectionalLight('#fff4dc', 1.05);
+sun.position.set(9, 16, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, {left:-16, right:16, top:16, bottom:-16, near:1, far:50});
+sun.shadow.bias = -.0005;
+scene.add(sun);
+
+const MATS = {};
+const mat = c => MATS[c] || (MATS[c] = new THREE.MeshStandardMaterial({color:c, roughness:.78}));
+const SPH = new THREE.SphereGeometry(1, 24, 18), CYL = new THREE.CylinderGeometry(1, 1, 1, 16), CONE = new THREE.ConeGeometry(1, 1, 18), TOR = new THREE.TorusGeometry(1, .18, 10, 28);
+function mesh(g, m, x, y, z, sx = 1, sy = 1, sz = 1) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; return o; }
+
+// ---------- Garten
+const ground = mesh(new THREE.CylinderGeometry(15, 15.4, .6, 64), mat('#7cc46a'), 0, -.3, 0);
+ground.castShadow = false; scene.add(ground);
+const rim = mesh(new THREE.CylinderGeometry(15.4, 13.5, 2.4, 64), mat('#9b6b43'), 0, -1.8, 0); rim.castShadow = false; scene.add(rim);
+const POND = {x:-5.2, z:-3, r:2.6};
+const pond = mesh(new THREE.CylinderGeometry(POND.r, POND.r, .06, 40), new THREE.MeshStandardMaterial({color:'#4fa8e0', roughness:.15, metalness:.1}), POND.x, .02, POND.z);
+pond.scale.z = .75; pond.castShadow = false; scene.add(pond);
+for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; scene.add(mesh(SPH, mat('#b9b2a6'), POND.x + Math.cos(a) * (POND.r + .2), .05, POND.z + Math.sin(a) * (POND.r * .75 + .2), .35, .18, .3)); }
+// Haus
+const house = new THREE.Group();
+house.add(mesh(new THREE.BoxGeometry(1, 1, 1), mat('#fff6e8'), 0, 1.3, 0, 4.2, 2.6, 3.2));
+const roof = mesh(CONE, mat('#d9543b'), 0, 3.5, 0, 3.6, 1.9, 3.6); roof.rotation.y = Math.PI / 4; house.add(roof);
+house.add(mesh(new THREE.BoxGeometry(1, 1, 1), mat('#8b5a2b'), 0, .75, 1.62, .9, 1.5, .08));
+for (const x of [-1.3, 1.3]) house.add(mesh(new THREE.BoxGeometry(1, 1, 1), mat('#9fd3f5'), x, 1.6, 1.62, .8, .7, .06));
+house.position.set(4.5, 0, -8.5); house.rotation.y = -.35; scene.add(house);
+// Bäume
+for (const [x, z, s] of [[-10, -7, 1.2], [-11.5, 2, 1], [10.5, 3, 1.1], [-3, -11, .9], [9, -12, .8], [11, 8, .9], [-8, 9.5, .85]]) {
+  const t = new THREE.Group();
+  t.add(mesh(CYL, mat('#8b5a2b'), 0, .9, 0, .22, 1.8, .22));
+  t.add(mesh(SPH, mat('#4f9d48'), 0, 2.4, 0, 1.2, 1.1, 1.2));
+  t.add(mesh(SPH, mat('#5fb356'), .55, 2.9, .3, .85, .8, .85));
+  t.add(mesh(SPH, mat('#468f40'), -.5, 2.7, -.3, .8, .75, .8));
+  t.position.set(x, 0, z); t.scale.setScalar(s); scene.add(t);
+}
+// Blumen, Weg, Bank
+const FLOWERS = ['#ff6b8b', '#ffd23f', '#ffffff', '#b583ff', '#ff8c42'];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 70; i++) {
+  const a = rnd() * Math.PI * 2, r = 6 + rnd() * 8; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 1 || Math.hypot(x - 4.5, z + 8.5) < 3.5) continue;
+  scene.add(mesh(CYL, mat('#3f8a3a'), x, .15, z, .025, .3, .025));
+  scene.add(mesh(SPH, mat(FLOWERS[i % FLOWERS.length]), x, .33, z, .09, .07, .09));
+}
+for (let i = 0; i < 7; i++) scene.add(mesh(CYL, mat('#d9cbb4'), 3.4 - i * .15, .02, -6.2 + i * 1.3, .45, .04, .4));
+const bench = new THREE.Group();
+bench.add(mesh(new THREE.BoxGeometry(1, 1, 1), mat('#a0683c'), 0, .5, 0, 2, .1, .6));
+bench.add(mesh(new THREE.BoxGeometry(1, 1, 1), mat('#a0683c'), 0, .9, -.28, 2, .5, .08));
+for (const x of [-.85, .85]) bench.add(mesh(new THREE.BoxGeometry(1, 1, 1), mat('#5a3d22'), x, .25, 0, .1, .5, .5));
+bench.position.set(7.5, 0, -2); bench.rotation.y = -1.2; scene.add(bench);
+// Auswahlring
+const ring = mesh(new THREE.RingGeometry(.62, .78, 40), new THREE.MeshBasicMaterial({color:'#ff6b4a', transparent:true, opacity:.9, side:THREE.DoubleSide}), 0, .03, 0);
+ring.rotation.x = -Math.PI / 2; ring.castShadow = false; scene.add(ring);
+
+// ---------- Tiere bauen (realistische Tierbabys)
+// Fell nach der Schalen-Technik: ein Grundkörper und mehrere leicht nach außen versetzte Schichten mit Haar-Muster.
+// Jede Schicht lässt nur einzelne „Haare“ stehen – nach außen immer weniger, so entsteht weiches, fluffiges Fell.
+function noiseTex(rep, pow) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d'), d = x.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.pow(Math.random(), pow) * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep * .6); t.magFilter = THREE.NearestFilter;
+  return t;
+}
+const LAYERS = 12;
+function shellSet(tex) {
+  return Array.from({length: LAYERS}, (_, i) => {
+    const k = (i + 1) / LAYERS;
+    const m = new THREE.MeshStandardMaterial({vertexColors:true, roughness:1, alphaMap:tex, alphaTest:.06 + k * .8});
+    m.color.setScalar(.6 + .4 * k);
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fur;\nvarying float vFur;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur = fur;\ntransformed += objectNormal * fur * ' + k.toFixed(3) + ';\ntransformed.y -= fur * ' + (k * k * .3).toFixed(3) + ';');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFur;')
+        .replace('#include <alphatest_fragment>', 'if (vFur < 0.0005) discard;\n#include <alphatest_fragment>');
+    };
+    m.customProgramCacheKey = () => 'fur' + i;
+    return m;
+  });
+}
+const FINE = shellSet(noiseTex(12, 1.5)), FLUFF = shellSet(noiseTex(6, 1.15));
+const FUR_BASE = new THREE.MeshStandardMaterial({vertexColors:true, roughness:1}); FUR_BASE.color.setScalar(.58);
+const SKIN_TEX = noiseTex(5, 1);
+const SKIN_V = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.88, bumpMap:SKIN_TEX, bumpScale:.012});
+
+// Farben: Senioren werden leicht grau, Hybride mischen die Farben beider Eltern
+let TINT = null, GREYK = 0;
+const GREYC = new THREE.Color('#d8d4cc');
+function C(h) { const c = new THREE.Color(h); if (TINT) c.lerp(TINT, .35); if (GREYK) c.lerp(GREYC, GREYK); return c; }
+const gloss = (c, r = .2) => new THREE.MeshPhysicalMaterial({color:c, roughness:r, clearcoat:1, clearcoatRoughness:.06});
+const skin = c => new THREE.MeshStandardMaterial({color:C(c), roughness:.85, bumpMap:SKIN_TEX, bumpScale:.01});
+
+const SPH2 = new THREE.SphereGeometry(1, 32, 24), SPHL = new THREE.SphereGeometry(1, 16, 12), CONE2 = new THREE.ConeGeometry(1, 1, 24, 4);
+const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, .0008), y)), 18);
+/** Sich verjüngender Schlauch (Schwanz, Rüssel). */
+function tube(points, r0, r1, seg = 24) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, seg, 1, 12, false);
+  const pos = g.attributes.position, v = new THREE.Vector3(), P = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.floor(i / 13) / seg; curve.getPointAt(t, P);
+    v.fromBufferAttribute(pos, i).sub(P).multiplyScalar(r0 + (r1 - r0) * t).add(P); pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); g.userData.end = curve.getPointAt(1);
+  return g;
+}
+
+// Teile sammeln (in Tier-Koordinaten) und zu einem Fell-Körper verschmelzen
+const TF = new THREE.Object3D();
+function part(list, geo, col, f, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, fn = null) {
+  TF.position.set(x, y, z); TF.scale.set(sx, sy, sz); TF.rotation.set(rx, ry, rz); TF.updateMatrix();
+  list.push({g:geo.clone().applyMatrix4(TF.matrix), c:col instanceof THREE.Color ? col : C(col), f, fn});
+}
+function merge(list) {
+  let nv = 0, ni = 0;
+  list.forEach(p => { nv += p.g.attributes.position.count; ni += p.g.index.count; });
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), fur = new Float32Array(nv), idx = new Uint32Array(ni);
+  let ov = 0, oi = 0; const c = new THREE.Color(), v = new THREE.Vector3();
+  for (const p of list) {
+    const g = p.g, n = g.attributes.position.count;
+    pos.set(g.attributes.position.array, ov * 3); nor.set(g.attributes.normal.array, ov * 3); uv.set(g.attributes.uv.array, ov * 2);
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(g.attributes.position, i); c.copy(p.c);
+      const k = p.fn ? p.fn(v, c) : 1;
+      col[(ov + i) * 3] = c.r; col[(ov + i) * 3 + 1] = c.g; col[(ov + i) * 3 + 2] = c.b; fur[ov + i] = p.f * (typeof k === 'number' ? k : 1);
+    }
+    const ia = g.index.array; for (let i = 0; i < ia.length; i++) idx[oi + i] = ia[i] + ov;
+    ov += n; oi += ia.length;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('fur', new THREE.BufferAttribute(fur, 1)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  return geo;
+}
+function furObj(list, set = FINE) {
+  const geo = merge(list), g = new THREE.Group();
+  const base = new THREE.Mesh(geo, FUR_BASE); base.castShadow = base.receiveShadow = true; g.add(base);
+  set.forEach(m => { const s = new THREE.Mesh(geo, m); s.receiveShadow = true; g.add(s); });
+  return g;
+}
+function skinObj(list) { const m = new THREE.Mesh(merge(list), SKIN_V); m.castShadow = m.receiveShadow = true; return m; }
+function plain(parent, geo, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+  const o = mesh(geo, m, x, y, z, sx, sy, sz); o.rotation.set(rx, ry, rz); parent.add(o); return o;
+}
+// Glänzende Augen mit Iris, Pupille und Lichtpunkt
+let EYES = null;
+function eye(parent, R, x, y, z, iris, size = .19, yaw = 0, slit = false) {
+  const r = R * size * 1.12;
+  const e = new THREE.Group(); e.position.set(x * 1.03, y, z * 1.03); e.rotation.y = yaw; parent.add(e);
+  EYES?.push({p:e.position.clone(), r});
+  plain(e, SPH2, gloss(iris, .12), 0, 0, 0, r, r, r * .8);
+  plain(e, SPH2, gloss('#050505', .1), 0, 0, r * .52, slit ? r * .26 : r * .58, slit ? r * .82 : r * .58, r * .32);
+  const hl = new THREE.MeshBasicMaterial({color:'#ffffff'});
+  plain(e, SPHL, hl, r * .32, r * .34, r * .78, r * .17, r * .17, r * .08).castShadow = false;
+  plain(e, SPHL, hl, -r * .26, -r * .26, r * .8, r * .07, r * .07, r * .04).castShadow = false;
+  return e;
+}
+function whiskers(parent, R, y, z) {
+  const m = new THREE.MeshBasicMaterial({color:'#f6f2ea'});
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const w = plain(parent, CYL, m, s * R * .5, y - i * R * .06, z, R * .006, R * .75, R * .006, 0, -s * .3, s * (Math.PI / 2 - .12 + i * .12));
+    w.castShadow = false;
+  }
+}
+
+// ---------- Beine: Drehpunkt oben (für das Laufen), Oberschenkel geht weich in den Körper über,
+// Unterschenkel verjüngt mit Gelenk, unten Pfote mit Zehen / Huf / Hand / Krallen
+function leg(o, x, top, z, hind) {
+  const g = new THREE.Group(); g.position.set(x, top, z);
+  const fur = [], r = o.legR * (hind ? 1.08 : 1), pr = o.pawR, L = top - pr * .55, col = o.legCol || o.col, f = o.fur * .7;
+  if (o.foot === 'column') {
+    const sk = [];
+    part(sk, SPH2, col, 0, 0, -r * .5, 0, r * 1.5, r * 2.2, r * 1.6);
+    part(sk, lathe([[0, 0], [r * 1.25, -L * .05], [r * 1.05, -L * .45], [r * .95, -L * .75], [r * 1.08, -L * .97], [0, -L * 1.0]]), col, 0, 0, 0, 0, 1, 1, 1);
+    part(sk, SPH2, col, 0, 0, -top + pr * .45, 0, r * 1.08, pr * .5, r * 1.1);
+    g.add(skinObj(sk));
+    for (let i = 0; i < 3; i++) plain(g, SPHL, skin('#e2d8c6'), (i - 1) * r * .55, -top + pr * .3, r * .95, r * .26, pr * .28, r * .16);
+    return g;
+  }
+  if (hind) part(fur, SPH2, col, o.fur, 0, -r * .5, -r * .3, r * 1.9, r * 2.7, r * 2.4);
+  else part(fur, SPH2, col, o.fur, 0, -r * .3, 0, r * 1.5, r * 2.1, r * 1.6);
+  const slim = o.foot === 'hoof' ? .75 : 1;
+  part(fur, lathe([[0, 0], [r * 1.15, -L * .06], [r * 1.0 * slim, -L * .35], [r * .74 * slim, -L * .6], [r * .86 * slim, -L * .7], [r * .66 * slim, -L * .88], [r * .72 * slim, -L], [0, -L * 1.03]]), col, f, 0, 0, 0, 1, 1, 1);
+  const py = -top + pr * .5, pc = o.pawCol || col;
+  if (o.foot === 'paw' || o.foot === 'claw') {
+    const long = hind && o.longFeet;
+    part(fur, SPH2, pc, f, 0, py, pr * (long ? .9 : .35), pr, pr * .55, pr * (long ? 2.3 : 1.25));
+    if (o.foot === 'paw') for (let i = 0; i < 4; i++) {
+      const a = (i - 1.5) * .42;
+      part(fur, SPHL, pc, f * .7, Math.sin(a) * pr * .68, py - pr * .1, pr * (long ? 2.4 : .35) + Math.cos(a) * pr * .95, pr * .26, pr * .24, pr * .3);
+    }
+    else for (let i = 0; i < 3; i++) {
+      const c = plain(g, CONE2, gloss('#d9c9a8', .4), (i - 1) * pr * .5, py - pr * .1, pr * 1.5, pr * .12, pr * 1.0, pr * .12, Math.PI / 2 + .5, 0, 0);
+      c.castShadow = true;
+    }
+  } else if (o.foot === 'hoof') {
+    plain(g, lathe([[0, 0], [pr * .72, 0], [pr * .95, -pr * .85], [0, -pr * .85]]), gloss('#3a302a', .45), 0, py + pr * .4, pr * .05, 1, 1, 1);
+  } else if (o.foot === 'hand') {
+    const sk = skin('#b8917b');
+    plain(g, SPH2, sk, 0, py, pr * .45, pr * .85, pr * .45, pr * 1.1);
+    for (let i = 0; i < 4; i++) plain(g, SPHL, sk, (i - 1.5) * pr * .42, py - pr * .05, pr * 1.45, pr * .17, pr * .17, pr * .5);
+  }
+  g.add(furObj(fur, o.set));
+  return g;
+}
+
+// Vierbeiner-Körper: Brust, Bauch, Hüfte und Hals verschmelzen zu einer weichen Form
+function quadBody(o) {
+  const g = new THREE.Group(), fur = [], legs = [];
+  const fn = (v, c) => {
+    if (o.belly) c.lerp(C(o.belly), THREE.MathUtils.smoothstep(o.h - v.y, o.w * .15, o.w * .85));
+    if (o.pattern) o.pattern(v, c);
+  };
+  part(fur, SPH2, o.col, o.fur, 0, o.h + o.w * .04, o.len * .42, o.w, o.w * 1.02, o.w * 1.05, 0, 0, 0, fn);
+  part(fur, SPH2, o.col, o.fur, 0, o.h + o.w * .02, -o.len * .42, o.w * 1.06, o.w * 1.02, o.w * 1.12, 0, 0, 0, fn);
+  part(fur, SPH2, o.col, o.fur, 0, o.h, 0, o.w * .97, o.w * .94, o.len * .78, 0, 0, 0, fn);
+  part(fur, SPH2, o.col, o.fur, 0, o.h + o.w * .62, o.len * .64, o.w * .62, o.w * .78, o.w * .6, -.55, 0, 0, fn);
+  o.extra?.(fur, g);
+  const top = o.h - o.w * .2;
+  for (const [sx, sz, hind] of [[-1, 1, 0], [1, 1, 0], [-1, -1, 1], [1, -1, 1]]) {
+    const l = leg(o, sx * o.w * .56, top + (hind ? o.w * .08 : 0), sz * o.len * .5, hind); g.add(l); legs.push(l);
+  }
+  g.add(o.skin ? skinObj(fur) : furObj(fur, o.set));
+  return {g, legs, wings:[], anchor:[o.h + o.w * 1.0 + (o.up || 0), o.len * .8 + (o.fwd || 0)]};
+}
+// Fell-Kopf: Liste füllen lassen, dann verschmelzen
+// Rund um die Augen wird das Fell kurz (dunkler Lidrand), damit die Augen frei bleiben
+function furHead(R, set, fill) {
+  const g = new THREE.Group(), list = []; EYES = [];
+  fill(list, g);
+  const eyes = EYES; EYES = null;
+  list.forEach(p => {
+    const fn0 = p.fn;
+    p.fn = (v, c) => {
+      const k0 = fn0 ? fn0(v, c) : 1; let k = typeof k0 === 'number' ? k0 : 1;
+      for (const e of eyes) k = Math.min(k, THREE.MathUtils.smoothstep(v.distanceTo(e.p), e.r * 1.05, e.r * 2.3));
+      return k;
+    };
+  });
+  g.add(furObj(list, set)); return g;
+}
+
+const ANIMALS = {
+  // Kätzchen: rot getigert, blaue Babyaugen, Schnurrhaare
+  cat: {R:.2,
+    body: f => quadBody({col:'#e0964d', belly:'#f6e4ca', h:.36, len:.42, w:.2, legR:.05, pawR:.055, foot:'paw', fur:.032 * f, set:FINE,
+      pattern:(v, c) => { if (v.y > .3 && Math.sin(v.z * 40 + Math.sin(v.x * 9) * 2) > .3) c.multiplyScalar(.74); },
+      extra:fur => part(fur, tube([[0, .38, -.36], [0, .42, -.5], [0, .58, -.6], [0, .76, -.55]], .055, .035), '#e0964d', .03 * f, 0, 0, 0, 1, 1, 1, 0, 0, 0,
+        (v, c) => { if (Math.sin(v.y * 45) > .3) c.multiplyScalar(.74); })}),
+    head: (R, f) => furHead(R, FINE, (L, g) => {
+      const fn = (v, c) => { if (v.y > R * .25 && v.z > 0 && Math.sin(v.x / R * 16) > .35) c.multiplyScalar(.76); if (v.z > R * .55 && v.y < -R * .1) c.lerp(C('#fbf1e3'), .8); };
+      part(L, SPH2, '#e0964d', .028 * f, 0, 0, 0, R, R * .92, R * .95, 0, 0, 0, fn);
+      for (const s of [-1, 1]) {
+        part(L, SPH2, '#e8a462', .034 * f, s * R * .42, -R * .26, R * .3, R * .52, R * .44, R * .46, 0, 0, 0, fn);
+        part(L, SPHL, '#fbf1e3', .012 * f, s * R * .17, -R * .38, R * .8, R * .23, R * .18, R * .2);
+        part(L, CONE2, '#d98a42', .014 * f, s * R * .52, R * .8, -R * .04, R * .36, R * .62, R * .15, -.1, 0, -s * .3);
+        plain(g, CONE2, skin('#f1b7ae'), s * R * .51, R * .76, R * .05, R * .25, R * .46, R * .05, -.1, 0, -s * .3);
+        eye(g, R, s * R * .36, R * .02, R * .76, '#7d9fc2', .2, s * .25, true);
+      }
+      part(L, SPHL, '#fbf1e3', .01 * f, 0, -R * .56, R * .62, R * .2, R * .13, R * .2);
+      plain(g, SPH2, gloss('#e48d97', .3), 0, -R * .22, R * .95, R * .09, R * .06, R * .06);
+      whiskers(g, R, -R * .33, R * .85);
+    })},
+  // Hundewelpe: goldfarben, Schlappohren, große Pfoten, glänzende Nase
+  dog: {R:.22,
+    body: f => quadBody({col:'#d8a05c', belly:'#f1d6ab', h:.38, len:.45, w:.22, legR:.06, pawR:.07, foot:'paw', fur:.038 * f, set:FINE,
+      extra:fur => part(fur, tube([[0, .42, -.4], [0, .5, -.55], [0, .62, -.6]], .055, .028), '#d8a05c', .05 * f, 0, 0, 0, 1, 1, 1)}),
+    head: (R, f) => furHead(R, FINE, (L, g) => {
+      part(L, SPH2, '#d8a05c', .03 * f, 0, 0, 0, R, R * .94, R);
+      part(L, SPH2, '#ebc58f', .018 * f, 0, -R * .3, R * .62, R * .42, R * .33, R * .5);
+      for (const s of [-1, 1]) {
+        part(L, SPH2, '#e2b072', .03 * f, s * R * .34, -R * .24, R * .45, R * .34, R * .32, R * .34);
+        part(L, SPH2, '#b5793a', .045 * f, s * R * .8, -R * .16, -R * .04, R * .2, R * .55, R * .4, 0, 0, s * .35);
+        eye(g, R, s * R * .33, R * .1, R * .8, '#3b2414', .17, s * .2);
+      }
+      plain(g, SPH2, gloss('#1d1715', .18), 0, -R * .2, R * 1.1, R * .16, R * .11, R * .1);
+      plain(g, SPH2, gloss('#e9858f', .3), 0, -R * .5, R * .9, R * .09, R * .04, R * .08);
+    })},
+  // Lamm: weiche Locken, Hufe, waagrechte Ohren
+  sheep: {R:.17,
+    body: f => quadBody({col:'#f3eee2', h:.4, len:.42, w:.22, legR:.04, pawR:.05, foot:'hoof', legCol:'#f1ece2', fur:.06 * f, set:FLUFF,
+      extra:fur => {
+        for (let i = 0; i < 34; i++) {
+          const a = i * 2.39996, y = (i / 34) * 2 - 1, r = Math.sqrt(1 - y * y);
+          if (y < -.35) continue;
+          part(fur, SPHL, '#f6f2e8', .05 * f, Math.cos(a) * r * .2, .42 + y * .19, Math.sin(a) * r * .36, .085, .085, .085);
+        }
+        part(fur, SPHL, '#f6f2e8', .06 * f, 0, .45, -.42, .08, .08, .08);
+      }}),
+    head: (R, f) => {
+      const g = furHead(R, FINE, (L, g) => {
+        part(L, SPH2, '#f6f2ea', .018 * f, 0, 0, 0, R, R * .95, R * 1.15);
+        part(L, SPH2, '#f7f3ec', .012 * f, 0, -R * .35, R * .75, R * .5, R * .42, R * .55);
+        for (const s of [-1, 1]) {
+          part(L, SPH2, '#f6f2ea', .015 * f, s * R * .98, R * .15, -R * .1, R * .4, R * .12, R * .2, 0, 0, s * .2);
+          plain(g, SPH2, skin('#efbcb6'), s * R * 1.02, R * .15, -R * .06, R * .3, R * .05, R * .13, 0, 0, s * .2);
+          eye(g, R, s * R * .46, R * .16, R * .6, '#2b1d14', .15, s * .6);
+        }
+        plain(g, SPH2, gloss('#e3a8a3', .35), 0, -R * .26, R * 1.24, R * .14, R * .08, R * .06);
+      });
+      const top = []; part(top, SPH2, '#f6f2e8', .06 * f, 0, R * .75, -R * .05, R * .62, R * .4, R * .62); g.add(furObj(top, FLUFF));
+      return g;
+    }},
+  // Häschen: Wildkaninchen-Braun, lange Ohren mit dunklen Spitzen, weißes Puschelschwänzchen
+  bunny: {R:.18,
+    body: f => quadBody({col:'#a8896a', belly:'#efe6da', h:.3, len:.36, w:.2, legR:.042, pawR:.05, foot:'paw', longFeet:true, fur:.034 * f, set:FINE, up:.02,
+      pattern:(v, c) => c.multiplyScalar(.92 + .14 * Math.sin(v.x * 91 + v.z * 57 + v.y * 73) ** 2),
+      extra:(fur, g) => { const t = []; part(t, SPH2, '#ffffff', .06 * f, 0, .36, -.36, .085, .085, .085); g.add(furObj(t, FLUFF)); }}),
+    head: (R, f) => furHead(R, FINE, (L, g) => {
+      part(L, SPH2, '#a8896a', .026 * f, 0, 0, 0, R, R * .9, R * 1.05);
+      for (const s of [-1, 1]) {
+        part(L, SPH2, '#b39675', .032 * f, s * R * .38, -R * .24, R * .35, R * .48, R * .42, R * .45);
+        part(L, SPHL, '#e9dfd2', .012 * f, s * R * .14, -R * .35, R * .8, R * .2, R * .18, R * .2);
+        part(L, SPH2, '#a8896a', .014 * f, s * R * .32, R * 1.3, -R * .25, R * .24, R * .85, R * .1, -.25, 0, -s * .12,
+          (v, c) => { if (v.y > R * 1.95) c.multiplyScalar(.55); });
+        plain(g, SPH2, skin('#e8b4b2'), s * R * .32, R * 1.3, -R * .16, R * .15, R * .68, R * .04, -.25, 0, -s * .12);
+        eye(g, R, s * R * .5, R * .12, R * .58, '#1a120c', .22, s * .75);
+      }
+      plain(g, SPH2, gloss('#d98c95', .35), 0, -R * .18, R * 1.0, R * .08, R * .05, R * .05);
+      whiskers(g, R, -R * .3, R * .85);
+    })},
+  // Äffchen: graubraunes Fell, rosa Gesicht, Hände, langer Schwanz
+  monkey: {R:.21,
+    body: f => quadBody({col:'#8a7258', belly:'#b8a48a', h:.4, len:.32, w:.19, legR:.042, pawR:.055, foot:'hand', fur:.034 * f, set:FINE, up:.02,
+      extra:fur => part(fur, tube([[0, .42, -.3], [0, .35, -.5], [0, .3, -.7], [0, .45, -.85], [0, .6, -.75]], .04, .022, 32), '#8a7258', .03 * f, 0, 0, 0, 1, 1, 1)}),
+    head: (R, f) => furHead(R, FINE, (L, g) => {
+      part(L, SPH2, '#8a7258', .03 * f, 0, 0, 0, R, R, R);
+      part(L, SPH2, '#9a8268', .045 * f, 0, R * .82, -R * .05, R * .5, R * .25, R * .5);
+      const sk = skin('#d9a790');
+      plain(g, SPH2, sk, 0, -R * .08, R * .52, R * .7, R * .76, R * .5);
+      plain(g, SPH2, skin('#e2b39d'), 0, -R * .42, R * .82, R * .36, R * .26, R * .3);
+      for (const s of [-1, 1]) {
+        plain(g, SPH2, sk, s * R * .97, R * .05, 0, R * .08, R * .26, R * .22, 0, s * .4, 0);
+        eye(g, R, s * R * .26, R * .04, R * .93, '#2a170c', .18, s * .1);
+        plain(g, SPHL, gloss('#5a3a2e', .4), s * R * .06, -R * .36, R * 1.1, R * .035, R * .025, R * .02);
+      }
+    })},
+  // Erdmännchen: steht aufrecht, dunkle Augenringe, Streifen am Rücken
+  meerkat: {R:.11,
+    body: f => {
+      const g = new THREE.Group(), fur = [], legs = [], col = '#cdb08a';
+      const fn = (v, c) => { if (v.z > .05) c.lerp(C('#e9d9bd'), .6); else if (v.z < -.04 && Math.sin(v.y * 70) > .4) c.multiplyScalar(.78); };
+      part(fur, SPH2, col, .022 * f, 0, .22, 0, .135, .17, .13, 0, 0, 0, fn);
+      part(fur, SPH2, col, .022 * f, 0, .34, .01, .122, .2, .112, 0, 0, 0, fn);
+      part(fur, SPH2, col, .022 * f, 0, .47, .025, .1, .17, .092, 0, 0, 0, fn);
+      part(fur, SPH2, col, .02 * f, 0, .6, .04, .075, .12, .07, 0, 0, 0, fn);
+      part(fur, tube([[0, .14, -.1], [0, .07, -.22], [0, .02, -.36]], .032, .012), col, .012 * f, 0, 0, 0, 1, 1, 1, 0, 0, 0, (v, c) => { if (v.z < -.3) c.set(C('#3b2a1c')); });
+      for (const s of [-1, 1]) {
+        part(fur, SPH2, col, .02 * f, s * .07, .53, .07, .03, .07, .03, -.4, 0, s * .1);
+        part(fur, SPHL, '#7a6650', .01 * f, s * .075, .46, .1, .025, .02, .03);
+      }
+      g.add(furObj(fur, FINE));
+      for (const s of [-1, 1]) {
+        const l = new THREE.Group(); l.position.set(s * .08, .16, .02); const lf = [];
+        part(lf, SPH2, col, .022 * f, 0, 0, 0, .07, .1, .08);
+        part(lf, lathe([[0, 0], [.035, -.02], [.028, -.1], [.03, -.13], [0, -.14]]), col, .012 * f, 0, 0, .02, 1, 1, 1);
+        part(lf, SPH2, '#7a6650', .008 * f, 0, -.15, .05, .03, .015, .055);
+        l.add(furObj(lf, FINE)); g.add(l); legs.push(l);
+      }
+      return {g, legs, wings:[], anchor:[.74, .07]};
+    },
+    head: (R, f) => furHead(R, FINE, (L, g) => {
+      const e = new THREE.Vector3();
+      const fn = (v, c) => { for (const s of [-1, 1]) { e.set(s * R * .38, R * .08, R * .72); if (v.distanceTo(e) < R * .32) c.set(C('#3b2a1c')); } };
+      part(L, SPH2, '#cdb08a', .016 * f, 0, 0, 0, R, R * .9, R * 1.05, 0, 0, 0, fn);
+      part(L, SPH2, '#dcc29d', .01 * f, 0, -R * .16, R * .82, R * .4, R * .33, R * .62);
+      for (const s of [-1, 1]) {
+        part(L, SPHL, '#3b2a1c', .01 * f, s * R * .78, R * .12, -R * .1, R * .16, R * .16, R * .08);
+        eye(g, R, s * R * .38, R * .08, R * .74, '#1a120c', .18, s * .3);
+      }
+      plain(g, SPH2, gloss('#1d1715', .25), 0, -R * .12, R * 1.4, R * .1, R * .07, R * .06);
+    })},
+  // Entenküken: flauschiger Flaum, Schnabel, Schwimmfüße
+  duck: {R:.13,
+    body: f => {
+      const g = new THREE.Group(), fur = [], legs = [], wings = [];
+      const fn = (v, c) => { if (v.y > .32 && v.z < .02) c.lerp(C('#7d6a33'), .45); };
+      part(fur, SPH2, '#f6d64c', .05 * f, 0, .26, 0, .17, .15, .21, 0, 0, 0, fn);
+      part(fur, SPH2, '#f6d64c', .05 * f, 0, .38, .12, .09, .1, .09, 0, 0, 0, fn);
+      part(fur, SPHL, '#e9c43c', .05 * f, 0, .3, -.21, .07, .06, .07);
+      g.add(furObj(fur, FLUFF));
+      for (const s of [-1, 1]) {
+        const w = new THREE.Group(); w.position.set(s * .15, .3, 0); const wf = [];
+        part(wf, SPH2, '#dcbf3e', .04 * f, 0, -.02, -.03, .04, .08, .11, 0, 0, s * .1); w.add(furObj(wf, FLUFF)); g.add(w); wings.push(w);
+        const l = new THREE.Group(); l.position.set(s * .07, .14, .02);
+        plain(l, lathe([[.018, 0], [.016, -.06], [.012, -.12], [0, -.13]]), skin('#e8852a'), 0, 0, 0, 1, 1, 1);
+        plain(l, webFoot(), skin('#ec8b2c'), 0, -.13, .02, .11, .11, .11);
+        g.add(l); legs.push(l);
+      }
+      return {g, legs, wings, anchor:[.48, .14], waddle:true};
+    },
+    head: (R, f) => furHead(R, FLUFF, (L, g) => {
+      const fn = (v, c) => { if (v.y > R * .55) c.lerp(C('#7d6a33'), .5); if (Math.abs(v.y - R * .1) < R * .07 && Math.abs(v.x) > R * .5 && v.z > -R * .3) c.lerp(C('#5a4a26'), .7); };
+      part(L, SPH2, '#f6d64c', .045 * f, 0, 0, 0, R, R * .95, R, 0, 0, 0, fn);
+      for (const s of [-1, 1]) eye(g, R, s * R * .55, R * .12, R * .6, '#0d0b0a', .16, s * .65);
+      plain(g, SPH2, gloss('#e98a2a', .35), 0, -R * .12, R * .98, R * .42, R * .13, R * .5);
+      plain(g, SPH2, gloss('#d9772a', .35), 0, -R * .22, R * .92, R * .38, R * .08, R * .44);
+    })},
+  // Pinguinküken: grauer Flaum, schwarze Kappe, weiße Gesichtsmaske
+  penguin: {R:.14,
+    body: f => {
+      const g = new THREE.Group(), fur = [], legs = [], wings = [];
+      part(fur, SPH2, '#9aa1a8', .06 * f, 0, .3, 0, .2, .27, .19, 0, 0, 0, (v, c) => { if (v.z > .08) c.lerp(C('#b9bec3'), .5); });
+      part(fur, SPH2, '#9aa1a8', .06 * f, 0, .5, .02, .14, .12, .13);
+      g.add(furObj(fur, FLUFF));
+      for (const s of [-1, 1]) {
+        const w = new THREE.Group(); w.position.set(s * .18, .42, 0); const wf = [];
+        part(wf, SPH2, '#8b939b', .04 * f, 0, -.1, 0, .04, .14, .08, 0, 0, s * .15); w.add(furObj(wf, FLUFF)); g.add(w); wings.push(w);
+        const l = new THREE.Group(); l.position.set(s * .08, .06, .06);
+        plain(l, webFoot(), skin('#3a3d42'), 0, -.05, 0, .14, .14, .14);
+        g.add(l); legs.push(l);
+      }
+      return {g, legs, wings, anchor:[.66, .03], waddle:true};
+    },
+    head: (R, f) => furHead(R, FLUFF, (L, g) => {
+      const fn = (v, c) => { const d = Math.hypot(v.x / (R * .78), (v.y + R * .05) / (R * .62)); c.set(v.z > 0 && d < 1 ? C('#f4f4f2') : C('#1f2124')); };
+      part(L, SPH2, '#1f2124', .04 * f, 0, 0, 0, R, R * .95, R, 0, 0, 0, fn);
+      for (const s of [-1, 1]) eye(g, R, s * R * .32, R * .08, R * .86, '#0d0b0a', .14, s * .2);
+      plain(g, SPH2, gloss('#202224', .3), 0, -R * .16, R * 1.0, R * .1, R * .07, R * .24);
+    })},
+  // Faultierbaby: zotteliges Fell, helles Gesicht mit dunklen Augenstreifen, lange Krallen
+  sloth: {R:.17,
+    body: f => quadBody({col:'#8b7660', h:.3, len:.34, w:.19, legR:.04, pawR:.045, foot:'claw', fur:.06 * f, set:FLUFF,
+      pattern:(v, c) => c.multiplyScalar(.88 + .2 * Math.sin(v.x * 70 + v.y * 40 + v.z * 55) ** 2)}),
+    head: (R, f) => furHead(R, FLUFF, (L, g) => {
+      const fn = (v, c) => {
+        if (v.z > R * .2) c.lerp(C('#e6dccb'), .85);
+        if (v.z > 0 && Math.abs(v.y - R * .05 + Math.abs(v.x) * .25) < R * .11 && Math.abs(v.x) > R * .16 && Math.abs(v.x) < R * .85) c.set(C('#3d2e22'));
+      };
+      part(L, SPH2, '#8b7660', .035 * f, 0, 0, 0, R, R * .95, R, 0, 0, 0, fn);
+      for (const s of [-1, 1]) eye(g, R, s * R * .36, R * .05, R * .86, '#120c08', .12, s * .2);
+      plain(g, SPH2, gloss('#2a201a', .3), 0, -R * .2, R * .98, R * .12, R * .09, R * .07);
+      plain(g, new THREE.TorusGeometry(1, .12, 8, 16, Math.PI * .6), skin('#5a4434'), 0, -R * .3, R * .9, R * .14, R * .14, R * .14, 0, 0, Math.PI + Math.PI * .2);
+    })},
+  // Schildkrötenbaby: Panzer mit Schildern, schuppige Haut, kleine Krallen
+  turtle: {R:.08,
+    body: () => {
+      const g = new THREE.Group(), legs = [];
+      plain(g, new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({map:SHELL_TEX, color:C('#ffffff'), roughness:.55, bumpMap:SHELL_TEX, bumpScale:.02}), 0, .1, 0, .24, .14, .3);
+      plain(g, SPH2, skin('#d7c38a'), 0, .1, 0, .235, .035, .295);
+      plain(g, lathe([[.24, 0], [.25, -.01], [.235, -.03], [0, -.03]]), skin('#3f5a2c'), 0, .115, 0, 1, 1, 1.25);
+      plain(g, CONE2, skin('#7f9a5a'), 0, .09, -.31, .03, .08, .02, -Math.PI / 2 - .3, 0, 0);
+      for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+        const l = new THREE.Group(); l.position.set(sx * .17, .08, sz * .17);
+        plain(l, SPH2, skin('#7f9a5a'), sx * .05, -.03, sz * .03, .07, .035, .09, 0, sx * sz * .5, 0);
+        for (let i = 0; i < 3; i++) plain(l, CONE2, gloss('#d9cfb0', .4), sx * .07 + (i - 1) * .02, -.05, sz * .1, .008, .03, .008, sz * Math.PI / 2, 0, 0);
+        g.add(l); legs.push(l);
+      }
+      return {g, legs, wings:[], anchor:[.13, .36]};
+    },
+    head: R => {
+      const g = new THREE.Group(), sk = skin('#7f9a5a');
+      plain(g, SPH2, sk, 0, 0, 0, R, R * .85, R * 1.15);
+      plain(g, SPH2, sk, 0, -R * .3, -R * .9, R * .75, R * .6, R * .9);
+      plain(g, SPH2, gloss('#4d6236', .5), 0, -R * .32, R * .95, R * .5, R * .15, R * .3);
+      for (const s of [-1, 1]) eye(g, R, s * R * .52, R * .15, R * .62, '#14100c', .24, s * .7);
+      return g;
+    }},
+  // Elefantenbaby: faltige graue Haut, große Ohren, beweglicher Rüssel, Säulenbeine mit Zehennägeln
+  elephant: {R:.26,
+    body: () => quadBody({col:'#8e8a87', h:.52, len:.5, w:.31, legR:.1, pawR:.1, foot:'column', fur:0, skin:true, up:-.02, fwd:.02,
+      extra:fur => part(fur, tube([[0, .62, -.5], [0, .5, -.6], [0, .36, -.62]], .025, .012), '#8e8a87', 0, 0, 0, 0, 1, 1, 1)}),
+    head: R => {
+      const g = new THREE.Group(), L = [];
+      part(L, SPH2, '#8e8a87', 0, 0, 0, 0, R, R * .95, R);
+      part(L, SPH2, '#938f8b', 0, 0, R * .45, R * .55, R * .55, R * .4, R * .5);
+      part(L, tube([[0, -R * .15, R * .82], [0, -R * .6, R * 1.05], [0, -R * 1.1, R * 1.12], [0, -R * 1.5, R * 1.02], [0, -R * 1.72, R * 1.18]], R * .26, R * .11, 30), '#8e8a87', 0, 0, 0, 0, 1, 1, 1,
+        0, 0, 0, (v, c) => { if (Math.sin(v.y / R * 40) > .7) c.multiplyScalar(.9); });
+      part(L, SPH2, '#8e8a87', 0, 0, -R * 1.74, R * 1.2, R * .12, R * .12, R * .12);
+      for (const s of [-1, 1]) part(L, SPH2, '#8a8682', 0, s * R * .92, -R * .05, -R * .25, R * .07, R * .9, R * .72, 0, s * .45, 0);
+      g.add(skinObj(L));
+      for (const s of [-1, 1]) {
+        plain(g, SPH2, skin('#b59a98'), s * R * .9, -R * .05, -R * .2, R * .04, R * .72, R * .56, 0, s * .45, 0);
+        eye(g, R, s * R * .55, R * .12, R * .62, '#1e140e', .1, s * .6);
+      }
+      return g;
+    }},
+};
+// Schwimmfuß (flach, drei Zehen mit Schwimmhaut)
+function webFoot() {
+  const s = new THREE.Shape();
+  s.moveTo(0, -.15); s.lineTo(-.45, .8); s.quadraticCurveTo(-.3, .72, -.18, .9); s.quadraticCurveTo(0, .78, .18, .9); s.quadraticCurveTo(.3, .72, .45, .8); s.lineTo(0, -.15);
+  const g = new THREE.ExtrudeGeometry(s, {depth:.08, bevelEnabled:true, bevelSize:.04, bevelThickness:.04, bevelSegments:2});
+  g.rotateX(Math.PI / 2);
+  return g;
+}
+// Panzer-Textur: Rücken-, Flanken- und Randschilder
+const SHELL_TEX = (() => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#3d5427'; x.fillRect(0, 0, 512, 256);
+  const cell = (x0, y0, w, h) => {
+    const gr = x.createRadialGradient(x0 + w / 2, y0 + h / 2, 2, x0 + w / 2, y0 + h / 2, Math.max(w, h) * .7);
+    gr.addColorStop(0, '#8a8a4a'); gr.addColorStop(.6, '#5f6e33'); gr.addColorStop(1, '#3f4f24');
+    x.fillStyle = gr; x.beginPath(); if (x.roundRect) x.roundRect(x0 + 3, y0 + 3, w - 6, h - 6, 10); else x.rect(x0 + 3, y0 + 3, w - 6, h - 6); x.fill();
+  };
+  for (let i = 0; i < 5; i++) cell(i * 512 / 5, 0, 512 / 5, 110);
+  for (let i = 0; i < 8; i++) cell(i * 64 + 32 * (i % 2 ? 0 : .3), 110, 64, 100);
+  for (let i = 0; i < 24; i++) cell(i * 512 / 24, 210, 512 / 24, 46);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+})();
+
+function build(spA, st, spB = spA) {
+  const S0 = STAGES[st], f = S0.fluff, A = ANIMALS[spA.id], B = ANIMALS[spB.id], hy = spA !== spB;
+  GREYK = S0.grey || 0;
+  TINT = hy ? new THREE.Color(spA.body) : null;
+  const b = B.body(f);
+  TINT = hy ? new THREE.Color(spB.body) : null;
+  const R = A.R * S0.head, hd = A.head(R, f);
+  TINT = null; GREYK = 0;
+  hd.position.set(0, b.anchor[0] + A.R * (S0.head - 1) * .55, b.anchor[1] + A.R * (S0.head - 1) * .3);
+  b.g.add(hd);
+  const g = new THREE.Group(); g.add(b.g);
+  g.scale.setScalar(S0.s * 1.35);
+  g.userData.parts = {legs:b.legs, wings:b.wings, body:b.g, head:hd, waddle:!!b.waddle};
+  return g;
+}
+const hybridName = (a, b) => a.n.slice(0, 3) + b.n.slice(-3).toLowerCase();
+
+// ---------- Tiere im Garten
+const RT = new Map(); // id → Laufzeitobjekt
+const tagsEl = $('tags');
+function freeSpot() {
+  for (let i = 0; i < 40; i++) {
+    const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 9; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2 && Math.hypot(x - 4.5, z + 8.5) > 4) return [x, z];
+  }
+  return [0, 2];
+}
+function spawn(p, opt = {}) {
+  const st = stageOf(p.b);
+  const g = p.hy ? build(spOf(p.hy[0]), st, spOf(p.hy[1])) : build(spOf(p.sp), st);
+  const h = new THREE.Box3().setFromObject(g).max.y;
+  const [x, z] = opt.at || freeSpot();
+  g.position.set(x, opt.drop ? 9 : 0, z);
+  g.traverse(o => o.userData.pet = p.id);
+  scene.add(g);
+  const tag = document.createElement('div'); tag.className = 'tag' + (p.preview ? ' hy' : '');
+  tagsEl.appendChild(tag);
+  const r = {id:p.id, g, tag, x, z, tx:x, tz:z, wait:Math.random() * 3, t:Math.random() * 10, hop:0, vy:0, drop:!!opt.drop, speed:STAGES[st].speed, st, h, still:!!opt.still};
+  RT.set(p.id, r);
+  updateTag(p);
+  return r;
+}
+function updateTag(p) {
+  const r = RT.get(p.id); if (!r) return;
+  r.tag.className = 'tag' + (p.preview ? ' hy' : isMine(p) ? ' me' : '');
+  r.tag.innerHTML = esc(p.n) + ' <i>' + esc(p.preview ? 'Vorschau' : STAGES[stageOf(p.b)].n) + '</i>';
+}
+function despawn(id) { const r = RT.get(id); if (!r) return; scene.remove(r.g); r.tag.remove(); RT.delete(id); }
+function goTo(id, x, z, wait = 2) { const r = RT.get(id); if (r) { r.tx = x; r.tz = z; r.wait = wait; r.busy = true; } }
+
+// ---------- Effekte: Herzen, Blasen, Konfetti, Beeren
+const heartShape = new THREE.Shape();
+heartShape.moveTo(0, .25); heartShape.bezierCurveTo(0, .3, -.1, .45, -.25, .45); heartShape.bezierCurveTo(-.55, .45, -.55, .1, -.55, .1);
+heartShape.bezierCurveTo(-.55, -.1, -.35, -.3, 0, -.5); heartShape.bezierCurveTo(.35, -.3, .55, -.1, .55, .1);
+heartShape.bezierCurveTo(.55, .1, .55, .45, .25, .45); heartShape.bezierCurveTo(.1, .45, 0, .3, 0, .25);
+const HEART = new THREE.ExtrudeGeometry(heartShape, {depth:.15, bevelEnabled:true, bevelSize:.05, bevelThickness:.05, bevelSegments:2});
+HEART.center();
+const FX = [];
+function fx(geo, color, x, y, z, n, opts = {}) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: Array.isArray(color) ? color[i % color.length] : color, transparent:true, roughness:.4, emissive: opts.glow || '#000000', emissiveIntensity:.3}));
+    const s = (opts.size || .3) * (.7 + Math.random() * .6);
+    m.scale.setScalar(s); m.rotation.z = Math.PI;
+    m.position.set(x + (Math.random() - .5) * (opts.spread || .8), y + Math.random() * .3, z + (Math.random() - .5) * (opts.spread || .8));
+    scene.add(m);
+    FX.push({m, life:0, max:opts.life || 1.6, vx:(Math.random() - .5) * (opts.vx || .4), vy:opts.vy ?? (1 + Math.random()), vz:(Math.random() - .5) * (opts.vx || .4), g:opts.gravity || 0, spin:opts.spin || 0});
+  }
+}
+const heartsAt = (r, n = 6) => fx(HEART, '#ff4d8d', r.g.position.x, r.h + .2, r.g.position.z, n, {glow:'#ff4d8d'});
+const BOX = new THREE.BoxGeometry(1, .5, .1);
+const confetti = (x, z) => fx(BOX, ['#ff6b4a', '#ffd23f', '#1E3A8A', '#22c55e', '#ec4899', '#ffffff'], x, 5, z, 80, {size:.22, spread:6, vy:-1.5, vx:2, life:3, gravity:-1, spin:6});
+
+const berries = [];
+const BERRY = new THREE.SphereGeometry(.22, 16, 12);
+function dropBerry() {
+  const [x, z] = freeSpot();
+  const b = mesh(BERRY, mat(Math.random() < .5 ? '#e11d48' : '#7c3aed'), x, 9 + Math.random() * 3, z);
+  b.add(mesh(SPH, mat('#22a34a'), 0, .22, 0, .1, .05, .16));
+  b.userData.berry = true; scene.add(b); berries.push({m:b, vy:0, ground:0});
+}
+
+// ---------- Auswahl per Antippen
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const rc = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  if (game) {
+    const hit = ray.intersectObjects(berries.map(b => b.m), true)[0];
+    if (hit) { let o = hit.object; while (!o.userData.berry) o = o.parent; catchBerry(o); return; }
+  }
+  const hit = ray.intersectObjects([...RT.values()].map(r => r.g), true)[0];
+  if (hit && hit.object.userData.pet && pet(hit.object.userData.pet)) { S.sel = hit.object.userData.pet; save(); render(); }
+});
+
+// ---------- Familien-Challenge: Futter-Regen
+let game = null;
+const GOAL = 20;
+function startGame() {
+  if (game) return;
+  game = {t:20, n:0, next:0};
+  controls.autoRotate = false;
+  toast('Futter-Regen! Fangt gemeinsam ' + GOAL + ' Beeren – einfach antippen.');
+  render();
+}
+function catchBerry(m) {
+  const i = berries.findIndex(b => b.m === m); if (i < 0) return;
+  fx(HEART, '#ffd23f', m.position.x, m.position.y + .2, m.position.z, 2, {size:.18, glow:'#ffd23f', life:.8});
+  scene.remove(m); berries.splice(i, 1); game.n++;
+}
+function endGame() {
+  const ok = game.n >= GOAL, n = game.n;
+  game = null;
+  berries.splice(0).forEach(b => scene.remove(b.m));
+  $('hud').style.display = 'none';
+  if (ok) {
+    Object.keys(S.rel).forEach(k => S.rel[k] = Math.min(100, S.rel[k] + 3));
+    S.members.forEach(m => S.treats[m.id] = (S.treats[m.id] || 0) + 2);
+    RT.forEach(r => { r.hop = 1.2; });
+    confetti(0, 0);
+    toast('Geschafft: ' + n + ' Beeren! Alle Freundschaften +3 Herzen, alle bekommen 2 Leckerlis.');
+  } else toast(n + ' von ' + GOAL + ' Beeren – fast! Gleich nochmal?');
+  save(); render();
+}
+
+// ---------- Aktionen
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('show'), 3200); }
+const clamp = v => Math.max(0, Math.min(100, v));
+function care(kind) {
+  const p = pet(S.sel); if (!p || !isMine(p)) return;
+  const r = RT.get(p.id);
+  if (kind === 'feed') {
+    if (p.st.h > 95) { toast(p.n + ' ist pappsatt.'); return; }
+    p.st.h = clamp(p.st.h + 30); p.st.e = clamp(p.st.e + 5);
+    fx(BERRY, ['#e11d48', '#f59e0b', '#22c55e'], r.g.position.x, 2.2, r.g.position.z, 5, {size:.6, vy:-1.2, life:.9});
+    setTimeout(() => heartsAt(r, 4), 600);
+    toast(p.n + ' mampft zufrieden.');
+  } else {
+    p.st.c = clamp(p.st.c + 35); p.st.f = clamp(p.st.f + 8);
+    fx(SPH, '#dff3ff', r.g.position.x, .4, r.g.position.z, 16, {size:.12, spread:1.2, vy:1.2, life:1.8});
+    toast(p.n + ' ist frisch gewaschen und gebürstet.');
+  }
+  r.hop = .8; save(); render();
+}
+function play(withId) {
+  const mine = myPet(), other = pet(withId);
+  if (!mine || !other || mine.id === other.id) return;
+  const a = RT.get(mine.id), b = RT.get(other.id);
+  const mx = (a.g.position.x + b.g.position.x) / 2, mz = (a.g.position.z + b.g.position.z) / 2;
+  goTo(mine.id, mx - .6, mz, 3); goTo(other.id, mx + .6, mz, 3);
+  a.onArrive = () => { a.hop = 1.5; b.hop = 1.5; heartsAt(a, 5); heartsAt(b, 5); };
+  S.rel[relKey(mine.id, other.id)] = Math.min(100, hearts(mine.id, other.id) + 5);
+  mine.st.f = clamp(mine.st.f + 20); mine.st.e = clamp(mine.st.e - 8);
+  toast(mine.n + ' und ' + other.n + ' spielen Fangen. +5 Herzen!');
+  save(); render();
+}
+function wave() {
+  const mine = myPet(), other = pet(S.sel); if (!mine || !other) return;
+  const r = RT.get(other.id); r.hop = .6;
+  heartsAt(RT.get(mine.id), 2);
+  S.rel[relKey(mine.id, other.id)] = Math.min(100, hearts(mine.id, other.id) + 1);
+  toast(mine.n + ' winkt ' + other.n + ' zu. (+1 Herz, ' + owners(other) + ' bekommt Bescheid)');
+  save(); render();
+}
+
+// ---------- Panel
+const BARS = [['h', 'Hunger'], ['c', 'Sauberkeit'], ['f', 'Spaß'], ['e', 'Energie']];
+function barHtml(label, v, cls = '', key = '') {
+  const c = cls || (v < 25 ? 'low' : v < 50 ? 'mid' : '');
+  return '<div class="bar"><span>' + esc(label) + '</span><div class="t"><i ' + key + ' class="' + c + '" style="width:' + Math.round(v) + '%"></i></div><span>' + Math.round(v) + '</span></div>';
+}
+function render() {
+  $('who').innerHTML = S.members.map(m => '<button class="chip" data-me="' + esc(m.id) + '" aria-pressed="' + (m.id === S.me) + '"><span class="av" style="background:' + esc(m.c) + '">' + esc(m.n[0]) + '</span>' + esc(m.n) + '</button>').join('');
+  const p = pet(S.sel) || myPet() || S.pets[0];
+  S.sel = p.id;
+  const mine = isMine(p), sp = p.hy ? null : spOf(p.sp), st = stageOf(p.b), own = myPet();
+  const born = parse(p.b);
+  const steps = STAGES.map((s, i) => '<div class="' + (i === st ? 'on' : i < st ? 'done' : '') + '">' + esc(s.n) + '<br>' + (i === 0 ? '' : esc(de(addM(born, s.from)).slice(3))) + '</div>').join('');
+  const next = STAGES[st + 1];
+  const rels = S.pets.filter(o => o.id !== p.id && !o.preview).map(o => [o, hearts(p.id, o.id)]).sort((a, b) => b[1] - a[1]);
+  const others = S.pets.filter(o => own && o.id !== own.id && !o.preview);
+  if (!others.some(o => o.id === S.partner)) S.partner = others[0]?.id || '';
+  $('panel').innerHTML =
+    '<div><div class="row"><span class="badge' + (mine ? ' own' : '') + '">' + (mine ? 'Dein Tier' : 'Tier von ' + esc(owners(p))) + '</span><span class="badge">' + esc(p.hy ? 'Hybrid ' + spOf(p.hy[0]).n + ' × ' + spOf(p.hy[1]).n : sp.n) + '</span></div>' +
+    '<h2 style="margin-top:8px">' + esc(p.n) + '</h2><div class="sub">' + esc(STAGES[st].n) + ' · ' + esc(ageText(p.b)) + ' · geboren am ' + esc(de(born)) + '</div></div>' +
+    '<section><h3>Lebensweg in 10 Jahren</h3><div class="steps">' + steps + '</div><div class="note" style="margin-top:6px">' +
+      (next ? 'Nächste Stufe: ' + esc(next.n) + ' ab ' + esc(de(addM(born, next.from))) : 'Wird am ' + esc(de(addM(born, 120))) + ' zur Legende im Familienalbum.') + '</div></section>' +
+    '<section><h3>Wie geht es ' + esc(p.n) + '?</h3><div class="bars">' + BARS.map(([k, l]) => barHtml(l, p.st[k], '', 'data-bar="' + k + '"')).join('') + '</div></section>' +
+    (mine
+      ? '<div class="row"><button class="act main" data-act="feed">Füttern</button><button class="act" data-act="wash">Pflegen</button></div>' +
+        (others.length ? '<section><h3>Miteinander spielen</h3><div class="row"><select id="partner" aria-label="Mit wem spielen">' + others.map(o => '<option value="' + esc(o.id) + '"' + (o.id === S.partner ? ' selected' : '') + '>' + esc(o.n) + ' (' + esc(owners(o)) + ')</option>').join('') + '</select><button class="act blue" data-act="play">Spielen</button></div></section>' : '')
+      : '<div class="lock">Nur ' + esc(owners(p)) + ' darf ' + esc(p.n) + ' füttern und pflegen. Du kannst vorbeischauen, winken oder zum Spielen einladen.</div>' +
+        (own ? '<div class="row"><button class="act" data-act="wave">Winken</button><button class="act blue" data-act="invite">Zum Spielen einladen</button></div>' : '')) +
+    '<section><h3>Freundschaften</h3><div class="bars">' + rels.map(([o, v]) => barHtml(o.n, v, 'heart')).join('') + '</div><div class="note" style="margin-top:6px">Ab 80 Herzen sind zwei Erwachsene seelenverwandt und können ein Hybrid-Baby bekommen.</div></section>' +
+    '<section><h3>Für die ganze Familie</h3><div class="row"><button class="act" data-act="game"' + (game ? ' disabled' : '') + '>Familien-Challenge</button><button class="act" data-act="hybrid">Hybrid-Baby Vorschau</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="act blue" data-act="new">+ Neues Familienmitglied simulieren</button></div></section>' +
+    '<div class="note">Deine Leckerlis: <b>' + (S.treats[S.me] || 0) + '</b> – verdient mit erledigten Aufgaben und Routinen im Familyplaner.<br>Beispielfamilie, alle Namen erfunden. Die Zeit läuft hier schneller als in echt.</div>';
+  RT.forEach((r, id) => { const q = pet(id); if (q) updateTag(q); });
+}
+$('panel').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+  if (a === 'feed') care('feed');
+  if (a === 'wash') care('wash');
+  if (a === 'play') play($('partner').value);
+  if (a === 'invite') play(S.sel);
+  if (a === 'wave') wave();
+  if (a === 'game') startGame();
+  if (a === 'hybrid') openHybrid();
+  if (a === 'new') openPick();
+});
+$('panel').addEventListener('change', e => { if (e.target.id === 'partner') { S.partner = e.target.value; save(); } });
+$('who').addEventListener('click', e => {
+  const id = e.target.closest('[data-me]')?.dataset.me; if (!id) return;
+  S.me = id; const mp = myPet(); if (mp) S.sel = mp.id;
+  toast('Du bist jetzt ' + member(id).n + '.');
+  save(); render();
+});
+
+// ---------- Neues Familienmitglied
+let pick = null;
+function openPick() {
+  pick = null;
+  $('spGrid').innerHTML = SP.map(s => {
+    const taken = S.pets.find(p => p.sp === s.id && !p.hy);
+    return '<button class="sp" data-sp="' + s.id + '"' + (taken ? ' disabled' : '') + ' aria-pressed="false"><span class="dot" style="background:' + s.body + '"></span>' + esc(s.n) +
+      '<small>' + (taken ? 'vergeben an ' + esc(owners(taken)) : 'frei') + '</small></button>';
+  }).join('');
+  $('pickOk').disabled = true;
+  $('pickModal').classList.add('open');
+}
+$('spGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-sp]'); if (!b || b.disabled) return;
+  pick = b.dataset.sp;
+  $('spGrid').querySelectorAll('.sp').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('pickOk').disabled = false;
+});
+$('pickCancel').onclick = () => $('pickModal').classList.remove('open');
+$('pickOk').onclick = () => {
+  if (!pick || S.pets.some(p => p.sp === pick && !p.hy)) return;
+  const name = $('newName').value.trim() || 'Neu', pname = $('petName').value.trim() || spOf(pick).n;
+  const colors = ['#7c3aed', '#0891b2', '#65a30d', '#e11d48', '#ea580c', '#4f46e5'];
+  const m = {id:'m' + Date.now(), n:name.slice(0, 16), c:colors[S.members.length % colors.length]};
+  const p = {id:'p' + Date.now(), sp:pick, n:pname.slice(0, 16), o:[m.id], b:ymd(today), st:{h:90, c:95, f:80, e:85}};
+  S.members.push(m); S.pets.push(p); S.treats[m.id] = 3; S.me = m.id; S.sel = p.id;
+  $('pickModal').classList.remove('open');
+  const r = spawn(p, {drop:true, at:[0, 2]});
+  r.onLand = () => {
+    confetti(0, 2);
+    let i = 0;
+    RT.forEach((o, id) => { if (id !== p.id && !pet(id)?.preview) { const a = i++ / Math.max(1, RT.size - 1) * Math.PI * 2; goTo(id, Math.cos(a) * 2.2, 2 + Math.sin(a) * 2.2, 4); o.onArrive = () => { o.hop = 1; heartsAt(o, 2); }; } });
+  };
+  toast('Willkommen, ' + m.n + '! ' + p.n + ' (' + spOf(pick).n + ') zieht als Baby ein. Alle kommen zur Begrüßung.');
+  save(); render();
+  $('newName').value = ''; $('petName').value = '';
+};
+
+// ---------- Hybrid-Vorschau
+function openHybrid() {
+  const list = S.pets.filter(p => !p.preview && !p.hy);
+  const opts = list.map(p => '<option value="' + esc(p.id) + '">' + esc(p.n) + ' (' + esc(spOf(p.sp).n) + ')</option>').join('');
+  $('hyA').innerHTML = opts; $('hyB').innerHTML = opts;
+  const mp = myPet(); $('hyA').value = mp && !mp.hy ? mp.id : list[0].id;
+  const best = list.filter(p => p.id !== $('hyA').value).sort((a, b) => hearts($('hyA').value, b.id) - hearts($('hyA').value, a.id))[0];
+  if (best) $('hyB').value = best.id;
+  hyChecks();
+  $('hyModal').classList.add('open');
+}
+function hyChecks() {
+  const a = pet($('hyA').value), b = pet($('hyB').value);
+  const same = a === b, h = same ? 0 : hearts(a.id, b.id);
+  const c = [
+    [!same, 'Zwei verschiedene Tiere'],
+    [stageOf(a.b) === 3 && stageOf(b.b) === 3, 'Beide sind erwachsen (' + STAGES[stageOf(a.b)].n + ' / ' + STAGES[stageOf(b.b)].n + ')'],
+    [h >= 80, h + ' von 80 Herzen'],
+  ];
+  $('hyChecks').innerHTML = c.map(([ok, t]) => '<div class="' + (ok ? 'y' : 'n') + '">' + (ok ? '✓ ' : '✗ ') + esc(t) + '</div>').join('') +
+    '<div class="note">' + (c.every(x => x[0]) ? 'Im echten Spiel: ' + esc(owners(a)) + ' stellt den Antrag, ' + esc(owners(b)) + ' nimmt an.' : 'Vorschau geht trotzdem – im echten Spiel erst, wenn alles erfüllt ist.') + '</div>';
+  $('hyOk').disabled = same;
+}
+$('hyA').onchange = hyChecks; $('hyB').onchange = hyChecks;
+$('hyCancel').onclick = () => $('hyModal').classList.remove('open');
+let pedestal = null;
+$('hyOk').onclick = () => {
+  const a = pet($('hyA').value), b = pet($('hyB').value); if (a === b) return;
+  S.pets.filter(p => p.preview).forEach(p => despawn(p.id));
+  S.pets = S.pets.filter(p => !p.preview);
+  const sa = spOf(a.sp), sb = spOf(b.sp);
+  const h = {id:'hy' + Date.now(), preview:true, hy:[a.sp, b.sp], n:hybridName(sa, sb), o:[...new Set([...a.o, ...b.o])], b:ymd(today), st:{h:90, c:90, f:90, e:90}};
+  S.pets.push(h);
+  if (!pedestal) { pedestal = mesh(CYL, mat('#fde68a'), 0, .12, 5.5, 1.1, .24, 1.1); scene.add(pedestal); }
+  const r = spawn(h, {at:[0, 5.5], still:true}); r.g.position.y = .24; r.base = .24;
+  fx(HEART, ['#ffd23f', '#ff4d8d'], 0, 1, 5.5, 10, {glow:'#ffd23f', spread:1.5});
+  $('hyModal').classList.remove('open');
+  S.sel = h.id;
+  toast(h.n + ': Kopf von ' + sa.n + ', Körper von ' + sb.n + '. Gehört dann ' + owners(h) + ' gemeinsam.');
+  render();
+};
+
+// ---------- Speichern über Neuladen hinweg
+function save() { /* Zustand wird über claude.hot.snapshot gehalten */ }
+function start(d) {
+  S = d && d.pets ? d : JSON.parse(JSON.stringify(START));
+  S.pets = S.pets.filter(p => !p.preview);
+  S.pets.forEach(p => spawn(p));
+  render();
+  window.claude?.hot?.snapshot?.(() => ({...S, pets:S.pets.filter(p => !p.preview)}));
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+// ---------- Größe
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); }
+const stageObserver = new ResizeObserver(resize); stageObserver.observe(stage);
+
+// ---------- Werte sinken langsam (Zeitraffer)
+setInterval(() => {
+  if (!S) return;
+  S.pets.forEach(p => { if (p.preview) return; p.st.h = clamp(p.st.h - .5); p.st.c = clamp(p.st.c - .25); p.st.f = clamp(p.st.f - .35); p.st.e = clamp(p.st.e - .2); });
+  const p = pet(S.sel); if (!p) return;
+  document.querySelectorAll('[data-bar]').forEach(el => { const v = p.st[el.dataset.bar]; el.style.width = Math.round(v) + '%'; el.className = v < 25 ? 'low' : v < 50 ? 'mid' : ''; el.parentNode.nextElementSibling.textContent = Math.round(v); });
+}, 3000);
+
+// ---------- Hauptschleife
+const clock = new THREE.Clock(), v3 = new THREE.Vector3();
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), .05);
+  controls.update();
+  RT.forEach(r => {
+    r.t += dt;
+    const parts = r.g.userData.parts;
+    let walking = false;
+    if (r.drop) {
+      r.vy -= 18 * dt; r.g.position.y += r.vy * dt;
+      if (r.g.position.y <= 0) { r.g.position.y = 0; if (Math.abs(r.vy) > 3) r.vy = -r.vy * .35; else { r.drop = false; r.vy = 0; r.onLand?.(); r.onLand = null; } }
+    } else if (!r.still) {
+      const dx = r.tx - r.g.position.x, dz = r.tz - r.g.position.z, d = Math.hypot(dx, dz);
+      if (d > .08) {
+        const sp = (r.busy || game ? 2.4 : r.speed) * dt;
+        r.g.position.x += dx / d * Math.min(sp, d); r.g.position.z += dz / d * Math.min(sp, d);
+        const ang = Math.atan2(dx, dz); let diff = ang - r.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        r.g.rotation.y += diff * Math.min(1, dt * 8);
+        walking = true;
+      } else {
+        if (r.onArrive) { r.onArrive(); r.onArrive = null; }
+        r.wait -= dt;
+        if (r.wait <= 0) {
+          r.busy = false;
+          if (game && berries.length) { const b = berries[Math.floor(Math.random() * berries.length)].m.position; r.tx = b.x; r.tz = b.z; r.wait = .3; }
+          else { const [x, z] = freeSpot(); r.tx = x; r.tz = z; r.wait = 2 + Math.random() * 4 / r.speed; }
+        }
+      }
+      let y = 0;
+      if (r.hop > 0) { r.hop -= dt; y = Math.abs(Math.sin(r.hop * 9)) * .45 * STAGES[r.st].s; }
+      else if (walking) y = Math.abs(Math.sin(r.t * 10 * r.speed)) * .06;
+      r.g.position.y = y + (r.base || 0);
+    } else { r.g.rotation.y += dt * .6; }
+    parts.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(r.t * 11 * r.speed + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * .55 : 0);
+    parts.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.2 + (walking || r.hop > 0 ? Math.abs(Math.sin(r.t * 14)) * .5 : 0)));
+    parts.body.position.y = Math.sin(r.t * 2) * .015;
+    parts.body.rotation.z = parts.waddle && walking ? Math.sin(r.t * 11 * r.speed) * .14 : 0;
+    parts.head.rotation.y = Math.sin(r.t * .7) * .25;
+    parts.head.rotation.z = r.st === 4 ? Math.sin(r.t * .5) * .06 : 0;
+    // Namensschild
+    v3.copy(r.g.position); v3.y += r.h + .12 + (r.base || 0); v3.project(camera);
+    if (v3.z > 1) r.tag.style.display = 'none';
+    else { r.tag.style.display = ''; r.tag.style.transform = 'translate(' + ((v3.x + 1) / 2 * stage.clientWidth) + 'px,' + ((1 - v3.y) / 2 * stage.clientHeight) + 'px) translate(-50%,-100%)'; }
+  });
+  const sel = S && RT.get(S.sel);
+  ring.visible = !!sel;
+  if (sel) { ring.position.set(sel.g.position.x, .03 + (sel.base || 0), sel.g.position.z); ring.scale.setScalar(STAGES[sel.st].s * 1.25 * (1 + Math.sin(clock.elapsedTime * 4) * .05)); }
+  // Effekte
+  for (let i = FX.length - 1; i >= 0; i--) {
+    const f = FX[i]; f.life += dt;
+    f.vy += f.g * dt; f.m.position.x += f.vx * dt; f.m.position.y += f.vy * dt; f.m.position.z += f.vz * dt;
+    f.m.rotation.y += dt * 2 + f.spin * dt; f.m.rotation.x += f.spin * dt;
+    f.m.material.opacity = Math.max(0, 1 - f.life / f.max);
+    if (f.life >= f.max || f.m.position.y < -.5) { scene.remove(f.m); f.m.material.dispose(); FX.splice(i, 1); }
+  }
+  // Challenge
+  if (game) {
+    game.t -= dt; game.next -= dt;
+    if (game.next <= 0) { dropBerry(); game.next = .45; }
+    berries.forEach(b => { if (b.m.position.y > .22) { b.vy -= 9 * dt; b.m.position.y = Math.max(.22, b.m.position.y + b.vy * dt); } else { b.ground += dt; } });
+    for (let i = berries.length - 1; i >= 0; i--) if (berries[i].ground > 3.5) { scene.remove(berries[i].m); berries.splice(i, 1); }
+    // Tiere schnappen Beeren am Boden
+    RT.forEach(r => { for (let i = berries.length - 1; i >= 0; i--) { const b = berries[i]; if (b.ground > 0 && Math.hypot(b.m.position.x - r.g.position.x, b.m.position.z - r.g.position.z) < .5) catchBerry(b.m); } });
+    $('hud').style.display = 'block';
+    $('hud').innerHTML = 'Futter-Regen · <b>' + game.n + '</b> / ' + GOAL + ' Beeren · noch ' + Math.ceil(Math.max(0, game.t)) + ' s';
+    if (game.t <= 0) endGame();
+  }
+  renderer.render(scene, camera);
+}
+resize();
+loop();
+}
+</script>
+</body>
+</html>

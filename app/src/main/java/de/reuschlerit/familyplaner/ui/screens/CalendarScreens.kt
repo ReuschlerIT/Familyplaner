@@ -151,6 +151,11 @@ private fun MonthView(
     val byDay = remember(events, month) { events.byDay(start, start.plusDays(weeks * 7L)) }
     val dayEvents = byDay[selected].orEmpty()
     val weekend = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+    // 0.17.0: Tag antippen öffnet ein Fenster mit den Terminen des Tages (ansehen, bearbeiten, neu eintragen)
+    var popupDay by remember { mutableStateOf<LocalDate?>(null) }
+    popupDay?.let { d ->
+        DayPopup(vm, nav, d, byDay[d].orEmpty(), today, colorOf, onDismiss = { popupDay = null })
+    }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(horizontal = 6.dp)) {
@@ -175,7 +180,7 @@ private fun MonthView(
                             Column(
                                 Modifier.weight(1f).heightIn(min = 72.dp).padding(1.dp).clip(RoundedCornerShape(10.dp))
                                     .background(if (isSel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                                    .clickable { onSelect(day) }.padding(vertical = 4.dp, horizontal = 2.dp),
+                                    .clickable { onSelect(day); popupDay = day }.padding(vertical = 4.dp, horizontal = 2.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
@@ -213,6 +218,50 @@ private fun MonthView(
         item { Box(Modifier.padding(horizontal = 16.dp)) { de.reuschlerit.familyplaner.ui.phase3.DayExtras(selected, nav) } }
         item { Spacer(Modifier.height(96.dp)) }
     }
+}
+
+/** 0.17.0: Fenster für einen Tag – Termine ansehen (Zeit, Ort, Notiz), antippen zum Bearbeiten, neuen Termin für diesen Tag anlegen. */
+@Composable
+private fun DayPopup(
+    vm: FamilyViewModel, nav: NavHostController, day: LocalDate, events: List<Item<EventData>>, today: LocalDate,
+    colorOf: (Item<EventData>) -> Color, onDismiss: () -> Unit,
+) {
+    val canWrite = vm.canWrite(Module.CALENDAR)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(day.format(dayFmt) + if (day == today) " · Heute" else "") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (events.isEmpty()) Text("Keine Termine an diesem Tag.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                events.forEach { ev ->
+                    val color = colorOf(ev)
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp).height(IntrinsicSize.Min).clip(MaterialTheme.shapes.small)
+                            .background(color.copy(alpha = 0.13f)).clickable { onDismiss(); nav.navigate("event/${ev.id}") },
+                    ) {
+                        Box(Modifier.width(5.dp).fillMaxHeight().background(color))
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Text(ev.data.title, style = MaterialTheme.typography.titleSmall)
+                            Text(listOfNotNull(ev.data.timeLabel(), ev.data.location).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ev.data.notes?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                        }
+                        Icon(if (canWrite) Icons.Default.Edit else Icons.AutoMirrored.Filled.KeyboardArrowRight, if (canWrite) "Bearbeiten" else "Ansehen",
+                            Modifier.align(Alignment.CenterVertically).padding(end = 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (canWrite) Button(onClick = {
+                onDismiss()
+                nav.navigate("event/new?start=${day.atTime(9, 0).toMillis()}")
+            }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Neuer Termin") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+    )
 }
 
 /** Termin als farbige Karte mit Leiste links. */

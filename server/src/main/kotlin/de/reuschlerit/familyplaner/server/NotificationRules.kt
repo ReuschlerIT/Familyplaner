@@ -30,6 +30,7 @@ class NotificationRules(
                 RecordTypes.PIN_POST -> if (old == null) pin(caller, id, decode<PinPostData>(new)!!)
                 RecordTypes.SHOPPING_ITEM -> if (old == null) shopping(caller, decode<ShoppingItemData>(new)!!)
                 RecordTypes.GAME -> game(caller, id, decode<GameData>(old), decode<GameData>(new)!!)
+                RecordTypes.PET -> if (old == null) pet(caller, decode<PetData>(new)!!)
             }
         }
     }
@@ -143,10 +144,25 @@ class NotificationRules(
             notifications.emit(fam, readers.filter { it.memberId in g.players && it.memberId != caller.memberId }, NotificationKind.GAME_OVER, title, text, link, caller.memberId, groupKey = "game-$id")
             return
         }
+        // 0.17.0: Sudoku spielen alle gleichzeitig – beim Start alle einladen, danach keine Zug-Meldungen
+        if (g.kind == GameKind.SUDOKU) {
+            if (old == null) notifications.emit(fam, readers.filter { it.memberId in g.players && it.memberId != caller.memberId }, NotificationKind.GAME_TURN, title,
+                "${name(fam, caller.memberId)} hat ein Sudoku gestartet – alle lösen gleichzeitig!", link, caller.memberId, groupKey = "game-$id")
+            return
+        }
         val current = g.current ?: return
         if (current == caller.memberId || (old != null && old.current == current && !old.finished)) return
         val text = (g.lastMove?.let { "$it · " } ?: if (old == null) "${name(fam, caller.memberId)} hat ein neues Spiel gestartet · " else "") + "Du bist am Zug!"
         notifications.emit(fam, readers.filter { it.memberId == current }, NotificationKind.GAME_TURN, title, text, link, caller.memberId, groupKey = "game-$id")
+    }
+
+    /** 0.18.0: neues Tier in der 3D-Tierwelt – die Familie bekommt Bescheid. */
+    private fun pet(caller: Caller, p: PetData) {
+        val fam = caller.familyId
+        val readers = notifications.readersOf(fam, Module.GAMES).filter { it.memberId != caller.memberId }
+        val text = if (p.isHybrid) "Hybrid-Baby ${p.name} (${PetWorld.speciesName(p.hybridOf[0])} × ${PetWorld.speciesName(p.hybridOf[1])}) ist geboren!"
+            else "${p.name} (${PetWorld.speciesName(p.species)}) von ${name(fam, caller.memberId)} zieht ein. Kommt vorbei und winkt!"
+        notifications.emit(fam, readers, NotificationKind.GAME_TURN, "🐣 Neu in der Tierwelt", text, "familyplaner://open/petworld", caller.memberId, groupKey = "petworld")
     }
 
     private fun shopping(caller: Caller, s: ShoppingItemData) {

@@ -117,6 +117,9 @@ object AppSearch {
                 add(SearchEntry("Familien-Quiz", "Familienspiele", Icons.Default.Quiz, 0xFF0EA5E9, "games", "quiz fragen wissen"))
                 add(SearchEntry("Strichmännchen", "Familienspiele", Icons.Default.Draw, 0xFF0EA5E9, "games", "galgenmännchen wort raten buchstaben"))
                 add(SearchEntry("Mühle", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "mühle muehle neun steine brettspiel"))
+                add(SearchEntry("Sudoku", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "games", "sudoku zahlenrätsel rätsel 9x9"))
+                add(SearchEntry("Wahrheit oder Pflicht", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "games", "wahrheit pflicht partyspiel fragen aufgaben"))
+                add(SearchEntry("3D-Tierwelt", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "petworld", "tierwelt tiere haustier tamagotchi tierbaby garten füttern"))
                 add(SearchEntry("Zahlen-Rommé", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "games", "rommé romme rummy zahlensteine legespiel joker"))
                 add(SearchEntry("Dame", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "dame checkers brettspiel springen"))
             }

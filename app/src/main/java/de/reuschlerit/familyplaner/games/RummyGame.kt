@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -17,7 +19,18 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -31,8 +44,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // ============================================================================
-// 0.16.6: Zahlen-Rommé. Bedienung durch Antippen: Steine auswählen (Hand oder Tisch), dann „＋“ an einer Reihe
-// (anlegen) oder „Neue Reihe“. „Fertig“ prüft den Zug; „Ziehen“ nimmt einen Stein und beendet den Zug.
+// 0.16.6: Zahlen-Rommé. 0.17.0: Steine mit dem Finger auf den Tisch ziehen – auf eine Reihe (linke Hälfte = vorne)
+// oder auf eine freie Stelle (neue Reihe), zurück auf die Ablage. Alternativ antippen und dann das Ziel antippen.
+// „Fertig“ prüft den Zug; „Ziehen“ nimmt einen Stein und beendet den Zug.
 // Der Arbeitsstand bleibt lokal, bis „Fertig“ gedrückt wird.
 // ============================================================================
 
@@ -69,30 +83,65 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
     val changed = table != s.table || rack.toSet() != mine.toSet()
     val names: (String) -> String = { ctx.name(it) }
 
-    fun removeSel(t: List<List<Int>>) = t.map { m -> m.filter { it !in sel } }
-    /** Auswahl an Reihe [i] anlegen; [front] = vorne (Joker kommen dann nach vorn). */
-    fun toMeld(i: Int, front: Boolean = false) {
-        val moved = sel.toList()
-        table = removeSel(table).mapIndexed { k, m -> if (k == i) Rummy.arrange(m + moved, low = front) else m }.filter { it.isNotEmpty() }
-        rack = rack - sel; sel = emptySet(); error = null
+    // ---------------- Steine bewegen (0.17.0: Ziehen & Ablegen oder Antippen – ohne dass sich die Reihen verschieben)
+    /** Darf dieser Stein bewegt werden? Eigene Steine immer, Steine vom Tisch erst nach dem ersten Auslegen. */
+    fun movable(t: Int) = canPlay && (t in rack || t in mine || opened)
+    /** [tiles] an Reihe [target] anlegen (null = neue Reihe); [front] = vorne (Joker rutscht nach vorn). */
+    fun moveTo(tiles: List<Int>, target: Int?, front: Boolean = false) {
+        if (tiles.isEmpty()) return
+        val rest = table.map { m -> m.filter { it !in tiles } }
+        table = (if (target != null && target in rest.indices) rest.mapIndexed { k, m -> if (k == target) Rummy.arrange(m + tiles, low = front) else m }
+            else rest + listOf(Rummy.arrange(tiles))).filter { it.isNotEmpty() }
+        rack = rack - tiles.toSet(); sel = emptySet(); error = null
     }
-    fun newMeld() {
-        val moved = sel.toList()
-        table = removeSel(table).filter { it.isNotEmpty() } + listOf(Rummy.arrange(moved))
-        rack = rack - sel; sel = emptySet(); error = null
-    }
-    fun backToRack() {
-        val own = sel.filter { it in mine && it !in rack }
+    /** Eigene Steine vom Tisch zurück auf die Ablage. */
+    fun toRack(tiles: List<Int>) {
+        val own = tiles.filter { it in mine && it !in rack }
+        if (own.isEmpty()) { if (tiles.any { it !in mine }) error = "Steine vom Tisch dürfen nicht auf deine Ablage."; sel = emptySet(); return }
         table = table.map { m -> m.filter { it !in own } }.filter { it.isNotEmpty() }.map(Rummy::arrange)
         rack = rack + own; sel = emptySet(); error = null
     }
+    fun backToRack() = toRack(sel.toList())
     fun reset() { table = s.table; rack = mine; sel = emptySet(); error = null }
+    fun tapRack(t: Int) { if (canPlay) sel = if (t in sel) sel - t else sel + t }
+    /** Tisch-Stein antippen: mit Auswahl → dort anlegen (linke Hälfte = vorne), sonst Stein auswählen. */
     fun tapTable(t: Int) {
         if (!canPlay) return
-        if (!opened && t !in mine) { error = "Erst nach dem ersten Auslegen (${Rummy.OPEN} Punkte) darfst du Reihen auf dem Tisch umbauen."; return }
+        val i = table.indexOfFirst { t in it }
+        if (sel.isNotEmpty() && t !in sel && i >= 0) { moveTo(sel.toList(), i, front = table[i].indexOf(t) < table[i].size / 2.0); return }
+        if (!movable(t)) { error = "Erst nach dem ersten Auslegen (${Rummy.OPEN} Punkte) darfst du Reihen auf dem Tisch umbauen."; return }
         sel = if (t in sel) sel - t else sel + t
     }
-    fun tapRack(t: Int) { if (canPlay) sel = if (t in sel) sel - t else sel + t }
+
+    // ---------------- Ziehen & Ablegen
+    data class Drag(val tiles: List<Int>, val pos: Offset)
+    var drag by remember(g.moves) { mutableStateOf<Drag?>(null) }
+    var rootPos by remember { mutableStateOf(Offset.Zero) }
+    val meldBounds = remember { mutableStateMapOf<Int, Rect>() }
+    var tableBounds by remember { mutableStateOf(Rect.Zero) }
+    var rackBounds by remember { mutableStateOf(Rect.Zero) }
+    fun meldAt(p: Offset): Int? = meldBounds.entries.firstOrNull { (k, r) -> k < table.size && r.inflate(14f).contains(p) }?.key
+    fun drop(d: Drag) {
+        val i = meldAt(d.pos)
+        when {
+            i != null -> moveTo(d.tiles, i, front = d.pos.x < meldBounds[i]!!.center.x)
+            rackBounds.contains(d.pos) -> toRack(d.tiles)
+            tableBounds.contains(d.pos) -> moveTo(d.tiles, null)
+        }
+    }
+    /** Macht einen Stein greifbar: ziehen verschiebt ihn (oder alle ausgewählten, wenn er dazugehört). */
+    fun dragMod(t: Int): Modifier = if (!movable(t)) Modifier else Modifier.composed {
+        var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        Modifier.onGloballyPositioned { coords = it }.pointerInput(t, g.moves) {
+            detectDragGestures(
+                onDragStart = { o -> coords?.let { c -> drag = Drag(if (t in sel) sel.toList() else listOf(t), c.localToRoot(o)) } },
+                onDrag = { ch, amount -> ch.consume(); drag = drag?.let { it.copy(pos = it.pos + amount) } },
+                onDragEnd = { drag?.let(::drop); drag = null },
+                onDragCancel = { drag = null },
+            )
+        }
+    }
+    val hover = drag?.let { meldAt(it.pos) }
 
     fun submit() {
         Rummy.checkTurn(s, me, table, rack)?.let { error = it; return }
@@ -132,7 +181,11 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
         }
     }
     val tableArea: @Composable (Modifier) -> Unit = { mod ->
-        Box(mod.clip(RoundedCornerShape(14.dp)).background(FELT).border(2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp))) {
+        Box(mod.clip(RoundedCornerShape(14.dp)).background(FELT)
+            .border(2.dp, if (drag != null && hover == null) Color(0xFFFBBF24).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+            .onGloballyPositioned { tableBounds = it.boundsInRoot() }
+            // Freie Stelle antippen: Auswahl als neue Reihe legen
+            .pointerInput(canPlay) { detectTapGestures { if (canPlay && sel.isNotEmpty()) moveTo(sel.toList(), null) } }) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusLine(ctx, s, canPlay, busy)
                 if (canPlay && !opened) {
@@ -145,34 +198,41 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
                 else FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     table.forEachIndexed { i, m ->
                         val ok = Rummy.valid(m)
+                        // Rahmen immer gleich breit (nur die Farbe wechselt) – so verschiebt sich nichts
                         Row(
-                            Modifier.clip(RoundedCornerShape(6.dp))
-                                .then(if (ok) Modifier else Modifier.border(2.dp, Color(0xFFF87171), RoundedCornerShape(6.dp)))
-                                .clickable(enabled = canPlay && sel.isNotEmpty()) { toMeld(i) }
-                                .padding(2.dp),
+                            Modifier.onGloballyPositioned { meldBounds[i] = it.boundsInRoot() }
+                                .clip(RoundedCornerShape(6.dp))
+                                .border(2.dp, when { hover == i -> Color(0xFFFBBF24); !ok -> Color(0xFFF87171); else -> Color.Transparent }, RoundedCornerShape(6.dp))
+                                .background(if (hover == i) Color(0xFFFBBF24).copy(alpha = 0.18f) else Color.Transparent)
+                                .padding(3.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i, front = true) }   // vorne anlegen
-                            m.forEach { t -> TileView(t, 30.dp, t in sel, t in s.last || (t in mine && changed)) { tapTable(t) } }
-                            if (canPlay && sel.isNotEmpty()) AddChip { toMeld(i) }
+                            m.forEach { t ->
+                                TileView(t, 30.dp, t in sel, t in s.last || (t in mine && changed), ghost = drag?.tiles?.contains(t) == true,
+                                    modifier = dragMod(t)) { tapTable(t) }
+                            }
                         }
                     }
-                    if (canPlay && sel.isNotEmpty()) Surface(onClick = ::newMeld, shape = RoundedCornerShape(6.dp), color = Color.White.copy(alpha = 0.08f),
-                        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.7f))) {
-                        Text("＋ Neue Reihe", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp))
-                    }
                 }
-                if (!s.over && table.isEmpty() && sel.isEmpty()) Text("Noch nichts ausgelegt.", color = Color.White.copy(alpha = 0.6f))
+                if (!s.over && table.isEmpty()) Text(if (canPlay) "Steine hierher ziehen – oder antippen und dann hier tippen." else "Noch nichts ausgelegt.",
+                    color = Color.White.copy(alpha = 0.6f))
                 if (s.over && !g.finished && ctx.myTurn) Button(onClick = ::nextRound, enabled = !busy) { Text("▶  Runde ${g.round + 1} von ${g.rounds} starten") }
             }
         }
     }
     val rackArea: @Composable () -> Unit = {
         if (me >= 0 && !s.over) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-            .background(Brush.verticalGradient(listOf(WOOD_LIGHT, WOOD, WOOD_DARK))).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            .background(Brush.verticalGradient(listOf(WOOD_LIGHT, WOOD, WOOD_DARK)))
+            .border(2.dp, if (drag != null && rackBounds.contains(drag!!.pos)) Color(0xFFFBBF24) else Color.Transparent,
+                RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+            .onGloballyPositioned { rackBounds = it.boundsInRoot() }
+            .pointerInput(canPlay) { detectTapGestures { if (canPlay && sel.any { it !in rack }) backToRack() } }
+            .padding(horizontal = 8.dp, vertical = 6.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val drawn = s.drawn.getOrElse(me) { -1 }
-                Rummy.sortRack(rack, byNumber).forEach { t -> TileView(t, 36.dp, t in sel, false, newDraw = t == drawn) { tapRack(t) } }
+                Rummy.sortRack(rack, byNumber).forEach { t ->
+                    TileView(t, 36.dp, t in sel, false, newDraw = t == drawn, ghost = drag?.tiles?.contains(t) == true, modifier = dragMod(t)) { tapRack(t) }
+                }
             }
         }
     }
@@ -182,6 +242,7 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
         else BigButton(if (s.pool.isEmpty()) "⏭" else "＋", if (s.pool.isEmpty()) "Passen" else "${s.pool.size}", Color(0xFF475569), mod, enabled = canPlay, compact = compact) { draw() }
     }
 
+    Box(Modifier.fillMaxSize().onGloballyPositioned { rootPos = it.positionInRoot() }) {
     BoxWithConstraints(Modifier.fillMaxSize().background(BG)) {
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -223,6 +284,16 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
             }
         }
     }
+    // Gezogene Steine folgen dem Finger
+    drag?.let { d ->
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val half = with(density) { 18.dp.toPx() }; val up = with(density) { 40.dp.toPx() }
+        Row(Modifier.offset { IntOffset((d.pos.x - rootPos.x - half).roundToInt(), (d.pos.y - rootPos.y - up).roundToInt()) }
+            .shadow(10.dp, RoundedCornerShape(6.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            d.tiles.forEach { TileView(it, 36.dp, true, false, onClick = null) }
+        }
+    }
+    }
 }
 
 /** 0.16.9: Vollbild (Status- und Navigationsleiste ausblenden) – mit Wischen vom Rand kurz einblendbar. */
@@ -248,7 +319,7 @@ private fun StatusLine(ctx: GameCtx, s: RummyState, canPlay: Boolean, busy: Bool
         g.finished -> Games.ranking(g).let { r -> if (r.size > 1 && r[0].second == r[1].second) "🤝 Unentschieden!" else "🏆 ${ctx.name(r[0].first)} gewinnt mit ${r[0].second} Punkten!" }
         busy && Board.hasCpu(g) -> "🤖 Der Computer überlegt …"
         s.over -> "Runde ${g.round} ist vorbei"
-        canPlay -> "Du bist dran – Steine antippen, dann ＋ oder „Neue Reihe“"
+        canPlay -> "Du bist dran – Steine auf den Tisch ziehen (oder antippen, dann Ziel antippen)"
         else -> "⏳ ${ctx.name(g.current)} ist dran"
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -335,20 +406,14 @@ private fun RoundResult(ctx: GameCtx, s: RummyState) {
     }
 }
 
-@Composable
-private fun AddChip(onClick: () -> Unit) {
-    Box(Modifier.size(22.dp, 41.dp).clip(RoundedCornerShape(6.dp)).background(SEL.copy(alpha = 0.85f)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text("＋", color = Color.White, fontWeight = FontWeight.Black)
-    }
-}
-
 /** Ein Zahlenstein. */
 @Composable
-private fun TileView(t: Int, w: Dp, selected: Boolean, highlight: Boolean, newDraw: Boolean = false, onClick: (() -> Unit)?) {
+private fun TileView(t: Int, w: Dp, selected: Boolean, highlight: Boolean, newDraw: Boolean = false, ghost: Boolean = false,
+                     modifier: Modifier = Modifier, onClick: (() -> Unit)?) {
     val shape = RoundedCornerShape(w * 0.18f)
     val joker = Rummy.isJoker(t)
     Box(
-        Modifier.offset(y = if (selected) (-6).dp else 0.dp)
+        modifier.alpha(if (ghost) 0.3f else 1f).offset(y = if (selected) (-6).dp else 0.dp)
             .size(w, w * 1.38f)
             .shadow(if (selected) 6.dp else 2.dp, shape)
             .clip(shape)

@@ -245,6 +245,11 @@ class SyncService(
      *  - Pinnwand: Fremde dürfen nur reagieren; Besitzer und Eltern bearbeiten/löschen.
      *  - Notfall-Infos: Eltern alle, sonst nur die eigenen (mit WRITE).
      */
+    /** Nicht gelöschte Datensätze eines Typs (innerhalb der laufenden Transaktion). */
+    private fun <T> familyRecords(familyId: String, type: String, serializer: kotlinx.serialization.KSerializer<T>): List<Pair<String, T>> =
+        Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq type) and (Records.deleted eq false) }
+            .mapNotNull { row -> row.recordData()?.let { d -> runCatching { row[Records.id] to FamilyJson.decodeFromString(serializer, d) }.getOrNull() } }
+
     private fun Transaction.authorize(
         caller: Caller, level: PermissionLevel, type: String, id: String,
         existing: ResultRow?, data: JsonElement?, deleting: Boolean,
@@ -887,6 +892,75 @@ class SyncService(
                 }
                 val createdBy = old?.createdBy ?: caller.memberId
                 return FamilyJson.encodeToJsonElement(new.copy(createdBy = createdBy, title = new.title.trim().take(60)))
+            }
+
+            RecordTypes.PET -> {
+                // 3D-Tierwelt: jede Art nur einmal je Familie, ein eigenes Tier je Person, pflegen nur die Besitzenden
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<PetData>(existing)
+                if (data == null) {
+                    if (old != null && caller.memberId !in old.owners && !caller.isParent) throw forbidden("Nur die Besitzenden oder Eltern können ein Tier entfernen.")
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<PetData>(data)
+                val nowMs = System.currentTimeMillis()
+                val pets = familyRecords(caller.familyId, RecordTypes.PET, PetData.serializer()).filter { it.first != id }
+                if (old == null) {
+                    if (!new.isHybrid) {
+                        PetWorld.checkCreate(new, caller.memberId, pets.map { it.second })?.let { code ->
+                            throw when (code) {
+                                "species_taken" -> badRequest("species_taken", "Diese Tierart hat schon jemand in der Familie. Bitte eine andere wählen.")
+                                "already_has_pet" -> badRequest("already_has_pet", "Du hast schon ein Tier.")
+                                "not_owner" -> forbidden()
+                                else -> badRequest(code, "Ungültiges Tier.")
+                            }
+                        }
+                    } else {
+                        val a = pets.firstOrNull { it.first == new.parents.getOrNull(0) }?.second
+                        val b = pets.firstOrNull { it.first == new.parents.getOrNull(1) }?.second
+                        val pa = new.parents.getOrNull(0).orEmpty(); val pb = new.parents.getOrNull(1).orEmpty()
+                        val hearts = familyRecords(caller.familyId, RecordTypes.PET_RELATION, PetRelationData.serializer())
+                            .firstOrNull { it.first == PetWorld.relId(pa, pb) }?.second?.hearts ?: 0
+                        val requested = familyRecords(caller.familyId, RecordTypes.PET_REQUEST, PetRequestData.serializer())
+                            .any { it.second.fromPet == pa && it.second.toPet == pb }
+                        PetWorld.checkHybrid(new, caller.memberId, a, b, hearts, requested, nowMs)?.let { throw badRequest(it, "Hybrid-Baby ist so nicht möglich.") }
+                    }
+                    return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20), bornAt = nowMs, careAt = nowMs, treatsSpent = 0,
+                        hunger = 90, clean = 95, joy = 85, energy = 90))
+                }
+                val tasksDone = familyRecords(caller.familyId, RecordTypes.TASK, TaskData.serializer()).count { it.second.doneBy == caller.memberId && it.second.doneAt != null }
+                PetWorld.checkUpdate(old, new, caller.memberId, tasksDone * PetWorld.TREATS_PER_TASK, 0, nowMs)?.let { code ->
+                    throw if (code == "not_owner") forbidden("Nur die Besitzenden dürfen ihr Tier pflegen.") else badRequest(code, "Ungültige Änderung am Tier.")
+                }
+                return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20)))
+            }
+
+            RecordTypes.PET_RELATION -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                if (data == null) { if (!caller.isParent) throw forbidden(); return null }
+                val new = FamilyJson.decodeFromJsonElement<PetRelationData>(data)
+                val pets = familyRecords(caller.familyId, RecordTypes.PET, PetData.serializer())
+                PetWorld.checkRelation(id, decodeStored<PetRelationData>(existing), new,
+                    pets.filter { caller.memberId in it.second.owners }.map { it.first }.toSet(), pets.map { it.first }.toSet())?.let { code ->
+                    throw if (code == "not_owner") forbidden("Nur mit dem eigenen Tier.") else badRequest(code, "Ungültige Freundschaft.")
+                }
+                return data
+            }
+
+            RecordTypes.PET_REQUEST -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val pets = familyRecords(caller.familyId, RecordTypes.PET, PetData.serializer()).toMap()
+                val old = decodeStored<PetRequestData>(existing)
+                if (data == null) {
+                    if (old != null && !caller.isParent && caller.memberId !in (pets[old.fromPet]?.owners.orEmpty() + pets[old.toPet]?.owners.orEmpty())) throw forbidden()
+                    return null
+                }
+                if (old != null) throw forbidden("Anfragen lassen sich nicht ändern.")
+                val r = FamilyJson.decodeFromJsonElement<PetRequestData>(data)
+                val from = pets[r.fromPet]; val to = pets[r.toPet]
+                if (from == null || to == null || r.fromPet == r.toPet) throw badRequest("bad_pets", "Tier nicht gefunden.")
+                if (caller.memberId !in from.owners) throw forbidden("Anfragen nur für das eigene Tier.")
+                return FamilyJson.encodeToJsonElement(r.copy(by = caller.memberId))
             }
 
             RecordTypes.CARE_PLAN, RecordTypes.TRIP, RecordTypes.TRIP_EXPENSE, RecordTypes.TRIP_DOC, RecordTypes.COUNTDOWN -> {

@@ -22,6 +22,9 @@ enum class GameKind(val title: String, val emoji: String, val description: Strin
     CHECKERS("Dame", "⚫", "Schräg ziehen und über gegnerische Steine springen. Wer die letzte Reihe erreicht, wird Dame."),
     /** 0.16.6 (ältere Apps blenden solche Spiele einfach aus). */
     RUMMY("Zahlen-Rommé", "🔢", "Zahlensteine zu Reihen und Gruppen auslegen. Wer zuerst alle Steine los ist, gewinnt die Runde."),
+    /** 0.17.0 */
+    SUDOKU("Sudoku", "🧩", "Alle lösen gleichzeitig dasselbe Rätsel – schnell und mit wenigen Fehlern gibt die meisten Punkte."),
+    TRUTH("Wahrheit oder Pflicht", "🎭", "Reihum: eine Frage ehrlich beantworten oder eine lustige Aufgabe erfüllen."),
     ;
 
     /** Lässt sich neu starten (die Familieninsel nicht mehr). */
@@ -56,6 +59,9 @@ data class GameData(
     val board: BoardState? = null,
     /** 0.16.6: Zahlen-Rommé. */
     val rummy: RummyState? = null,
+    /** 0.17.0: Sudoku und Wahrheit oder Pflicht. */
+    val sudoku: SudokuState? = null,
+    val truth: TruthState? = null,
 ) {
     val current: String? get() = players.getOrNull(turn)
     fun score(member: String) = scores[member] ?: 0
@@ -69,12 +75,14 @@ object Games {
             .let { l -> if (kind == GameKind.RUMMY) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
             kind = kind, title = kind.title, level = level, players = p,
-            rounds = if (kind == GameKind.ISLAND) 0 else rounds.coerceIn(1, 20),
+            rounds = if (kind == GameKind.ISLAND) 0 else if (kind == GameKind.SUDOKU) 1 else rounds.coerceIn(1, 20),
             board = if (Board.isBoard(kind)) Board.create(kind) else null,
             scores = p.associateWith { 0 }, createdBy = createdBy,
             quiz = if (kind == GameKind.QUIZ) QuizState() else null,
             words = if (kind == GameKind.WORDS) WordsState() else null,
             rummy = if (kind == GameKind.RUMMY) Rummy.deal(p.size, 0, seed) else null,
+            sudoku = if (kind == GameKind.SUDOKU) Sudoku.create(level, p, seed) else null,
+            truth = if (kind == GameKind.TRUTH) TruthState() else null,
         )
     }
 
@@ -140,12 +148,15 @@ object Games {
             if (new.scores.values.any { it != 0 }) return "bad_start"
             if (Board.isBoard(new.kind) && (new.board != Board.create(new.kind) || new.players[0] == Board.CPU)) return "bad_start"
             if (new.kind == GameKind.RUMMY && !Rummy.validStart(new)) return "bad_start"
+            if (new.kind == GameKind.SUDOKU && !Sudoku.validStart(new)) return "bad_start"
             return null
         }
         if (old.kind != new.kind) return "bad_kind"
         if (new.moves != old.moves + 1) return "stale"
         if (old.finished && !admin) return "finished"
         if (old.players != new.players && !admin) return "not_admin"
+        // 0.17.0: Sudoku spielen alle gleichzeitig – jede Person ändert nur den eigenen Stand
+        if (new.kind == GameKind.SUDOKU) return Sudoku.check(old, new, caller, admin)
         if (caller != old.current && !admin) return "not_your_turn"
         if (Board.isBoard(new.kind)) return Board.check(old, new, caller, admin)
         if (new.kind == GameKind.RUMMY) return Rummy.check(old, new, caller, admin)
