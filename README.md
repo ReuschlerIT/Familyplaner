@@ -96,12 +96,12 @@ Alle Bilder zeigen die erfundene Beispielfamilie „Familie Muster“.
 | <img src="docs/screenshots/start.png" width="180" alt="Startseite"> | <img src="docs/screenshots/aufgaben.png" width="180" alt="Aufgaben"> | <img src="docs/screenshots/einkaufsliste.png" width="180" alt="Einkaufsliste nach Kategorien"> | <img src="docs/screenshots/essensplan.png" width="180" alt="Essensplan"> |
 | Startseite | Aufgaben | Einkaufsliste | Essensplan |
 | <img src="docs/screenshots/kalender.png" width="180" alt="Kalender"> | <img src="docs/screenshots/karte-3d.png" width="180" alt="Karte"> | <img src="docs/screenshots/chat.png" width="180" alt="Chat"> | <img src="docs/screenshots/mehr.png" width="180" alt="Alle Bereiche"> |
-| Kalender | Karte (3D) | Chat mit Anruf | Alle Bereiche |
+| Kalender | Karte (3D) mit Zonen | Familienchat | Alle Bereiche |
 
-| Kinder-Modus | |
-|:-:|:-:|
-| <img src="docs/screenshots/kind-start.png" width="180" alt="Startseite im Kinder-Modus"> | <img src="docs/screenshots/kind-einkaufsliste.png" width="180" alt="Einkaufsliste mit Bildern"> |
-| Startseite mit SOS | Einkaufsliste mit Bildern |
+| Kinder-Modus und Spiele | | | |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/kind-start.png" width="180" alt="Startseite im Kinder-Modus"> | <img src="docs/screenshots/kind-einkaufsliste.png" width="180" alt="Einkaufsliste mit Bildern"> | <img src="docs/screenshots/spiele.png" width="180" alt="Familienspiele"> | <img src="docs/screenshots/tierwelt.png" width="180" alt="3D-Tierwelt mit Tierkarte"> |
+| Startseite mit Level und Stickern | Einkaufsliste mit Bildern | Familienspiele | 3D-Tierwelt |
 
 ## Aufbau
 
