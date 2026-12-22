@@ -27,13 +27,14 @@ Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht i
 
 ### Familienalltag
 
-- **Kalender** (Monat, Woche, Tag, Liste) mit Farben pro Person; Kinder sehen nur, was sie sehen sollen. **Zettel-Scanner**: Elternbrief oder Arzttermin abfotografieren, Datum und Ort werden offline erkannt.
+- **Kalender** (Monat, Woche, Tag, Liste) mit Farben pro Person; Kinder sehen nur, was sie sehen sollen. Tag antippen öffnet ein Fenster mit allen Terminen des Tages und „Neuer Termin“. **Import aus den Handy-Kalendern** (gehört dann allen Eltern, jederzeit wieder entfernbar). **Zettel-Scanner**: Elternbrief oder Arzttermin abfotografieren, Datum und Ort werden offline erkannt.
 - **Aufgaben** mit Sternen als Belohnung, **Routinen** mit Erinnerung, **Tagesablauf für Kinder** mit Bildern zum Abhaken, **Countdowns** („Noch 12 × schlafen“).
 - **Einkaufsliste** nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**, auch **nach Läden** mit Hinweis beim Vorbeigehen. **Vorrat** mit Barcode-Scan und Haltbarkeit; was leer ist, landet auf der Liste.
 - **Essensplan** mit Rezepten, Kochmodus, Familien-Kochbuch („Wer mag's?“), Essenswünschen der Kinder und Rezept-Import per Link. Zutaten **per Häkchen** auf die Einkaufsliste übernehmen; geplante Gerichte öffnen ihr Rezept direkt.
 - **Pinnwand**, **Galerie** (Fotos und Videos), **Familienrat** mit Abstimmungen, **Zeitkapsel & Kindermund**.
 - **Stundenplan**, **Fahrdienst**, **Ferien und Betreuung**, **Urlaub** mit Packlisten, **Geburtstage**, **Taschengeld**, **Wunschzettel**.
-- **Müllabfuhr** aus dem iCal-Link der Gemeinde mit Erinnerung am Vorabend, **Abfahrten** von Bus und Bahn.
+- **Müllabfuhr** aus dem iCal-Link der Gemeinde (oder ICS-Datei, mehrere Wohnorte) mit „Wer stellt raus?“ und Erinnerung am Vorabend.
+- **Abfahrten** von Bus und Bahn: Fahrplan per Foto vom **ganzen Aushang** einlesen (Mo–Do, Freitag, Samstag, Sonntag/Feiertag werden erkannt).
 - **Haushaltsbuch** mit Kassenbon-Scanner, **Abos & Verträge** mit Erinnerung vor der Kündigungsfrist, **Karten & Codes**, **Tickets & Fahrkarten** (z. B. Deutschlandticket, das Kind sieht sein eigenes), **Kleidergrößen**.
 - **Gesundheit:** Medikamente mit Erinnerung, Arzttermine, Notfall-Infos mit Allergie-Warnung im Rezept.
 - **Periodenkalender**: Vorhersage, fruchtbare Tage, Tagebuch, Analyse und Import. Nur für die Person selbst sichtbar, optional für den Partner freigegeben.
@@ -42,9 +43,9 @@ Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht i
 
 ### Kommunikation und Sicherheit
 
-- **Chat** mit Fotos, Sprachnachrichten und Umfragen.
+- **Chat** mit Fotos, Sprachnachrichten, Dateien und Umfragen. Einmal geladene Bilder, Sprachnachrichten und Dateien bleiben auf dem Handy; die Liste der Benachrichtigungen ist auch offline da.
 - **App-Anrufe** über WLAN oder mobile Daten, ohne Telefonnummer, mit Anrufbildschirm und Klingelton, auch bei gesperrtem Handy und geschlossener App. Anrufe erscheinen auch auf der Smartwatch. Kinder und Gäste rufen nur nach Freigabe an.
-- **Karte:** Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf, Status wie „ist auf dem Heimweg“.
+- **Karte:** Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf, Status wie „ist auf dem Heimweg“. „Wer ist wo“ zeigt automatisch die Zone („📍 ist in der Schule“) oder „🚶 Unterwegs“.
 - **SOS-Knopf** im Kinder-Modus (Eltern benachrichtigen oder lauter Alarm) und **Handy suchen** (klingelt auch bei lautlos).
 - **Sofortige Benachrichtigungen** über einen eigenen ntfy-Dienst, ohne Google-Konto, mit Ruhezeiten und Einstellungen je Art.
 
@@ -52,7 +53,12 @@ Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht i
 
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und SOS-Knopf.
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
-- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle und Dame (die Brettspiele auch gegen den Computer).
+- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, im Querformat als Spieltisch im Vollbild), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) und **Wahrheit oder Pflicht** (familienfreundliche Karten). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen.
+- **3D-Tierwelt:** Jede Person adoptiert ein Tierbaby (Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte, Elefant; jede Art einmal je Familie), das in 10 echten Jahren vom Baby zum weisen Senior heranwächst. Ein drehbarer 3D-Garten im Vollbild, hochkant und quer: Tier antippen, die Kamera folgt; mit zwei Fingern bis zur Draufsicht kippen.
+  - Füttern, Pflegen, Schlafen legen und Leckerlis geben nur beim eigenen Tier; Leckerlis gibt es für erledigte Aufgaben und geschaffte Wochen-Quests.
+  - Andere Tiere besuchen, winken und zum Spielen einladen bringt Herzen; ab 80 Herzen können zwei erwachsene Tiere mit Zustimmung beider Seiten ein **Hybrid-Baby** bekommen.
+  - Familien-Challenge „Futter-Regen“, **wöchentliche Familien-Quests**, **Erinnerungsfotos** (auch automatisch bei Einzug, Geburt und neuer Lebensstufe), Album und Hybrid-Album.
+  - Benachrichtigungen bei Hunger oder Müdigkeit des eigenen Tiers, Hybrid-Anfragen, neuen Tieren und Quests. Der Garten läuft offline auf dem Handy.
 - **Kindergeräte** (wie Family Link), in zwei Varianten: normal eingerichtet oder als Geräteeigentümer mit harten Sperren. Siehe [Kindergeraete.md](Kindergeraete.md).
   - Bildschirmzeit je Tag, Sperrzeiten, Freigabe einzelner Apps (erlaubt, mit Zeitlimit, gesperrt, **gesperrt mit PIN**, immer erlaubt), neue Apps erst nach Freigabe;
   - Anfragen des Kindes per Push („mehr Zeit“, „App freigeben“), Freigabe am Kindgerät mit **Eltern-PIN**;
@@ -60,23 +66,26 @@ Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht i
   - Live-Ansicht von Bildschirm oder Kamera nur nach Zustimmung des Kindes;
   - als Geräteeigentümer zusätzlich: keine App-Installation, kein Deinstallieren, kein Zurücksetzen, Kamera aus. Updates des Familyplaners installieren sich trotzdem von selbst;
   - **Kinder-Startseite** (eigener Launcher, abschaltbar): Uhrzeit, Inhalt nach Wahl des Kindes, nur freigegebene Apps (per Gedrückthalten verschiebbar), Favoritenleiste mit bis zu 5 Apps, Notruf 112/110 und SOS-Knopf nach Wahl der Eltern;
-  - Eltern-PIN-Freigabe für 1 Min. bis 2 Std., von den Eltern jederzeit vorzeitig beendbar („Kinderschutz wieder aktivieren“).
+  - Kinder-Startseite mit eigenem **Hintergrundbild**; Apps lassen sich dort ausblenden oder in die Leiste legen;
+  - Eltern-PIN-Freigabe für 1 Min. bis 2 Std., von den Eltern jederzeit vorzeitig beendbar („Kinderschutz wieder aktivieren“);
+  - **mehrere Geräte pro Kind** mit demselben Konto, auf Wunsch mit **eigenen Regeln pro Gerät** (z. B. Tablet zu Hause: andere Bildschirmzeit, Chat aus).
 
 ### Infoscreen
 
 - **Wand-Tablet** als eigenes Gerät im Kioskmodus, ohne Einstellungen am Tablet: Termine, Aufgaben, Essensplan, Einkauf, Wetter, Karte, Stundenplan, Anrufe und **jeder Bereich als eigene Kachel**.
 - Eltern legen in ihrer App fest: Kacheln (Größe, Reihenfolge, Abhaken, Einkauf ergänzen), Person, Design, Hintergrund, Nachtruhe und Bewegungsmelder aus Home Assistant.
 - **Im Browser** (`/infoscreen`) für PC mit Windows, Linux oder Mac, mit denselben Kacheln, Karte, Abhaken und Anrufen.
-- **Digitaler Bilderrahmen** als zweite Anzeige: Fotos und Videos aus Galerie-Alben mit Übergängen (Überblenden, Schieben, Zoomen, Schwenk, Drehen), Uhr, Datum und Familienname bleiben stehen. **Ordner vom Handy** (z. B. Kamera) lassen sich als Album freigeben und gleichen sich selbst ab.
+- **Digitaler Bilderrahmen** als zweite Anzeige: Fotos und Videos aus Galerie-Alben mit Übergängen (Überblenden, Schieben, Zoomen, Schwenk, Drehen), Uhr, Datum und Familienname bleiben stehen. Hochformat-Fotos ganz mit weichgezeichnetem Rand. Videos neuer Handys (H.265) wandelt ein Elternhandy im WLAN beim Laden für ältere Tablets um. **Ordner vom Handy** (z. B. Kamera) lassen sich als Album freigeben und gleichen sich selbst ab.
+- **Fernsteuern:** Eltern starten oder aktualisieren die App am Tablet aus der Ferne, auch wenn sie dort geschlossen ist.
 
 ### Familie und Server
 
-- **Rechte pro Mitglied**, geprüft auf dem Server; sensible Daten werden verschlüsselt gespeichert.
+- **Rechte pro Mitglied** (Aus, Lesen, Schreiben je Bereich, auch einzeln für Tagesablauf, Routinen, Zettel-Scanner und Level & Sticker; Liste A–Z oder wie in der App sortierbar), geprüft auf dem Server; sensible Daten werden verschlüsselt gespeichert.
 - **Einladen** per Code oder QR-Code, **mehrere Geräte pro Person**, dauerhaft angemeldet. Ein Mitglied lässt sich mit neuem Code **erneut einladen**, z. B. für ein neues Handy. Es behält seine ID, alle Einträge bleiben.
 - **Mitglieder entfernen ohne Datenverlust:** Stundenplan, Taschengeld, Termine, Kinderschutz-Regeln usw. bleiben erhalten und lassen sich einem anderen Mitglied zuweisen. Endgültig löschen auf dem Server mit `familyplaner-admin remove-member <id> --daten-loeschen`.
 - **App-Updates über den eigenen Server:** `familyplaner-update` stellt die neue App bereit. Jedes Handy mit älterer Version bekommt eine **Push-Meldung**. Kindergeräte (Geräteeigentümer) und Infoscreens installieren das Update selbst.
 - **Server-Zustand** für Eltern (Sicherung, Speicher, Home Assistant, Updates).
-- **Vollständige Sicherung** aller Einträge als JSON-Datei, Wiederherstellung in der App; dazu die Server-Sicherung mit `backup.sh` (z. B. täglich per Cron).
+- **Vollständige Sicherung** aller Einträge als JSON-Datei, Wiederherstellung in der App; dazu die Server-Sicherung mit `backup.sh` (z. B. täglich per Cron), wahlweise ohne Fotos und Videos.
 
 ## Screenshots
 
@@ -102,7 +111,7 @@ Alle Bilder zeigen die erfundene Beispielfamilie „Familie Muster“.
 | `server/` | Ktor-Server (Kotlin): Anmeldung, Einladungen, Rechte, Abgleich (`/sync`), WebSocket, Push, Anrufe |
 | `app/`    | Android-App (Kotlin, Jetpack Compose, Material 3, Hilt, Room, WorkManager, MapLibre, WebRTC) |
 | `deploy/` | Docker Compose (PostgreSQL, Server, ntfy, Caddy/HTTPS); `deploy/native/` für die Installation ohne Docker |
-| `docs/`   | Screenshots |
+| `docs/`   | Screenshots, Konzept und Vorschau der 3D-Tierwelt |
 | `deploy/apk/` | Fertige App (`Familyplaner.apk`) und `info.json`, aus denen `familyplaner-update` das App-Update bereitstellt |
 
 ## Server installieren
@@ -166,3 +175,5 @@ Im Android-Emulator ist der lokale Server unter `http://10.0.2.2:8080` erreichba
 ## Lizenz
 
 [MIT](LICENSE)
+
+Die 3D-Tierwelt enthält [three.js](https://threejs.org) 0.147 (MIT-Lizenz) in `app/src/main/assets/petworld/`.
