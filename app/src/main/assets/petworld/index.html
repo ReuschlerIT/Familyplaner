@@ -801,7 +801,7 @@ function fx(geo, color, x, y, z, n, opts = {}) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: Array.isArray(color) ? color[i % color.length] : color, transparent:true, roughness:.4, emissive: opts.glow || '#000000', emissiveIntensity:.3}));
     const s = (opts.size || .3) * (.7 + Math.random() * .6);
-    m.scale.setScalar(s); m.rotation.z = Math.PI;
+    m.scale.setScalar(s); m.rotation.z = (Math.random() - .5) * .5;
     m.position.set(x + (Math.random() - .5) * (opts.spread || .8), y + Math.random() * .3, z + (Math.random() - .5) * (opts.spread || .8));
     scene.add(m);
     FX.push({m, life:0, max:opts.life || 1.6, vx:(Math.random() - .5) * (opts.vx || .4), vy:opts.vy ?? (1 + Math.random()), vz:(Math.random() - .5) * (opts.vx || .4), g:opts.gravity || 0, spin:opts.spin || 0});

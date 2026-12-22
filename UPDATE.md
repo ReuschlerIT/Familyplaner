@@ -1,3 +1,44 @@
+# Update: Version 0.19.5
+
+Datum: 22. Dezember 2026 · App-Anrufe über Bluetooth-Headset, Profilbild beim Anrufen
+
+## Deutsch
+
+### Neu
+- **Ton-Auswahl im Anruf:** Mit verbundenem Headset zwischen Bluetooth, Kabel-Headset, Telefon und Lautsprecher wechseln.
+
+### Behoben
+- **Bluetooth-Headset:** Es klingelte im Headset, das Gespräch lief aber nur am Handy. Jetzt laufen Ton und Mikrofon über das Headset.
+- **Profilbild:** Beim Anrufen erschienen nur die Anfangsbuchstaben statt des Fotos.
+- **Haustier:** Die aufsteigenden Herzen standen auf dem Kopf.
+
+### Hinweis
+- Nur App-Update nötig.
+- Die Tasten am Headset nehmen App-Anrufe noch nicht an und legen nicht auf.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator: Profilbild beim Anrufen, Umschalten auf Lautsprecher, Auflegen. Im Browser: Herzen richtig herum.
+- **Noch nicht geprüft:** ein echtes Gespräch über ein Bluetooth-Headset. Der Emulator hat kein Bluetooth-Headset.
+
+## English
+
+Version 0.19.5 (22 December 2026):
+- App calls now use a connected Bluetooth headset for sound and microphone. You can switch between Bluetooth, wired headset, phone and speaker during a call.
+- The call screen shows the other person's profile picture.
+- The rising hearts in the pet game are the right way up.
+- App update only.
+
+## Français
+
+Version 0.19.5 (22 décembre 2026) :
+- Les appels passent désormais par le casque Bluetooth connecté (son et micro). Pendant l'appel, vous choisissez entre Bluetooth, casque filaire, téléphone et haut-parleur.
+- L'écran d'appel affiche la photo de profil de l'autre personne.
+- Les cœurs du jeu des animaux sont à l'endroit.
+- Mise à jour de l'application uniquement.
+
+---
+
 # Update: Version 0.19.4
 
 Datum: 22. Dezember 2026 · Favoriten unter „Mehr“, „Zuletzt geöffnet“ zuverlässiger

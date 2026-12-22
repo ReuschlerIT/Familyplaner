@@ -2,10 +2,8 @@ package de.reuschlerit.familyplaner.call
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.reuschlerit.familyplaner.data.ApiClient
 import de.reuschlerit.familyplaner.data.db.AppDatabase
@@ -39,7 +37,9 @@ class CallManager @Inject constructor(
         val peer: MemberDto? = null,
         val since: Long = 0,
         val muted: Boolean = false,
-        val speaker: Boolean = false,
+        /** Wohin der Ton gerade geht und was zur Auswahl steht (Headset nur, wenn verbunden). */
+        val route: CallRoute = CallRoute.PHONE,
+        val routes: List<CallRoute> = emptyList(),
         val message: String? = null,
         /** Name des Anrufers, falls er (noch) nicht in der Mitgliederliste ist. */
         val peerName: String? = null,
@@ -195,10 +195,9 @@ class CallManager @Inject constructor(
         scope.launch { runCatching { audioTrack?.setEnabled(!m) } }
     }
 
-    fun toggleSpeaker() {
-        val on = !_state.value.speaker
-        routeSpeaker(on)
-        _state.value = _state.value.copy(speaker = on)
+    /** Ton umlegen: Telefon, Lautsprecher, Kabel-Headset oder Bluetooth. */
+    fun selectRoute(r: CallRoute) {
+        scope.launch { if (r in _state.value.routes) route(r) }
     }
 
     // ---------------- Intern ----------------
@@ -247,7 +246,12 @@ class CallManager @Inject constructor(
                     PeerConnection.IceConnectionState.CONNECTED, PeerConnection.IceConnectionState.COMPLETED -> {
                         disconnectJob?.cancel()
                         stopRingback()
-                        if (_state.value.phase != Phase.ACTIVE) _state.value = _state.value.copy(phase = Phase.ACTIVE, since = System.currentTimeMillis())
+                        if (_state.value.phase != Phase.ACTIVE) {
+                            _state.value = _state.value.copy(phase = Phase.ACTIVE, since = System.currentTimeMillis())
+                            // Android kann die Wahl verwerfen, solange noch kein Ton läuft – jetzt noch einmal setzen.
+                            audio.start()
+                            route(_state.value.route)
+                        }
                         CallOngoingService.update(context)
                     }
                     PeerConnection.IceConnectionState.DISCONNECTED -> {
@@ -349,19 +353,36 @@ class CallManager @Inject constructor(
         if (local) setLocalDescription(obs, d) else setRemoteDescription(obs, d)
     }
 
+    private val audio = CallAudio(context) { scope.launch { devicesChanged() } }
+    private var routeJob: Job? = null
+
+    /** Gesprächston vorbereiten; ist ein Headset verbunden, läuft das Gespräch gleich darüber. */
     private fun setupAudio() {
-        val am = context.getSystemService(AudioManager::class.java)
-        am.mode = AudioManager.MODE_IN_COMMUNICATION
-        routeSpeaker(_state.value.speaker)
+        audio.start()
+        val routes = audio.available()
+        _state.value = _state.value.copy(routes = routes)
+        route(routes.first())
     }
 
-    @Suppress("DEPRECATION")
-    private fun routeSpeaker(on: Boolean) {
-        val am = context.getSystemService(AudioManager::class.java)
-        if (Build.VERSION.SDK_INT >= 31) {
-            if (on) am.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let { am.setCommunicationDevice(it) }
-            else am.clearCommunicationDevice()
-        } else am.isSpeakerphoneOn = on
+    private fun route(r: CallRoute) {
+        _state.value = _state.value.copy(route = r)
+        routeJob?.cancel()
+        // Bluetooth braucht direkt nach dem Klingeln manchmal einen Moment, bis es die Sprachverbindung annimmt.
+        routeJob = scope.launch { repeat(4) { if (audio.apply(r)) return@launch; delay(700) } }
+    }
+
+    /** Headset während des Gesprächs verbunden oder getrennt. */
+    private fun devicesChanged() {
+        val st = _state.value
+        if (pc == null || st.routes.isEmpty()) return
+        val routes = audio.available()
+        if (routes == st.routes) return
+        _state.value = st.copy(routes = routes)
+        val added = routes.firstOrNull { it !in st.routes }
+        when {
+            added != null -> route(added)
+            st.route !in routes -> route(routes.first())
+        }
     }
 
     private fun startRingback() {
@@ -389,8 +410,8 @@ class CallManager @Inject constructor(
         runCatching { oldPc?.dispose() }
         runCatching { oldTrack?.dispose() }
         runCatching { oldSource?.dispose() }
-        val am = context.getSystemService(AudioManager::class.java)
-        runCatching { if (Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); am.mode = AudioManager.MODE_NORMAL }
+        routeJob?.cancel()
+        audio.stop()
         CallNotifier.cancelIncoming(context)
         CallOngoingService.stop(context)
         _state.value = _state.value.copy(phase = Phase.ENDED, message = message)

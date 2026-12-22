@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import de.reuschlerit.familyplaner.ui.components.LocalMediaUrl
 import de.reuschlerit.familyplaner.ui.components.MemberAvatar
 import de.reuschlerit.familyplaner.ui.theme.FamilyplanerTheme
 import kotlinx.coroutines.delay
@@ -40,6 +41,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class CallActivity : ComponentActivity() {
     @Inject lateinit var calls: CallManager
+    @Inject lateinit var api: de.reuschlerit.familyplaner.data.ApiClient
 
     private var pending: (() -> Unit)? = null
     private var onDenied: (() -> Unit)? = null
@@ -61,13 +63,14 @@ class CallActivity : ComponentActivity() {
             FamilyplanerTheme {
                 val st by calls.state.collectAsStateWithLifecycle()
                 LaunchedEffect(st.phase) { if (st.phase == CallManager.Phase.IDLE) { delay(300); if (calls.state.value.phase == CallManager.Phase.IDLE) finish() } }
-                CallUi(st,
+                // Ohne die Server-Adresse zeigt MemberAvatar nur die Initialen statt des Profilbilds.
+                CompositionLocalProvider(LocalMediaUrl provides { id, thumb -> api.mediaUrl(id, thumb) }) { CallUi(st,
                     onAccept = { st.callId?.let { id -> withMic({ calls.accept(id) }, { calls.decline(id) }) } },
                     onDecline = { st.callId?.let { calls.decline(it) } },
                     onHangup = { calls.hangup() },
                     onMute = { calls.toggleMute() },
-                    onSpeaker = { calls.toggleSpeaker() },
-                    onClose = { finish() })
+                    onRoute = { calls.selectRoute(it) },
+                    onClose = { finish() }) }
             }
         }
     }
@@ -141,7 +144,7 @@ class CallActivity : ComponentActivity() {
 private fun CallUi(
     st: CallManager.State,
     onAccept: () -> Unit, onDecline: () -> Unit, onHangup: () -> Unit,
-    onMute: () -> Unit, onSpeaker: () -> Unit, onClose: () -> Unit,
+    onMute: () -> Unit, onRoute: (CallRoute) -> Unit, onClose: () -> Unit,
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(st.phase) { while (st.phase == CallManager.Phase.ACTIVE) { now = System.currentTimeMillis(); delay(1000) } }
@@ -172,7 +175,7 @@ private fun CallUi(
                 CallManager.Phase.OUTGOING, CallManager.Phase.CONNECTING, CallManager.Phase.ACTIVE -> {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         RoundButton(if (st.muted) Icons.Default.MicOff else Icons.Default.Mic, if (st.muted) "Stumm" else "Mikrofon", if (st.muted) Color.White else Color(0x33FFFFFF), onMute, dark = st.muted)
-                        RoundButton(Icons.AutoMirrored.Filled.VolumeUp, "Lautsprecher", if (st.speaker) Color.White else Color(0x33FFFFFF), onSpeaker, dark = st.speaker)
+                        RouteButton(st, onRoute)
                     }
                     Spacer(Modifier.height(32.dp))
                     RoundButton(Icons.Default.CallEnd, "Auflegen", Color(0xFFD32F2F), onHangup)
@@ -181,6 +184,39 @@ private fun CallUi(
             }
         }
     }
+}
+
+/** Ohne Headset schaltet der Knopf den Lautsprecher um; mit Headset öffnet er die Auswahl. */
+@Composable
+private fun RouteButton(st: CallManager.State, onRoute: (CallRoute) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val headset = st.routes.any { it == CallRoute.BLUETOOTH || it == CallRoute.WIRED }
+    if (!headset) {
+        val on = st.route == CallRoute.SPEAKER
+        RoundButton(routeIcon(CallRoute.SPEAKER), "Lautsprecher", if (on) Color.White else Color(0x33FFFFFF), { onRoute(if (on) CallRoute.PHONE else CallRoute.SPEAKER) }, dark = on)
+        return
+    }
+    Box {
+        val on = st.route != CallRoute.PHONE
+        RoundButton(routeIcon(st.route), st.route.label, if (on) Color.White else Color(0x33FFFFFF), { open = true }, dark = on)
+        DropdownMenu(open, { open = false }) {
+            st.routes.forEach { r ->
+                DropdownMenuItem(
+                    text = { Text(r.label) },
+                    leadingIcon = { Icon(routeIcon(r), null) },
+                    trailingIcon = { if (r == st.route) Icon(Icons.Default.Check, "ausgewählt") },
+                    onClick = { open = false; onRoute(r) },
+                )
+            }
+        }
+    }
+}
+
+private fun routeIcon(r: CallRoute): ImageVector = when (r) {
+    CallRoute.PHONE -> Icons.Default.PhoneAndroid
+    CallRoute.SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
+    CallRoute.WIRED -> Icons.Default.Headset
+    CallRoute.BLUETOOTH -> Icons.Default.BluetoothAudio
 }
 
 @Composable

@@ -399,7 +399,16 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.4
+### 4.3 Neu in Version 0.8.0 bis 0.19.5
+
+**App-Anrufe über Bluetooth-Headset, Profilbild beim Anrufen (0.19.5)**
+
+- **Bluetooth:** Ist ein Headset verbunden, läuft das Gespräch jetzt darüber, mit Ton und Mikrofon. Bisher klingelte es nur dort.
+  - Statt „Lautsprecher“ zeigt der Anrufbildschirm dann das Headset. Antippen öffnet die Auswahl: **Bluetooth**, **Kabel-Headset**, **Telefon** oder **Lautsprecher**.
+  - Verbindest du das Headset erst während des Gesprächs, wechselt der Ton dorthin. Trennst du es, geht es am Handy weiter.
+  - Uhren werden nicht als Headset benutzt, soweit sie am Namen zu erkennen sind.
+- **Profilbild:** Der Anrufbildschirm zeigt das Foto der anderen Person statt nur der Anfangsbuchstaben.
+- **Haustier:** Die aufsteigenden Herzen stehen richtig herum.
 
 **Favoriten unter „Mehr“, „Zuletzt geöffnet“ verbessert (0.19.4)**
 
@@ -1392,6 +1401,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.5)
+
+- Die Tasten am Bluetooth-Headset nehmen App-Anrufe noch nicht an und legen nicht auf. Das geht nur am Handy.
 
 ### Bekannte Einschränkungen (Version 0.19.4)
 
