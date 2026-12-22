@@ -15,11 +15,11 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.19.2**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.19.3**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
-- **Startseite frei gestalten:** Alle Bereiche und Einstellungen erscheinen als gleich große Symbol-Kacheln mit einzeiligem Namen, 4 nebeneinander, ohne Themen-Überschriften (abschaltbar). Je Kachel wählbar: nur Symbol, Liste, Kachel, breit oder mit Inhalt (z. B. heutige Termine, offene Aufgaben). Dazu 3 bis 6 Symbole je Zeile, Reihenfolge per Ziehen, eigene Farbe, Ausblenden.
+- **Startseite frei gestalten:** Alle Bereiche und Einstellungen erscheinen als gleich große Symbol-Kacheln mit einzeiligem Namen, 4 nebeneinander, ohne Themen-Überschriften (abschaltbar). Je Kachel wählbar: nur Symbol, Liste, Kachel, breit oder mit Inhalt (z. B. heutige Termine, offene Aufgaben). Dazu 3 bis 6 Symbole je Zeile, Reihenfolge per Ziehen, eigene Farbe, Ausblenden. **Moderne Kacheln** mit Farbverlauf und bunten Symbolen; Intensität, Farbverlauf und Deckkraft mit Live-Vorschau einstellbar, klassische Kacheln weiter wählbar.
 - **Suche** über alles: Bereiche, Einstellungen, Personen und Inhalte wie Termine, Rezepte, Einkauf, Chat-Nachrichten oder Geburtstage, direkt auf dem Handy. Unter „Mehr“ bringt „Zuletzt geöffnet“ oft Gebrauchtes nach oben.
 - **Design:** hell, dunkel, wie das Handy oder **Wetter-Blau**, Akzentfarbe, Schriftgröße, eigener Hintergrund (Farbe, Verlauf, Foto oder das aktuelle Wetter als Himmel). Wetter auf der Startseite als Kachel oder neben der Begrüßung.
 - **Startseite „Heute“ für Kinder:** Eltern wählen und ordnen Kacheln und Karten für jedes Kind.
@@ -55,7 +55,7 @@ Aktuelle Version: **0.19.2**. Was sich in welcher Version geändert hat, steht i
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
 - **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, im Querformat als Spieltisch im Vollbild), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) **Wahrheit oder Pflicht** (familienfreundliche Karten) und **Würfelglück** (fünf Würfel, 13 Felder). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen.
 - **Arcade:** **Schlangen-Party** (alle aus der Familie live auf einem Spielfeld, dazu Computer-Schlangen), **Blocksturz** (Fallsteine-Puzzle) und **Flipper** (Neon-Flipper), jeweils mit Familien-Bestenliste.
-- **3D-Tierwelt:** Jede Person adoptiert ein Tierbaby (Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte, Elefant; jede Art einmal je Familie), das in 10 echten Jahren vom Baby zum weisen Senior heranwächst. Ein drehbarer 3D-Garten im Vollbild, hochkant und quer: Tier antippen, die Kamera folgt; mit zwei Fingern bis zur Draufsicht kippen.
+- **Haustier** (3D-Tierwelt): Jede Person adoptiert ein Tierbaby (Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte, Elefant; jede Art einmal je Familie), das in 10 echten Jahren vom Baby zum weisen Senior heranwächst. Ein drehbarer 3D-Garten im Vollbild, hochkant und quer: Tier antippen, die Kamera folgt; mit zwei Fingern bis zur Draufsicht kippen.
   - Füttern, Pflegen, Schlafen legen und Leckerlis geben nur beim eigenen Tier; Leckerlis gibt es für erledigte Aufgaben und geschaffte Wochen-Quests.
   - Andere Tiere besuchen, winken und zum Spielen einladen bringt Herzen; ab 80 Herzen können zwei erwachsene Tiere mit Zustimmung beider Seiten ein **Hybrid-Baby** bekommen.
   - Familien-Challenge „Futter-Regen“, **wöchentliche Familien-Quests**, **Erinnerungsfotos** (auch automatisch bei Einzug, Geburt und neuer Lebensstufe), Album und Hybrid-Album.
@@ -101,8 +101,8 @@ Alle Bilder zeigen die erfundene Beispielfamilie „Familie Muster“.
 
 | Kinder-Modus und Spiele | | | |
 |:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/kind-start.png" width="180" alt="Startseite im Kinder-Modus"> | <img src="docs/screenshots/kind-einkaufsliste.png" width="180" alt="Einkaufsliste mit Bildern"> | <img src="docs/screenshots/spiele.png" width="180" alt="Familienspiele"> | <img src="docs/screenshots/tierwelt.png" width="180" alt="3D-Tierwelt mit Tierkarte"> |
-| Startseite mit Level und Stickern | Einkaufsliste mit Bildern | Familienspiele | 3D-Tierwelt |
+| <img src="docs/screenshots/kind-start.png" width="180" alt="Startseite im Kinder-Modus"> | <img src="docs/screenshots/kind-einkaufsliste.png" width="180" alt="Einkaufsliste mit Bildern"> | <img src="docs/screenshots/spiele.png" width="180" alt="Familienspiele"> | <img src="docs/screenshots/tierwelt.png" width="180" alt="Haustier: 3D-Garten mit Tierkarte"> |
+| Startseite mit Level und Stickern | Einkaufsliste mit Bildern | Familienspiele | Haustier (3D) |
 
 ## Aufbau
 

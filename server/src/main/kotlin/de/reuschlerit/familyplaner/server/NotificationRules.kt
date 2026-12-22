@@ -177,7 +177,7 @@ class NotificationRules(
         val to = pets[r.toPet] ?: return
         val readers = notifications.readersOf(fam, Module.GAMES).filter { it.memberId in to.owners && it.memberId != caller.memberId }
         notifications.emit(fam, readers, NotificationKind.GAME_TURN, "💞 Hybrid-Anfrage für ${to.name}",
-            "${name(fam, caller.memberId)} möchte, dass ${from.name} und ${to.name} ein Hybrid-Baby bekommen. Öffne die Tierwelt zum Annehmen oder Ablehnen.",
+            "${name(fam, caller.memberId)} möchte, dass ${from.name} und ${to.name} ein Hybrid-Baby bekommen. Öffne Haustier zum Annehmen oder Ablehnen.",
             "familyplaner://open/petworld", caller.memberId, groupKey = "petworld")
     }
 

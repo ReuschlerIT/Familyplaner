@@ -20,8 +20,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.reuschlerit.familyplaner.shared.Module
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import de.reuschlerit.familyplaner.ui.theme.LocalDesign
 import de.reuschlerit.familyplaner.ui.theme.isAppDark
 
@@ -150,8 +152,103 @@ private fun tileBorder(m: AppModule): BorderStroke? {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
 }
 
+// ====================== 0.19.3: moderne Kacheln ======================
+
+/** Bunte Symbole je Bereich (moderne Kacheln). */
+val MODULE_EMOJI: Map<String, String> = mapOf(
+    "calendar" to "📅", "tasks" to "✅", "routines" to "⏰", "dayplans" to "📋", "timetable" to "🎒", "rides" to "🚗", "scanner" to "📄",
+    "shopping" to "🛒", "pantry" to "🥫", "meals" to "🍝", "waste" to "🗑️", "smarthome" to "💡",
+    "chat" to "💬", "calls" to "📞", "map" to "🗺️", "pinboard" to "📌", "polls" to "🗳️", "birthdays" to "🎂", "wishlist" to "🎁", "sizes" to "👕",
+    "games" to "🎮", "level" to "🏆", "gallery" to "🖼️", "memories" to "📖", "countdowns" to "⏳",
+    "weather" to "☀️", "departures" to "🚌", "holidays" to "🏖️", "trips" to "🧳", "tickets" to "🎫",
+    "emergency" to "🚑", "medication" to "💊", "guard" to "🛡️", "cycle" to "🌸",
+    "allowance" to "🐷", "household" to "📒", "subscriptions" to "🔁", "codes" to "💳", "serverhealth" to "🖥️",
+)
+
+/** Bunte Symbole für die Einträge unter „Mehr“ → Einstellungen (nach Titel). */
+val MENU_EMOJI: Map<String, String> = mapOf(
+    "Kalender importieren" to "📥", "Familienmitglieder" to "👨‍👩‍👧", "Familie & Wohnort" to "🏡", "Mitglied einladen" to "✉️",
+    "Beitrittsanfragen" to "🙋", "Daten ehemaliger Mitglieder" to "🗂️", "Angemeldete Geräte" to "📱", "Infoscreens" to "📺",
+    "Benachrichtigungen" to "🔔", "Standort teilen" to "📍", "Sicherheitszonen & Läden" to "🛡️", "Mein Profil" to "🙂",
+    "Design" to "🎨", "Kacheln anordnen" to "🧩", "Sicherung" to "💾", "Abmelden" to "🚪", "Handy suchen" to "🔎", "SOS-Alarm-PIN" to "🆘",
+)
+
+/** Farbverlauf einer modernen Kachel aus ihrer Grundfarbe (oben links heller, unten rechts dunkler). */
+@Composable
+fun modernBrush(c: Color): androidx.compose.ui.graphics.Brush = modernBrushOf(listOf(c))
+
+/**
+ * Farbverlauf aus einer oder mehreren Farben – angepasst an die Einstellungen unter Design → Kachelfarben:
+ * Intensität (Richtung Weiß abschwächen), Stärke des Verlaufs und Deckkraft.
+ */
+@Composable
+fun modernBrushOf(colors: List<Color>): androidx.compose.ui.graphics.Brush {
+    val s = LocalDesign.current
+    val tones = colors.map { lerp(Color.White, it, s.tileIntensity) }
+    val k = if (tones.size > 1) 0.5f else 1f
+    val first = lerp(tones.first(), Color.White, (0.22f * k * s.tileGradient).coerceAtMost(0.9f)).copy(alpha = s.tileOpacity)
+    val last = lerp(tones.last(), Color.Black, (0.30f * k * s.tileGradient).coerceAtMost(0.9f)).copy(alpha = s.tileOpacity)
+    val mid = tones.drop(1).dropLast(1).map { it.copy(alpha = s.tileOpacity) }
+    return androidx.compose.ui.graphics.Brush.linearGradient(listOf(first) + mid + listOf(last))
+}
+
+/** Schatten nur bei deckenden Kacheln – bei durchscheinenden würde er als Rechteck durchscheinen. */
+@Composable
+fun tileShadow(normal: androidx.compose.ui.unit.Dp = 2.dp): androidx.compose.ui.unit.Dp = if (LocalDesign.current.tileOpacity < 0.99f) 0.dp else normal
+
+/** Schriftfarbe auf einer modernen Kachel: Weiß, bei sehr hellen Kacheln (wenig Intensität/Deckkraft) dunkel. */
+@Composable
+fun tileOn(c: Color): Color {
+    val s = LocalDesign.current
+    val eff = lerp(MaterialTheme.colorScheme.background, lerp(Color.White, c, s.tileIntensity), s.tileOpacity)
+    return if (eff.luminance() > 0.5f) Color(0xFF1F2937) else Color.White
+}
+
+/** Grundfarbe einer Bereichs-Kachel im modernen Stil: eigene Farbe aus der Palette, sonst Symbolfarbe. */
+@Composable
+fun modernBase(m: AppModule): Color {
+    val custom = LocalDesign.current.tileColors[m.key]
+    return if (custom != null && custom != 0L) Color(custom) else Color(m.color)
+}
+
+/** Symbol auf leuchtendem Kreis (wie bei den Familienspielen); ohne Emoji das normale Symbol in Weiß. */
+@Composable
+fun EmojiOrb(emoji: String?, icon: ImageVector, size: androidx.compose.ui.unit.Dp, badge: Int = 0) {
+    Box(
+        Modifier.size(size).background(
+            androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))),
+            androidx.compose.foundation.shape.CircleShape,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        val inner: @Composable () -> Unit = {
+            if (emoji != null) Text(emoji, fontSize = (size.value * 0.52f).sp, lineHeight = (size.value * 0.6f).sp)
+            else Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.52f))
+        }
+        if (badge > 0) BadgedBox(badge = { Badge { Text(if (badge > 99) "99+" else "$badge") } }) { inner() } else inner()
+    }
+}
+
 @Composable
 fun ModuleTile(m: AppModule, subtitle: String?, badge: Int = 0, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    if (LocalDesign.current.modernTiles) {
+        Card(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent), elevation = CardDefaults.cardElevation(tileShadow())) {
+            val on = tileOn(modernBase(m))
+            Column(Modifier.fillMaxWidth().heightIn(min = 132.dp).background(modernBrush(modernBase(m))).padding(14.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    EmojiOrb(MODULE_EMOJI[m.key], m.icon, 48.dp, badge)
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = on.copy(alpha = .85f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(m.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = on, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle ?: m.description, style = MaterialTheme.typography.bodySmall, color = on.copy(alpha = .88f),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
     Card(
         onClick = onClick,
         modifier = modifier.heightIn(min = 132.dp),
@@ -190,7 +287,10 @@ fun ModuleDetailCard(m: AppModule, subtitle: String?, badge: Int, content: (@Com
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(38.dp).clip(MaterialTheme.shapes.medium).background(Color(m.color)), contentAlignment = Alignment.Center) {
+                if (LocalDesign.current.modernTiles) Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(modernBrush(modernBase(m))), contentAlignment = Alignment.Center) {
+                    val e = MODULE_EMOJI[m.key]
+                    if (e != null) Text(e, fontSize = 21.sp) else Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
+                } else Box(Modifier.size(38.dp).clip(MaterialTheme.shapes.medium).background(Color(m.color)), contentAlignment = Alignment.Center) {
                     Icon(m.icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -212,16 +312,19 @@ fun ModuleDetailCard(m: AppModule, subtitle: String?, badge: Int, content: (@Com
 /** Listenzeile als Alternative zur Kachel. */
 @Composable
 fun ModuleRow(m: AppModule, subtitle: String?, badge: Int = 0, onClick: () -> Unit) =
-    IconRow(m.icon, Color(m.color), m.title, subtitle ?: m.description, badge, onClick)
+    IconRow(m.icon, Color(m.color), m.title, subtitle ?: m.description, badge, emoji = MODULE_EMOJI[m.key], onClick = onClick)
 
 /** Gemeinsame Zeile: farbiges Symbolfeld, Titel, eine Zeile Info, Pfeil – für Module und Einstellungen unter „Mehr“. */
 @Composable
-fun IconRow(icon: ImageVector, color: Color, title: String, subtitle: String?, badge: Int = 0, onClick: () -> Unit) {
+fun IconRow(icon: ImageVector, color: Color, title: String, subtitle: String?, badge: Int = 0, emoji: String? = null, onClick: () -> Unit) {
+    val modern = LocalDesign.current.modernTiles
     ListItem(
         headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
         supportingContent = subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         leadingContent = {
-            Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(color), contentAlignment = Alignment.Center) {
+            if (modern) Box(Modifier.size(42.dp).clip(MaterialTheme.shapes.medium).background(modernBrush(color)), contentAlignment = Alignment.Center) {
+                if (emoji != null) Text(emoji, fontSize = 22.sp) else Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            } else Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.medium).background(color), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp))
             }
         },
@@ -297,7 +400,8 @@ fun styledRows(
 @Composable
 fun ModuleIconTile(m: AppModule, badge: Int = 0, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val custom = LocalDesign.current.tileColors[m.key]
-    IconTile(m.icon, Color(m.color), m.title, badge, modifier,
+    if (LocalDesign.current.modernTiles) IconTile(m.icon, modernBase(m), m.title, badge, modifier, emoji = MODULE_EMOJI[m.key], onClick = onClick)
+    else IconTile(m.icon, Color(m.color), m.title, badge, modifier,
         container = if (custom != null && custom != 0L) pastelOf(Color(custom), isAppDark()) else null, onClick = onClick)
 }
 
@@ -306,7 +410,16 @@ fun ModuleIconTile(m: AppModule, badge: Int = 0, modifier: Modifier = Modifier, 
  * und – in einer Zeile mit weight(1f) – gleich breit (0.14.3).
  */
 @Composable
-fun IconTile(icon: ImageVector, color: Color, title: String, badge: Int = 0, modifier: Modifier = Modifier, container: Color? = null, onClick: () -> Unit) {
+fun IconTile(icon: ImageVector, color: Color, title: String, badge: Int = 0, modifier: Modifier = Modifier, container: Color? = null, emoji: String? = null, onClick: () -> Unit) {
+    if (LocalDesign.current.modernTiles) {
+        Surface(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large, color = Color.Transparent, shadowElevation = tileShadow()) {
+            Column(Modifier.fillMaxWidth().background(modernBrush(color)).padding(vertical = 12.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                EmojiOrb(emoji, icon, 44.dp, badge)
+                FitText(title, MaterialTheme.typography.labelMedium.copy(color = tileOn(color), fontWeight = FontWeight.Bold), Modifier.padding(top = 6.dp))
+            }
+        }
+        return
+    }
     Surface(
         onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.large,
         color = container ?: MaterialTheme.colorScheme.surfaceContainerLow,

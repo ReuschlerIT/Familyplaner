@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -181,20 +182,20 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                     "buttons" -> {
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (vm.canSee(Module.CHAT)) BigButton("💬", "Chat", Modifier.weight(1f)) { nav.navigate("chat") }
-                            if (vm.canSee(Module.WISHLIST)) BigButton("🎁", "Wünsche", Modifier.weight(1f)) { nav.navigate("wishlist") }
-                            if (vm.canSee(Module.ALLOWANCE)) BigButton("🐷", "Geld", Modifier.weight(1f)) { nav.navigate("allowance") }
+                            if (vm.canSee(Module.CHAT)) BigButton("💬", "Chat", 0xFF6D4BD8, Modifier.weight(1f)) { nav.navigate("chat") }
+                            if (vm.canSee(Module.WISHLIST)) BigButton("🎁", "Wünsche", 0xFF9333EA, Modifier.weight(1f)) { nav.navigate("wishlist") }
+                            if (vm.canSee(Module.ALLOWANCE)) BigButton("🐷", "Geld", 0xFF16A34A, Modifier.weight(1f)) { nav.navigate("allowance") }
                         }
                     }
                     }
                     "shopping" -> {
                     if (vm.canSee(Module.SHOPPING)) item {
                         // Kindgerechte Einkaufsliste mit Bildern (Kinder können dort nur abhaken)
-                        BigButton("🛒", "Einkaufsliste", Modifier.fillMaxWidth()) { nav.navigate("shopping") }
+                        BigButton("🛒", "Einkaufsliste", 0xFFE07A2F, Modifier.fillMaxWidth()) { nav.navigate("shopping") }
                     }
                     }
                     "calls" -> if (vm.canSee(Module.CALLS)) item {
-                        BigButton("📞", "Anrufen", Modifier.fillMaxWidth()) { nav.navigate("calls") }
+                        BigButton("📞", "Anrufen", 0xFF16A34A, Modifier.fillMaxWidth()) { nav.navigate("calls") }
                     }
                 }
             }
@@ -259,7 +260,19 @@ fun SosPanel(vm: ModulesViewModel, mapVm: MapViewModel, modifier: Modifier = Mod
 
 
 @Composable
-private fun BigButton(emoji: String, label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun BigButton(emoji: String, label: String, color: Long, modifier: Modifier, onClick: () -> Unit) {
+    // 0.19.3: moderne Kacheln mit Farbverlauf (abschaltbar unter „Kacheln anordnen“)
+    if (de.reuschlerit.familyplaner.ui.theme.LocalDesign.current.modernTiles) {
+        Surface(shape = RoundedCornerShape(20.dp), color = Color.Transparent, shadowElevation = de.reuschlerit.familyplaner.ui.home.tileShadow(), modifier = modifier.height(120.dp).clickable(onClick = onClick)) {
+            Column(Modifier.fillMaxSize().background(de.reuschlerit.familyplaner.ui.home.modernBrush(Color(color))),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.size(60.dp).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), CircleShape),
+                    contentAlignment = Alignment.Center) { Text(emoji, fontSize = 34.sp) }
+                Text(label, fontSize = 18.sp, fontWeight = FontWeight.Black, color = de.reuschlerit.familyplaner.ui.home.tileOn(Color(color)), modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        return
+    }
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier.height(110.dp).clickable(onClick = onClick)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(emoji, fontSize = 40.sp)

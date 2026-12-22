@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -52,27 +53,16 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
     SubScaffold("Familienspiele", nav) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { RankingTeaser(nav) }
-            // 0.18.0: 3D-Tierwelt
-            item {
-                Surface(onClick = { nav.navigate("petworld") }, shape = RoundedCornerShape(20.dp), color = Color(0xFF1E3A8A), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🐾", fontSize = 40.sp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("3D-Tierwelt", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                            Text("Dein eigenes Tierbaby im Familiengarten – füttern, spielen, Freundschaften und Hybrid-Babys.", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            }
             // 0.19.0: Arcade-Spiele (Schlangen-Party live mit allen, Blocksturz, Flipper)
             // 0.19.1: alle Spiele als gleichartige Kacheln mit Farbverlauf (ohne Bereiche)
             item {
-                val tiles = ArcadeGame.entries.map { a -> TileSpec(a.emoji, a.title, if (a == ArcadeGame.SNAKE) "live mit allen" else null, arcadeColors(a), a.ordinal) { nav.navigate("arcade/${a.key}") } } +
-                    GameKind.entries.filter { it.available }.map { k -> TileSpec(k.emoji, k.title, null, kindColors(k), k.ordinal + 3) { newKind = k } }
+                // 0.19.3: Haustier (früher 3D-Tierwelt) als Kachel; XP-Zeichen bei allen Spielen, die XP bringen (Xp.forFinishedGame)
+                val tiles = listOf(TileSpec("🐾", "Haustier", null, listOf(Color(0xFF38BDF8), Color(0xFF1E3A8A)), 0, xp = false, always = true) { nav.navigate("petworld") }) +
+                    ArcadeGame.entries.map { a -> TileSpec(a.emoji, a.title, if (a == ArcadeGame.SNAKE) "live mit allen" else null, arcadeColors(a), a.ordinal + 1, xp = false) { nav.navigate("arcade/${a.key}") } } +
+                    GameKind.entries.filter { it.available }.map { k -> TileSpec(k.emoji, k.title, null, kindColors(k), k.ordinal + 4, xp = k != GameKind.ISLAND) { newKind = k } }
                 tiles.chunked(3).forEach { row ->
                     Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { t -> GameTile(t, Modifier.weight(1f), enabled = vm.canPlay()) }
+                        row.forEach { t -> GameTile(t, Modifier.weight(1f), enabled = t.always || vm.canPlay()) }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -145,7 +135,7 @@ private fun RankingTeaser(nav: NavHostController, vm: de.reuschlerit.familyplane
     }
 }
 
-private class TileSpec(val emoji: String, val title: String, val sub: String?, val colors: List<Color>, val seed: Int, val onClick: () -> Unit)
+private class TileSpec(val emoji: String, val title: String, val sub: String?, val colors: List<Color>, val seed: Int, val xp: Boolean, val always: Boolean = false, val onClick: () -> Unit)
 
 private fun arcadeColors(a: ArcadeGame) = when (a) {
     ArcadeGame.SNAKE -> listOf(Color(0xFF22C55E), Color(0xFF0EA5E9))
@@ -172,9 +162,9 @@ private fun kindColors(k: GameKind) = when (k) {
 private fun GameTile(t: TileSpec, modifier: Modifier, enabled: Boolean) {
     val inf = rememberInfiniteTransition(label = "tile")
     val bob by inf.animateFloat(-3f, 3f, infiniteRepeatable(tween(1400 + t.seed * 230, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
-    Surface(onClick = t.onClick, enabled = enabled, shape = RoundedCornerShape(20.dp), color = Color.Transparent, shadowElevation = 3.dp, modifier = modifier.height(136.dp)) {
+    Surface(onClick = t.onClick, enabled = enabled, shape = RoundedCornerShape(20.dp), color = Color.Transparent, shadowElevation = de.reuschlerit.familyplaner.ui.home.tileShadow(3.dp), modifier = modifier.height(136.dp)) {
         Column(
-            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(t.colors)).padding(horizontal = 8.dp, vertical = 10.dp),
+            Modifier.fillMaxSize().background(de.reuschlerit.familyplaner.ui.home.modernBrushOf(t.colors)).padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
             Box(
@@ -183,10 +173,21 @@ private fun GameTile(t: TileSpec, modifier: Modifier, enabled: Boolean) {
                 contentAlignment = Alignment.Center,
             ) { Text(t.emoji, fontSize = 32.sp) }
             Spacer(Modifier.height(6.dp))
-            FitTitle(t.title)
-            if (t.sub != null) Text(t.sub, color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            val on = de.reuschlerit.familyplaner.ui.home.tileOn(androidx.compose.ui.graphics.lerp(t.colors.first(), t.colors.last(), 0.5f))
+            FitTitle(t.title, on)
+            if (t.sub != null) Text(t.sub, color = on.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
+        if (t.xp) Box(Modifier.fillMaxSize().padding(7.dp), contentAlignment = Alignment.TopEnd) { XpBadge() }
     }
+}
+
+/** Kleines „XP“-Zeichen: Hier gibt es Erfahrungspunkte. */
+@Composable
+private fun XpBadge() {
+    Box(
+        Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFDE047), Color(0xFFF59E0B))), RoundedCornerShape(8.dp))
+            .border(1.dp, Color.White.copy(alpha = .8f), RoundedCornerShape(8.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+    ) { Text("XP", color = Color(0xFF7C2D12), fontWeight = FontWeight.Black, fontSize = 10.sp, lineHeight = 12.sp) }
 }
 
 /**
@@ -194,12 +195,12 @@ private fun GameTile(t: TileSpec, modifier: Modifier, enabled: Boolean) {
  * („Schlangen-Party“ bleibt zusammen). Passt es nicht, wird die Schrift kleiner.
  */
 @Composable
-private fun FitTitle(text: String) {
+private fun FitTitle(text: String, color: Color = Color.White) {
     val words = text.split(' ').size
     var size by remember(text) { mutableFloatStateOf(15f) }
     var ready by remember(text) { mutableStateOf(false) }
     Text(
-        text, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+        text, color = color, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
         fontSize = size.sp, lineHeight = (size * 1.15f).sp, maxLines = if (words > 1) 2 else 1, softWrap = words > 1,
         modifier = Modifier.fillMaxWidth().drawWithContent { if (ready) drawContent() },
         onTextLayout = { r ->

@@ -123,7 +123,7 @@ object AppSearch {
                 add(SearchEntry("Blocksturz", "Familienspiele", Icons.Default.Apps, 0xFFF97316, "arcade/blocks", "blöcke steine fallen reihen puzzle tetris"))
                 add(SearchEntry("Flipper", "Familienspiele", Icons.Default.Apps, 0xFF8B5CF6, "arcade/pinball", "flipper pinball kugel bumper"))
                 add(SearchEntry("Würfelglück", "Familienspiele", Icons.Default.Apps, 0xFFD97706, "games", "würfel kniffel yahtzee würfelspiel pasch full house"))
-                add(SearchEntry("3D-Tierwelt", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "petworld", "tierwelt tiere haustier tamagotchi tierbaby garten füttern"))
+                add(SearchEntry("Haustier", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "petworld", "tierwelt tiere haustier tamagotchi tierbaby garten füttern"))
                 add(SearchEntry("Zahlen-Rommé", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "games", "rommé romme rummy zahlensteine legespiel joker"))
                 add(SearchEntry("Dame", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "dame checkers brettspiel springen"))
             }

@@ -363,7 +363,8 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 - **Kalender:** Oben wählst du die Ansicht **Monat**, **Woche**, **Tag** oder **Liste**. Die Woche beginnt am Montag, im Monat stehen die Kalenderwochen links. Mit den Pfeilen oder durch Wischen nach links/rechts blätterst du. In der Wochenansicht öffnet ein Tipp auf den Tag die Tagesansicht mit Zeitleiste. Die Farbe eines Termins ist die Farbe des Familienmitglieds. Die App merkt sich die zuletzt gewählte Ansicht.
 - **Design** (*Mehr → Design*, gilt nur für dieses Handy): Hell, Dunkel oder wie das Handy, Akzentfarbe, Farben vom Hintergrundbild (ab Android 12), Schriftgröße, Ecken und ob die Bereiche als **Symbole** (Standard ab 0.14.0), **Liste** oder **Kacheln** erscheinen. „Zurücksetzen“ stellt das helle Standard-Design wieder her.
 - **Kacheln anpassen** (Startseite unten oder *Mehr → Design*): Am Griff ⠿ ziehen verschiebt eine Kachel. Oben stellst du **alle Kacheln** auf eine Darstellung und wählst, wie viele Symbole in einer Zeile stehen (3 bis 6). Über das Symbol rechts wählst du je Kachel **Nur Symbol** (klein mit Namen, wie unter „Zuletzt geöffnet“), **Liste** (Zeile mit kurzer Info), **Kachel** (zwei nebeneinander), **Breit** (ganze Zeile) oder **Mit Inhalt** (ganze Zeile mit Inhalt: heutige Termine, offene Aufgaben, Einkaufsliste, Chats, Countdowns, Essen heute, Fahrten, Geburtstage). Das Auge blendet eine Kachel auf der Startseite aus, unter „Mehr“ bleibt sie erreichbar. „Nach Themen gruppieren“ aus erlaubt eine völlig freie Reihenfolge. „Standard“ stellt die ursprüngliche Anordnung wieder her.
-- **Farbige Kacheln:** Die Kacheln sind hell eingefärbt, passend zur Farbe ihres Symbols. Unter *Kacheln anpassen* wählst du über die Palette je Kachel eine andere Pastellfarbe, „Ohne“ (weiß) oder „Automatisch“. Der Schalter „Farbige Kacheln“ schaltet alle Farben ab.
+- **Moderne Kacheln (ab 0.19.3, Standard):** Farbverlauf und buntes Symbol. Intensität, Farbverlauf und Deckkraft stellst du unter *Mehr → Design → Kachelfarben* mit Live-Vorschau ein. Ausschalten bringt die klassischen Kacheln zurück.
+- **Farbige Kacheln (klassische Kacheln):** Die Kacheln sind hell eingefärbt, passend zur Farbe ihres Symbols. Unter *Kacheln anpassen* wählst du über die Palette je Kachel eine andere Pastellfarbe, „Ohne“ (weiß) oder „Automatisch“. Der Schalter „Farbige Kacheln“ schaltet alle Farben ab.
 - **Schnell-Status:** Oben auf der Startseite setzt ein Tipp z. B. „ist auf dem Heimweg“. Über „Status setzen“ gibt es weitere Vorschläge oder einen eigenen Text. Die Familie sieht den Status, Kinder unter „Wo ist …?“. Er läuft nach einigen Stunden ab, eigene Texte am Ende des Tages.
 - **Benachrichtigungsverlauf leeren:** in der Benachrichtigungszentrale oben rechts das Besen-Symbol. Löscht nur deine eigenen Benachrichtigungen, auf all deinen Geräten.
 - **SOS-Fenster beim Kind:** neben „Telefon“ gibt es je Elternteil den Knopf **App** – ruft über WLAN an, auch ohne Handyempfang.
@@ -398,7 +399,20 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.2
+### 4.3 Neu in Version 0.8.0 bis 0.19.3
+
+**Moderne Kacheln, Kachelfarben einstellbar, „Haustier“ (0.19.3)**
+
+- **Moderne Kacheln:** Alle Kacheln der App haben jetzt einen Farbverlauf und ein buntes Symbol auf einem leuchtenden Kreis, wie bei den Familienspielen. Das gilt für die Startseite, „Zuletzt geöffnet“, alle Bereiche unter „Mehr“, die Einstellungen, die Listenzeilen und die großen Knöpfe im Kinder-Modus.
+  - **Zurück zum alten Aussehen:** *Mehr → Design → Kachelfarben → Moderne Kacheln* ausschalten (oder unter *Kacheln anpassen*).
+- **Kachelfarben einstellen** (*Mehr → Design → Kachelfarben*). Eine Vorschaukachel zeigt jede Änderung sofort:
+  - **Intensität:** wie kräftig die Farben sind (25–100 %);
+  - **Farbverlauf:** wie stark der Unterschied zwischen hell und dunkel ist (0–200 %);
+  - **Deckkraft:** weniger lässt den Hintergrund durchscheinen (30–100 %).
+  - Werden Kacheln sehr hell, schaltet die Schrift automatisch auf dunkel. „Kachelfarben zurücksetzen“ stellt die Standardwerte wieder her.
+- **Haustier:** Die 3D-Tierwelt heißt jetzt **Haustier** und steht als Kachel bei den Familienspielen.
+- **XP-Zeichen:** Spiele, die Erfahrungspunkte (XP) bringen, haben oben rechts in der Kachel ein kleines **XP**. Das sind alle Familienspiele (Quiz, Brettspiele, Rommé, Sudoku, Würfelglück …). Arcade-Spiele und Haustier bringen keine XP.
+- **Design:** Die Knöpfe unter „Erscheinungsbild“ stehen in zwei Zeilen. „Wetter-Blau“ wird nicht mehr umgebrochen.
 
 **Flipper: Kugel hängt nicht mehr im Loch fest (0.19.2)**
 
@@ -1369,6 +1383,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.3)
+
+- Die Kachelfarben gelten nur für die modernen Kacheln. Bei klassischen Kacheln gibt es weiterhin die Pastellfarben je Kachel unter *Kacheln anpassen*.
+- Das Wand-Tablet (Infoscreen) hat seine eigenen Kacheln und ist nicht umgestellt.
 
 ### Bekannte Einschränkungen (Version 0.19.2)
 

@@ -1,3 +1,51 @@
+# Update: Version 0.19.3
+
+Datum: 22. Dezember 2026 · Moderne Kacheln mit einstellbaren Farben, „Haustier“ als Spiele-Kachel, XP-Zeichen
+
+## Deutsch
+
+### Neu
+- **Moderne Kacheln** in der ganzen App: Farbverlauf und bunte Symbole wie bei den Familienspielen. Unter *Design → Kachelfarben* lassen sie sich auf die klassischen Kacheln zurückschalten.
+- **Kachelfarben einstellen:** Intensität, Farbverlauf und Deckkraft, mit einer Vorschaukachel, die sich beim Schieben sofort ändert.
+- **XP-Zeichen** auf allen Spiele-Kacheln, die Erfahrungspunkte bringen.
+
+### Geändert
+- Die **3D-Tierwelt heißt jetzt „Haustier“** und steht als Kachel bei den Familienspielen. Auch die Benachrichtigungen sind umbenannt.
+
+### Behoben
+- „Wetter-Blau“ unter *Design → Erscheinungsbild* wurde umgebrochen.
+
+### Hinweis
+- App- und Server-Update. Der Server verschickt jetzt die Haustier-Benachrichtigungen mit dem neuen Namen.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator mit Beispieldaten angesehen:
+  - Startseite, „Mehr“, Kinder-Modus, Familienspiele mit Haustier und XP-Zeichen;
+  - die Kachelfarben-Regler mit Live-Vorschau;
+  - „Wetter-Blau“ ohne Umbruch.
+- Nicht auf einem echten Handy geprüft.
+
+## English
+
+Version 0.19.3 (22 December 2026):
+- Modern tiles across the app: gradient tiles with colourful icons. You can switch back to the classic tiles.
+- Tile intensity, gradient and opacity are adjustable, with a live preview tile.
+- The 3D pet world is now called „Haustier“ and appears as a games tile.
+- An XP badge marks games that award XP.
+- Fixed a line break in „Wetter-Blau“.
+
+## Français
+
+Version 0.19.3 (22 décembre 2026) :
+- Tuiles modernes dans toute l'application : tuiles en dégradé avec des icônes colorées. Les tuiles classiques restent disponibles.
+- L'intensité, le dégradé et l'opacité des tuiles sont réglables, avec un aperçu en direct.
+- Le monde animal 3D s'appelle désormais « Haustier » et apparaît comme une tuile de jeu.
+- Un badge XP signale les jeux qui rapportent de l'XP.
+- Correction d'un retour à la ligne dans « Wetter-Blau ».
+
+---
+
 # Update: Version 0.19.2
 
 Datum: 22. Dezember 2026 · Flipper: Kugel blieb im Loch „Andocken“ hängen (endlos Super-Jackpot)

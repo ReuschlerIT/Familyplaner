@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>3D-Tierwelt</title>
+<title>Haustier</title>
 <style>
 :root{color-scheme:light;--bg:#ffffff;--ink:#14213d;--soft:#5b6478;--line:#e6e8ef;--card:#f1f4fa;--blue:#1E3A8A;--coral:#ff6b4a;--ok:#16a34a}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1724;--ink:#eef2f7;--soft:#9fb0c8;--line:#243149;--card:#182235}
@@ -195,7 +195,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.25 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
-renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Die 3D-Ansicht wurde vom Gerät angehalten. Bitte die Tierwelt neu öffnen.'); });
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Die 3D-Ansicht wurde vom Gerät angehalten. Bitte Haustier neu öffnen.'); });
 $('backBtn').onclick = () => send({a:'back'});
 // 0.18.4: Ohne Auswahl Vollbild-Garten; Tier antippen = Karte + Kamera folgt; Wiese antippen = schließen; ☰ = Familien-Übersicht
 function select(id) { S.sel = id; S.panel = id ? 'pet' : null; render(); }
@@ -941,7 +941,7 @@ function render() {
     outgoing.map(q => '<div class="lock">Hybrid-Anfrage an ' + esc(owners(pet(q.to))) + ' (' + esc(pet(q.to).n) + ') wartet auf Antwort. <button class="act" data-act="decline" data-id="' + esc(q.id) + '" style="margin-top:8px;width:100%">Zurückziehen</button></div>').join('');
   const closer = t => '<div class="closeRow"><h3 style="margin:0;font-size:16px;font-weight:900">' + esc(t) + '</h3><button class="closeBtn" data-act="close" aria-label="Schließen">✕</button></div>';
   if (S.panel === 'family' && S.pets.length) {
-    $('panel').innerHTML = closer('Familie & Tierwelt') + reqHtml + questHtml() +
+    $('panel').innerHTML = closer('Familie & Haustiere') + reqHtml + questHtml() +
       (own ? '<button class="act main" data-act="mine">Zu ' + esc(own.n) + ' (dein Tier)</button>' : S.canWrite ? '<div class="req">Du hast noch kein Tier.<button class="act main" data-act="pick">Tier aussuchen</button></div>' : '') +
       '<section><h3>Tiere im Garten</h3><div class="row">' + S.pets.filter(o => !o.preview).map(o => '<button class="act" data-act="go" data-id="' + esc(o.id) + '">' + esc(o.n) + '</button>').join('') + '</div></section>' +
       '<section><h3>Für die ganze Familie</h3><div class="row"><button class="act" data-act="game"' + (game ? ' disabled' : '') + '>Familien-Challenge</button><button class="act" data-act="hybrid">Hybrid-Baby</button></div>' +
@@ -950,8 +950,8 @@ function render() {
     return;
   }
   if (!S.pets.length) {
-    $('panel').innerHTML = closer('Tierwelt') + reqHtml + questHtml() + '<div><h2>Euer Tiergarten ist noch leer</h2><div class="sub" style="margin-top:6px">Jede Person sucht sich ein Tier aus. Es zieht als Baby ein und wächst in 10 echten Jahren heran.</div></div>' +
-      (S.canWrite ? '<button class="act main" data-act="pick">Tier aussuchen</button>' : '<div class="lock">Du darfst die Tierwelt nur ansehen.</div>');
+    $('panel').innerHTML = closer('Haustiere') + reqHtml + questHtml() + '<div><h2>Euer Tiergarten ist noch leer</h2><div class="sub" style="margin-top:6px">Jede Person sucht sich ein Tier aus. Es zieht als Baby ein und wächst in 10 echten Jahren heran.</div></div>' +
+      (S.canWrite ? '<button class="act main" data-act="pick">Tier aussuchen</button>' : '<div class="lock">Du darfst die Haustiere nur ansehen.</div>');
     return;
   }
   const p = pet(S.sel);
@@ -1098,7 +1098,7 @@ function snap(id, cap, auto) {
   x.drawImage(src, (src.width - W * k) / 2, (src.height - H * k) / 2, W * k, H * k, 0, 0, W, H);
   x.fillStyle = 'rgba(20,33,61,.72)'; x.fillRect(0, H - 46, W, 46);
   x.fillStyle = '#fff'; x.font = '800 19px system-ui,Roboto,sans-serif'; x.fillText(cap, 14, H - 23);
-  x.font = '600 13px system-ui,Roboto,sans-serif'; x.fillText(de(new Date()) + ' · 3D-Tierwelt', 14, H - 7);
+  x.font = '600 13px system-ui,Roboto,sans-serif'; x.fillText(de(new Date()) + ' · Haustier', 14, H - 7);
   camera.position.copy(cp); controls.target.copy(ct); camera.lookAt(ct);
   const img = cv.toDataURL('image/jpeg', .72);
   if (!auto) { const f = $('flash'); f.style.opacity = .9; setTimeout(() => f.style.opacity = 0, 120); }

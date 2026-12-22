@@ -115,8 +115,8 @@ class ExtrasService(
             val cur = PetWorld.current(p, now)
             if (cur.hunger >= 25 && cur.energy >= 15) return@forEach
             if (!setFlag("pethunger:$id:$today")) return@forEach
-            val (title, text) = if (cur.hunger < 25) "🥺 ${p.name} hat Hunger" to "Schau in der Tierwelt vorbei und füttere ${p.name}."
-                else "😴 ${p.name} ist sehr müde" to "Leg ${p.name} in der Tierwelt schlafen."
+            val (title, text) = if (cur.hunger < 25) "🥺 ${p.name} hat Hunger" to "Schau unter Spiele → Haustier vorbei und füttere ${p.name}."
+                else "😴 ${p.name} ist sehr müde" to "Leg ${p.name} unter Spiele → Haustier schlafen."
             notifications.emit(familyId, readers.filter { it.memberId in p.owners }, NotificationKind.GAME_TURN, title, text,
                 "familyplaner://open/petworld", null, groupKey = "petworld")
         }
@@ -124,7 +124,7 @@ class ExtrasService(
             val week = PetQuests.weekKey(now, local.zone)
             if (setFlag("petquest:$familyId:$week")) {
                 val kind = PetQuests.kindFor(week)
-                notifications.emit(familyId, readers, NotificationKind.GAME_TURN, "${kind.emoji} Neue Wochen-Quest in der Tierwelt",
+                notifications.emit(familyId, readers, NotificationKind.GAME_TURN, "${kind.emoji} Neue Haustier-Wochen-Quest",
                     "${kind.title}. Geschafft gibt es ${PetQuests.REWARD_TREATS} Leckerlis für alle.", "familyplaner://open/petworld", null, groupKey = "petworld")
             }
         }

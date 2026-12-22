@@ -73,18 +73,21 @@ fun DesignScreen(nav: NavHostController) {
             }
 
             SectionTitle("Erscheinungsbild")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ThemeMode.entries.forEachIndexed { i, m ->
-                    SegmentedButton(
-                        selected = s.mode == m,
-                        onClick = { DesignStore.update { it.copy(mode = m) } },
-                        shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
-                        icon = {
-                            SegmentedButtonDefaults.Icon(s.mode == m) {
-                                Icon(when (m) { ThemeMode.LIGHT -> Icons.Default.LightMode; ThemeMode.DARK -> Icons.Default.DarkMode; ThemeMode.SYSTEM -> Icons.Default.PhoneAndroid; ThemeMode.SKY -> Icons.Default.Cloud }, null, Modifier.size(18.dp))
-                            }
-                        },
-                    ) { Text(m.label) }
+            // 0.19.3: zwei Zeilen à zwei Knöpfe – vier nebeneinander brachen „Wetter-Blau“ um
+            ThemeMode.entries.chunked(2).forEachIndexed { row, pair ->
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = if (row > 0) 8.dp else 0.dp)) {
+                    pair.forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = s.mode == m,
+                            onClick = { DesignStore.update { it.copy(mode = m) } },
+                            shape = SegmentedButtonDefaults.itemShape(i, pair.size),
+                            icon = {
+                                SegmentedButtonDefaults.Icon(s.mode == m) {
+                                    Icon(when (m) { ThemeMode.LIGHT -> Icons.Default.LightMode; ThemeMode.DARK -> Icons.Default.DarkMode; ThemeMode.SYSTEM -> Icons.Default.PhoneAndroid; ThemeMode.SKY -> Icons.Default.Cloud }, null, Modifier.size(18.dp))
+                                }
+                            },
+                        ) { Text(m.label, maxLines = 1, softWrap = false) }
+                    }
                 }
             }
 
@@ -220,6 +223,31 @@ fun DesignScreen(nav: NavHostController) {
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
 
+            // 0.19.3: Kachelfarben mit Live-Vorschau
+            SectionTitle("Kachelfarben")
+            ListItem(
+                headlineContent = { Text("Moderne Kacheln") },
+                supportingContent = { Text("Farbverlauf und bunte Symbole wie bei den Familienspielen. Aus = klassische Kacheln.") },
+                trailingContent = { Switch(s.modernTiles, { v -> DesignStore.update { it.copy(modernTiles = v) } }) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+            Text("Vorschau", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 6.dp))
+            val cat = de.reuschlerit.familyplaner.ui.home.ModuleCatalog.all
+            val prevBig = cat.first { it.key == "calendar" }
+            val prevSmall = listOf("shopping").map { k -> cat.first { it.key == k } }
+            // Kompakt, damit Vorschau und Regler gleichzeitig zu sehen sind
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                de.reuschlerit.familyplaner.ui.home.ModuleTile(prevBig, "Heute 2 Termine", 0, Modifier.weight(1.6f)) {}
+                de.reuschlerit.familyplaner.ui.home.ModuleIconTile(prevSmall[0], 0, Modifier.weight(1f)) {}
+            }
+            if (s.modernTiles) {
+                TileSlider("Intensität", "Wie kräftig die Farben sind", s.tileIntensity, 0.25f..1f) { v -> DesignStore.update { it.copy(tileIntensity = v) } }
+                TileSlider("Farbverlauf", "Unterschied zwischen hell und dunkel", s.tileGradient, 0f..2f) { v -> DesignStore.update { it.copy(tileGradient = v) } }
+                TileSlider("Deckkraft", "Weniger = Hintergrund scheint durch", s.tileOpacity, 0.3f..1f) { v -> DesignStore.update { it.copy(tileOpacity = v) } }
+                TextButton(onClick = { DesignStore.update { it.copy(tileIntensity = 1f, tileGradient = 1f, tileOpacity = 1f) } }) { Text("Kachelfarben zurücksetzen") }
+            } else Text("Die Regler für Intensität, Farbverlauf und Deckkraft gibt es bei den modernen Kacheln. Bei klassischen Kacheln: „Kacheln anordnen“ → „Farbige Kacheln“.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+
             SectionTitle("Schriftgröße")
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 fontSizes.forEachIndexed { i, (f, label) ->
@@ -270,5 +298,21 @@ private fun ColorPalette(label: String, selected: Long, onPick: (Long) -> Unit) 
                 contentAlignment = Alignment.Center,
             ) { if (sel) Icon(Icons.Default.Check, "Ausgewählt", tint = if (Color(c).luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(18.dp)) }
         }
+    }
+}
+
+
+/** Regler für die Kachelfarben; Prozentwert rechts, Änderung wirkt sofort auf die Vorschau. */
+@Composable
+private fun TileSlider(title: String, hint: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+    Column(Modifier.padding(top = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("${(value * 100).toInt()} %", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+        Slider(value = value, onValueChange = onChange, valueRange = range)
     }
 }

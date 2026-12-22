@@ -163,7 +163,7 @@ class PetWorldViewModel @Inject constructor(
         fun s(k: String) = o[k]?.jsonPrimitive?.contentOrNull
         val me = myId ?: return
         if (s("a") == "album") { albumOpen.value = o["open"]?.jsonPrimitive?.booleanOrNull == true; return }
-        if (!canWrite) { Feedback.show("Du darfst die Tierwelt nur ansehen."); return }
+        if (!canWrite) { Feedback.show("Du darfst die Haustiere nur ansehen."); return }
         viewModelScope.launch {
             when (s("a")) {
                 "claim" -> {

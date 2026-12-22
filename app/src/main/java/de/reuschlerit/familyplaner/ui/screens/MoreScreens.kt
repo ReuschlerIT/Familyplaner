@@ -62,7 +62,7 @@ private fun menuColor(title: String): Long = when (title) {
 private fun MenuRow(icon: ImageVector, title: String, subtitle: String? = null, badge: Int = 0, onClick: () -> Unit) {
     // Gleicher Abstand wie bei den Bereichs-Zeilen darüber, damit jede Zeile als eigene Kachel erkennbar ist.
     Box(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
-        de.reuschlerit.familyplaner.ui.home.IconRow(icon, androidx.compose.ui.graphics.Color(menuColor(title)), title, subtitle, badge, onClick)
+        de.reuschlerit.familyplaner.ui.home.IconRow(icon, androidx.compose.ui.graphics.Color(menuColor(title)), title, subtitle, badge, emoji = de.reuschlerit.familyplaner.ui.home.MENU_EMOJI[title], onClick = onClick)
     }
 }
 
@@ -183,7 +183,7 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
                     if (asList) entries.forEach { e -> MenuRow(e.icon, e.title, e.subtitle, e.badge, e.onClick) }
                     else Box(Modifier.padding(horizontal = 16.dp)) {
                         de.reuschlerit.familyplaner.ui.home.IconTileGrid(entries, design.iconColumns) { e, mod ->
-                            de.reuschlerit.familyplaner.ui.home.IconTile(e.icon, androidx.compose.ui.graphics.Color(menuColor(e.title)), e.title, e.badge, mod, onClick = e.onClick)
+                            de.reuschlerit.familyplaner.ui.home.IconTile(e.icon, androidx.compose.ui.graphics.Color(menuColor(e.title)), e.title, e.badge, mod, emoji = de.reuschlerit.familyplaner.ui.home.MENU_EMOJI[e.title], onClick = e.onClick)
                         }
                     }
                 }

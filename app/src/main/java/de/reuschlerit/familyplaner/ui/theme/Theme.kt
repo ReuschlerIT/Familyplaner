@@ -109,6 +109,12 @@ data class DesignSettings(
     val animateWeather: Boolean = true,
     /** Kacheln farbig (Pastell) statt weiß. */
     val colorTiles: Boolean = true,
+    /** 0.19.3: moderne Kacheln (Farbverlauf, buntes Symbol wie bei den Familienspielen); aus = klassische Kacheln. */
+    val modernTiles: Boolean = true,
+    /** 0.19.3: Kachelfarben der modernen Kacheln – Intensität (0,25–1), Stärke des Farbverlaufs (0–2), Deckkraft (0,3–1). */
+    val tileIntensity: Float = 1f,
+    val tileGradient: Float = 1f,
+    val tileOpacity: Float = 1f,
     /** Eigene Grundfarbe je Kachel (ARGB); fehlt = Farbe des Symbols, 0 = ohne Farbe (weiß). */
     val tileColors: Map<String, Long> = emptyMap(),
     /** Hintergrund der App (gilt für alle Seiten mit normaler Kopfzeile). */
@@ -178,6 +184,10 @@ object DesignStore {
             showWeather = p.getBoolean("showWeather", true),
             animateWeather = p.getBoolean("animateWeather", true),
             colorTiles = p.getBoolean("colorTiles", true),
+            modernTiles = p.getBoolean("modernTiles", true),
+            tileIntensity = p.getFloat("tileIntensity", 1f).coerceIn(0.25f, 1f),
+            tileGradient = p.getFloat("tileGradient", 1f).coerceIn(0f, 2f),
+            tileOpacity = p.getFloat("tileOpacity", 1f).coerceIn(0.3f, 1f),
             tileColors = p.getString("tileColors", "")!!.split(';').mapNotNull { e ->
                 val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
                 v.toLongOrNull(16)?.let { k to it }
@@ -206,7 +216,7 @@ object DesignStore {
             ?.putString("tileStyle", s.tileStyle.name)?.putString("tileStyles", s.tileStyles.entries.joinToString(";") { "${it.key}=${it.value.name}" })
             ?.putInt("iconColumns", s.iconColumns)
             ?.putBoolean("showWeather", s.showWeather)?.putBoolean("animateWeather", s.animateWeather)
-            ?.putBoolean("colorTiles", s.colorTiles)?.putString("tileColors", s.tileColors.entries.joinToString(";") { "${it.key}=${it.value.toString(16)}" })
+            ?.putBoolean("colorTiles", s.colorTiles)?.putBoolean("modernTiles", s.modernTiles)?.putFloat("tileIntensity", s.tileIntensity)?.putFloat("tileGradient", s.tileGradient)?.putFloat("tileOpacity", s.tileOpacity)?.putString("tileColors", s.tileColors.entries.joinToString(";") { "${it.key}=${it.value.toString(16)}" })
             ?.putString("background", s.background.name)?.putLong("bgColor", s.bgColor)?.putLong("bgColor2", s.bgColor2)
             ?.putString("bgImage", s.bgImage)?.putFloat("bgDim", s.bgDim)
             ?.putString("weatherStyle", s.weatherStyle.name)?.putString("weatherRange", s.weatherRange.name)?.putString("weatherPlace", s.weatherPlace.name)
@@ -217,7 +227,7 @@ object DesignStore {
     fun reset() = update { DesignSettings(calendarView = it.calendarView, tileOrder = it.tileOrder, hiddenTiles = it.hiddenTiles,
         wideTiles = it.wideTiles, groupTiles = it.groupTiles, detailTiles = it.detailTiles,
         tileStyle = it.tileStyle, tileStyles = it.tileStyles, iconColumns = it.iconColumns, showWeather = it.showWeather,
-        colorTiles = it.colorTiles, tileColors = it.tileColors, animateWeather = it.animateWeather, weatherStyle = it.weatherStyle,
+        colorTiles = it.colorTiles, modernTiles = it.modernTiles, tileColors = it.tileColors, animateWeather = it.animateWeather, weatherStyle = it.weatherStyle,
         weatherRange = it.weatherRange, weatherPlace = it.weatherPlace, bgImage = it.bgImage) }
 }
 
