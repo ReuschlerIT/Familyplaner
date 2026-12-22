@@ -15,11 +15,11 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.19.3**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.19.4**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
-- **Startseite frei gestalten:** Alle Bereiche und Einstellungen erscheinen als gleich große Symbol-Kacheln mit einzeiligem Namen, 4 nebeneinander, ohne Themen-Überschriften (abschaltbar). Je Kachel wählbar: nur Symbol, Liste, Kachel, breit oder mit Inhalt (z. B. heutige Termine, offene Aufgaben). Dazu 3 bis 6 Symbole je Zeile, Reihenfolge per Ziehen, eigene Farbe, Ausblenden. **Moderne Kacheln** mit Farbverlauf und bunten Symbolen; Intensität, Farbverlauf und Deckkraft mit Live-Vorschau einstellbar, klassische Kacheln weiter wählbar.
+- **Startseite frei gestalten:** Alle Bereiche und Einstellungen erscheinen als gleich große Symbol-Kacheln mit einzeiligem Namen, 4 nebeneinander, ohne Themen-Überschriften (abschaltbar). Je Kachel wählbar: nur Symbol, Liste, Kachel, breit oder mit Inhalt (z. B. heutige Termine, offene Aufgaben). Dazu 3 bis 6 Symbole je Zeile, Reihenfolge per Ziehen, eigene Farbe, Ausblenden. **Moderne Kacheln** mit Farbverlauf und bunten Symbolen; Intensität, Farbverlauf und Deckkraft mit Live-Vorschau einstellbar, klassische Kacheln weiter wählbar. Unter „Mehr“ ganz oben eigene **Favoriten** (abschaltbar) und „Zuletzt geöffnet“.
 - **Suche** über alles: Bereiche, Einstellungen, Personen und Inhalte wie Termine, Rezepte, Einkauf, Chat-Nachrichten oder Geburtstage, direkt auf dem Handy. Unter „Mehr“ bringt „Zuletzt geöffnet“ oft Gebrauchtes nach oben.
 - **Design:** hell, dunkel, wie das Handy oder **Wetter-Blau**, Akzentfarbe, Schriftgröße, eigener Hintergrund (Farbe, Verlauf, Foto oder das aktuelle Wetter als Himmel). Wetter auf der Startseite als Kachel oder neben der Begrüßung.
 - **Startseite „Heute“ für Kinder:** Eltern wählen und ordnen Kacheln und Karten für jedes Kind.

@@ -103,7 +103,21 @@ object ModuleCatalog {
     val sections = listOf(PLAN, HOME, FAMILY, FUN, TRAVEL, HEALTH, MONEY)
 
     /** Bereich zu einer Route (für „Zuletzt geöffnet“). */
-    fun byRoute(route: String?): AppModule? = route?.let { r -> all.firstOrNull { it.route == r } }
+    fun byRoute(route: String?): AppModule? {
+        val r = route ?: return null
+        all.firstOrNull { it.route == r }?.let { return it }
+        // 0.19.4: Unterseiten mit Kennung (z. B. „game/{id}“, „chat/{id}“, aus Benachrichtigungen) dem Bereich zuordnen
+        val base = r.substringBefore('?').substringBefore('/')
+        val key = ROUTE_ALIASES[base] ?: base
+        return all.firstOrNull { it.route == key }
+    }
+
+    private val ROUTE_ALIASES = mapOf(
+        "game" to "games", "arcade" to "games", "petworld" to "games",
+        "recipe" to "meals", "recipe-edit" to "meals", "cook" to "meals",
+        "ride" to "rides", "trip" to "trips", "guard-live" to "guard", "timetable-edit" to "timetable",
+        "stickers" to "level", "history" to "level",
+    )
 
     fun visible(canSee: (Module) -> Boolean, isParent: Boolean, includeTabs: Boolean = true) =
         all.filter { canSee(it.module) && (!it.parentOnly || isParent) && (includeTabs || !it.tab) }

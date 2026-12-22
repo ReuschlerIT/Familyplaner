@@ -88,6 +88,12 @@ fun TilesEditScreen(vm: FamilyViewModel, nav: NavHostController) {
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
             )
             ListItem(
+                headlineContent = { Text("Favoriten unter „Mehr“") },
+                supportingContent = { Text("Eigene Lieblings-Bereiche unter „Mehr“ direkt unter der Suche") },
+                trailingContent = { Switch(s.favoritesEnabled, { v -> DesignStore.update { it.copy(favoritesEnabled = v) } }) },
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+            )
+            ListItem(
                 headlineContent = { Text("Moderne Kacheln") },
                 supportingContent = { Text(if (s.modernTiles) "Farbverlauf und bunte Symbole wie bei den Familienspielen" else "Klassische Kacheln") },
                 trailingContent = { Switch(s.modernTiles, { v -> DesignStore.update { it.copy(modernTiles = v) } }) },

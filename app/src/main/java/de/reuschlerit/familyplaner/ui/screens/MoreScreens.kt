@@ -103,19 +103,39 @@ fun MoreScreen(vm: FamilyViewModel, nav: NavHostController) {
             }
             HorizontalDivider()
         }
+        // Suchleiste immer direkt unter dem Namen, darunter die Favoriten
         item { AppSearchBar { nav.navigate("search") } }
+        // 0.19.4: Favoriten ganz oben (unter Design an- und abschaltbar)
+        item {
+            val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
+            if (design.favoritesEnabled) {
+                val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
+                val allowed = catalog.all.filter { vm.canSee(it.module) && (!it.parentOnly || vm.isParent) }
+                val favs = design.favorites.mapNotNull { k -> allowed.firstOrNull { it.key == k } }
+                var editFavs by remember { mutableStateOf(false) }
+                MenuSection("Favoriten")
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    de.reuschlerit.familyplaner.ui.home.IconTileGrid(favs.map { it as Any } + Unit, design.iconColumns) { e, mod ->
+                        if (e is de.reuschlerit.familyplaner.ui.home.AppModule) de.reuschlerit.familyplaner.ui.home.ModuleIconTile(e, modifier = mod) { nav.navigate(e.route) }
+                        else de.reuschlerit.familyplaner.ui.home.IconTile(Icons.Default.Edit, androidx.compose.ui.graphics.Color(0xFF64748B),
+                            if (favs.isEmpty()) "Hinzufügen" else "Bearbeiten", 0, mod, emoji = if (favs.isEmpty()) "➕" else "✏️") { editFavs = true }
+                    }
+                }
+                if (editFavs) FavoritesDialog(allowed, design.favorites) { editFavs = false }
+            }
+        }
         item { de.reuschlerit.familyplaner.update.AppUpdateCard(vm.updater, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-        // Zuletzt geöffnet: die Bereiche, die man gerade oft braucht, ganz oben
+        // Zuletzt geöffnet: die Bereiche, die man gerade oft braucht (0.19.4: auch Kalender, Chat … und bis zu zwei Zeilen)
         item {
             val recent by UsageStore.recentAreas.collectAsStateWithLifecycle()
             val catalog = de.reuschlerit.familyplaner.ui.home.ModuleCatalog
+            val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
             val mods = recent.mapNotNull { k -> catalog.all.firstOrNull { it.key == k } }
-                .filter { (vm.canSee(it.module) && (!it.parentOnly || vm.isParent)) && !it.tab }.take(6)
+                .filter { vm.canSee(it.module) && (!it.parentOnly || vm.isParent) }.take(design.iconColumns * 2)
             if (mods.isNotEmpty()) {
                 MenuSection("Zuletzt geöffnet")
-                val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
                 Box(Modifier.padding(horizontal = 16.dp)) {
-                    de.reuschlerit.familyplaner.ui.home.IconTileGrid(mods.take(design.iconColumns), design.iconColumns) { m, mod ->
+                    de.reuschlerit.familyplaner.ui.home.IconTileGrid(mods, design.iconColumns) { m, mod ->
                         de.reuschlerit.familyplaner.ui.home.ModuleIconTile(m, modifier = mod) { nav.navigate(m.route) }
                     }
                 }
@@ -767,6 +787,42 @@ private fun AlarmPinSetupDialog(onSave: (String) -> Unit, onDismiss: () -> Unit)
             }
         },
         confirmButton = { TextButton(enabled = ok, onClick = { onSave(a) }) { Text("Speichern") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+
+/** 0.19.4: Favoriten auswählen – Häkchen setzen; die Reihenfolge entspricht der Reihenfolge des Anhakens. */
+@Composable
+private fun FavoritesDialog(allowed: List<de.reuschlerit.familyplaner.ui.home.AppModule>, current: List<String>, onDismiss: () -> Unit) {
+    var chosen by remember { mutableStateOf(current.filter { k -> allowed.any { it.key == k } }) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Favoriten") },
+        text = {
+            Column {
+                Text("Diese Bereiche stehen unter „Mehr“ direkt unter der Suche.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(allowed.size) { i ->
+                        val m = allowed[i]
+                        val on = m.key in chosen
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                .clickable { chosen = if (on) chosen - m.key else chosen + m.key }.padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(de.reuschlerit.familyplaner.ui.home.MODULE_EMOJI[m.key] ?: "⭐", fontSize = 22.sp, modifier = Modifier.width(36.dp))
+                            Text(m.title, modifier = Modifier.weight(1f))
+                            if (on) Text("${chosen.indexOf(m.key) + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(end = 4.dp))
+                            Checkbox(on, { chosen = if (on) chosen - m.key else chosen + m.key })
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { de.reuschlerit.familyplaner.ui.theme.DesignStore.update { it.copy(favorites = chosen) }; onDismiss() }) { Text("Speichern") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }

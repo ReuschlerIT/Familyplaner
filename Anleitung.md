@@ -399,7 +399,16 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.3
+### 4.3 Neu in Version 0.8.0 bis 0.19.4
+
+**Favoriten unter „Mehr“, „Zuletzt geöffnet“ verbessert (0.19.4)**
+
+- **Favoriten:** Unter „Mehr“ stehen direkt unter der Suchleiste deine Lieblings-Bereiche.
+  - Mit **„Hinzufügen“** bzw. **„Bearbeiten“** wählst du sie per Häkchen aus. Die Reihenfolge entspricht der Reihenfolge des Anhakens (die Zahl zeigt die Position).
+  - Ein- und ausschalten: *Mehr → Design → „Favoriten unter ‚Mehr‘“* oder unter *Kacheln anpassen*. Die Auswahl gilt nur für dieses Handy.
+- **Zuletzt geöffnet:**
+  - Zeigt jetzt bis zu zwei Zeilen, auch Kalender, Aufgaben, Karte und Chat.
+  - Unterseiten zählen jetzt ebenfalls, zum Beispiel ein einzelnes Spiel, ein Rezept oder eine Fahrt, auch wenn sie über eine Benachrichtigung geöffnet wurden. Vorher blieb die Liste in solchen Fällen stehen.
 
 **Moderne Kacheln, Kachelfarben einstellbar, „Haustier“ (0.19.3)**
 
@@ -1383,6 +1392,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.4)
+
+- Favoriten lassen sich noch nicht per Ziehen umsortieren. Für eine neue Reihenfolge die Häkchen in der gewünschten Reihenfolge neu setzen.
 
 ### Bekannte Einschränkungen (Version 0.19.3)
 

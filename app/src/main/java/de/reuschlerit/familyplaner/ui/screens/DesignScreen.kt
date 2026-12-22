@@ -223,6 +223,14 @@ fun DesignScreen(nav: NavHostController) {
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
 
+            // 0.19.4: Favoriten unter „Mehr“
+            ListItem(
+                headlineContent = { Text("Favoriten unter „Mehr“") },
+                supportingContent = { Text("Eigene Lieblings-Bereiche unter „Mehr“ direkt unter der Suche. Auswahl dort über „Hinzufügen“ bzw. „Bearbeiten“.") },
+                trailingContent = { Switch(s.favoritesEnabled, { v -> DesignStore.update { it.copy(favoritesEnabled = v) } }) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+
             // 0.19.3: Kachelfarben mit Live-Vorschau
             SectionTitle("Kachelfarben")
             ListItem(

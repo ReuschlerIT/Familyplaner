@@ -34,7 +34,7 @@ object UsageStore {
     /** Bereich (Schlüssel aus dem ModuleCatalog) wurde geöffnet. */
     fun opened(key: String) {
         if (_recentAreas.value.firstOrNull() == key) return
-        _recentAreas.value = (listOf(key) + _recentAreas.value.filter { it != key }).take(8)
+        _recentAreas.value = (listOf(key) + _recentAreas.value.filter { it != key }).take(16)
         save()
     }
 

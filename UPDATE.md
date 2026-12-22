@@ -1,3 +1,45 @@
+# Update: Version 0.19.4
+
+Datum: 22. Dezember 2026 · Favoriten unter „Mehr“, „Zuletzt geöffnet“ zuverlässiger
+
+## Deutsch
+
+### Neu
+- **Favoriten** unter „Mehr“ direkt unter der Suchleiste: eigene Lieblings-Bereiche über „Hinzufügen“ bzw. „Bearbeiten“ auswählen. Unter *Design* oder *Kacheln anpassen* ein- und ausschaltbar.
+
+### Behoben
+- **Zuletzt geöffnet:**
+  - Kalender, Aufgaben, Karte und Chat wurden gezählt, aber nicht angezeigt.
+  - Unterseiten (ein Spiel, ein Chat, ein Rezept, über Benachrichtigungen geöffnet) wurden gar nicht erfasst. Dadurch wirkte die Liste wie eingefroren.
+  - Jetzt zeigt sie bis zu zwei Zeilen.
+
+### Hinweis
+- Nur App-Update nötig.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator geprüft, im Kinder- und im Eltern-Modus:
+  - sechs Bereiche nacheinander geöffnet, über „Mehr“ und über die Startseite; die Liste war jedes Mal aktuell;
+  - Favoriten hinzugefügt;
+  - Aufgaben erscheint in „Zuletzt geöffnet“.
+- Den Fall „hängt nach mehr als 4 Bereichen“ konnte ich im Emulator nicht nachstellen. Die beiden Lücken oben sind die wahrscheinliche Ursache.
+
+## English
+
+Version 0.19.4 (22 December 2026):
+- New favourites section at the top of „Mehr“. You can switch it on or off.
+- „Recently opened“ now includes the bottom-bar areas and sub-pages such as a game or recipe, and shows up to two rows.
+- App update only.
+
+## Français
+
+Version 0.19.4 (22 décembre 2026) :
+- Nouvelle section de favoris en haut de « Mehr », activable ou désactivable.
+- « Récemment ouverts » inclut aussi les onglets du bas et les sous-pages (un jeu, une recette), sur deux lignes au maximum.
+- Mise à jour de l'application uniquement.
+
+---
+
 # Update: Version 0.19.3
 
 Datum: 22. Dezember 2026 · Moderne Kacheln mit einstellbaren Farben, „Haustier“ als Spiele-Kachel, XP-Zeichen
