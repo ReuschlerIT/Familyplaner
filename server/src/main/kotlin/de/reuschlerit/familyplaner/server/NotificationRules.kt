@@ -17,6 +17,8 @@ class NotificationRules(
     private val chatMembersOf: (familyId: String, chatId: String) -> List<String>?,
     private val chatOf: (familyId: String, chatId: String) -> ChatData?,
     private val messageOwner: (familyId: String, messageId: String) -> String?,
+    /** 0.18.1: Tiere der Familie (ID → Daten) für Hybrid-Anfragen. */
+    private val petsOf: (familyId: String) -> Map<String, PetData> = { emptyMap() },
 ) {
     private val de = Locale.GERMANY
 
@@ -31,6 +33,8 @@ class NotificationRules(
                 RecordTypes.SHOPPING_ITEM -> if (old == null) shopping(caller, decode<ShoppingItemData>(new)!!)
                 RecordTypes.GAME -> game(caller, id, decode<GameData>(old), decode<GameData>(new)!!)
                 RecordTypes.PET -> if (old == null) pet(caller, decode<PetData>(new)!!)
+                RecordTypes.PET_REQUEST -> if (old == null) petRequest(caller, decode<PetRequestData>(new)!!)
+                RecordTypes.PET_QUEST -> petQuest(caller, decode<PetQuestData>(old), decode<PetQuestData>(new)!!)
             }
         }
     }
@@ -163,6 +167,28 @@ class NotificationRules(
         val text = if (p.isHybrid) "Hybrid-Baby ${p.name} (${PetWorld.speciesName(p.hybridOf[0])} × ${PetWorld.speciesName(p.hybridOf[1])}) ist geboren!"
             else "${p.name} (${PetWorld.speciesName(p.species)}) von ${name(fam, caller.memberId)} zieht ein. Kommt vorbei und winkt!"
         notifications.emit(fam, readers, NotificationKind.GAME_TURN, "🐣 Neu in der Tierwelt", text, "familyplaner://open/petworld", caller.memberId, groupKey = "petworld")
+    }
+
+    /** 0.18.1: Hybrid-Anfrage an die Besitzenden des zweiten Tiers. */
+    private fun petRequest(caller: Caller, r: PetRequestData) {
+        val fam = caller.familyId
+        val pets = petsOf(fam)
+        val from = pets[r.fromPet] ?: return
+        val to = pets[r.toPet] ?: return
+        val readers = notifications.readersOf(fam, Module.GAMES).filter { it.memberId in to.owners && it.memberId != caller.memberId }
+        notifications.emit(fam, readers, NotificationKind.GAME_TURN, "💞 Hybrid-Anfrage für ${to.name}",
+            "${name(fam, caller.memberId)} möchte, dass ${from.name} und ${to.name} ein Hybrid-Baby bekommen. Öffne die Tierwelt zum Annehmen oder Ablehnen.",
+            "familyplaner://open/petworld", caller.memberId, groupKey = "petworld")
+    }
+
+    /** 0.18.1: Wochen-Quest geschafft → alle Bescheid geben (einmal, beim Überschreiten des Ziels). */
+    private fun petQuest(caller: Caller, old: PetQuestData?, q: PetQuestData) {
+        if (!q.done || old?.done == true) return
+        val fam = caller.familyId
+        val kind = runCatching { QuestKind.valueOf(q.kind) }.getOrNull() ?: return
+        notifications.emit(fam, notifications.readersOf(fam, Module.GAMES), NotificationKind.GAME_TURN, "🏆 Wochen-Quest geschafft!",
+            "${kind.emoji} ${kind.title} – erledigt! Alle bekommen ${PetQuests.REWARD_TREATS} Leckerlis für ihre Tiere.",
+            "familyplaner://open/petworld", null, groupKey = "petworld")
     }
 
     private fun shopping(caller: Caller, s: ShoppingItemData) {

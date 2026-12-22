@@ -62,6 +62,8 @@ object RecordTypes {
     const val PET = "pet"
     const val PET_RELATION = "pet_relation"
     const val PET_REQUEST = "pet_request"
+    const val PET_PHOTO = "pet_photo"
+    const val PET_QUEST = "pet_quest"
     // Level & Sticker: XP-Einträge schreibt nur der Server
     const val XP_ENTRY = "xp_entry"
     const val HOME_LAYOUT = "home_layout"
@@ -143,6 +145,8 @@ object RecordTypes {
         Spec(PET, Module.GAMES, PetData.serializer()),
         Spec(PET_RELATION, Module.GAMES, PetRelationData.serializer()),
         Spec(PET_REQUEST, Module.GAMES, PetRequestData.serializer()),
+        Spec(PET_PHOTO, Module.GAMES, PetPhotoData.serializer()),
+        Spec(PET_QUEST, Module.GAMES, PetQuestData.serializer()),
         Spec(XP_ENTRY, Module.LEVEL, XpEntryData.serializer()),
         Spec(HOME_LAYOUT, Module.HOME, HomeLayoutData.serializer()),
         Spec(SUBSCRIPTION, Module.SUBSCRIPTIONS, SubscriptionData.serializer()),

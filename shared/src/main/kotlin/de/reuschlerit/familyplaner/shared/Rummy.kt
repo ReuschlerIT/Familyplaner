@@ -10,6 +10,7 @@ import kotlin.random.Random
 // Wer dran ist, legt Reihen aus oder zieht einen Stein (dann ist der Zug vorbei).
 //   Reihe = Folge (≥ 3 aufeinanderfolgende Zahlen einer Farbe) oder Gruppe (3–4 gleiche Zahlen, alle Farben verschieden).
 //   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte in eigenen neuen Reihen ohne Joker (0.16.7);
+//   im selben Zug dürfen zusätzlich weitere eigene Reihen mit Joker gelegt werden – sie zählen nicht zu den 30 (0.18.2);
 //   im selben Zug darf man zusätzlich an Reihen auf dem Tisch anlegen, aber noch nicht umbauen (0.16.9).
 //   Danach darf man anlegen und die Reihen auf dem Tisch beliebig umbauen – am Ende des Zugs muss alles gültig sein
 //   und mindestens ein eigener Stein gelegt sein.
@@ -159,13 +160,17 @@ object Rummy {
                 oldSets.removeAt(i)
             }
             if (oldSets.isNotEmpty()) return "Beim ersten Auslegen darfst du Reihen auf dem Tisch noch nicht umbauen – nur eigene Steine anlegen."
-            // 0.16.7: Die ersten 30 Punkte nur ohne Joker
-            if (fresh.any { m -> m.any(::isJoker) }) return "Beim ersten Auslegen (30 Punkte) sind keine Joker erlaubt – lege den Joker erst in einem späteren Zug."
-            val points = fresh.sumOf { meldValue(it) ?: 0 }
-            if (points < OPEN) return "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Steinen (jetzt $points)."
+            // 0.16.7: Die ersten 30 Punkte nur aus Reihen ohne Joker. 0.18.2: Weitere Reihen mit Joker sind im selben Zug erlaubt.
+            val points = openingPoints(fresh)
+            if (points < OPEN) return if (fresh.any { m -> m.any(::isJoker) })
+                "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Reihen ohne Joker (jetzt $points). Reihen mit Joker zählen nicht dazu."
+                else "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Steinen (jetzt $points)."
         }
         return null
     }
+
+    /** Punkte fürs erste Auslegen: nur neue Reihen ohne Joker zählen (0.18.2). */
+    fun openingPoints(fresh: List<List<Int>>) = fresh.filter { m -> m.none(::isJoker) }.sumOf { meldValue(it) ?: 0 }
 
     fun label(t: Int) = if (isJoker(t)) "★" else "${COLORS[color(t)].take(2)}${number(t)}"
 
@@ -295,12 +300,13 @@ object Rummy {
         old.players.forEachIndexed { i, p -> if (p != caller && p != Board.CPU && ns.racks[i] != os.racks[i]) return "bad_move" }
         // Der Stapel wird nur von vorn abgetragen
         if (ns.pool != os.pool.takeLast(ns.pool.size)) return "bad_move"
-        // 0.16.7: Erstauslage des Ziehenden ohne Joker
+        // 0.16.7: Erstauslage des Ziehenden: 30 Punkte ohne Joker; 0.18.2: weitere eigene Reihen mit Joker dürfen dazu
         val me = old.players.indexOf(caller)
         if (me >= 0 && !os.opened.getOrElse(me) { false }) {
             val own = os.racks[me].toSet()
             val oldSets = os.table.map { it.toSet() }
-            if (ns.table.any { m -> m.toSet() !in oldSets && m.all { it in own } && m.any(::isJoker) }) return "bad_move"
+            val fresh = ns.table.filter { m -> m.toSet() !in oldSets && m.all { it in own } }
+            if (fresh.any { m -> m.any(::isJoker) } && openingPoints(fresh) < OPEN) return "bad_move"
         }
         return null
     }

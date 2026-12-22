@@ -3,13 +3,24 @@ package de.reuschlerit.familyplaner.games
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,7 +36,6 @@ import de.reuschlerit.familyplaner.data.SyncRepository
 import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.components.Feedback
 import de.reuschlerit.familyplaner.ui.components.Haptics
-import de.reuschlerit.familyplaner.ui.screens.SubScaffold
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
@@ -46,19 +56,47 @@ class PetWorldViewModel @Inject constructor(
     private val rels = sync.observe(RecordTypes.PET_RELATION, PetRelationData.serializer())
     private val reqs = sync.observe(RecordTypes.PET_REQUEST, PetRequestData.serializer())
     private val tasks = sync.observe(RecordTypes.TASK, TaskData.serializer())
+    private val photos = sync.observe(RecordTypes.PET_PHOTO, PetPhotoData.serializer())
+    private val quests = sync.observe(RecordTypes.PET_QUEST, PetQuestData.serializer())
 
-    private data class World(val pets: List<Item<PetData>>, val rels: List<Item<PetRelationData>>, val reqs: List<Item<PetRequestData>>, val tasksDone: Int)
+    private data class World(
+        val pets: List<Item<PetData>>, val rels: List<Item<PetRelationData>>, val reqs: List<Item<PetRequestData>>,
+        val tasksDone: Int, val photos: List<Item<PetPhotoData>>, val quests: List<Item<PetQuestData>>,
+    )
 
-    private val world: StateFlow<World> = combine(pets, rels, reqs, tasks, account.me) { p, r, q, t, me ->
-        World(p, r, q, t.count { it.data.doneAt != null && it.data.doneBy != null && it.data.doneBy == me?.member?.id })
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, World(emptyList(), emptyList(), emptyList(), 0))
+    private val world: StateFlow<World> = combine(
+        combine(pets, rels, reqs) { p, r, q -> Triple(p, r, q) },
+        combine(tasks, photos, quests) { t, ph, qu -> Triple(t, ph, qu) },
+        account.me,
+    ) { (p, r, q), (t, ph, qu), me ->
+        World(p, r, q, t.count { it.data.doneAt != null && it.data.doneBy != null && it.data.doneBy == me?.member?.id }, ph, qu)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, World(emptyList(), emptyList(), emptyList(), 0, emptyList(), emptyList()))
 
     private val myId: String? get() = account.me.value?.member?.id
     private val canWrite: Boolean get() = account.me.value?.permissions?.get(Module.GAMES) == PermissionLevel.WRITE
 
     private fun treatsLeft(w: World = world.value): Int {
         val spent = w.pets.filter { !it.data.isHybrid && myId in it.data.owners }.sumOf { it.data.treatsSpent }
-        return PetWorld.treatsLeft(w.tasksDone, spent)
+        return PetWorld.treatsLeft(w.tasksDone, spent, w.quests.count { it.data.done })
+    }
+
+    private fun week() = PetQuests.weekKey(System.currentTimeMillis())
+    private fun questNow(w: World = world.value): PetQuestData = w.quests.firstOrNull { it.data.week == week() }?.data ?: PetQuests.newQuest(week())
+
+    /** Eigenen Beitrag zur Wochen-Quest erhöhen, wenn die Aktion zur Quest dieser Woche passt. */
+    private suspend fun bumpQuest(kind: QuestKind?) {
+        val me = myId ?: return
+        val familyId = account.me.value?.family?.id ?: return
+        val q = questNow()
+        if (kind == null || q.kind != kind.name) return
+        val mine = (q.counts[me] ?: 0) + 1
+        sync.save(RecordTypes.PET_QUEST, PetQuestData.serializer(), q.copy(counts = q.counts + (me to mine)), PetQuests.questId(familyId, q.week))
+    }
+
+    /** Album offen? Nur dann gehen die Bilder an die Seite (sie sind groß). */
+    private val albumOpen = MutableStateFlow(false)
+    val album: Flow<String?> = combine(albumOpen, photos) { open, list ->
+        if (!open) null else buildJsonObject { list.forEach { put(it.id, it.data.img) } }.toString()
     }
 
     /** Stand für die Seite (aktuelle Pflegewerte, Herzen, Anfragen). */
@@ -76,6 +114,7 @@ class PetWorldViewModel @Inject constructor(
                     addJsonObject {
                         put("id", item.id); put("sp", p.species); put("n", p.name); put("born", p.bornAt)
                         putJsonArray("o") { p.owners.forEach { add(it) } }
+                        putJsonArray("parents") { p.parents.forEach { add(it) } }
                         if (p.isHybrid) putJsonArray("hy") { p.hybridOf.forEach { add(it) } } else put("hy", JsonNull)
                         putJsonObject("st") { put("h", p.hunger); put("c", p.clean); put("f", p.joy); put("e", p.energy) }
                     }
@@ -83,6 +122,18 @@ class PetWorldViewModel @Inject constructor(
             }
             putJsonObject("rel") { w.rels.forEach { put(it.data.a + "|" + it.data.b, it.data.hearts) } }
             putJsonArray("requests") { w.reqs.forEach { q -> addJsonObject { put("id", q.id); put("from", q.data.fromPet); put("to", q.data.toPet) } } }
+            putJsonArray("photos") {
+                w.photos.sortedByDescending { it.data.takenAt }.forEach { ph ->
+                    addJsonObject { put("id", ph.id); put("pet", ph.data.pet); put("at", ph.data.takenAt); put("by", ph.data.by); put("cap", ph.data.caption); put("auto", ph.data.auto) }
+                }
+            }
+            val q = questNow(w)
+            val kind = PetQuests.kindFor(q.week)
+            putJsonObject("quest") {
+                put("title", kind.title); put("emoji", kind.emoji); put("goal", q.goal); put("total", q.total)
+                put("mine", q.counts[me?.member?.id] ?: 0); put("done", q.done); put("reward", PetQuests.REWARD_TREATS)
+            }
+            put("questsDone", w.quests.count { it.data.done })
         }.toString()
     }
 
@@ -111,6 +162,7 @@ class PetWorldViewModel @Inject constructor(
         val o = runCatching { FamilyJson.parseToJsonElement(json).jsonObject }.getOrNull() ?: return
         fun s(k: String) = o[k]?.jsonPrimitive?.contentOrNull
         val me = myId ?: return
+        if (s("a") == "album") { albumOpen.value = o["open"]?.jsonPrimitive?.booleanOrNull == true; return }
         if (!canWrite) { Feedback.show("Du darfst die Tierwelt nur ansehen."); return }
         viewModelScope.launch {
             when (s("a")) {
@@ -128,23 +180,42 @@ class PetWorldViewModel @Inject constructor(
                 }
                 "care" -> {
                     val kind = runCatching { PetCare.valueOf(s("kind")!!) }.getOrNull() ?: return@launch
-                    if (!careMine(s("id") ?: return@launch, kind) && kind == PetCare.TREAT) Feedback.show("Keine Leckerlis übrig.")
+                    if (careMine(s("id") ?: return@launch, kind)) bumpQuest(PetQuests.kindOf(kind))
+                    else if (kind == PetCare.TREAT) Feedback.show("Keine Leckerlis übrig.")
+                }
+                "photo" -> {
+                    val petId = s("pet") ?: return@launch
+                    val img = s("img") ?: return@launch
+                    if (pet(petId) == null || img.length > PetQuests.MAX_PHOTO_CHARS) return@launch
+                    val auto = o["auto"]?.jsonPrimitive?.booleanOrNull == true
+                    sync.save(RecordTypes.PET_PHOTO, PetPhotoData.serializer(),
+                        PetPhotoData(petId, img, s("cap")?.take(80).orEmpty(), System.currentTimeMillis(), me, auto))
+                    if (!auto) { bumpQuest(QuestKind.PHOTO); Feedback.show("📸 Foto im Album gespeichert") }
+                }
+                "photoDelete" -> {
+                    val id = s("id") ?: return@launch
+                    val ph = world.value.photos.firstOrNull { it.id == id } ?: return@launch
+                    val parent = account.me.value?.member?.role == Role.PARENT
+                    if (ph.data.by == me || parent || pet(ph.data.pet)?.data?.owners?.contains(me) == true) sync.delete(id)
                 }
                 "play" -> {
                     val mine = s("mine") ?: return@launch; val other = s("other") ?: return@launch
                     if (pet(mine)?.data?.owners?.contains(me) != true || pet(other) == null) return@launch
                     careMine(mine, PetCare.PLAY)
                     addHearts(mine, other, 5)
+                    bumpQuest(QuestKind.PLAY)
                 }
                 "wave" -> {
                     val mine = s("mine") ?: return@launch; val other = s("other") ?: return@launch
                     if (pet(mine)?.data?.owners?.contains(me) != true || pet(other) == null) return@launch
                     addHearts(mine, other, 1)
+                    bumpQuest(QuestKind.WAVE)
                 }
                 "challenge" -> {
                     val mine = world.value.pets.firstOrNull { !it.data.isHybrid && me in it.data.owners } ?: return@launch
                     careMine(mine.id, PetCare.PLAY)
                     world.value.pets.filter { it.id != mine.id }.forEach { addHearts(mine.id, it.id, 3) }
+                    bumpQuest(QuestKind.CHALLENGE)
                 }
                 "hybridRequest" -> {
                     val from = pet(s("from")) ?: return@launch; val to = pet(s("to")) ?: return@launch
@@ -183,30 +254,68 @@ fun PetWorldScreen(nav: NavHostController, vm: PetWorldViewModel = hiltViewModel
     val context = LocalContext.current
     val state by remember(dark) { vm.state(dark) }.collectAsState(initial = null)
     var ready by remember { mutableStateOf(false) }
+    var crashed by remember { mutableStateOf(false) }
     var web by remember { mutableStateOf<WebView?>(null) }
     LaunchedEffect(Unit) { vm.refresh() }
     LaunchedEffect(ready, state, web) {
         val s = state ?: return@LaunchedEffect
         if (ready) web?.evaluateJavascript("window.fpState && window.fpState($s)", null)
     }
+    val album by vm.album.collectAsState(initial = null)
+    LaunchedEffect(ready, album, web) {
+        val a = album ?: return@LaunchedEffect
+        if (ready) web?.evaluateJavascript("window.fpPhotos && window.fpPhotos($a)", null)
+    }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
-    SubScaffold("3D-Tierwelt", nav) { pad ->
-        AndroidView(
-            modifier = Modifier.fillMaxSize().padding(pad),
+    // 0.18.3: Vollbild (hochkant und quer); Zurück über den Knopf im Garten oder die System-Geste
+    FullscreenWhileShown()
+    Box(Modifier.fillMaxSize().background(Color(0xFF9FD3F5))) {
+        if (crashed) {
+            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Die 3D-Ansicht wurde vom Gerät beendet.", style = MaterialTheme.typography.titleMedium, color = Color(0xFF14213D))
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = { nav.popBackStack() }) { Text("Zurück") }
+            }
+        } else AndroidView(
+            modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 WebView(ctx).apply {
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    setBackgroundColor(android.graphics.Color.parseColor("#9FD3F5"))
                     settings.javaScriptEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                            if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == ConsoleMessage.MessageLevel.WARNING)
+                                Log.w("PetWorld", "${m.message()} (${m.lineNumber()})")
+                            return true
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         // Nur die eingebaute Seite – keine anderen Adressen öffnen
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
                         override fun onPageFinished(view: WebView, url: String?) { ready = true }
+                        // Stürzt die Grafik ab, bleibt die App offen
+                        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                            Log.w("PetWorld", "WebView beendet (crash=${detail.didCrash()})")
+                            if (web === view) web = null
+                            ready = false; crashed = true
+                            (view.parent as? ViewGroup)?.removeView(view)
+                            view.destroy()
+                            return true
+                        }
                     }
                     val main = Handler(Looper.getMainLooper())
                     addJavascriptInterface(object {
                         @JavascriptInterface
-                        fun act(json: String) { main.post { Haptics.tap(context); vm.act(json) } }
+                        fun act(json: String) {
+                            main.post {
+                                if (json.contains("\"a\":\"back\"")) { nav.popBackStack(); return@post }
+                                if (!json.contains("\"a\":\"album\"")) Haptics.tap(context)
+                                vm.act(json)
+                            }
+                        }
                     }, "Android")
                     loadUrl("file:///android_asset/petworld/index.html")
                     web = this

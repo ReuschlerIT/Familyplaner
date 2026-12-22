@@ -929,7 +929,8 @@ class SyncService(
                         hunger = 90, clean = 95, joy = 85, energy = 90))
                 }
                 val tasksDone = familyRecords(caller.familyId, RecordTypes.TASK, TaskData.serializer()).count { it.second.doneBy == caller.memberId && it.second.doneAt != null }
-                PetWorld.checkUpdate(old, new, caller.memberId, tasksDone * PetWorld.TREATS_PER_TASK, 0, nowMs)?.let { code ->
+                val questsDone = familyRecords(caller.familyId, RecordTypes.PET_QUEST, PetQuestData.serializer()).count { it.second.done }
+                PetWorld.checkUpdate(old, new, caller.memberId, PetWorld.treatsEarned(tasksDone, questsDone), 0, nowMs)?.let { code ->
                     throw if (code == "not_owner") forbidden("Nur die Besitzenden dürfen ihr Tier pflegen.") else badRequest(code, "Ungültige Änderung am Tier.")
                 }
                 return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20)))
@@ -961,6 +962,37 @@ class SyncService(
                 if (from == null || to == null || r.fromPet == r.toPet) throw badRequest("bad_pets", "Tier nicht gefunden.")
                 if (caller.memberId !in from.owners) throw forbidden("Anfragen nur für das eigene Tier.")
                 return FamilyJson.encodeToJsonElement(r.copy(by = caller.memberId))
+            }
+
+            RecordTypes.PET_PHOTO -> {
+                // 0.18.1: Erinnerungsfotos – alle mit Schreibrecht; löschen dürfen Fotografierende, Besitzende und Eltern
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<PetPhotoData>(existing)
+                val pets = familyRecords(caller.familyId, RecordTypes.PET, PetData.serializer()).toMap()
+                if (data == null) {
+                    if (old != null && !caller.isParent && old.by != caller.memberId && caller.memberId !in pets[old.pet]?.owners.orEmpty()) throw forbidden()
+                    return null
+                }
+                val new = FamilyJson.decodeFromJsonElement<PetPhotoData>(data)
+                val count = if (old == null) familyRecords(caller.familyId, RecordTypes.PET_PHOTO, PetPhotoData.serializer()).size else 0
+                PetQuests.checkPhoto(old, new, caller.memberId, pets.keys, count)?.let { code ->
+                    throw when (code) {
+                        "bad_change" -> forbidden("Nur die Beschriftung des eigenen Fotos lässt sich ändern.")
+                        "too_many" -> badRequest(code, "Das Album ist voll. Bitte alte Fotos löschen.")
+                        else -> badRequest(code, "Ungültiges Foto.")
+                    }
+                }
+                return FamilyJson.encodeToJsonElement(new.copy(caption = new.caption.trim(), by = old?.by ?: caller.memberId, takenAt = old?.takenAt ?: System.currentTimeMillis()))
+            }
+
+            RecordTypes.PET_QUEST -> {
+                // 0.18.1: Wochen-Quest – jede Person zählt nur den eigenen Beitrag hoch
+                requireLevel(level, PermissionLevel.WRITE)
+                if (data == null) { if (!caller.isParent) throw forbidden(); return null }
+                val (merged, code) = PetQuests.merge(id, caller.familyId, decodeStored<PetQuestData>(existing),
+                    FamilyJson.decodeFromJsonElement<PetQuestData>(data), caller.memberId, System.currentTimeMillis())
+                if (code != null) throw badRequest(code, "Ungültiger Quest-Stand.")
+                return FamilyJson.encodeToJsonElement(merged!!)
             }
 
             RecordTypes.CARE_PLAN, RecordTypes.TRIP, RecordTypes.TRIP_EXPENSE, RecordTypes.TRIP_DOC, RecordTypes.COUNTDOWN -> {

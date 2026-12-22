@@ -98,6 +98,35 @@ class ExtrasService(
             runCatching { subscriptions(familyId, local) }.onFailure { log.warn("Abos", it) }
             runCatching { capsules(familyId, local) }.onFailure { log.warn("Zeitkapsel", it) }
             runCatching { pollsClosing(familyId, now) }.onFailure { log.warn("Familienrat", it) }
+            runCatching { petWorld(familyId, local, now) }.onFailure { log.warn("Tierwelt", it) }
+        }
+    }
+
+    // ---------- 3D-Tierwelt (0.18.1) ----------
+
+    /** Hunger-Erinnerung an die Besitzenden (höchstens einmal am Tag je Tier, 9–19 Uhr) und Start der Wochen-Quest (montags ab 9 Uhr). */
+    private fun petWorld(familyId: String, local: ZonedDateTime, now: Long) {
+        if (local.hour !in 9..19) return
+        val pets = sync.recordsOfType(familyId, RecordTypes.PET, PetData.serializer())
+        if (pets.isEmpty()) return
+        val readers = notifications.readersOf(familyId, Module.GAMES)
+        val today = local.toLocalDate()
+        pets.forEach { (id, p) ->
+            val cur = PetWorld.current(p, now)
+            if (cur.hunger >= 25 && cur.energy >= 15) return@forEach
+            if (!setFlag("pethunger:$id:$today")) return@forEach
+            val (title, text) = if (cur.hunger < 25) "🥺 ${p.name} hat Hunger" to "Schau in der Tierwelt vorbei und füttere ${p.name}."
+                else "😴 ${p.name} ist sehr müde" to "Leg ${p.name} in der Tierwelt schlafen."
+            notifications.emit(familyId, readers.filter { it.memberId in p.owners }, NotificationKind.GAME_TURN, title, text,
+                "familyplaner://open/petworld", null, groupKey = "petworld")
+        }
+        if (local.dayOfWeek == java.time.DayOfWeek.MONDAY) {
+            val week = PetQuests.weekKey(now, local.zone)
+            if (setFlag("petquest:$familyId:$week")) {
+                val kind = PetQuests.kindFor(week)
+                notifications.emit(familyId, readers, NotificationKind.GAME_TURN, "${kind.emoji} Neue Wochen-Quest in der Tierwelt",
+                    "${kind.title}. Geschafft gibt es ${PetQuests.REWARD_TREATS} Leckerlis für alle.", "familyplaner://open/petworld", null, groupKey = "petworld")
+            }
         }
     }
 

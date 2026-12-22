@@ -67,4 +67,36 @@ class PetWorldTest {
         assertEquals("not_owner", PetWorld.checkHybrid(baby, "m1", a, b, 85, true, now))
         assertNull(PetWorld.checkCreate(PetWorld.newPet("duck", "Quak", "m3", now), "m3", listOf(a, b, baby)))
     }
+
+    @Test
+    fun weeklyQuestCountsOnlyOwnShare() {
+        val week = PetQuests.weekKey(now)
+        val id = PetQuests.questId("fam", week)
+        val q = PetQuests.newQuest(week)
+        assertEquals(PetQuests.kindFor(week).goal, q.goal)
+        val (m1, e1) = PetQuests.merge(id, "fam", null, q.copy(counts = mapOf("m1" to 2)), "m1", now)
+        assertNull(e1); assertEquals(2, m1!!.total)
+        // m2 schickt einen veralteten Stand ohne m1 – m1 bleibt erhalten
+        val (m2, _) = PetQuests.merge(id, "fam", m1, q.copy(counts = mapOf("m2" to 1)), "m2", now)
+        assertEquals(mapOf("m1" to 2, "m2" to 1), m2!!.counts)
+        assertEquals("bad_count", PetQuests.merge(id, "fam", m2, q.copy(counts = mapOf("m2" to 9)), "m2", now).second)
+        assertEquals("bad_count", PetQuests.merge(id, "fam", m2, q.copy(counts = mapOf("m1" to 1)), "m1", now).second)
+        assertEquals("bad_id", PetQuests.merge(PetQuests.questId("other", week), "fam", null, q, "m1", now).second)
+        assertEquals("bad_week", PetQuests.merge(PetQuests.questId("fam", "2020-W01"), "fam", null, PetQuests.newQuest("2020-W01"), "m1", now).second)
+        assertEquals(2 * 2 + 3, PetWorld.treatsEarned(2, 1))
+        assertEquals(5, PetWorld.treatsLeft(2, 2, 1))
+    }
+
+    @Test
+    fun photosAreSmallAndOnlyCaptionEditable() {
+        val img = "data:image/jpeg;base64,AAAA"
+        val p = PetPhotoData("p1", img, "Erster Tag", now, "m1")
+        assertNull(PetQuests.checkPhoto(null, p, "m1", setOf("p1"), 0))
+        assertEquals("bad_pet", PetQuests.checkPhoto(null, p.copy(pet = "x"), "m1", setOf("p1"), 0))
+        assertEquals("bad_image", PetQuests.checkPhoto(null, p.copy(img = "data:image/png;base64,AA"), "m1", setOf("p1"), 0))
+        assertEquals("bad_image", PetQuests.checkPhoto(null, p.copy(img = img + "A".repeat(PetQuests.MAX_PHOTO_CHARS)), "m1", setOf("p1"), 0))
+        assertEquals("too_many", PetQuests.checkPhoto(null, p, "m1", setOf("p1"), PetQuests.MAX_PHOTOS))
+        assertNull(PetQuests.checkPhoto(p, p.copy(caption = "Neu"), "m1", setOf("p1"), 0))
+        assertEquals("bad_change", PetQuests.checkPhoto(p, p.copy(caption = "Neu"), "m2", setOf("p1"), 0))
+    }
 }

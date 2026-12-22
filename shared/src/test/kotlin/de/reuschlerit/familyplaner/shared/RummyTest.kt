@@ -55,6 +55,23 @@ class RummyTest {
         assertNotNull(cpu); assertTrue(cpu.first.flatten().none { Rummy.isJoker(it) })
     }
 
+    @Test
+    fun openingWithExtraJokerRow() {
+        // 0.18.2: 10 11 12 (33 Punkte ohne Joker) und im selben Zug zusätzlich 5 6 ★ 8
+        val g = game(listOf(r(10), r(11), r(12), b(5), b(6), J, b(8), o(1)), listOf(o(2), o(3)))
+        val s = g.rummy!!
+        val table = listOf(listOf(r(10), r(11), r(12)), listOf(b(5), b(6), J, b(8)))
+        assertNull(Rummy.checkTurn(s, 0, table, listOf(o(1))))
+        val ok = g.copy(moves = g.moves + 1, turn = 1, rummy = s.copy(table = table, racks = listOf(listOf(o(1)), s.racks[1]), opened = listOf(true, false)))
+        assertNull(Games.validate(g, ok, "a", false))
+        // Nur Joker-Reihen (ohne 30 Punkte ohne Joker) bleiben verboten
+        val only = listOf(listOf(b(5), b(6), J, b(8)))
+        assertNotNull(Rummy.checkTurn(s, 0, only, listOf(r(10), r(11), r(12), o(1))))
+        // 30 Punkte nur zusammen mit der Joker-Reihe reichen nicht
+        val g2 = game(listOf(r(4), r(5), r(6), b(10), b(11), J, o(1)), listOf(o(2), o(3)))
+        assertNotNull(Rummy.checkTurn(g2.rummy!!, 0, listOf(listOf(r(4), r(5), r(6)), listOf(b(10), b(11), J)), listOf(o(1))))
+    }
+
     private fun game(vararg racks: List<Int>, table: List<List<Int>> = emptyList(), opened: List<Boolean>? = null): GameData {
         val used = racks.flatMap { it } + table.flatten()
         val st = RummyState(pool = (0 until Rummy.TILES).filter { it !in used }, racks = racks.toList(), table = table,

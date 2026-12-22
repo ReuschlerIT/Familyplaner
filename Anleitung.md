@@ -398,7 +398,26 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.18.0
+### 4.3 Neu in Version 0.8.0 bis 0.18.3
+
+**3D-Tierwelt im Vollbild (0.18.3)**
+
+- Die Tierwelt öffnet sich im Vollbild. Hochkant ist oben der Garten und unten die Tier-Karte, quer stehen beide nebeneinander.
+- **‹** oben links führt zurück, **☰** oben rechts blendet die Karte aus und ein (dann zeigt der Garten den ganzen Bildschirm).
+- Beim Öffnen schaut die Kamera auf dein eigenes Tier.
+- Auf Handys läuft der Garten jetzt sparsamer: weniger Fellschichten, kleinere Auflösung, 30 Bilder pro Sekunde.
+
+**Zahlen-Rommé: Joker beim ersten Auslegen (0.18.2)**
+
+- Die 30 Punkte beim ersten Auslegen müssen weiterhin aus eigenen Reihen **ohne** Joker kommen. Im selben Zug darfst du jetzt aber **zusätzlich** weitere eigene Reihen mit Joker legen. Beispiel: 10 11 12 (33 Punkte) und dazu 5 6 ★ 8. Die Joker-Reihen zählen nicht zu den 30 Punkten.
+
+**3D-Tierwelt: Fotos, Album, Wochen-Quests und Erinnerungen (0.18.1)**
+
+- **Erinnerungsfotos:** In der Tier-Karte macht *📸 Foto von …* ein Bild aus dem Garten. Beim Einzug, bei der Geburt eines Hybrid-Babys und bei jeder neuen Lebensstufe entsteht automatisch ein Foto.
+- **Album:** *Album* zeigt alle Fotos, wahlweise nur von einem Tier. Löschen dürfen die Person, die das Foto gemacht hat, und die Besitzenden des Tiers.
+- **Hybrid-Album:** Alle Hybrid-Babys der Familie mit Foto, Eltern, Geburtstag und Besitzenden.
+- **Wochen-Quest:** Jede Woche gibt es eine gemeinsame Aufgabe, z. B. „Füttert eure Tiere zusammen 20-mal“ oder „Macht 5 Erinnerungsfotos“. Der Fortschritt steht oben in der Tier-Karte. Geschafft bekommen alle 3 Leckerlis. Montags kommt eine Benachrichtigung mit der neuen Quest.
+- **Benachrichtigungen:** Hat dein Tier großen Hunger oder ist es sehr müde, bekommst du höchstens einmal am Tag eine Erinnerung (9–19 Uhr). Hybrid-Anfragen und geschaffte Wochen-Quests werden ebenfalls gemeldet.
 
 **3D-Tierwelt (0.18.0)**
 
@@ -1283,11 +1302,27 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
+### Bekannte Einschränkungen (Version 0.18.3)
+
+- Beim Drehen des Geräts lädt der Garten kurz neu.
+- Beendet das Gerät die 3D-Ansicht (zu wenig Speicher), erscheint ein Hinweis mit „Zurück“; danach die Tierwelt neu öffnen.
+
+### Bekannte Einschränkungen (Version 0.18.2)
+
+- Die neue Joker-Regel braucht den Server ab 0.18.2 (`sudo familyplaner-update`); ältere Server lehnen solche Züge ab.
+- Der Computer legt beim ersten Auslegen weiterhin keine Joker.
+
+### Bekannte Einschränkungen (Version 0.18.1)
+
+- Fotos, Quests und die neuen Benachrichtigungen brauchen App und Server ab 0.18.1 (`sudo familyplaner-update`).
+- Fotos sind kleine Bilder (480 × 360) aus dem 3D-Garten, keine Kamerafotos. Je Familie passen 500 Fotos ins Album.
+- Automatische Fotos entstehen, wenn jemand aus dem Kreis der Besitzenden die Tierwelt öffnet.
+
 ### Bekannte Einschränkungen (Version 0.18.0)
 
 - Die 3D-Tierwelt braucht App 0.18.0 und den Server ab 0.18.0 (`sudo familyplaner-update`). Ältere Server lehnen die Tier-Daten ab.
 - Auf schwachen Geräten (z. B. älteren Tablets) kann der Garten ruckeln, weil das Fell aus vielen Schichten besteht.
-- Noch nicht umgesetzt: Erinnerungsfotos, Hybrid-Album, wöchentliche Familien-Quests, weitere Challenges, Benachrichtigung bei Hunger und bei Hybrid-Anfragen (Anfragen erscheinen beim Öffnen der Tierwelt).
+- Noch nicht umgesetzt: weitere Challenges (Erinnerungsfotos, Hybrid-Album, Wochen-Quests und Benachrichtigungen folgen in 0.18.1).
 - Leckerlis werden aus den erledigten Aufgaben berechnet. Wird eine erledigte Aufgabe gelöscht, sinkt das Guthaben.
 
 ### Bekannte Einschränkungen (Version 0.17.0)

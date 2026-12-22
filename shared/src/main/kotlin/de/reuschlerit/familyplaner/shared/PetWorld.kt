@@ -106,7 +106,10 @@ object PetWorld {
     }
 
     /** Verdiente minus ausgegebene Leckerlis einer Person (über alle Tiere, die ihr gehören). */
-    fun treatsLeft(tasksDone: Int, spentByMe: Int) = (tasksDone * TREATS_PER_TASK - spentByMe).coerceAtLeast(0)
+    fun treatsLeft(tasksDone: Int, spentByMe: Int, questsDone: Int = 0) = (treatsEarned(tasksDone, questsDone) - spentByMe).coerceAtLeast(0)
+
+    /** 2 je erledigter Aufgabe, 3 je geschaffter Wochen-Quest der Familie (0.18.1). */
+    fun treatsEarned(tasksDone: Int, questsDone: Int) = tasksDone * TREATS_PER_TASK + questsDone * PetQuests.REWARD_TREATS
 
     // ---------------- Server-Prüfungen (Rückgabe: Fehlercode oder null)
 
@@ -152,6 +155,103 @@ object PetWorld {
         new.a !in callerPets && new.b !in callerPets -> "not_owner"
         old != null && (old.a != new.a || old.b != new.b) -> "bad_change"
         new.hearts < (old?.hearts ?: 0) || new.hearts - (old?.hearts ?: 0) > MAX_HEARTS_STEP || new.hearts > 100 -> "bad_hearts"
+        else -> null
+    }
+}
+
+// ============================================================================
+// 0.18.1: Erinnerungsfotos, Hybrid-Album und wöchentliche Familien-Quests.
+// Fotos sind kleine JPEGs (Bild aus dem 3D-Garten) direkt im Datensatz, damit das Album offline funktioniert.
+// Die Wochen-Quest ist ein Datensatz je Familie und Woche; jede Person zählt nur ihren eigenen Beitrag hoch.
+// ============================================================================
+
+@Serializable
+data class PetPhotoData(
+    val pet: String,
+    /** data:image/jpeg;base64,… (ca. 480 × 360) */
+    val img: String,
+    val caption: String = "",
+    val takenAt: Long = 0,
+    val by: String = "",
+    /** true = automatisch (Einzug, neue Lebensstufe, Hybrid-Geburt) */
+    val auto: Boolean = false,
+)
+
+@Serializable
+data class PetQuestData(
+    /** ISO-Woche, z. B. "2026-W52" */
+    val week: String,
+    val kind: String,
+    val goal: Int,
+    /** Beitrag je Person (memberId → Anzahl) */
+    val counts: Map<String, Int> = emptyMap(),
+) {
+    val total: Int get() = counts.values.sum()
+    val done: Boolean get() = total >= goal
+}
+
+enum class QuestKind(val title: String, val goal: Int, val emoji: String) {
+    FEED("Füttert eure Tiere zusammen 20-mal", 20, "🍓"),
+    CARE("Pflegt eure Tiere oder legt sie 15-mal schlafen", 15, "🛁"),
+    PLAY("Lasst eure Tiere 10-mal miteinander spielen", 10, "⚽"),
+    WAVE("Winkt anderen Tieren 15-mal zu", 15, "👋"),
+    CHALLENGE("Schafft 3 Familien-Challenges", 3, "🫐"),
+    PHOTO("Macht 5 Erinnerungsfotos", 5, "📸"),
+}
+
+object PetQuests {
+    const val REWARD_TREATS = 3
+    const val MAX_STEP = 3
+    const val MAX_PHOTO_CHARS = 150_000
+    const val MAX_PHOTOS = 500
+
+    fun weekKey(now: Long, zone: java.time.ZoneId = java.time.ZoneId.of("Europe/Berlin")): String {
+        val d = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return "%d-W%02d".format(d.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR), d.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR))
+    }
+
+    /** Jede Woche eine andere Aufgabe (fest aus der Woche berechnet, auf allen Geräten gleich). */
+    fun kindFor(week: String): QuestKind {
+        val (y, w) = week.split("-W").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) to (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        return QuestKind.entries[Math.floorMod(y * 53 + w, QuestKind.entries.size)]
+    }
+
+    fun questId(familyId: String, week: String): String = UUID.nameUUIDFromBytes("petquest:$familyId:$week".toByteArray()).toString()
+
+    fun newQuest(week: String) = kindFor(week).let { PetQuestData(week, it.name, it.goal) }
+
+    /** Welche Aktion zählt für welche Quest. */
+    fun kindOf(care: PetCare): QuestKind? = when (care) {
+        PetCare.FEED, PetCare.TREAT -> QuestKind.FEED
+        PetCare.WASH, PetCare.SLEEP -> QuestKind.CARE
+        PetCare.PLAY -> null
+    }
+
+    /**
+     * Server: Woche passt (diese, letzte oder nächste – Zeitzonen), Art und Ziel stimmen, ID passt zur Familie.
+     * Rückgabe: zusammengeführter Stand (nur der eigene Zähler wird übernommen) oder Fehlercode.
+     */
+    fun merge(id: String, familyId: String, old: PetQuestData?, new: PetQuestData, caller: String, now: Long): Pair<PetQuestData?, String?> {
+        val weeks = listOf(-7L, 0L, 7L).map { weekKey(now + it * 86_400_000L) }
+        val kind = kindFor(new.week)
+        val mine = new.counts[caller] ?: 0
+        val before = old?.counts?.get(caller) ?: 0
+        return when {
+            id != questId(familyId, new.week) -> null to "bad_id"
+            old == null && new.week !in weeks -> null to "bad_week"
+            new.kind != kind.name || new.goal != kind.goal || (old != null && old.week != new.week) -> null to "bad_change"
+            mine < before || mine - before > MAX_STEP -> null to "bad_count"
+            else -> (old ?: newQuest(new.week)).let { base -> base.copy(counts = if (mine == 0) base.counts else base.counts + (caller to mine)) } to null
+        }
+    }
+
+    /** Foto prüfen: Tier gehört zur Familie, kleines JPEG, kurzer Text. */
+    fun checkPhoto(old: PetPhotoData?, new: PetPhotoData, caller: String, familyPets: Set<String>, count: Int): String? = when {
+        new.pet !in familyPets && old == null -> "bad_pet"
+        !new.img.startsWith("data:image/jpeg;base64,") || new.img.length > MAX_PHOTO_CHARS -> "bad_image"
+        new.caption.length > 80 -> "bad_caption"
+        old != null && (old.by != caller || old.img != new.img || old.pet != new.pet) -> "bad_change"
+        old == null && count >= MAX_PHOTOS -> "too_many"
         else -> null
     }
 }

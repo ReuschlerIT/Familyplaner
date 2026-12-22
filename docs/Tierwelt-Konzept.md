@@ -210,4 +210,5 @@ Tests: `PetWorld` (Stufen, Verfall, Herz-Limits, Hybrid-Regeln) in `shared` als 
 - Statt eigener Tabellen und Endpunkte nutzt 0.18.0 die vorhandenen Datensätze: `pet`, `pet_relation` (ID aus beiden Tier-IDs) und `pet_request`. Der Server prüft sie in `SyncService` mit `PetWorld.check*`. So ist keine Datenbank-Änderung nötig, und Offline-Betrieb und Abgleich funktionieren wie bei allen Modulen.
 - Der 3D-Garten ist eine Three.js-Seite in den App-Assets (WebView, offline) statt SceneView.
 - Leckerlis werden aus erledigten Aufgaben berechnet (2 je Aufgabe), nicht gebucht.
-- Offen: Erinnerungsfotos, Hybrid-Album, Quests, weitere Challenges, Hunger-Benachrichtigung, Push bei Hybrid-Anfragen, Infoscreen-Kachel.
+- 0.18.1: Erinnerungsfotos (Bild aus dem Garten im Datensatz `pet_photo`), Album, Hybrid-Album, Wochen-Quests (`pet_quest`, je Person eigener Zähler), Benachrichtigungen für Hunger/Müdigkeit, Hybrid-Anfragen und Quests.
+- Offen: weitere Challenges, Infoscreen-Kachel.

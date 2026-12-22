@@ -69,6 +69,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
         chatMembersOf = { f, c -> sync.chatMembersPublic(f, c) },
         chatOf = { f, c -> sync.chat(f, c) },
         messageOwner = { f, id -> sync.recordOwner(f, id) },
+        petsOf = { f -> sync.recordsOfType(f, RecordTypes.PET, PetData.serializer()).toMap() },
     )
 
     /** Hintergrundprüfungen (Funkstille, Nicht-Ankunft, Aufräumen) – jede Minute. */

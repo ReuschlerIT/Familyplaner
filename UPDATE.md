@@ -1,3 +1,87 @@
+# Update: Version 0.18.3
+
+Datum: 22. Dezember 2026 · Tierwelt: Vollbild, hochkant und quer, Garten startete auf Handys nicht richtig
+
+## Deutsch
+
+### Behoben
+- **3D-Tierwelt** zeigte auf Handys nach dem Anlegen des Tiers nur die obere Zeile der Tier-Karte, der Garten fehlte. Ursache: Der Garten war für Handys zu aufwendig (Fell mit vielen Schichten, volle Auflösung), und das Tier stand hochkant außerhalb des Bildausschnitts.
+
+### Geändert
+- Vollbild, hochkant (Garten oben, Karte unten) und quer (nebeneinander). Zurück-Knopf und Knopf zum Ausblenden der Karte im Garten.
+- Kamera schaut beim Öffnen auf das eigene Tier.
+- Handys: halb so viele Fellschichten, geringere Auflösung, einfachere Schatten, 30 Bilder/s.
+- Stürzt die 3D-Ansicht ab, bleibt die App offen und zeigt einen Hinweis. Fehler der Seite landen im Geräte-Protokoll (Kennung „PetWorld“).
+
+### Hinweis
+- Nur App-Update nötig.
+
+### Getestet
+- Automatische Tests und App-Build bestanden. Layout hochkant (375 × 812) und quer (812 × 375) im Browser mit Beispieldaten geprüft. Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.18.3 (22 December 2026): the 3D pet world now runs full screen in portrait and landscape, with a back button and a button to hide the card. Fixed the garden not showing on phones (lighter rendering on phones, camera now centres on your own pet). App update only.
+
+## Français
+
+Version 0.18.3 (22 décembre 2026) : le monde animal 3D s'affiche en plein écran en portrait et en paysage, avec un bouton retour et un bouton pour masquer la fiche. Correction du jardin qui ne s'affichait pas sur téléphone (rendu allégé, caméra centrée sur son propre animal). Mise à jour de l'application uniquement.
+
+---
+
+# Update: Version 0.18.2
+
+Datum: 22. Dezember 2026 · Rommé: Joker-Reihen schon beim ersten Auslegen
+
+## Deutsch
+
+### Geändert
+- **Zahlen-Rommé:** Beim ersten Auslegen zählen für die 30 Punkte weiterhin nur Reihen ohne Joker. Im selben Zug dürfen jetzt zusätzlich eigene Reihen mit Joker gelegt werden (z. B. 10 11 12 und dazu 5 6 ★ 8).
+
+### Hinweis
+- Server-Update nötig (`sudo familyplaner-update`).
+
+### Getestet
+- Automatische Tests bestanden (neu: Erstauslage mit zusätzlicher Joker-Reihe, nur Joker-Reihe weiterhin verboten). Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.18.2 (22 December 2026): Number rummy – the first 30 points must still come from rows without a joker, but additional rows with a joker may now be laid in the same turn. Requires the server update.
+
+## Français
+
+Version 0.18.2 (22 décembre 2026) : Rami des chiffres – les 30 premiers points doivent toujours venir de séries sans joker, mais d'autres séries avec joker peuvent désormais être posées au même tour. Mise à jour du serveur nécessaire.
+
+---
+
+# Update: Version 0.18.1
+
+Datum: 22. Dezember 2026 · Tierwelt: Erinnerungsfotos, Hybrid-Album, Wochen-Quests, Hunger-Erinnerung
+
+## Deutsch
+
+### Neu
+- **Erinnerungsfotos** aus dem 3D-Garten, automatisch bei Einzug, Hybrid-Geburt und neuer Lebensstufe.
+- **Album** und **Hybrid-Album** (alle Hybrid-Babys mit Eltern und Geburtstag).
+- **Wochen-Quest** für die ganze Familie. Geschafft gibt es 3 Leckerlis für alle.
+- **Benachrichtigungen:** Hunger oder Müdigkeit des eigenen Tiers (höchstens einmal täglich, 9–19 Uhr), Hybrid-Anfragen, neue und geschaffte Wochen-Quests.
+
+### Hinweis
+- Server-Update nötig (`sudo familyplaner-update`). Keine Datenbank-Änderung (neue Datensatz-Typen `pet_photo`, `pet_quest`).
+
+### Getestet
+- Automatische Tests bestanden (neu: Quest-Zähler je Person, Foto-Prüfung, Leckerli-Belohnung). Fotos, Quest-Anzeige und Album im Browser mit Beispieldaten geprüft. Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.18.1 (22 December 2026): pet world memory photos (manual and automatic at milestones), photo album and hybrid album, weekly family quests (3 treats for everyone when completed), and notifications for a hungry or tired pet, hybrid requests and quests. Requires the server update.
+
+## Français
+
+Version 0.18.1 (22 décembre 2026) : photos souvenirs dans le monde animal (manuelles et automatiques aux étapes clés), album photo et album des hybrides, quêtes familiales hebdomadaires (3 friandises pour tous) et notifications pour un animal affamé ou fatigué, les demandes d'hybride et les quêtes. Mise à jour du serveur nécessaire.
+
+---
+
 # Update: Version 0.18.0
 
 Datum: 22. Dezember 2026 · 3D-Tierwelt: eigenes Tierbaby im Familiengarten
