@@ -399,7 +399,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.5
+### 4.3 Neu in Version 0.8.0 bis 0.19.6
+
+**Chat beim Drehen, Rommé: mehrere Steine, Sudoku-XP, Anrufe (0.19.6)**
+
+- **Sudoku-XP nach Stufe:** Allein gelöst gibt es jetzt **10 / 15 / 25 XP** (Leicht / Mittel / Schwer) statt immer 10. Allein beendet, ohne es zu lösen: 3 XP. Spielt ihr zusammen, bekommen auch die anderen, die es lösen, die XP der Stufe. Schon verbuchte Spiele ändern sich nicht. Dafür muss der **Server** aktualisiert sein.
+- **Profilbild beim Anrufen:** Das Foto ist jetzt sofort da, auch bei langsamer Verbindung. Vorher erschien nur der Anfangsbuchstabe, bis das große Bild geladen war.
+- **Spiele im Querformat:** Hattest du die App über eine Chat-Nachricht geöffnet und danach in einem Spiel das Handy gedreht, sprang die App zurück in den Chat. Jetzt bleibt das Spiel offen.
+- **Zahlen-Rommé:** In einer gelegten Reihe kannst du mehrere Steine nacheinander antippen. Danach ziehst du einen davon, und alle ausgewählten gehen mit. Oder du tippst eine andere Reihe oder eine freie Stelle an. Noch einmal antippen hebt die Auswahl eines Steins auf.
+- **Anruf bleibt bei „Verbinden …“:** Läuft der Anrufdienst (TURN), ist aber von diesem Handy aus nicht erreichbar, sagt die App das jetzt so. Stehen Server und WLAN in getrennten Netzen, braucht die Firewall eine Regel, siehe [Anleitung-Anrufe.md](Anleitung-Anrufe.md), Abschnitt *Server und WLAN in getrennten Netzen*.
 
 **App-Anrufe über Bluetooth-Headset, Profilbild beim Anrufen (0.19.5)**
 
@@ -1124,6 +1132,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
   - Aufgabe erledigt: 10 XP plus 5 XP je ⭐ der Aufgabe. Wird die Aufgabe wieder geöffnet, verschwinden die XP.
   - Spiel gewonnen: 30 XP (Mittel +5, Schwer +10). Mitgespielt: 10 XP. Geteilter erster Platz: 20 XP.
   - Gegen den Computer: Sieg 10 / 15 / 25 XP (Leicht / Mittel / Schwer), unentschieden 5 XP, verloren 3 XP.
+  - Sudoku allein gelöst: 10 / 15 / 25 XP (Leicht / Mittel / Schwer), nicht gelöst 3 XP (ab 0.19.6).
   - Familieninsel (bis 0.16.2): Jedes neue Zeitalter brachte allen Mitspielern 25 XP. Die Insel gibt es ab 0.16.3 nicht mehr.
   - Aus Spielen gibt es höchstens 200 XP pro Tag. Ein Spiel zählt nur, wenn alle mindestens einmal gezogen haben.
 - Die XP vergibt nur der Server; am Handy lassen sie sich nicht verändern. Aufgaben, die schon vor dem Update erledigt waren, werden beim ersten Start des neuen Servers einmalig gutgeschrieben.
@@ -1401,6 +1410,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.6)
+
+- Zahlen-Rommé: Drehst du das Handy mitten im Zug, liegen noch nicht mit „Fertig“ bestätigte Steine wieder auf der Ablage.
+- Zahlen-Rommé: Vom Tisch lassen sich mehrere Steine nur aus derselben Reihe gemeinsam auswählen.
 
 ### Bekannte Einschränkungen (Version 0.19.5)
 

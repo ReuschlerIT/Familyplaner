@@ -104,11 +104,15 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
     fun backToRack() = toRack(sel.toList())
     fun reset() { table = s.table; rack = mine; sel = emptySet(); error = null }
     fun tapRack(t: Int) { if (canPlay) sel = if (t in sel) sel - t else sel + t }
-    /** Tisch-Stein antippen: mit Auswahl → dort anlegen (linke Hälfte = vorne), sonst Stein auswählen. */
+    /**
+     * Tisch-Stein antippen: mit Auswahl → dort anlegen (linke Hälfte = vorne), sonst Stein auswählen.
+     * Kommt die Auswahl ganz aus derselben Reihe, wählt Antippen weitere Steine dazu (0.19.6).
+     */
     fun tapTable(t: Int) {
         if (!canPlay) return
         val i = table.indexOfFirst { t in it }
-        if (sel.isNotEmpty() && t !in sel && i >= 0) { moveTo(sel.toList(), i, front = table[i].indexOf(t) < table[i].size / 2.0); return }
+        val sameRow = i >= 0 && table[i].containsAll(sel)
+        if (sel.isNotEmpty() && t !in sel && i >= 0 && !sameRow) { moveTo(sel.toList(), i, front = table[i].indexOf(t) < table[i].size / 2.0); return }
         if (!movable(t)) { error = "Erst nach dem ersten Auslegen (${Rummy.OPEN} Punkte) darfst du Reihen auf dem Tisch umbauen."; return }
         sel = if (t in sel) sel - t else sel + t
     }

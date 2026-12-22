@@ -33,7 +33,9 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         de.reuschlerit.familyplaner.ui.theme.DesignStore.init(this)
         de.reuschlerit.familyplaner.ui.screens.UsageStore.init(this)
         enableEdgeToEdge()
-        incomingIntent.value = intent
+        // Beim Drehen baut Android die Ansicht mit dem alten Intent neu auf. Ein schon geöffneter Link
+        // (z. B. aus einer Chat-Benachrichtigung) darf dann nicht noch einmal aufgehen.
+        if (savedInstanceState?.getBoolean(LINK_HANDLED) != true) incomingIntent.value = intent
         startAlarmFrom(intent)
         de.reuschlerit.familyplaner.kiosk.RemoteControl.handle(this, intent, updater)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -67,12 +69,20 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(LINK_HANDLED, incomingIntent.value == null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         incomingIntent.value = intent
         startAlarmFrom(intent)
         de.reuschlerit.familyplaner.kiosk.RemoteControl.handle(this, intent, updater)
     }
+
+    private companion object { const val LINK_HANDLED = "linkHandled" }
 
     private fun startAlarmFrom(i: Intent?) {
         val kind = i?.getStringExtra(de.reuschlerit.familyplaner.sos.SosAlarm.EXTRA_START_ALARM) ?: return

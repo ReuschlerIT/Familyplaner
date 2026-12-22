@@ -58,7 +58,7 @@ sudo FP_TURN_HOST=turn.example.de FP_TURN_HOME_NET=192.168.10.0/24 ./turn.sh
 
 - Mehrere Netze mit Komma trennen. Erlaubt sind `a.b.c.0/24`, einzelne Adressen oder Bereiche wie `192.168.10.10-192.168.10.50`.
 - Die Angabe wird in `/etc/familyplaner/familyplaner.env` gemerkt; bei späteren Aufrufen von `turn.sh` bleibt sie erhalten.
-- Liegen Server und WLAN in verschiedenen Netzen (VLANs), muss die Firewall dem Server erlauben, UDP an das WLAN-Netz zu senden (Quelle: Server, Ziel: WLAN-Netz, Protokoll UDP).
+- Liegen Server und WLAN in verschiedenen Netzen (VLANs), braucht die Firewall zusätzlich die Regel aus Abschnitt *Server und WLAN in getrennten Netzen*.
 - Prüfen, ob die Sperre zugeschlagen hat: `journalctl -u coturn --since "-1h" | grep -i "forbidden\|403"`. Steht dort etwas zu einer Adresse aus eurem WLAN, fehlt die Freigabe.
 
 ## 3. OPNsense / Pfsense: Ports weiterleiten
@@ -81,6 +81,27 @@ Dann *Übernehmen*.
 
 - **NAT-Reflexion** ist nötig, damit ein Handy in eurem eigenen WLAN den TURN-Dienst über die öffentliche Adresse erreicht.
 - **Quelle:** Wie bei 443 könnt ihr die Quelle auf `GEO_DE` (Dann klappen App-Anrufe aber nicht aus dem Ausland, zum Beispiel im Urlaub.) / `WAN Adress` beschränken. 
+
+### Server und WLAN in getrennten Netzen (VLANs)
+
+Der TURN-Dienst schickt die Sprache von seinen Ports 49160–49200 direkt an das Handy im WLAN. Trennt die Firewall die beiden Netze, braucht sie dafür eine Ausnahme. Sonst klingelt es, bleibt nach dem Annehmen aber bei „Verbinden …“.
+
+So erkennt ihr es im Live-Protokoll der Firewall: viele geblockte UDP-Pakete, Quelle ist der Server mit einem Port zwischen 49160 und 49200, Ziel ein Handy im WLAN mit wechselndem Port.
+
+*Firewall → Regeln → (Schnittstelle des Server-Netzes) → +*:
+
+| Feld | Wert |
+|---|---|
+| Aktion | Erlauben (Pass) |
+| Richtung | Eingehend (in) |
+| Protokoll | UDP |
+| Quelle | IP des Familyplaner-Servers |
+| Quell-Portbereich | 49160 – 49200 |
+| Ziel | WLAN-Netz der Handys, z. B. 192.168.10.0/24 |
+| Ziel-Portbereich | beliebig (die Handys wählen ihn bei jedem Anruf neu) |
+| Beschreibung | Familyplaner TURN ins WLAN |
+
+Die Regel muss **über** der Regel stehen, die interne Netze sperrt. Danach *Übernehmen*. Antworten der Handys lässt die Firewall von selbst zurück.
 
 ## 4. Testen
 
@@ -107,6 +128,7 @@ Für sofortiges Klingeln gilt dasselbe wie bei „Handy suchen“:
 | Kind über mobile Daten, Eltern im WLAN: klingelt, bleibt dann bei „Verbinden …“ | WLAN-Netz nicht freigegeben, siehe *Eigenes WLAN freigeben* (Abschnitt 2). |
 | „Der Anrufdienst (TURN) ist auf dem Server nicht eingerichtet …“ | `turn.sh` wurde noch nicht ausgeführt oder `FP_TURN_*` fehlt in `/etc/familyplaner/familyplaner.env`. |
 | „Der Anrufdienst (TURN) ist nicht erreichbar …“ | Portweiterleitung 3478/49160–49200 oder NAT-Reflexion fehlt, oder der TURN-Name zeigt auf eine falsche Adresse. |
+| „Der Anrufdienst (TURN) läuft, aber dieses Handy erreicht ihn nicht …“ | Firewall sperrt zwischen Server und WLAN, siehe *Server und WLAN in getrennten Netzen* (Abschnitt 3). Möglich ist auch fehlende NAT-Reflexion. |
 | Im eigenen WLAN geht's, unterwegs nicht | NAT-Reflexion nicht aktiv oder `turn.example.de` zeigt intern auf eine private Adresse. |
 | Man hört sich nur in eine Richtung | Portbereich 49160–49200 (UDP) fehlt in der Weiterleitung. |
 

@@ -268,6 +268,7 @@ fun LevelScreen(nav: NavHostController, vm: LevelViewModel = hiltViewModel()) {
                         "🏆" to "Spiel gewonnen: 30 XP (Mittel +5, Schwer +10)",
                         "🎲" to "Mitgespielt: 10 XP",
                         "🤖" to "Sieg gegen den Computer: 10 / 15 / 25 XP",
+                        "🧩" to "Sudoku gelöst: 10 / 15 / 25 XP (Leicht / Mittel / Schwer)",
                         "⏱️" to "Aus Spielen höchstens ${Xp.GAME_DAILY_CAP} XP pro Tag",
                         "📒" to "Je Level 10 Sticker – bis Level ${Levels.MAX} (${Levels.TOTAL_STICKERS} Sticker)",
                     ).forEach { (e, t) -> Row(Modifier.padding(top = 6.dp)) { Text(e, Modifier.width(30.dp)); Text(t, style = MaterialTheme.typography.bodyMedium) } }

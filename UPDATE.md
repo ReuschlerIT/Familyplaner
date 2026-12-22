@@ -1,3 +1,53 @@
+# Update: Version 0.19.6
+
+Datum: 22. Dezember 2026 · Sudoku-XP nach Stufe, Rommé: mehrere Steine auswählen, Profilbild beim Anrufen
+
+## Deutsch
+
+### Neu
+- **Zahlen-Rommé:** Mehrere Steine einer gelegten Reihe auswählen und zusammen verschieben.
+
+### Behoben
+- **Drehen im Spiel:** Nach dem Öffnen über eine Chat-Nachricht sprang die App beim Drehen aus dem Spiel zurück in den Chat.
+
+- **Sudoku-XP:** Allein gelöst gab es immer 10 XP. Jetzt sind es 10 / 15 / 25 (Leicht / Mittel / Schwer), ungelöst beendet 3.
+- **Profilbild beim Anrufen:** Bei langsamer Verbindung erschien nur der Anfangsbuchstabe. Jetzt kommt sofort das Vorschaubild, danach das scharfe Foto.
+
+### Geändert
+- **Anruf-Meldung:** Läuft der Anrufdienst (TURN), ist aber von diesem Handy aus nicht erreichbar, sagt die App das jetzt genau.
+- **Anleitung-Anrufe.md:** neue Firewall-Regel für Server und WLAN in getrennten Netzen (VLANs).
+
+### Hinweis
+- **Server und App aktualisieren:** Die XP vergibt der Server. Die Firewall-Regel richtet ihr selbst ein.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator: Der Chat-Fehler war mit 0.19.5 nachstellbar und ist mit 0.19.6 weg. Drei Steine einer Reihe zusammen verschoben.
+- Profilbild mit verzögertem großem Foto: vorher Buchstabe, jetzt Bild. Sudoku-XP per automatischem Test.
+- **Noch nicht geprüft:** ein Anruf von außen ins WLAN mit der neuen Firewall-Regel.
+
+## English
+
+Version 0.19.6 (22 December 2026):
+- Number rummy: select several tiles of a laid row and move them together.
+- Rotating the phone in a game no longer jumps back to a chat opened from a notification.
+- Clearer message when the call relay (TURN) is running but this phone cannot reach it. The call guide (German) describes the firewall rule for separate networks.
+- Sudoku now gives 10 / 15 / 25 XP by level (3 if ended unsolved).
+- The profile picture appears immediately in calls, even on slow connections.
+- Update both the server and the app.
+
+## Français
+
+Version 0.19.6 (22 décembre 2026) :
+- Rami des nombres : sélectionner plusieurs tuiles d'une même rangée et les déplacer ensemble.
+- Tourner le téléphone pendant un jeu ne ramène plus au chat ouvert depuis une notification.
+- Message plus clair si le relais d'appel (TURN) fonctionne mais reste inaccessible depuis ce téléphone.
+- Le Sudoku rapporte 10 / 15 / 25 XP selon le niveau (3 s'il n'est pas résolu).
+- La photo de profil s'affiche tout de suite pendant les appels.
+- Mettre à jour le serveur et l'application.
+
+---
+
 # Update: Version 0.19.5
 
 Datum: 22. Dezember 2026 · App-Anrufe über Bluetooth-Headset, Profilbild beim Anrufen

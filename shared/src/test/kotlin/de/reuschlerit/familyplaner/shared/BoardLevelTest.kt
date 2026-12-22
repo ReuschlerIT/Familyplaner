@@ -106,6 +106,21 @@ class BoardLevelTest {
         assertEquals(100, Stickers.get(999).page)
     }
 
+    /** 0.19.6: Sudoku bringt XP nach Stufe, nicht mehr immer 10. */
+    @Test
+    fun xpForSudoku() {
+        fun game(level: GameLevel, players: List<String>, done: Map<String, Int>, scores: Map<String, Int>) = GameData(
+            kind = GameKind.SUDOKU, level = level, players = players, finished = true, moves = 5, scores = scores, sudoku = SudokuState(done = done))
+        fun solo(level: GameLevel) = Xp.forFinishedGame(game(level, listOf("a"), mapOf("a" to 60), mapOf("a" to 200)))["a"]!!.first
+        assertEquals(listOf(10, 15, 25), GameLevel.entries.map(::solo))
+        // Allein abgebrochen
+        assertEquals(3, Xp.forFinishedGame(game(GameLevel.HARD, listOf("a"), emptyMap(), emptyMap()))["a"]!!.first)
+        // Zu zweit: Sieg wie bisher, die zweite Person bekommt die XP der Stufe
+        val two = Xp.forFinishedGame(game(GameLevel.HARD, listOf("a", "b"), mapOf("a" to 60, "b" to 90), mapOf("a" to 230, "b" to 215)))
+        assertEquals(40, two["a"]!!.first)
+        assertEquals(25, two["b"]!!.first)
+    }
+
     @Test
     fun xpForGames() {
         var g = ttt()

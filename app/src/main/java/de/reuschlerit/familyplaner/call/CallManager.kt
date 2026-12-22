@@ -261,6 +261,9 @@ class CallManager @Inject constructor(
                     PeerConnection.IceConnectionState.FAILED -> hangupWith(
                         when {
                             !expectRelay -> "Keine Verbindung möglich. Der Anrufdienst (TURN) ist auf dem Server nicht eingerichtet – ohne ihn klappen Anrufe nur im selben WLAN."
+                            // Die Gegenseite hat einen TURN-Weg: Der Dienst läuft, nur dieses Handy kommt nicht an ihn heran.
+                            !relayFound && pc?.remoteDescription?.description?.contains(" typ relay") == true ->
+                                "Keine Verbindung möglich. Der Anrufdienst (TURN) läuft, aber dieses Handy erreicht ihn nicht. Im eigenen WLAN blockt meist die Firewall zwischen Server und WLAN."
                             !relayFound -> "Keine Verbindung möglich. Der Anrufdienst (TURN) ist nicht erreichbar – Portweiterleitung am Router prüfen."
                             else -> "Keine Verbindung möglich. Bitte noch einmal versuchen."
                         },

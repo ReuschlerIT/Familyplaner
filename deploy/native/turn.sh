@@ -99,5 +99,7 @@ Fertig. TURN-Adresse: $HOST:3478 (öffentliche IP $PUBLIC_IP, intern $LOCAL_IP)
 Jetzt in der Firewall/im Router an $LOCAL_IP weiterleiten:
   - UDP 3478 und TCP 3478
   - UDP 49160-49200
+Liegen Server und WLAN in getrennten Netzen (VLANs), zusätzlich erlauben:
+  - UDP von $LOCAL_IP, Quellports 49160-49200, ins WLAN-Netz der Handys
 Details: Anleitung-Anrufe.md
 MSG

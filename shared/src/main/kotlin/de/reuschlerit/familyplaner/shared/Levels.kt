@@ -41,6 +41,9 @@ object Xp {
     /** Sieg gegen den Computer, je nach Stärke. */
     fun cpuWin(level: GameLevel) = when (level) { GameLevel.EASY -> 10; GameLevel.MEDIUM -> 15; GameLevel.HARD -> 25 }
 
+    /** Sudoku gelöst, je nach Stufe (0.19.6). Allein gespielt gab es vorher immer 10. */
+    fun sudokuSolved(level: GameLevel) = cpuWin(level)
+
     /**
      * XP für ein beendetes Spiel je Mitglied (Betrag, Grund, Art).
      * Damit niemand mit „starten und sofort beenden“ Punkte sammelt, muss jede Person mindestens einmal gezogen haben.
@@ -59,6 +62,10 @@ object Xp {
                 else -> Triple(3, "$title gegen den Computer gespielt", XpKind.GAME)
             })
         }
+        fun solved(m: String) = g.kind == GameKind.SUDOKU && g.sudoku?.done?.containsKey(m) == true
+        if (g.kind == GameKind.SUDOKU && humans.size == 1) return mapOf(humans[0] to
+            if (solved(humans[0])) Triple(sudokuSolved(g.level), "$title gelöst (${g.level.label})", XpKind.GAME_WIN)
+            else Triple(3, "$title gespielt, nicht gelöst", XpKind.GAME))
         if (humans.size == 1) return mapOf(humans[0] to Triple(10, "$title gespielt", XpKind.GAME))
         val best = humans.maxOf { g.score(it) }
         val top = humans.filter { g.score(it) == best }
@@ -67,6 +74,7 @@ object Xp {
             when {
                 best > 0 && top.size == 1 && m in top -> Triple(30 + bonus, "$title gewonnen", XpKind.GAME_WIN)
                 best > 0 && m in top -> Triple(20 + bonus, "$title: geteilter erster Platz", XpKind.GAME_WIN)
+                solved(m) -> Triple(sudokuSolved(g.level), "$title gelöst (${g.level.label})", XpKind.GAME)
                 else -> Triple(10, "$title mitgespielt", XpKind.GAME)
             }
         }

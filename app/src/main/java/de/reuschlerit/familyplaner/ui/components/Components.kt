@@ -39,7 +39,9 @@ val LocalMediaUrl = staticCompositionLocalOf<(String, Boolean) -> String?> { { _
 fun Avatar(name: String, color: String, size: Dp = 40.dp, modifier: Modifier = Modifier, mediaId: String? = null) {
     val c = parseColor(color)
     val initials = name.trim().split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
-    val url = mediaId?.let { LocalMediaUrl.current(it, size <= 72.dp) }
+    val large = size > 72.dp
+    val thumb = mediaId?.let { LocalMediaUrl.current(it, true) }
+    val full = if (large) mediaId?.let { LocalMediaUrl.current(it, false) } else null
     Box(
         modifier
             .size(size)
@@ -50,9 +52,10 @@ fun Avatar(name: String, color: String, size: Dp = 40.dp, modifier: Modifier = M
         contentAlignment = Alignment.Center,
     ) {
         Text(initials, color = c, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.36f).sp)
-        if (url != null) {
-            AsyncImage(model = url, contentDescription = name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
+        // Große Bilder (Anruf, Profil): sofort das kleine Vorschaubild zeigen (meist schon auf dem Handy),
+        // das scharfe Foto legt sich darüber, sobald es geladen ist (0.19.6).
+        if (thumb != null) AsyncImage(model = thumb, contentDescription = name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (full != null) AsyncImage(model = full, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }
 
