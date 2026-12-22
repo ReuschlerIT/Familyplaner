@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.19.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -53,7 +53,8 @@ Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht i
 
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und SOS-Knopf.
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
-- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, im Querformat als Spieltisch im Vollbild), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) und **Wahrheit oder Pflicht** (familienfreundliche Karten). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen.
+- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, im Querformat als Spieltisch im Vollbild), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) **Wahrheit oder Pflicht** (familienfreundliche Karten) und **Würfelglück** (fünf Würfel, 13 Felder). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen.
+- **Arcade:** **Schlangen-Party** (alle aus der Familie live auf einem Spielfeld, dazu Computer-Schlangen), **Blocksturz** (Fallsteine-Puzzle) und **Flipper** (Neon-Flipper), jeweils mit Familien-Bestenliste.
 - **3D-Tierwelt:** Jede Person adoptiert ein Tierbaby (Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte, Elefant; jede Art einmal je Familie), das in 10 echten Jahren vom Baby zum weisen Senior heranwächst. Ein drehbarer 3D-Garten im Vollbild, hochkant und quer: Tier antippen, die Kamera folgt; mit zwei Fingern bis zur Draufsicht kippen.
   - Füttern, Pflegen, Schlafen legen und Leckerlis geben nur beim eigenen Tier; Leckerlis gibt es für erledigte Aufgaben und geschaffte Wochen-Quests.
   - Andere Tiere besuchen, winken und zum Spielen einladen bringt Herzen; ab 80 Herzen können zwei erwachsene Tiere mit Zustimmung beider Seiten ein **Hybrid-Baby** bekommen.
@@ -84,7 +85,7 @@ Aktuelle Version: **0.18.4**. Was sich in welcher Version geändert hat, steht i
 - **Einladen** per Code oder QR-Code, **mehrere Geräte pro Person**, dauerhaft angemeldet. Ein Mitglied lässt sich mit neuem Code **erneut einladen**, z. B. für ein neues Handy. Es behält seine ID, alle Einträge bleiben.
 - **Mitglieder entfernen ohne Datenverlust:** Stundenplan, Taschengeld, Termine, Kinderschutz-Regeln usw. bleiben erhalten und lassen sich einem anderen Mitglied zuweisen. Endgültig löschen auf dem Server mit `familyplaner-admin remove-member <id> --daten-loeschen`.
 - **App-Updates über den eigenen Server:** `familyplaner-update` stellt die neue App bereit. Jedes Handy mit älterer Version bekommt eine **Push-Meldung**. Kindergeräte (Geräteeigentümer) und Infoscreens installieren das Update selbst.
-- **Server-Zustand** für Eltern (Sicherung, Speicher, Home Assistant, Updates).
+- **Server-Zustand** für Eltern (Sicherung, Speicher, CPU- und RAM-Auslastung, Home Assistant). **Server-Update direkt aus der App**, mit Rückfrage, ob Fotos und Videos mitgesichert werden.
 - **Vollständige Sicherung** aller Einträge als JSON-Datei, Wiederherstellung in der App; dazu die Server-Sicherung mit `backup.sh` (z. B. täglich per Cron), wahlweise ohne Fotos und Videos.
 
 ## Screenshots

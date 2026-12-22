@@ -46,6 +46,12 @@ class LivingService(
     var productLookup: (suspend (String) -> ProductInfo?)? = null,
     /** Für Tests austauschbar: aktuelle Versionsangabe aus dem Repository (info.json). */
     var latestInfo: suspend () -> AppUpdateInfo? = { null },
+    /** 0.19.0: Auslastung und Update aus der App (für Tests austauschbar). */
+    var monitor: SystemMonitor = SystemMonitor(),
+    var updater: ServerUpdater = ServerUpdater(
+        File(config.dataDir, "update-request"),
+        File(System.getenv("FP_UPDATE_DIR") ?: "/var/lib/familyplaner-update"),
+    ),
 ) {
     private val log = org.slf4j.LoggerFactory.getLogger("Living")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -273,15 +279,31 @@ class LivingService(
             else if (now - backupAt > 2 * 86_400_000L) add("Letzte Sicherung ist älter als 2 Tage.")
             if (free != null && total != null && free < total / 10) add("Weniger als 10 % Speicher frei.")
             if (ha != "ok" && ha != "nicht eingerichtet") add("Home Assistant: $ha")
-            if (newer) add("Neue Version ${latest!!.versionName} verfügbar: sudo familyplaner-update")
+            if (newer) add("Neue Version ${latest!!.versionName} verfügbar." + if (updater.available) " Unten „Server aktualisieren“ antippen." else " Am Server: sudo familyplaner-update")
         }
+        val sys = runCatching { monitor.snapshot(now) }.getOrNull()
         return ServerHealth(
             version = ApiInfo.VERSION_NAME, startedAt = startedAt,
             database = if (config.dbUrl.startsWith("jdbc:postgresql")) "PostgreSQL" else "H2 (Test/Einzelplatz)",
             diskFreeBytes = free, diskTotalBytes = total, lastBackupAt = backupAt, backupDir = backup?.getOrNull(1)?.take(200),
             homeAssistant = ha, latestVersion = latest?.versionName, latestVersionCode = latest?.versionCode, updateAvailable = newer,
             appVersionOnServer = app?.versionName, warnings = warnings,
+            cpuPercent = sys?.cpuPercent, cpuCores = sys?.cores, load1 = sys?.load1,
+            memUsedBytes = sys?.memUsed, memTotalBytes = sys?.memTotal, processMemBytes = sys?.processMem,
+            update = updater.state(),
         )
+    }
+
+    fun updateState(caller: Caller): ServerUpdateState? {
+        if (!caller.isParent) throw forbidden("Nur Eltern.")
+        return updater.state()
+    }
+
+    /** 0.19.0: Server-Update aus der App anstoßen (läuft als root über systemd, siehe ServerAdmin.kt). */
+    fun requestUpdate(caller: Caller, req: ServerUpdateRequest): ServerUpdateState? {
+        if (!caller.isParent) throw forbidden("Nur Eltern.")
+        updater.request(req.media)?.let { throw ApiException(io.ktor.http.HttpStatusCode.Conflict, "update_busy", it) }
+        return updater.state()
     }
 
     companion object {

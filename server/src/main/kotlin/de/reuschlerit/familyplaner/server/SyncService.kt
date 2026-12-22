@@ -985,6 +985,16 @@ class SyncService(
                 return FamilyJson.encodeToJsonElement(new.copy(caption = new.caption.trim(), by = old?.by ?: caller.memberId, takenAt = old?.takenAt ?: System.currentTimeMillis()))
             }
 
+            RecordTypes.ARCADE_SCORE -> {
+                // 0.19.0: Bestwerte der Arcade-Spiele – jede Person nur den eigenen, Bestwert sinkt nie
+                requireLevel(level, PermissionLevel.WRITE)
+                val old = decodeStored<ArcadeScoreData>(existing)
+                if (data == null) { if (!caller.isParent && old?.memberId != caller.memberId) throw forbidden(); return null }
+                val new = FamilyJson.decodeFromJsonElement<ArcadeScoreData>(data)
+                Arcade.check(id, old, new, caller.memberId)?.let { throw badRequest(it, "Ungültiger Spielstand.") }
+                return FamilyJson.encodeToJsonElement(new.copy(lastAt = System.currentTimeMillis()))
+            }
+
             RecordTypes.PET_QUEST -> {
                 // 0.18.1: Wochen-Quest – jede Person zählt nur den eigenen Beitrag hoch
                 requireLevel(level, PermissionLevel.WRITE)

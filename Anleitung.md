@@ -398,7 +398,43 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.18.4
+### 4.3 Neu in Version 0.8.0 bis 0.19.0
+
+**Neue Spiele: Schlangen-Party, Blocksturz, Flipper und Würfelglück (0.19.0)**
+
+Unter **Mehr → Familienspiele** gibt es den neuen Bereich **Arcade**. Die Arcade-Spiele laufen im Vollbild, hochkant und quer.
+
+- **🐍 Schlangen-Party (live mit allen):** Alle aus der Familie spielen gleichzeitig auf demselben Spielfeld.
+  - Steuern: Finger in die gewünschte Richtung halten.
+  - Turbo: zweiter Finger oder Turbo-Knopf. Turbo kostet etwas Länge.
+  - Leuchtperlen fressen lässt die Schlange wachsen.
+  - Wer mit dem Kopf gegen eine andere Schlange oder den Rand stößt, scheidet aus und wird zu Perlen.
+  - Sind weniger als fünf Personen da, spielen bis zu vier Computer-Schlangen (🤖) mit.
+  - Oben rechts steht die Rangliste, unten rechts die Übersichtskarte.
+- **🧱 Blocksturz:** Fallende Steine verschieben und drehen, volle Reihen verschwinden. Mehrere Reihen auf einmal bringen mehr Punkte, und alle 10 Reihen wird es schneller.
+  - Bedienung: wischen oder die Knöpfe unten.
+  - Mit „Halten“ legst du einen Stein zur Seite.
+- **🪩 Flipper:** Neon-Flipper mit drei Kugeln.
+  - Linke oder rechte Bildschirmhälfte antippen = linker oder rechter Flipper.
+  - „Start“ gedrückt halten spannt die Feder.
+  - A-B-C-Ziele erhöhen den Bonus-Faktor.
+  - Bei 50.000 Punkten gibt es eine Extrakugel.
+- **Bestenliste:** Jedes Arcade-Spiel merkt sich deinen Bestwert und zeigt die besten drei der Familie.
+- **🎲 Würfelglück:** ein neues Spiel unter „Neues Spiel“. Gespielt wird reihum, auch allein.
+  - Wer dran ist, würfelt bis zu dreimal mit fünf Würfeln. Würfel antippen hält sie fest.
+  - Danach trägst du ein freies Feld im Block ein. Die möglichen Punkte stehen schon in deiner Spalte.
+  - Oben zählen Einser bis Sechser; ab 63 Punkten oben gibt es 35 Bonuspunkte.
+  - Unten gibt es Dreier- und Viererpasch, Full House (25), kleine (30) und große Straße (40), Fünferpasch (50) und Chance.
+  - Nach 13 Runden gewinnt die höchste Summe.
+
+**Server-Zustand: Auslastung und Update aus der App (0.19.0)**
+
+- **Auslastung:** Der Server-Zustand zeigt jetzt Prozessor (CPU), Arbeitsspeicher (RAM), den Speicher des Familyplaner-Servers und die Systemlast. Die Werte erneuern sich alle 15 Sekunden.
+- **Server aktualisieren:** Eltern können den Server direkt aus der App aktualisieren. Das entspricht „sudo familyplaner-update“ am Server.
+  - Vorher fragt die App wie der Server: **„Fotos und Videos (Medien) mitsichern?“**
+  - Danach holt der Server den neuesten Stand, legt eine Sicherung an, baut neu und startet neu. Die App zeigt den Fortschritt und die letzten Zeilen des Protokolls.
+  - **Einmalig einrichten:** nach dem Erscheinen dieser Version einmal am Server `sudo familyplaner-update` ausführen. Danach geht es auch aus der App.
+  - **Sicherheit:** Der Familyplaner-Server bekommt dafür keine Admin-Rechte. Er legt nur einen Auftrag („mit“ oder „ohne Medien“) in seinen Datenordner. Ein eigener Systemdienst (`familyplaner-update-app.path`) startet daraufhin das Update. Zustand und Protokoll stehen in `/var/lib/familyplaner-update`, das der Server nur lesen kann.
 
 **3D-Tierwelt: Garten im Vollbild, Karte erst bei Auswahl (0.18.4)**
 
@@ -1309,6 +1345,15 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.0)
+
+- Schlangen-Party braucht eine Verbindung zum eigenen Server. Bei schlechtem Netz ruckeln die anderen Schlangen.
+- In der Schlangen-Party hat jede Person höchstens eine Schlange. Spielt sie auf einem zweiten Gerät mit, wird die erste ersetzt.
+- Flipper und Blocksturz sind nur auf dem Computer mit Maus und Tastatur ausprobiert, noch nicht auf einem Handy mit Touch.
+- Die Bestwerte der Arcade-Spiele beruhen auf Vertrauen: Die App meldet sie, der Server prüft nur, dass niemand fremde Bestwerte ändert oder einen Bestwert senkt.
+- Auslastung (CPU, RAM) gibt es nur auf Linux-Servern.
+- Das Update aus der App geht erst, nachdem einmal am Server `sudo familyplaner-update` gelaufen ist. Während des Updates ist der Server einige Sekunden nicht erreichbar.
 
 ### Bekannte Einschränkungen (Version 0.18.4)
 

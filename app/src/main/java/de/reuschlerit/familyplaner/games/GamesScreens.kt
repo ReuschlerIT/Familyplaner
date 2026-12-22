@@ -64,6 +64,14 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
                     }
                 }
             }
+            // 0.19.0: Arcade-Spiele (Schlangen-Party live mit allen, Blocksturz, Flipper)
+            item {
+                Text("Arcade", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ArcadeGame.entries.forEach { a -> ArcadeCard(a, Modifier.weight(1f), enabled = vm.canPlay()) { nav.navigate("arcade/${a.key}") } }
+                }
+            }
             item {
                 Text("Neues Spiel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
@@ -117,12 +125,32 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
     }
 }
 
+@Composable
+private fun ArcadeCard(a: ArcadeGame, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
+    val colors = when (a) {
+        ArcadeGame.SNAKE -> listOf(Color(0xFF22C55E), Color(0xFF0EA5E9))
+        ArcadeGame.BLOCKS -> listOf(Color(0xFFF97316), Color(0xFFDB2777))
+        ArcadeGame.PINBALL -> listOf(Color(0xFF8B5CF6), Color(0xFF2563EB))
+    }
+    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = modifier.height(132.dp)) {
+        Column(
+            Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(colors)).padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Text(a.emoji, fontSize = 36.sp)
+            Text(a.title, color = Color.White, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 18.sp)
+            if (a == ArcadeGame.SNAKE) Text("live mit allen", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
 private fun kindColor(k: GameKind) = when (k) {
     GameKind.QUIZ -> Color(0xFF7C3AED); GameKind.WORDS -> Color(0xFFEA580C); GameKind.ISLAND -> Color(0xFF0891B2)
     GameKind.TICTACTOE -> Color(0xFF2563EB); GameKind.CONNECT4 -> Color(0xFFDC2626)
     GameKind.MILL -> Color(0xFF92400E); GameKind.CHECKERS -> Color(0xFF334155)
     GameKind.RUMMY -> Color(0xFF059669)
     GameKind.SUDOKU -> Color(0xFF0D9488); GameKind.TRUTH -> Color(0xFFDB2777)
+    GameKind.DICE -> Color(0xFFD97706)
 }
 
 /** Kleine Rangliste über den Spielen (öffnet „Level & Sticker“). */
@@ -234,12 +262,15 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                 }
                 if (rummy) Text("2 bis 4 Mitspielende. Jede Person sieht nur die eigenen Steine.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                Text("Schwierigkeit", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    GameLevel.entries.forEach { l -> FilterChip(level == l, onClick = { level = l }, label = { Text(l.label) }) }
-                }
-                Text(levelHint(kind, level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (kind != GameKind.ISLAND && kind != GameKind.SUDOKU) {
+                if (kind != GameKind.DICE) {
+                    Text("Schwierigkeit", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        GameLevel.entries.forEach { l -> FilterChip(level == l, onClick = { level = l }, label = { Text(l.label) }) }
+                    }
+                    Text(levelHint(kind, level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else Text("${Dice.FIELDS} Runden – alle füllen ihren Block. Allein spielen geht auch.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                if (kind != GameKind.ISLAND && kind != GameKind.SUDOKU && kind != GameKind.DICE) {
                     Text("Runden: $rounds", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
                     if (board) Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..9f, steps = 7)
                     else Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..10f, steps = 8)
@@ -261,6 +292,7 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Danach darfst du auch die Reihen auf dem Tisch umbauen. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
     GameKind.SUDOKU -> "Alle bekommen dasselbe Rätsel und lösen es gleichzeitig. In jede Zeile, jede Spalte und jeden 3×3-Block gehören die Zahlen 1 bis 9 genau einmal. Feld antippen, dann Zahl antippen. Falsche Zahlen werden rot angezeigt und zählen als Fehler. Punkte: je nach Stufe, minus Fehler, plus Bonus für Schnelligkeit und Platz."
     GameKind.TRUTH -> "Wer dran ist, wählt Wahrheit (eine Frage ehrlich beantworten) oder Pflicht (eine kleine Aufgabe erfüllen). Geschafft: Wahrheit 1 Punkt, Pflicht 2 Punkte. Passen ist erlaubt (0 Punkte). Am besten spielt ihr zusammen im selben Raum."
+    GameKind.DICE -> "Wer dran ist, würfelt bis zu dreimal mit fünf Würfeln. Würfel antippen hält sie fest, die anderen werden neu geworfen. Danach trägst du genau ein freies Feld ein – passt nichts, trägst du 0 ein (Streichen). Oben zählen gleiche Augen (Einser bis Sechser); ab 63 Punkten oben gibt es 35 Bonuspunkte. Unten: Dreier- und Viererpasch (Summe aller Würfel), Full House 25, kleine Straße 30, große Straße 40, Fünferpasch 50 und Chance (Summe). Nach 13 Runden gewinnt die höchste Summe."
     GameKind.TICTACTOE -> "Abwechselnd ✕ und ◯ setzen. Wer zuerst drei in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde. Jede Runde beginnt die andere Person."
     GameKind.CONNECT4 -> "Abwechselnd einen Stein in eine Spalte fallen lassen. Wer zuerst vier in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde."
 }
@@ -278,7 +310,7 @@ private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
     GameKind.WORDS -> "Kurze bis lange Wörter, ${Words.maxWrong(l)} Fehlversuche"
     GameKind.SUDOKU -> "${Sudoku.givens(l)} Zahlen vorgegeben"
     GameKind.TRUTH -> when (l) { GameLevel.EASY -> "Karten für Kinder"; GameLevel.MEDIUM -> "Gemischte Karten"; GameLevel.HARD -> "Auch kniffligere Karten" }
-    GameKind.ISLAND -> ""
+    GameKind.ISLAND, GameKind.DICE -> ""
     GameKind.TICTACTOE, GameKind.CONNECT4, GameKind.MILL, GameKind.CHECKERS, GameKind.RUMMY -> when (l) {
         GameLevel.EASY -> "Computer spielt locker – gut zum Üben"
         GameLevel.MEDIUM -> "Computer gewinnt, wenn er kann, und wehrt ab"
@@ -335,6 +367,7 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
                 GameKind.RUMMY -> RummyGame(ctx)
                 GameKind.SUDOKU -> SudokuGame(ctx)
                 GameKind.TRUTH -> TruthGame(ctx)
+                GameKind.DICE -> DiceGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
             YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())

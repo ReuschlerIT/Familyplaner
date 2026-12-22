@@ -308,6 +308,15 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         return res.readRawBytes()
     }
     suspend fun serverHealth(): ServerHealth = authed(HttpMethod.Get, "/admin/health")
+    /** 0.19.0: Server-Update aus der App (null = auf dem Server nicht eingerichtet). */
+    suspend fun serverUpdateState(): ServerUpdateState? {
+        val res = rawAuthed(HttpMethod.Get, "/admin/update", null)
+        return if (res.status == HttpStatusCode.NoContent) null else parse(res)
+    }
+    suspend fun requestServerUpdate(media: Boolean): ServerUpdateState? {
+        val res = rawAuthed(HttpMethod.Post, "/admin/update", TextContent(FamilyJson.encodeToString(ServerUpdateRequest(media)), ContentType.Application.Json))
+        return if (res.status == HttpStatusCode.NoContent) null else parse(res)
+    }
     suspend fun smartHome(): SmartHomeStatus = authed(HttpMethod.Get, "/smarthome")
     suspend fun smartEntities(): List<SmartEntityDto> = authed(HttpMethod.Get, "/smarthome/entities")
     suspend fun smartSwitch(entityId: String, action: String): SmartEntityDto = authed(HttpMethod.Post, "/smarthome/$entityId/$action")

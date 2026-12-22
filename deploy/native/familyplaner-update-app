@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# 0.19.0: Server-Update, angestoßen aus der App (Server-Zustand → „Server aktualisieren“).
+# Wird von systemd (familyplaner-update-app.path/.service) als root gestartet, sobald der Server die
+# Auftragsdatei <Datenordner>/update-request anlegt. Inhalt: genau „media“ oder „nomedia“ – alles andere
+# wird verworfen. Zustand und Protokoll landen in /var/lib/familyplaner-update (für den Server nur lesbar).
+set -uo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Nur für systemd (root)." >&2; exit 1; }
+DATA_DIR=$(grep -E '^FP_DATA_DIR=' /etc/familyplaner/familyplaner.env 2>/dev/null | cut -d= -f2- || true)
+DATA_DIR=${DATA_DIR:-/var/lib/familyplaner}
+REQ="$DATA_DIR/update-request"
+ST=/var/lib/familyplaner-update
+
+# Auftrag nur als normale Datei annehmen (keine Verknüpfung), höchstens 16 Zeichen lesen, sofort entfernen
+[ -e "$REQ" ] || exit 0
+if [ -L "$REQ" ] || [ ! -f "$REQ" ]; then rm -f -- "$REQ"; exit 0; fi
+WHAT=$(head -c 16 -- "$REQ" | tr -dc 'a-z')
+rm -f -- "$REQ"
+case "$WHAT" in
+  media) ARG=--media; MEDIA=1 ;;
+  nomedia) ARG=--nomedia; MEDIA=0 ;;
+  *) exit 0 ;;
+esac
+
+install -d -o root -g familyplaner -m 750 "$ST"
+write_state() { # running started finished rc
+  printf 'running=%s\nstarted=%s\nfinished=%s\nrc=%s\nmedia=%s\n' "$1" "$2" "$3" "$4" "$MEDIA" > "$ST/state.tmp"
+  chgrp familyplaner "$ST/state.tmp"; chmod 640 "$ST/state.tmp"; mv -f "$ST/state.tmp" "$ST/state"
+}
+START=$(date +%s)
+write_state 1 "$START" "" ""
+: > "$ST/log"; chgrp familyplaner "$ST/log"; chmod 640 "$ST/log"
+echo "Update aus der App gestartet ($(date '+%d.%m.%Y %H:%M'))." >> "$ST/log"
+/usr/local/bin/familyplaner-update "$ARG" < /dev/null >> "$ST/log" 2>&1
+RC=$?
+# Protokoll kurz halten
+tail -n 400 "$ST/log" > "$ST/log.tmp" && mv -f "$ST/log.tmp" "$ST/log"; chgrp familyplaner "$ST/log"; chmod 640 "$ST/log"
+write_state 0 "$START" "$(date +%s)" "$RC"
+exit 0

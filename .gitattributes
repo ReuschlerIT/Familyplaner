@@ -3,6 +3,7 @@
 gradlew text eol=lf
 deploy/native/familyplaner-admin text eol=lf
 deploy/native/familyplaner-update text eol=lf
+deploy/native/familyplaner-update-app* text eol=lf
 deploy/native/familyplaner-rotate-secrets text eol=lf
 deploy/native/Caddyfile* text eol=lf
 *.yml text eol=lf

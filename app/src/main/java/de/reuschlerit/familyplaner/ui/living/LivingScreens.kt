@@ -114,7 +114,38 @@ class LivingViewModel @Inject constructor(
     private val _healthError = MutableStateFlow<String?>(null)
     val healthError: StateFlow<String?> = _healthError.asStateFlow()
     fun loadHealth() = viewModelScope.launch {
-        runCatching { api.serverHealth() }.onSuccess { _health.value = it; _healthError.value = null }.onFailure { _healthError.value = it.message }
+        runCatching { api.serverHealth() }.onSuccess { _health.value = it; _healthError.value = null; it.update?.let { u -> _update.value = u; if (u.running || u.requested) watchUpdate() } }
+            .onFailure { _healthError.value = it.message }
+    }
+
+    // 0.19.0: Server-Update aus der App
+    private val _update = MutableStateFlow<ServerUpdateState?>(null)
+    val update: StateFlow<ServerUpdateState?> = _update.asStateFlow()
+    private val _updateError = MutableStateFlow<String?>(null)
+    val updateError: StateFlow<String?> = _updateError.asStateFlow()
+    private var updateWatch: kotlinx.coroutines.Job? = null
+
+    fun startServerUpdate(media: Boolean) = viewModelScope.launch {
+        _updateError.value = null
+        runCatching { api.requestServerUpdate(media) }
+            .onSuccess { s -> _update.value = s ?: ServerUpdateState(requested = true, media = media); watchUpdate() }
+            .onFailure { _updateError.value = it.message }
+    }
+
+    /** Fragt alle 5 s nach dem Stand. Während der Server neu startet, ist er kurz nicht erreichbar – das ist normal. */
+    private fun watchUpdate() {
+        if (updateWatch?.isActive == true) return
+        updateWatch = viewModelScope.launch {
+            val until = System.currentTimeMillis() + 90 * 60_000L
+            var seenRunning = false
+            while (System.currentTimeMillis() < until) {
+                kotlinx.coroutines.delay(5_000)
+                val s = runCatching { api.serverUpdateState() }.getOrNull() ?: continue
+                _update.value = s
+                if (s.running) seenRunning = true
+                if (!s.running && !s.requested && (seenRunning || s.finishedAt != null)) { loadHealth(); break }
+            }
+        }
     }
 }
 
@@ -869,7 +900,11 @@ private fun AutomationDialog(
 fun ServerHealthScreen(nav: NavHostController, vm: LivingViewModel = hiltViewModel()) {
     val h by vm.health.collectAsStateWithLifecycle()
     val error by vm.healthError.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.loadHealth() }
+    val upd by vm.update.collectAsStateWithLifecycle()
+    val updError by vm.updateError.collectAsStateWithLifecycle()
+    var askUpdate by remember { mutableStateOf(false) }
+    // 0.19.0: Auslastung alle 15 s auffrischen, solange die Seite offen ist
+    LaunchedEffect(Unit) { while (true) { vm.loadHealth(); delay(15_000) } }
     val dt = DateTimeFormatter.ofPattern("d.M.yyyy HH:mm", DE)
     fun at(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(dt)
     fun gb(b: Long) = "%.1f GB".format(DE, b / 1_000_000_000.0)
@@ -885,6 +920,20 @@ fun ServerHealthScreen(nav: NavHostController, vm: LivingViewModel = hiltViewMod
                 HealthRow("Läuft seit", at(s.startedAt))
                 HealthRow("Datenbank", s.database)
             }
+            // 0.19.0: Auslastung
+            if (s.cpuPercent != null || s.memTotalBytes != null) FpCard {
+                Text("Auslastung", fontWeight = FontWeight.SemiBold)
+                s.cpuPercent?.let { cpu ->
+                    HealthRow("Prozessor (CPU)", "%.0f %%".format(DE, cpu) + (s.cpuCores?.let { " · $it Kerne" } ?: ""))
+                    LoadBar(cpu.toFloat() / 100f)
+                }
+                if (s.memUsedBytes != null && s.memTotalBytes != null) {
+                    HealthRow("Arbeitsspeicher (RAM)", "${gb(s.memUsedBytes!!)} von ${gb(s.memTotalBytes!!)}")
+                    LoadBar(s.memUsedBytes!!.toFloat() / s.memTotalBytes!!)
+                }
+                s.processMemBytes?.let { HealthRow("davon Familyplaner", "%.0f MB".format(DE, it / 1_000_000.0)) }
+                s.load1?.let { HealthRow("Systemlast (1 Min.)", "%.2f".format(DE, it)) }
+            }
             FpCard {
                 HealthRow("Letzte Sicherung", s.lastBackupAt?.let { at(it) } ?: "keine gefunden")
                 s.backupDir?.let { HealthRow("Ziel", it) }
@@ -894,9 +943,59 @@ fun ServerHealthScreen(nav: NavHostController, vm: LivingViewModel = hiltViewMod
                 }
             }
             FpCard { HealthRow("Home Assistant", s.homeAssistant) }
+            // 0.19.0: Server aus der App aktualisieren (wie „sudo familyplaner-update“ am Server)
+            FpCard {
+                Text("Server-Update", fontWeight = FontWeight.SemiBold)
+                val u = upd ?: s.update
+                if (u == null) {
+                    Text("Noch nicht eingerichtet: einmal am Server „sudo familyplaner-update“ ausführen – danach geht das Update auch hier.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    val busy = u.running || u.requested
+                    when {
+                        busy -> {
+                            Text(if (u.running) "Update läuft … " + (if (u.media == false) "(Sicherung ohne Fotos und Videos)" else "(Sicherung mit Fotos und Videos)") else "Update wird gestartet …")
+                            Text("Der Server startet am Ende neu und ist dann kurz nicht erreichbar.", style = MaterialTheme.typography.bodySmall)
+                            LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
+                        }
+                        u.ok == true -> Text("✅ Letztes Update erfolgreich" + (u.finishedAt?.let { " (${at(it)})" } ?: ""))
+                        u.ok == false -> Text("⚠ Letztes Update fehlgeschlagen" + (u.finishedAt?.let { " (${at(it)})" } ?: ""), color = MaterialTheme.colorScheme.error)
+                    }
+                    if (u.log.isNotEmpty() && (busy || u.ok == false)) {
+                        Text(u.log.takeLast(8).joinToString("\n"), style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    }
+                    updError?.let { Text("⚠ $it", color = MaterialTheme.colorScheme.error) }
+                    Button(onClick = { askUpdate = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text(if (s.updateAvailable) "Auf ${s.latestVersion} aktualisieren" else "Server aktualisieren")
+                    }
+                }
+            }
             Text("Befehle für Sicherung und Update stehen in Serverbefehle.md.", style = MaterialTheme.typography.bodySmall)
         }
     }
+    if (askUpdate) AlertDialog(
+        onDismissRequest = { askUpdate = false },
+        title = { Text("Server aktualisieren?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Der Server holt den neuesten Stand, legt vorher eine Sicherung an, baut neu und startet neu. Das dauert einige Minuten; währenddessen ist die App kurz ohne Verbindung.")
+                Text("Fotos und Videos (Medien) mitsichern?", fontWeight = FontWeight.SemiBold)
+                Button(onClick = { askUpdate = false; vm.startServerUpdate(true) }, modifier = Modifier.fillMaxWidth()) { Text("Ja, mit Fotos und Videos") }
+                OutlinedButton(onClick = { askUpdate = false; vm.startServerUpdate(false) }, modifier = Modifier.fillMaxWidth()) { Text("Nein, ohne Medien (schneller)") }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { askUpdate = false }) { Text("Abbrechen") } },
+    )
+}
+
+@Composable
+private fun LoadBar(f: Float) {
+    val v = f.coerceIn(0f, 1f)
+    LinearProgressIndicator(
+        progress = { v }, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
+        color = if (v > .9f) MaterialTheme.colorScheme.error else if (v > .7f) Color(0xFFF59E0B) else MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable

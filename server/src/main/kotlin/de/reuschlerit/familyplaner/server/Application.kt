@@ -20,6 +20,8 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
 import io.ktor.websocket.close
 import kotlinx.serialization.SerializationException
 import org.slf4j.event.Level
@@ -36,6 +38,8 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val family = FamilyService(db, tokens, config, clock)
     val sync = SyncService(db, family, clock)
     val ws = WsHub()
+    /** 0.19.0: Schlangen-Party (Live-Spielfeld je Familie). */
+    val snake = SnakeHub()
     val push = PushSender(config.pushRewrite)
     val media = MediaService(db, config, clock)
     var weather = WeatherService(clock)
@@ -218,6 +222,23 @@ fun Application.familyplanerModule(services: Services) {
                     for (frame in incoming) { /* Die App sendet nichts außer Pings. */ }
                 } finally {
                     unregister()
+                }
+            }
+
+            // 0.19.0: Schlangen-Party – Lenkbefehle hin, Spielstand zurück (Token wie bei /ws)
+            webSocket("/ws/snake") {
+                val token = call.request.queryParameters["token"]
+                val caller = token?.let { services.tokens.parse(it) }
+                val me = caller?.let { c -> runCatching { services.family.checkCaller(c); services.family.me(c) }.getOrNull() }
+                if (caller == null || me == null || caller.role == Role.DEVICE || me.permissions[Module.GAMES] != PermissionLevel.WRITE) {
+                    close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
+                    return@webSocket
+                }
+                val (onText, leave) = services.snake.connect(caller.familyId, caller.memberId, me.member.name, me.member.color, this)
+                try {
+                    for (frame in incoming) if (frame is Frame.Text) onText(frame.readText())
+                } finally {
+                    leave()
                 }
             }
 
@@ -429,6 +450,16 @@ fun Application.familyplanerModule(services: Services) {
                     call.respond(services.living.lookup(caller, call.parameters["code"]!!))
                 }
                 get("/admin/health") { call.respond(services.living.health(call.caller())) }
+                get("/admin/update") {
+                    val s = services.living.updateState(call.caller())
+                    if (s == null) call.respond(HttpStatusCode.NoContent) else call.respond(s)
+                }
+                post("/admin/update") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("srvupdate:" + caller.memberId, 5)
+                    val s = services.living.requestUpdate(caller, call.receive())
+                    if (s == null) call.respond(HttpStatusCode.NoContent) else call.respond(s)
+                }
                 post("/infoscreen/dayplan/{id}/{step}") {
                     val caller = call.caller()
                     services.rateLimiter.check("infoact:" + caller.memberId, 120)

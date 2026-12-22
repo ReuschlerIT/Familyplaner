@@ -472,7 +472,34 @@ data class ServerHealth(
     val updateAvailable: Boolean = false,
     val appVersionOnServer: String? = null,
     val warnings: List<String> = emptyList(),
+    /** 0.19.0: Auslastung (null = nicht ermittelbar, z. B. kein Linux). */
+    val cpuPercent: Double? = null,
+    val cpuCores: Int? = null,
+    val load1: Double? = null,
+    val memUsedBytes: Long? = null,
+    val memTotalBytes: Long? = null,
+    /** Speicher, den der Familyplaner-Server selbst belegt (Java). */
+    val processMemBytes: Long? = null,
+    /** 0.19.0: Update aus der App; null = auf dem Server noch nicht eingerichtet. */
+    val update: ServerUpdateState? = null,
 )
+
+/** 0.19.0: Stand eines aus der App angestoßenen Server-Updates. */
+@Serializable
+data class ServerUpdateState(
+    val running: Boolean = false,
+    val requested: Boolean = false,
+    val startedAt: Long? = null,
+    val finishedAt: Long? = null,
+    /** Ergebnis des letzten Laufs: true = fertig, false = Fehler, null = noch keiner. */
+    val ok: Boolean? = null,
+    val media: Boolean? = null,
+    /** Letzte Zeilen des Update-Protokolls. */
+    val log: List<String> = emptyList(),
+)
+
+@Serializable
+data class ServerUpdateRequest(val media: Boolean = true)
 
 @Serializable
 data class SceneRunResult(val failed: Int)

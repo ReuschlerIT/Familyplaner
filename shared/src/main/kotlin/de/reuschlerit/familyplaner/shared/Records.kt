@@ -64,6 +64,8 @@ object RecordTypes {
     const val PET_REQUEST = "pet_request"
     const val PET_PHOTO = "pet_photo"
     const val PET_QUEST = "pet_quest"
+    // 0.19.0 Arcade-Bestwerte
+    const val ARCADE_SCORE = "arcade_score"
     // Level & Sticker: XP-Einträge schreibt nur der Server
     const val XP_ENTRY = "xp_entry"
     const val HOME_LAYOUT = "home_layout"
@@ -147,6 +149,7 @@ object RecordTypes {
         Spec(PET_REQUEST, Module.GAMES, PetRequestData.serializer()),
         Spec(PET_PHOTO, Module.GAMES, PetPhotoData.serializer()),
         Spec(PET_QUEST, Module.GAMES, PetQuestData.serializer()),
+        Spec(ARCADE_SCORE, Module.GAMES, ArcadeScoreData.serializer()),
         Spec(XP_ENTRY, Module.LEVEL, XpEntryData.serializer()),
         Spec(HOME_LAYOUT, Module.HOME, HomeLayoutData.serializer()),
         Spec(SUBSCRIPTION, Module.SUBSCRIPTIONS, SubscriptionData.serializer()),

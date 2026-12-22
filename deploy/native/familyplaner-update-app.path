@@ -1,0 +1,10 @@
+[Unit]
+Description=Wartet auf einen Update-Auftrag aus der Familyplaner-App
+
+[Path]
+# __DATA_DIR__ wird bei der Einrichtung durch den Datenordner ersetzt
+PathExists=__DATA_DIR__/update-request
+Unit=familyplaner-update-app.service
+
+[Install]
+WantedBy=multi-user.target

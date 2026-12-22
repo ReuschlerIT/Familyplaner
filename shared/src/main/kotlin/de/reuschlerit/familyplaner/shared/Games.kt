@@ -25,6 +25,8 @@ enum class GameKind(val title: String, val emoji: String, val description: Strin
     /** 0.17.0 */
     SUDOKU("Sudoku", "🧩", "Alle lösen gleichzeitig dasselbe Rätsel – schnell und mit wenigen Fehlern gibt die meisten Punkte."),
     TRUTH("Wahrheit oder Pflicht", "🎭", "Reihum: eine Frage ehrlich beantworten oder eine lustige Aufgabe erfüllen."),
+    /** 0.19.0 */
+    DICE("Würfelglück", "🎲", "Fünf Würfel, drei Würfe, 13 Felder: Pasch, Full House und Straßen sammeln."),
     ;
 
     /** Lässt sich neu starten (die Familieninsel nicht mehr). */
@@ -62,6 +64,8 @@ data class GameData(
     /** 0.17.0: Sudoku und Wahrheit oder Pflicht. */
     val sudoku: SudokuState? = null,
     val truth: TruthState? = null,
+    /** 0.19.0: Würfelglück. */
+    val dice: DiceState? = null,
 ) {
     val current: String? get() = players.getOrNull(turn)
     fun score(member: String) = scores[member] ?: 0
@@ -75,7 +79,7 @@ object Games {
             .let { l -> if (kind == GameKind.RUMMY) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
             kind = kind, title = kind.title, level = level, players = p,
-            rounds = if (kind == GameKind.ISLAND) 0 else if (kind == GameKind.SUDOKU) 1 else rounds.coerceIn(1, 20),
+            rounds = if (kind == GameKind.ISLAND) 0 else if (kind == GameKind.SUDOKU) 1 else if (kind == GameKind.DICE) Dice.FIELDS else rounds.coerceIn(1, 20),
             board = if (Board.isBoard(kind)) Board.create(kind) else null,
             scores = p.associateWith { 0 }, createdBy = createdBy,
             quiz = if (kind == GameKind.QUIZ) QuizState() else null,
@@ -83,6 +87,7 @@ object Games {
             rummy = if (kind == GameKind.RUMMY) Rummy.deal(p.size, 0, seed) else null,
             sudoku = if (kind == GameKind.SUDOKU) Sudoku.create(level, p, seed) else null,
             truth = if (kind == GameKind.TRUTH) TruthState() else null,
+            dice = if (kind == GameKind.DICE) Dice.create(p) else null,
         )
     }
 
@@ -149,6 +154,7 @@ object Games {
             if (Board.isBoard(new.kind) && (new.board != Board.create(new.kind) || new.players[0] == Board.CPU)) return "bad_start"
             if (new.kind == GameKind.RUMMY && !Rummy.validStart(new)) return "bad_start"
             if (new.kind == GameKind.SUDOKU && !Sudoku.validStart(new)) return "bad_start"
+            if (new.kind == GameKind.DICE && (new.dice != Dice.create(new.players) || new.rounds != Dice.FIELDS)) return "bad_start"
             return null
         }
         if (old.kind != new.kind) return "bad_kind"
@@ -160,6 +166,7 @@ object Games {
         if (caller != old.current && !admin) return "not_your_turn"
         if (Board.isBoard(new.kind)) return Board.check(old, new, caller, admin)
         if (new.kind == GameKind.RUMMY) return Rummy.check(old, new, caller, admin)
+        if (new.kind == GameKind.DICE) return Dice.check(old, new, caller, admin)
         return null
     }
 }

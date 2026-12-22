@@ -184,6 +184,9 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("scanner/receipt") { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav, receipt = true) }
             composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }
             composable("games", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/games" })) { de.reuschlerit.familyplaner.games.GamesScreen(nav) }
+            composable("arcade/{key}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/arcade/{key}" })) { e ->
+                de.reuschlerit.familyplaner.games.ArcadeScreen(nav, e.arguments?.getString("key") ?: "blocks")
+            }
             composable("petworld", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/petworld" })) { de.reuschlerit.familyplaner.games.PetWorldScreen(nav) }
             composable("game/{id}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/game/{id}" })) { e -> de.reuschlerit.familyplaner.games.GameScreen(nav, e.arguments?.getString("id")!!) }
             composable("level", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/level" })) { de.reuschlerit.familyplaner.level.LevelScreen(nav) }

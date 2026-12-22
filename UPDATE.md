@@ -1,3 +1,48 @@
+# Update: Version 0.19.0
+
+Datum: 22. Dezember 2026 · Neue Spiele (Schlangen-Party live, Blocksturz, Flipper, Würfelglück), CPU/RAM im Server-Zustand, Server-Update aus der App
+
+## Deutsch
+
+### Neu
+- **Arcade** unter Familienspiele:
+  - **Schlangen-Party:** alle aus der Familie live auf einem Spielfeld, mit Computer-Schlangen.
+  - **Blocksturz:** Fallsteine-Puzzle.
+  - **Flipper:** Neon-Flipper.
+  - Jedes Arcade-Spiel hat eigene Bestwerte und eine Familien-Bestenliste.
+- **Würfelglück:** Würfelspiel mit fünf Würfeln und 13 Feldern, reihum gespielt.
+- **Server-Zustand:**
+  - Zeigt jetzt die Auslastung von Prozessor und Arbeitsspeicher.
+  - Neuer Knopf **„Server aktualisieren“**. Er fragt wie am Server, ob Fotos und Videos mitgesichert werden sollen.
+
+### Hinweis
+- **Server-Update nötig:** einmal am Server `sudo familyplaner-update` ausführen. Das richtet auch das Update aus der App ein (neuer Systemdienst `familyplaner-update-app.path`). Ab dann geht das Update auch aus der App.
+- Ältere Apps zeigen die neuen Spiele nicht an.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden, ebenso neue Tests für Würfelglück, das Schlangen-Spielfeld, die Bestwerte, die Auslastung und den Update-Auftrag.
+- Am Test-Server geprüft: Die Schlangen-Party verbindet sich (etwa 8 Stände pro Sekunde, 4 Computer-Schlangen), eine falsche Anmeldung wird abgewiesen, und die Update-Abfrage antwortet richtig.
+- Die drei Arcade-Seiten wurden im Browser geprüft.
+- Nicht geprüft: auf einem Handy und das Update aus der App auf einem echten Linux-Server.
+
+## English
+
+Version 0.19.0 (22 December 2026):
+- New arcade games with family high scores: Snake Party (live, everyone in one arena, plus computer snakes), Blocksturz (falling blocks) and Flipper (pinball).
+- New turn-based dice game „Würfelglück“.
+- Server status now shows CPU and RAM usage, and parents can update the server from the app. The app asks whether photos and videos should be included in the backup.
+- Server update required: run `sudo familyplaner-update` once on the server.
+
+## Français
+
+Version 0.19.0 (22 décembre 2026) :
+- Nouveaux jeux d'arcade avec meilleurs scores de la famille : Snake Party (en direct, toute la famille dans une même arène, avec des serpents ordinateur), Blocksturz (blocs qui tombent) et Flipper.
+- Nouveau jeu de dés « Würfelglück », chacun son tour.
+- L'état du serveur affiche l'utilisation du processeur et de la mémoire, et les parents peuvent mettre à jour le serveur depuis l'application. L'application demande si les photos et vidéos doivent être sauvegardées.
+- Mise à jour du serveur nécessaire : exécuter une fois `sudo familyplaner-update` sur le serveur.
+
+---
+
 # Update: Version 0.18.4
 
 Datum: 22. Dezember 2026 · Tierwelt: Kamera folgt dem Tier, Karte erst bei Auswahl, Draufsicht

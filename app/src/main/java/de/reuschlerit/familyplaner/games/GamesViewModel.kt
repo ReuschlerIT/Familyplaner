@@ -51,6 +51,8 @@ class GamesViewModel @Inject constructor(
     fun skip(id: String) = move(id) { g ->
         val base = g.copy(moves = g.moves + 1, lastBy = myId, lastMove = "${name(g.current)} wurde übersprungen")
         Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
+            // 0.19.0: Würfelglück – die nächste Person beginnt mit frischen Würfeln
+            .let { if (it.kind == GameKind.DICE) it.copy(dice = it.dice?.copy(dice = List(5) { 0 }, held = List(5) { false }, rolls = 0)) else it }
     }
 
     fun finish(id: String) = move(id) { it.copy(finished = true, moves = it.moves + 1, lastBy = myId, lastMove = "${name(myId)} hat das Spiel beendet") }

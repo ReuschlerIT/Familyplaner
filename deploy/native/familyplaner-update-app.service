@@ -1,0 +1,9 @@
+[Unit]
+Description=Familyplaner-Update (aus der App angestoßen)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/usr/local/bin/familyplaner-update-app
+TimeoutStartSec=90min

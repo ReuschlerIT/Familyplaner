@@ -180,8 +180,16 @@ install -m 644 "$HERE/familyplaner.service" /etc/systemd/system/familyplaner.ser
 install -m 755 "$HERE/familyplaner-admin" /usr/local/bin/familyplaner-admin
 install -m 755 "$HERE/apk.sh" /usr/local/bin/familyplaner-apk
 install -m 755 "$HERE/familyplaner-update" /usr/local/bin/familyplaner-update
+UPD_DATA_DIR="$DATA_DIR"
 install -m 755 "$HERE/familyplaner-rotate-secrets" /usr/local/bin/familyplaner-rotate-secrets
+# 0.19.0: Update aus der App (systemd wartet auf den Auftrag des Servers und startet das Update als root)
+install -m 755 "$HERE/familyplaner-update-app" /usr/local/bin/familyplaner-update-app
+install -m 644 "$HERE/familyplaner-update-app.service" /etc/systemd/system/familyplaner-update-app.service
+sed "s#__DATA_DIR__#${UPD_DATA_DIR}#" "$HERE/familyplaner-update-app.path" > /etc/systemd/system/familyplaner-update-app.path
+install -d -o root -g familyplaner -m 750 /var/lib/familyplaner-update
+touch /var/lib/familyplaner-update/ready
 systemctl daemon-reload
+systemctl enable --now familyplaner-update-app.path >/dev/null
 systemctl enable familyplaner >/dev/null
 systemctl restart familyplaner
 
