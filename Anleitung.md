@@ -398,7 +398,27 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.0
+### 4.3 Neu in Version 0.8.0 bis 0.19.1
+
+**Familienspiele als Kacheln, neuer Flipper „Sternenstation“ (0.19.1)**
+
+- **Familienspiele:** Alle Spiele stehen jetzt als gleichartige bunte Kacheln mit Farbverlauf untereinander, ohne Bereiche wie „Arcade“ oder „Neues Spiel“. Lange Namen wie „Schlangen-Party“ werden nicht mehr mitten im Wort umgebrochen, sondern bei Bedarf etwas kleiner geschrieben. Einige Spiele haben neue Symbole (🧠 Quiz, ❌ Tic-Tac-Toe, 🪙 Vier in einer Reihe, ♟️ Mühle, 👑 Dame, 🃏 Zahlen-Rommé).
+- **Flipper:**
+  - Die Kugel bleibt nicht mehr auf den ruhenden Flippern liegen. Hochgezogene Flipper halten sie weiterhin fest.
+  - Eine gelbe Klappe oben am Abschuss-Kanal schließt nach dem Abschuss. Die Kugel kann vom Spielfeld aus nicht mehr in den Kanal fallen.
+  - Neuer Weltraum-Tisch **„Sternenstation“** in schräger 3D-Ansicht, mit Sternenhimmel, Planet, Galaxie, Holzrahmen und Chromflippern.
+  - Elemente:
+    - **Bumper-Nest** mit drei Pilz-Bumpern oben links, zwei große Bumper in der Mitte;
+    - lila **Rampe** ins Bumper-Nest;
+    - **Orbits** links und rechts (rechts mit Drehscheibe);
+    - vier **Fallziele** („Asteroiden“);
+    - das Loch **„Andocken“** (Jackpot);
+    - drei Bahnen oben;
+    - **Kickback** links;
+    - kleiner oberer Flipper rechts.
+  - **Missionen** (Rampe 3×, Fallziele, Andocken, Orbit 2×, Bumper 20×, Bahnen) erhöhen das **Stationslevel** bis 9. Auf Stufe 9 leuchtet „Spezial“ für eine Extrakugel.
+  - **Multiball:** zweimal alle Fallziele oder zweimal Andocken.
+  - In den ersten 5 Sekunden jeder Kugel gibt es eine **Ballrettung**. Eine Extrakugel gibt es auch bei 75.000 Punkten.
 
 **Neue Spiele: Schlangen-Party, Blocksturz, Flipper und Würfelglück (0.19.0)**
 
@@ -1345,6 +1365,12 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.1)
+
+- Flipper: Dass die Kugel auf den Flippern liegen blieb, ließ sich am Computer nicht nachstellen. Die Ursachen wurden vorsorglich behoben, ein Test auf dem Handy steht noch aus.
+- Flipper: Die Rampe ist ein schmales Ziel, und die 3D-Ansicht ist nur angedeutet. Ob der Tisch auf älteren Handys flüssig läuft, ist noch nicht geprüft.
+- Sonst wie bei Version 0.19.0.
 
 ### Bekannte Einschränkungen (Version 0.19.0)
 

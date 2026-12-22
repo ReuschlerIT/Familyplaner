@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,19 +66,13 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
                 }
             }
             // 0.19.0: Arcade-Spiele (Schlangen-Party live mit allen, Blocksturz, Flipper)
+            // 0.19.1: alle Spiele als gleichartige Kacheln mit Farbverlauf (ohne Bereiche)
             item {
-                Text("Arcade", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ArcadeGame.entries.forEach { a -> ArcadeCard(a, Modifier.weight(1f), enabled = vm.canPlay()) { nav.navigate("arcade/${a.key}") } }
-                }
-            }
-            item {
-                Text("Neues Spiel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(8.dp))
-                GameKind.entries.filter { it.available }.chunked(3).forEach { row ->
+                val tiles = ArcadeGame.entries.map { a -> TileSpec(a.emoji, a.title, if (a == ArcadeGame.SNAKE) "live mit allen" else null, arcadeColors(a), a.ordinal) { nav.navigate("arcade/${a.key}") } } +
+                    GameKind.entries.filter { it.available }.map { k -> TileSpec(k.emoji, k.title, null, kindColors(k), k.ordinal + 3) { newKind = k } }
+                tiles.chunked(3).forEach { row ->
                     Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { k -> KindCard(k, Modifier.weight(1f), enabled = vm.canPlay()) { newKind = k } }
+                        row.forEach { t -> GameTile(t, Modifier.weight(1f), enabled = vm.canPlay()) }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -125,33 +120,6 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
     }
 }
 
-@Composable
-private fun ArcadeCard(a: ArcadeGame, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    val colors = when (a) {
-        ArcadeGame.SNAKE -> listOf(Color(0xFF22C55E), Color(0xFF0EA5E9))
-        ArcadeGame.BLOCKS -> listOf(Color(0xFFF97316), Color(0xFFDB2777))
-        ArcadeGame.PINBALL -> listOf(Color(0xFF8B5CF6), Color(0xFF2563EB))
-    }
-    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = modifier.height(132.dp)) {
-        Column(
-            Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(colors)).padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-        ) {
-            Text(a.emoji, fontSize = 36.sp)
-            Text(a.title, color = Color.White, fontWeight = FontWeight.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 18.sp)
-            if (a == ArcadeGame.SNAKE) Text("live mit allen", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-private fun kindColor(k: GameKind) = when (k) {
-    GameKind.QUIZ -> Color(0xFF7C3AED); GameKind.WORDS -> Color(0xFFEA580C); GameKind.ISLAND -> Color(0xFF0891B2)
-    GameKind.TICTACTOE -> Color(0xFF2563EB); GameKind.CONNECT4 -> Color(0xFFDC2626)
-    GameKind.MILL -> Color(0xFF92400E); GameKind.CHECKERS -> Color(0xFF334155)
-    GameKind.RUMMY -> Color(0xFF059669)
-    GameKind.SUDOKU -> Color(0xFF0D9488); GameKind.TRUTH -> Color(0xFFDB2777)
-    GameKind.DICE -> Color(0xFFD97706)
-}
 
 /** Kleine Rangliste über den Spielen (öffnet „Level & Sticker“). */
 @Composable
@@ -177,17 +145,72 @@ private fun RankingTeaser(nav: NavHostController, vm: de.reuschlerit.familyplane
     }
 }
 
+private class TileSpec(val emoji: String, val title: String, val sub: String?, val colors: List<Color>, val seed: Int, val onClick: () -> Unit)
+
+private fun arcadeColors(a: ArcadeGame) = when (a) {
+    ArcadeGame.SNAKE -> listOf(Color(0xFF22C55E), Color(0xFF0EA5E9))
+    ArcadeGame.BLOCKS -> listOf(Color(0xFFF97316), Color(0xFFDB2777))
+    ArcadeGame.PINBALL -> listOf(Color(0xFF8B5CF6), Color(0xFF2563EB))
+}
+
+private fun kindColors(k: GameKind) = when (k) {
+    GameKind.QUIZ -> listOf(Color(0xFFA855F7), Color(0xFF6366F1))
+    GameKind.WORDS -> listOf(Color(0xFFF59E0B), Color(0xFFEA580C))
+    GameKind.ISLAND -> listOf(Color(0xFF06B6D4), Color(0xFF0891B2))
+    GameKind.TICTACTOE -> listOf(Color(0xFF38BDF8), Color(0xFF2563EB))
+    GameKind.CONNECT4 -> listOf(Color(0xFFF43F5E), Color(0xFFB91C1C))
+    GameKind.MILL -> listOf(Color(0xFFD97706), Color(0xFF92400E))
+    GameKind.CHECKERS -> listOf(Color(0xFF64748B), Color(0xFF1E293B))
+    GameKind.RUMMY -> listOf(Color(0xFF10B981), Color(0xFF047857))
+    GameKind.SUDOKU -> listOf(Color(0xFF2DD4BF), Color(0xFF0F766E))
+    GameKind.TRUTH -> listOf(Color(0xFFEC4899), Color(0xFFBE185D))
+    GameKind.DICE -> listOf(Color(0xFFFBBF24), Color(0xFFEA580C))
+}
+
+/** Spiel-Kachel: Farbverlauf, Symbol auf leuchtendem Kreis, Name ohne Trennung mitten im Wort. */
 @Composable
-private fun KindCard(k: GameKind, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    val inf = rememberInfiniteTransition(label = "kind")
-    val bob by inf.animateFloat(-3f, 3f, infiniteRepeatable(tween(1400 + k.ordinal * 300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
-    Surface(onClick = onClick, enabled = enabled, modifier = modifier.height(128.dp), shape = RoundedCornerShape(20.dp), color = kindColor(k).copy(alpha = 0.14f)) {
-        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(k.emoji, fontSize = 34.sp, modifier = Modifier.graphicsLayer { translationY = bob * density })
-            // Lange Namen sauber trennen (automatische Silbentrennung klappt nicht auf allen Handys)
-            Text(k.title.replace("Strichmännchen", "Strich-\nmännchen"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+private fun GameTile(t: TileSpec, modifier: Modifier, enabled: Boolean) {
+    val inf = rememberInfiniteTransition(label = "tile")
+    val bob by inf.animateFloat(-3f, 3f, infiniteRepeatable(tween(1400 + t.seed * 230, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
+    Surface(onClick = t.onClick, enabled = enabled, shape = RoundedCornerShape(20.dp), color = Color.Transparent, shadowElevation = 3.dp, modifier = modifier.height(136.dp)) {
+        Column(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(t.colors)).padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.size(58.dp).graphicsLayer { translationY = bob * density }
+                    .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.White.copy(alpha = .45f), Color.White.copy(alpha = .08f))), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Text(t.emoji, fontSize = 32.sp) }
+            Spacer(Modifier.height(6.dp))
+            FitTitle(t.title)
+            if (t.sub != null) Text(t.sub, color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
     }
+}
+
+/**
+ * Titel höchstens zweizeilig, Umbruch nur an Leerzeichen – nie mitten im Wort oder am Bindestrich
+ * („Schlangen-Party“ bleibt zusammen). Passt es nicht, wird die Schrift kleiner.
+ */
+@Composable
+private fun FitTitle(text: String) {
+    val words = text.split(' ').size
+    var size by remember(text) { mutableFloatStateOf(15f) }
+    var ready by remember(text) { mutableStateOf(false) }
+    Text(
+        text, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+        fontSize = size.sp, lineHeight = (size * 1.15f).sp, maxLines = if (words > 1) 2 else 1, softWrap = words > 1,
+        modifier = Modifier.fillMaxWidth().drawWithContent { if (ready) drawContent() },
+        onTextLayout = { r ->
+            var badBreak = false
+            for (i in 0 until r.lineCount - 1) {
+                val end = r.getLineEnd(i)
+                if (end in 1..text.length && text[end - 1] != ' ' && text.getOrNull(end) != ' ') badBreak = true
+            }
+            if ((r.hasVisualOverflow || badBreak) && size > 10f) size *= 0.92f else ready = true
+        },
+    )
 }
 
 @Composable
@@ -197,7 +220,7 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
     val pulse = rememberInfiniteTransition(label = "turn").animateFloat(1f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "p")
     FpCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(kindColor(g.kind).copy(alpha = 0.18f)), contentAlignment = Alignment.Center) { Text(g.kind.emoji, fontSize = 24.sp) }
+            Box(Modifier.size(48.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.linearGradient(kindColors(g.kind))), contentAlignment = Alignment.Center) { Text(g.kind.emoji, fontSize = 24.sp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(g.title.ifBlank { g.kind.title }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val status = when {

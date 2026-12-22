@@ -1,3 +1,47 @@
+# Update: Version 0.19.1
+
+Datum: 22. Dezember 2026 · Familienspiele als bunte Kacheln, neuer Flipper-Tisch „Sternenstation“ in 3D-Optik
+
+## Deutsch
+
+### Geändert
+- **Familienspiele:** Alle Spiele als einheitliche Kacheln mit Farbverlauf, ohne Bereiche. Neue, modernere Symbole.
+- **Flipper:** neuer Weltraum-Tisch „Sternenstation“ in schräger 3D-Ansicht. Neue Elemente: Bumper-Nest mit Rampe, Orbits, Fallziele, Andocken-Loch, Kickback, oberer Flipper, Multiball, Missionen mit Stationslevel und Ballrettung.
+
+### Behoben
+- Zeilenumbruch mitten in „Schlangen-Party“ auf der Kachel.
+- Flipper: Die Kugel blieb auf den Flippern liegen und fiel oft zurück in den Abschuss-Kanal. Jetzt gibt es eine Klappe, die den Kanal nach dem Abschuss schließt.
+
+### Hinweis
+- Nur App-Update nötig.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Flipper automatisch geprüft:
+  - Die Kugel rollt von ruhenden Flippern ab.
+  - Hochgezogene Flipper halten sie.
+  - In 200 Zufallsläufen fiel sie nie in den Abschuss-Kanal.
+- Flipper im Browser angesehen.
+- Nicht auf einem Handy geprüft, auch die neuen Kacheln nicht.
+
+## English
+
+Version 0.19.1 (22 December 2026):
+- All family games are now shown as uniform gradient tiles with new icons.
+- Pinball: the ball no longer rests on the flippers, and a gate closes the launch lane after launch.
+- Pinball has a new space table, „Sternenstation“, in a tilted 3D view. It adds a ramp, a bumper nest, drop targets, orbits, a saucer, a kickback, multiball and missions.
+- App update only.
+
+## Français
+
+Version 0.19.1 (22 décembre 2026) :
+- Tous les jeux de la famille s'affichent en tuiles colorées avec de nouvelles icônes.
+- Flipper : la bille ne reste plus sur les flippers, et un clapet ferme le couloir de lancement.
+- Nouvelle table spatiale « Sternenstation » en vue 3D inclinée. Elle ajoute une rampe, des bumpers, des cibles tombantes, des orbites, un trou, un kickback, la multibille et des missions.
+- Mise à jour de l'application uniquement.
+
+---
+
 # Update: Version 0.19.0
 
 Datum: 22. Dezember 2026 · Neue Spiele (Schlangen-Party live, Blocksturz, Flipper, Würfelglück), CPU/RAM im Server-Zustand, Server-Update aus der App

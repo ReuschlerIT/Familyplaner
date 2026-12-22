@@ -12,16 +12,16 @@ import kotlin.random.Random
 
 @Serializable
 enum class GameKind(val title: String, val emoji: String, val description: String) {
-    QUIZ("Familien-Quiz", "❓", "Reihum Fragen beantworten – jede Runde wählt ein anderer die Kategorie."),
+    QUIZ("Familien-Quiz", "🧠", "Reihum Fragen beantworten – jede Runde wählt ein anderer die Kategorie."),
     WORDS("Strichmännchen", "✏️", "Buchstaben raten, bevor das Strichmännchen fertig ist. Wer richtig rät, bleibt dran."),
     /** 0.16.3 entfernt; bleibt nur, damit alte Spielstände lesbar sind (werden nicht mehr angezeigt). */
     ISLAND("Familieninsel", "🏝️", "Nicht mehr verfügbar."),
-    TICTACTOE("Tic-Tac-Toe", "⭕", "Zu zweit auf 3 × 3 Feldern: Wer zuerst drei in einer Reihe hat, gewinnt die Runde."),
-    CONNECT4("Vier in einer Reihe", "🔴", "Steine in Spalten fallen lassen: Wer zuerst vier verbindet, gewinnt die Runde."),
-    MILL("Mühle", "⚪", "Steine setzen und ziehen: Wer drei in einer Reihe hat, nimmt dem anderen einen Stein weg."),
-    CHECKERS("Dame", "⚫", "Schräg ziehen und über gegnerische Steine springen. Wer die letzte Reihe erreicht, wird Dame."),
+    TICTACTOE("Tic-Tac-Toe", "❌", "Zu zweit auf 3 × 3 Feldern: Wer zuerst drei in einer Reihe hat, gewinnt die Runde."),
+    CONNECT4("Vier in einer Reihe", "🪙", "Steine in Spalten fallen lassen: Wer zuerst vier verbindet, gewinnt die Runde."),
+    MILL("Mühle", "♟️", "Steine setzen und ziehen: Wer drei in einer Reihe hat, nimmt dem anderen einen Stein weg."),
+    CHECKERS("Dame", "👑", "Schräg ziehen und über gegnerische Steine springen. Wer die letzte Reihe erreicht, wird Dame."),
     /** 0.16.6 (ältere Apps blenden solche Spiele einfach aus). */
-    RUMMY("Zahlen-Rommé", "🔢", "Zahlensteine zu Reihen und Gruppen auslegen. Wer zuerst alle Steine los ist, gewinnt die Runde."),
+    RUMMY("Zahlen-Rommé", "🃏", "Zahlensteine zu Reihen und Gruppen auslegen. Wer zuerst alle Steine los ist, gewinnt die Runde."),
     /** 0.17.0 */
     SUDOKU("Sudoku", "🧩", "Alle lösen gleichzeitig dasselbe Rätsel – schnell und mit wenigen Fehlern gibt die meisten Punkte."),
     TRUTH("Wahrheit oder Pflicht", "🎭", "Reihum: eine Frage ehrlich beantworten oder eine lustige Aufgabe erfüllen."),
