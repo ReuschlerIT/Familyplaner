@@ -1,3 +1,31 @@
+# Update: Version 0.18.4
+
+Datum: 22. Dezember 2026 · Tierwelt: Kamera folgt dem Tier, Karte erst bei Auswahl, Draufsicht
+
+## Deutsch
+
+### Geändert
+- **3D-Tierwelt:** Ohne Auswahl Garten im Vollbild. Tier antippen öffnet die Tier-Karte, und die Kamera folgt dem Tier. ✕ oder Tippen auf die Wiese schließt.
+- ☰ öffnet die Familien-Übersicht (Quest, Hybrid-Anfragen, alle Tiere, Challenge, Alben).
+- Mit zwei Fingern nach unten wischen kippt die Kamera bis zur Draufsicht.
+- Kleine Tiere lassen sich leichter antippen.
+
+### Hinweis
+- Nur App-Update nötig.
+
+### Getestet
+- App-Build und Tests bestanden. Im Browser (375 × 812) geprüft: Vollbild ohne Auswahl, Antippen mit Kamera-Folgen, Schließen, Draufsicht per Zwei-Finger-Wischen. Nicht auf einem Gerät ausprobiert.
+
+## English
+
+Version 0.18.4 (22 December 2026): the 3D pet world shows the garden full screen until you tap an animal; then the camera follows it and its card opens. ☰ opens the family overview. Swipe down with two fingers to tilt to a top view. App update only.
+
+## Français
+
+Version 0.18.4 (22 décembre 2026) : le monde animal 3D affiche le jardin en plein écran jusqu'à ce qu'on touche un animal ; la caméra le suit alors et sa fiche s'ouvre. ☰ ouvre la vue d'ensemble de la famille. Glisser vers le bas avec deux doigts pour une vue de dessus. Mise à jour de l'application uniquement.
+
+---
+
 # Update: Version 0.18.3
 
 Datum: 22. Dezember 2026 · Tierwelt: Vollbild, hochkant und quer, Garten startete auf Handys nicht richtig

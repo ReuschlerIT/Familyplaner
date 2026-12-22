@@ -398,7 +398,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.18.3
+### 4.3 Neu in Version 0.8.0 bis 0.18.4
+
+**3D-Tierwelt: Garten im Vollbild, Karte erst bei Auswahl (0.18.4)**
+
+- Ohne ausgewähltes Tier zeigt die Tierwelt nur den Garten im Vollbild.
+- **Tier antippen:** Die Kamera folgt dem Tier, und unten (quer: rechts) erscheint die Tier-Karte mit allem zum Ansehen und Ausführen (Lebensweg, Wie geht es, Füttern, Spielen, Fotos …). Auch knapp daneben tippen zählt, damit kleine Babys gut zu treffen sind.
+- **Schließen:** ✕ in der Karte oder auf eine freie Stelle im Garten tippen.
+- **☰** oben rechts öffnet die Familien-Übersicht: Wochen-Quest, Hybrid-Anfragen (Zahl am Knopf), Liste aller Tiere, Challenge, Hybrid-Baby und Alben.
+- **Zwei Finger nach unten wischen:** Die Kamera kippt bis zur Draufsicht. Nach oben wischen kippt sie zurück. Zwei Finger auseinander/zusammen zoomt weiterhin.
 
 **3D-Tierwelt im Vollbild (0.18.3)**
 
@@ -1301,6 +1309,10 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.18.4)
+
+- In der Draufsicht verdecken sich Namensschilder dicht stehender Tiere teilweise.
 
 ### Bekannte Einschränkungen (Version 0.18.3)
 

@@ -22,6 +22,9 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-
 .fab{position:absolute;top:calc(10px + env(safe-area-inset-top));width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#14213d;font:900 22px system-ui,Roboto,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:3;display:grid;place-items:center}
 #backBtn{left:calc(10px + env(safe-area-inset-left))}
 #panelBtn{right:calc(10px + env(safe-area-inset-right))}
+#panelBtn[data-n]::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--coral);color:#fff;font-size:12px;line-height:20px;padding:0 5px}
+.closeRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.closeBtn{min-width:44px;min-height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font:900 18px system-ui,Roboto,sans-serif}
 #stage{position:relative;overflow:hidden;background:#9fd3f5;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
 #loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#14324f;font-size:18px}
@@ -87,11 +90,11 @@ select,input[type=text]{min-height:46px;border-radius:12px;border:1px solid var(
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app full">
   <div id="stage">
     <div id="loading">3D-Garten wird geladen …</div>
     <button class="fab" id="backBtn" aria-label="Zurück">‹</button>
-    <button class="fab" id="panelBtn" aria-label="Karte ein- oder ausblenden">☰</button>
+    <button class="fab" id="panelBtn" aria-label="Familien-Übersicht">☰</button>
     <div id="tags"></div>
     <div id="hud"></div>
     <div id="toast" role="status"></div>
@@ -172,7 +175,7 @@ const de = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', y
 const ageText = s => { const m = ageM(s); if (m < 1) return 'neu geboren'; if (m < 24) return m + (m === 1 ? ' Monat' : ' Monate'); return Math.floor(m / 12) + ' Jahre'; };
 
 // ---------- Zustand aus der App (window.fpState)
-let S = {me:null, canWrite:false, members:[], pets:[], rel:{}, requests:[], treats:0, sel:null, partner:'', photos:[], quest:null, questsDone:0};
+let S = {me:null, canWrite:false, members:[], pets:[], rel:{}, requests:[], treats:0, sel:null, partner:'', photos:[], quest:null, questsDone:0, panel:null};
 const member = id => S.members.find(m => m.id === id);
 const pet = id => S.pets.find(p => p.id === id);
 const myPet = () => S.pets.find(p => !p.hy && p.o.includes(S.me)) || S.pets.find(p => p.o.includes(S.me) && !p.preview);
@@ -194,7 +197,10 @@ renderer.shadowMap.type = PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Die 3D-Ansicht wurde vom Gerät angehalten. Bitte die Tierwelt neu öffnen.'); });
 $('backBtn').onclick = () => send({a:'back'});
-$('panelBtn').onclick = () => { document.querySelector('.app').classList.toggle('full'); };
+// 0.18.4: Ohne Auswahl Vollbild-Garten; Tier antippen = Karte + Kamera folgt; Wiese antippen = schließen; ☰ = Familien-Übersicht
+function select(id) { S.sel = id; S.panel = id ? 'pet' : null; render(); }
+function showPanel(kind) { S.panel = kind; if (kind !== 'pet') S.sel = null; render(); }
+$('panelBtn').onclick = () => showPanel(S.panel === 'family' ? null : 'family');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#9fd3f5');
@@ -204,7 +210,24 @@ camera.position.set(0, 7.5, 12.5);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.target.set(0, .6, 0);
 controls.enableDamping = true; controls.enablePan = false;
-controls.minDistance = 5; controls.maxDistance = 32; controls.maxPolarAngle = 1.38;
+controls.minDistance = 5; controls.maxDistance = 32; controls.maxPolarAngle = 1.38; controls.minPolarAngle = 0;
+// 0.18.4: Mit zwei Fingern nach unten wischen = Kamera kippt bis zur Draufsicht (nach oben wischen = zurück)
+{
+  const sph = new THREE.Spherical(), off = new THREE.Vector3();
+  let two = null;
+  const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2, Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)];
+  renderer.domElement.addEventListener('touchstart', e => { two = e.touches.length === 2 ? mid(e.touches) : null; }, {passive:true});
+  renderer.domElement.addEventListener('touchend', e => { two = e.touches.length === 2 ? mid(e.touches) : null; }, {passive:true});
+  renderer.domElement.addEventListener('touchmove', e => {
+    if (e.touches.length !== 2 || !two) return;
+    const m = mid(e.touches), dy = m[1] - two[1], dd = Math.abs(m[2] - two[2]);
+    two = m;
+    if (Math.abs(dy) < dd * .6) return;   // eher Zoomen (Finger auseinander/zusammen)
+    off.copy(camera.position).sub(controls.target); sph.setFromVector3(off);
+    sph.phi = Math.max(.02, Math.min(controls.maxPolarAngle, sph.phi - dy * .006));
+    off.setFromSpherical(sph); camera.position.copy(controls.target).add(off); camera.lookAt(controls.target);
+  }, {passive:true});
+}
 controls.autoRotate = false; controls.autoRotateSpeed = .35;
 controls.addEventListener('start', () => controls.autoRotate = false);
 
@@ -799,10 +822,13 @@ function dropBerry() {
 
 // ---------- Auswahl per Antippen
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-let down = null;
-renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+let down = null, fingers = 0, multi = false;
+renderer.domElement.addEventListener('pointerdown', e => { fingers++; if (fingers > 1) multi = true; else { multi = false; down = [e.clientX, e.clientY]; } });
+renderer.domElement.addEventListener('pointercancel', () => { fingers = Math.max(0, fingers - 1); });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  fingers = Math.max(0, fingers - 1);
+  if (multi || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) { if (!fingers) down = null; return; }
+  down = null;
   const rc = renderer.domElement.getBoundingClientRect();
   ptr.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
   ray.setFromCamera(ptr, camera);
@@ -811,7 +837,19 @@ renderer.domElement.addEventListener('pointerup', e => {
     if (hit) { let o = hit.object; while (!o.userData.berry) o = o.parent; catchBerry(o); return; }
   }
   const hit = ray.intersectObjects([...RT.values()].map(r => r.g), true)[0];
-  if (hit && hit.object.userData.pet && pet(hit.object.userData.pet)) { S.sel = hit.object.userData.pet; save(); render(); }
+  let id = null;
+  if (hit) { let o = hit.object; while (o && !o.userData.pet) o = o.parent; id = o?.userData.pet || null; }
+  // Kleine Babys: auch knapp daneben tippen zählt (bis 44 px)
+  if (!id) {
+    let best = 44;
+    RT.forEach((r, pid) => {
+      v3.set(r.g.position.x, (r.base || 0) + (r.h || 1) * .5, r.g.position.z).project(camera);
+      const d = Math.hypot((v3.x + 1) / 2 * rc.width - (e.clientX - rc.left), (1 - v3.y) / 2 * rc.height - (e.clientY - rc.top));
+      if (v3.z < 1 && d < best) { best = d; id = pid; }
+    });
+  }
+  if (id && pet(id)) select(id);
+  else if (S.panel === 'pet') select(null);
 });
 
 // ---------- Familien-Challenge: Futter-Regen
@@ -891,18 +929,32 @@ function questHtml() {
 }
 function render() {
   const own = myPet();
+  if (S.panel === 'pet' && !pet(S.sel)) { S.panel = null; S.sel = null; }
+  document.querySelector('.app').classList.toggle('full', !S.panel);
+  const nIn = S.requests.filter(q => pet(q.to) && isMine(pet(q.to)) && pet(q.from)).length;
+  if (nIn) $('panelBtn').dataset.n = nIn; else delete $('panelBtn').dataset.n;
+  if (!S.panel) return;
   const incoming = S.requests.filter(q => pet(q.to) && isMine(pet(q.to)) && pet(q.from));
   const outgoing = S.requests.filter(q => pet(q.from) && isMine(pet(q.from)) && pet(q.to));
   const reqHtml = incoming.map(q => '<div class="req">' + esc(pet(q.from).n) + ' (' + esc(owners(pet(q.from))) + ') möchte mit ' + esc(pet(q.to).n) + ' ein Hybrid-Baby bekommen.' +
       '<div class="row"><button class="act" data-act="decline" data-id="' + esc(q.id) + '">Ablehnen</button><button class="act main" data-act="accept" data-id="' + esc(q.id) + '">Annehmen</button></div></div>').join('') +
     outgoing.map(q => '<div class="lock">Hybrid-Anfrage an ' + esc(owners(pet(q.to))) + ' (' + esc(pet(q.to).n) + ') wartet auf Antwort. <button class="act" data-act="decline" data-id="' + esc(q.id) + '" style="margin-top:8px;width:100%">Zurückziehen</button></div>').join('');
+  const closer = t => '<div class="closeRow"><h3 style="margin:0;font-size:16px;font-weight:900">' + esc(t) + '</h3><button class="closeBtn" data-act="close" aria-label="Schließen">✕</button></div>';
+  if (S.panel === 'family' && S.pets.length) {
+    $('panel').innerHTML = closer('Familie & Tierwelt') + reqHtml + questHtml() +
+      (own ? '<button class="act main" data-act="mine">Zu ' + esc(own.n) + ' (dein Tier)</button>' : S.canWrite ? '<div class="req">Du hast noch kein Tier.<button class="act main" data-act="pick">Tier aussuchen</button></div>' : '') +
+      '<section><h3>Tiere im Garten</h3><div class="row">' + S.pets.filter(o => !o.preview).map(o => '<button class="act" data-act="go" data-id="' + esc(o.id) + '">' + esc(o.n) + '</button>').join('') + '</div></section>' +
+      '<section><h3>Für die ganze Familie</h3><div class="row"><button class="act" data-act="game"' + (game ? ' disabled' : '') + '>Familien-Challenge</button><button class="act" data-act="hybrid">Hybrid-Baby</button></div>' +
+      '<div class="row" style="margin-top:8px"><button class="act" data-act="album">Album</button><button class="act" data-act="hyalbum">Hybrid-Album</button></div></section>' +
+      '<div class="note">Deine Leckerlis: <b>' + S.treats + '</b> – je erledigter Aufgabe im Familyplaner gibt es 2, je geschaffter Wochen-Quest 3. Tippe ein Tier im Garten an, um es anzusehen; die Kamera folgt ihm.</div>';
+    return;
+  }
   if (!S.pets.length) {
-    $('panel').innerHTML = reqHtml + questHtml() + '<div><h2>Euer Tiergarten ist noch leer</h2><div class="sub" style="margin-top:6px">Jede Person sucht sich ein Tier aus. Es zieht als Baby ein und wächst in 10 echten Jahren heran.</div></div>' +
+    $('panel').innerHTML = closer('Tierwelt') + reqHtml + questHtml() + '<div><h2>Euer Tiergarten ist noch leer</h2><div class="sub" style="margin-top:6px">Jede Person sucht sich ein Tier aus. Es zieht als Baby ein und wächst in 10 echten Jahren heran.</div></div>' +
       (S.canWrite ? '<button class="act main" data-act="pick">Tier aussuchen</button>' : '<div class="lock">Du darfst die Tierwelt nur ansehen.</div>');
     return;
   }
-  const p = pet(S.sel) || own || S.pets[0];
-  S.sel = p.id;
+  const p = pet(S.sel);
   const mine = isMine(p), st = stageOf(p.b);
   const born = parse(p.b);
   const steps = STAGES.map((s, i) => '<div class="' + (i === st ? 'on' : i < st ? 'done' : '') + '">' + esc(s.n) + '<br>' + (i === 0 ? '' : esc(de(addM(born, s.from)).slice(3))) + '</div>').join('');
@@ -912,7 +964,7 @@ function render() {
   if (!others.some(o => o.id === S.partner)) S.partner = others[0]?.id || '';
   const kind = p.hy ? 'Hybrid ' + spOf(p.hy[0]).n + ' × ' + spOf(p.hy[1]).n : spOf(p.sp).n;
   const nPhotos = S.photos.filter(ph => ph.pet === p.id).length;
-  $('panel').innerHTML = reqHtml + questHtml() +
+  $('panel').innerHTML = closer(p.preview ? 'Vorschau' : mine ? 'Dein Tier' : 'Zu Besuch') + reqHtml +
     (!own && S.canWrite ? '<div class="req">Du hast noch kein Tier.<button class="act main" data-act="pick">Tier aussuchen</button></div>' : '') +
     '<div><div class="row"><span class="badge' + (mine ? ' own' : '') + '">' + (p.preview ? 'Vorschau' : mine ? 'Dein Tier' : 'Tier von ' + esc(owners(p))) + '</span><span class="badge">' + esc(kind) + '</span></div>' +
     '<h2 style="margin-top:8px">' + esc(p.n) + '</h2><div class="sub">' + esc(STAGES[st].n) + ' · ' + esc(ageText(p.b)) + ' · geboren am ' + esc(de(born)) + '</div></div>' +
@@ -946,9 +998,12 @@ $('panel').addEventListener('click', e => {
   if (a === 'accept') { window.__dropNext = true; send({a:'hybridAccept', id:b.dataset.id}); }
   if (a === 'decline') send({a:'hybridDecline', id:b.dataset.id});
   if (a === 'photo') snap(S.sel, pet(S.sel).n + ' · ' + STAGES[stageOf(pet(S.sel).b)].n, false);
-  if (a === 'album') openAlbum('photos', S.sel);
+  if (a === 'album') openAlbum('photos', S.panel === 'pet' ? S.sel : null);
   if (a === 'hyalbum') openAlbum('hybrids');
-  if (a === 'unpreview') { clearPreview(); S.sel = myPet()?.id || null; render(); }
+  if (a === 'unpreview') { clearPreview(); select(null); }
+  if (a === 'close') select(null);
+  if (a === 'mine') select(myPet()?.id || null);
+  if (a === 'go') select(b.dataset.id);
 });
 $('panel').addEventListener('change', e => { if (e.target.id === 'partner') S.partner = e.target.value; });
 
@@ -1022,7 +1077,7 @@ $('hyPreview').onclick = () => {
   const r = spawn(h, {at:[0, 5.5], still:true}); r.g.position.y = .24; r.base = .24;
   fx(HEART, ['#ffd23f', '#ff4d8d'], 0, 1, 5.5, 10, {glow:'#ffd23f', spread:1.5});
   $('hyModal').classList.remove('open');
-  S.sel = h.id;
+  S.sel = h.id; S.panel = 'pet';
   toast(h.n + ': Kopf von ' + sa.n + ', Körper von ' + sb.n + '.');
   render();
 };
@@ -1120,13 +1175,14 @@ window.fpState = d => {
       const isNew = booted && window.__dropNext && isMine(p);
       const nr = spawn(p, isNew ? {drop:true, at:[0, 2]} : {});
       if (isNew) {
-        window.__dropNext = false; S.sel = p.id; focusOn(p.id);
+        window.__dropNext = false; S.sel = p.id; S.panel = 'pet'; focusOn(p.id);
         nr.onLand = () => { confetti(0, 2); let i = 0; RT.forEach((o2, id) => { if (id !== p.id && !pet(id)?.preview) { const a = i++ / Math.max(1, RT.size - 1) * Math.PI * 2; goTo(id, Math.cos(a) * 2.2, 2 + Math.sin(a) * 2.2, 4); o2.onArrive = () => { o2.hop = 1; heartsAt(o2, 2); }; } }); };
         toast('Willkommen, ' + p.n + '! Alle kommen zur Begrüßung.');
       }
     } else updateTag(p);
   });
-  if (!S.sel || !pet(S.sel)) S.sel = myPet()?.id || S.pets[0]?.id || null;
+  if (S.sel && !pet(S.sel)) { S.sel = null; if (S.panel === 'pet') S.panel = null; }
+  if (!booted && S.requests.some(q => pet(q.to) && isMine(pet(q.to)))) setTimeout(() => toast('Neue Hybrid-Anfrage – tippe oben rechts auf ☰.'), 800);
   if (!booted && !myPet() && S.canWrite) setTimeout(openPick, 600);
   if (!booted && myPet()) focusOn(myPet().id);
   booted = true;
@@ -1214,6 +1270,12 @@ function loop() {
   });
   const sel = S && RT.get(S.sel);
   ring.visible = !!sel;
+  // 0.18.4: Kamera folgt dem ausgewählten Tier (sanft, Drehen und Zoomen bleiben möglich)
+  if (sel && !game) {
+    const k = Math.min(1, dt * 3);
+    v3.set(sel.g.position.x - controls.target.x, 0, sel.g.position.z - controls.target.z).multiplyScalar(k);
+    controls.target.add(v3); camera.position.add(v3);
+  }
   if (sel) { ring.position.set(sel.g.position.x, .03 + (sel.base || 0), sel.g.position.z); ring.scale.setScalar(STAGES[sel.st].s * 1.25 * (1 + Math.sin(clock.elapsedTime * 4) * .05)); }
   // Effekte
   for (let i = FX.length - 1; i >= 0; i--) {
