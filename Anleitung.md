@@ -401,7 +401,19 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.7
+### 4.3 Neu in Version 0.8.0 bis 0.19.8
+
+**Updates von selbst, Display im Spiel, Wetter antippen (0.19.8)**
+
+- **Neue App-Versionen kommen von selbst.** Die App sucht etwa alle 15 Minuten nach einer neuen Version und lädt sie, sobald das Gerät im **WLAN** ist (rund 80 MB). Installiert wird, wenn gerade niemand die App benutzt, nie während eines Anrufs.
+  - **Auf 0.19.8 musst du noch einmal wie bisher aktualisieren.** Erst ab dieser Version geht es von selbst.
+  - **Ab Android 12** fragt Android nicht mehr nach. Dafür muss dem Familyplaner einmal „Apps aus dieser Quelle zulassen“ erlaubt sein. Wer schon einmal aus der App heraus aktualisiert hat, hat das bereits getan.
+  - **Bis Android 11** verlangt Android für jede Installation einen Tipp. Die App lädt trotzdem von selbst und meldet „Schon geladen – antippen zum Installieren“.
+  - **Geräte mit Geräteverwaltung** (Kindgerät Variante 2, Infoscreen) installieren wie bisher von selbst, auch unter Android 11 und älter.
+  - **Google Play Protect** kann bei einer neuen Version fragen, ob es die App prüfen soll. Das Fenster kommt von Google, die App kann es nicht verhindern. Ohne Antwort oder bei „Nicht installieren“ bleibt die alte Version; die Meldung zum Antippen erscheint dann.
+  - **Infoscreens** öffnen sich nach dem Update selbst wieder. Dafür braucht die App dort „Über anderen Apps einblenden“ oder die Geräteverwaltung. Sonst erscheint eine Meldung zum Antippen.
+- **Display bleibt im Spiel an**, auf Tablets und Handys. Fasst 30 Minuten niemand das Gerät an, gilt wieder die Wartezeit von Android, damit der Akku nicht leer läuft. In der Spiele-Übersicht geht das Display normal aus.
+- **Heute:** Antippen des Wetters öffnet die Wetter-Ansicht jetzt auch dann, wenn das Wetter oben in der Begrüßung steht.
 
 **Spiele-Tablet, Infoscreen-Display aus und an, Haustiere, Rommé (0.19.7)**
 
@@ -1435,6 +1447,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.8)
+
+- Updates von selbst: Bis Android 11 ist ohne Geräteverwaltung immer ein Tipp nötig. Google Play Protect und Schutzfunktionen einzelner Hersteller (z. B. „Automatische Sperre“ bei Samsung) können Installationen anhalten.
+- Ist ein Gerät nie im WLAN, lädt es nicht von selbst. Nach zwei Tagen erscheint eine Meldung.
 
 ### Bekannte Einschränkungen (Version 0.19.7)
 

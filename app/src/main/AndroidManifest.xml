@@ -39,6 +39,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- App-Update über den eigenen Server installieren (Android fragt einmalig nach der Erlaubnis) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 0.19.8: eigene Updates ab Android 12 ohne Rückfrage installieren -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Kindergeräte (0.13.0): Nutzungszeit messen, Ton steuern, Live-Ansicht nach Zustimmung des Kindes -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -210,6 +212,10 @@
 
         <receiver
             android:name=".automation.RoutineReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".update.UpdateResultReceiver"
             android:exported="false" />
 
         <receiver

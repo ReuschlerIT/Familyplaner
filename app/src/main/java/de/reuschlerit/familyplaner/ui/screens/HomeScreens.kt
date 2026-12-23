@@ -208,7 +208,7 @@ fun HomeScreen(vm: FamilyViewModel, nav: NavHostController) {
                 me = me?.member, members = members, unread = unread,
                 onBell = { nav.navigate("notifications") }, onAvatar = { nav.navigate("profile") }, onRefresh = { vm.refresh() }, onSearch = { nav.navigate("search") },
                 weatherSlot = weather?.takeIf { design.showWeather && design.weatherPlace == de.reuschlerit.familyplaner.ui.theme.WeatherPlace.HEADER }
-                    ?.let { w -> { de.reuschlerit.familyplaner.ui.home.HeaderWeather(w, design) } },
+                    ?.let { w -> { de.reuschlerit.familyplaner.ui.home.HeaderWeather(w, design, if (vm.canSee(Module.WEATHER)) ({ nav.navigate("weather") }) else null) } },
             )
         }
         item { de.reuschlerit.familyplaner.ui.components.PushMissingBanner() }

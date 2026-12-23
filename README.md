@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.19.7**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.19.8**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -85,7 +85,7 @@ Aktuelle Version: **0.19.7**. Was sich in welcher Version geändert hat, steht i
 - **Rechte pro Mitglied** (Aus, Lesen, Schreiben je Bereich, auch einzeln für Tagesablauf, Routinen, Zettel-Scanner und Level & Sticker; Liste A–Z oder wie in der App sortierbar), geprüft auf dem Server; sensible Daten werden verschlüsselt gespeichert.
 - **Einladen** per Code oder QR-Code, **mehrere Geräte pro Person**, dauerhaft angemeldet. Ein Mitglied lässt sich mit neuem Code **erneut einladen**, z. B. für ein neues Handy. Es behält seine ID, alle Einträge bleiben.
 - **Mitglieder entfernen ohne Datenverlust:** Stundenplan, Taschengeld, Termine, Kinderschutz-Regeln usw. bleiben erhalten und lassen sich einem anderen Mitglied zuweisen. Endgültig löschen auf dem Server mit `familyplaner-admin remove-member <id> --daten-loeschen`.
-- **App-Updates über den eigenen Server:** `familyplaner-update` stellt die neue App bereit. Jedes Handy mit älterer Version bekommt eine **Push-Meldung**. Kindergeräte (Geräteeigentümer) und Infoscreens installieren das Update selbst.
+- **App-Updates über den eigenen Server:** `familyplaner-update` stellt die neue App bereit. Alle Geräte laden sie im WLAN **von selbst** und installieren sie, sobald niemand die App benutzt: ab Android 12 und mit Geräteverwaltung ohne Rückfrage, auf älteren Geräten mit einem Tipp. Google Play Protect kann zusätzlich nachfragen.
 - **Server-Zustand** für Eltern (Sicherung, Speicher, CPU- und RAM-Auslastung, Home Assistant). **Server-Update direkt aus der App**, mit Rückfrage, ob Fotos und Videos mitgesichert werden.
 - **Vollständige Sicherung** aller Einträge als JSON-Datei, Wiederherstellung in der App; dazu die Server-Sicherung mit `backup.sh` (z. B. täglich per Cron), wahlweise ohne Fotos und Videos.
 

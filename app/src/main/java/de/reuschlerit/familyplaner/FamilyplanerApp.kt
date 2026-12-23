@@ -36,6 +36,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
     @Inject lateinit var locationSharing: de.reuschlerit.familyplaner.location.LocationSharing
     @Inject lateinit var appScope: kotlinx.coroutines.CoroutineScope
     @Inject lateinit var account: de.reuschlerit.familyplaner.data.AccountRepository
+    @Inject lateinit var updater: de.reuschlerit.familyplaner.update.AppUpdater
 
     /** Bilder vom eigenen Server laden: mit Anmelde-Token, dauerhaft zwischengespeichert (auch offline sichtbar). */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -77,7 +78,10 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
                 // Dauerverbindung für Anrufe (im Vordergrund darf Android den Dienst immer starten)
                 if (store.session.value != null && store.session.value?.gamesOnly != true) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp, foreground = true)
             }
-            override fun onStop(owner: LifecycleOwner) = sync.stopLive()
+            override fun onStop(owner: LifecycleOwner) {
+                sync.stopLive()
+                updater.installWhenIdle() // 0.19.8: fertig geladenes Update einspielen, sobald niemand die App benutzt
+            }
         })
         SyncWorker.schedulePeriodic(this)
         de.reuschlerit.familyplaner.data.FolderShare.schedule(this)
@@ -131,8 +135,8 @@ class SyncWorker @AssistedInject constructor(
         sync.sync()
         // Sicherheitsnetz: Standort-Dienst läuft noch? Gepufferte Punkte senden.
         if (!sync.gamesOnly) runCatching { location.refresh(); location.submit(null) }
-        // Neue App-Version auf dem Server? Verwaltete Geräte installieren sie von selbst, alle anderen bekommen
-        // einmal je Version eine Benachrichtigung – auch ohne Push und ohne die App zu öffnen (0.14.2).
+        // Neue App-Version auf dem Server? Laden und installieren (0.19.8: auf allen Geräten, soweit Android es
+        // erlaubt) – auch ohne Push und ohne die App zu öffnen.
         runCatching { updater.checkInBackground() }
         return if (sync.status.value == null) Result.success() else Result.retry()
     }

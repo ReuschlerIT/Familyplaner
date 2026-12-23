@@ -35,15 +35,19 @@ fun AppUpdateCard(updater: AppUpdater, modifier: Modifier = Modifier) {
                         "Einmalig erlauben: In den Einstellungen „Apps aus dieser Quelle zulassen“ für den Familyplaner einschalten, dann zurück und „Installieren“ tippen.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Button(onClick = { updater.install() }) { Text("Installieren") }
+                    else if (updater.installsItself(s.info)) Text(
+                        "Wird von selbst installiert, sobald du die App verlässt.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Button(onClick = { updater.install() }) { Text(if (updater.installsItself(s.info)) "Jetzt installieren" else "Installieren") }
                 }
                 is AppUpdater.State.Failed -> {
                     Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    Button(onClick = { updater.startDownload() }) { Text("Nochmal versuchen") }
+                    Button(onClick = { updater.startDownloadAndInstall() }) { Text("Nochmal versuchen") }
                 }
                 else -> {
                     val mb = if (info.size > 0) " (%.0f MB)".format(info.size / 1_048_576.0) else ""
-                    Button(onClick = { updater.startDownload() }) { Text("Herunterladen und installieren$mb") }
+                    Button(onClick = { updater.startDownloadAndInstall() }) { Text("Herunterladen und installieren$mb") }
                 }
             }
         }

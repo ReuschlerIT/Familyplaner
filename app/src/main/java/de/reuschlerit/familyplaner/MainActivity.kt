@@ -82,6 +82,12 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         de.reuschlerit.familyplaner.kiosk.RemoteControl.handle(this, intent, updater)
     }
 
+    /** Jede Berührung und Taste (auch in Spielen) – siehe [de.reuschlerit.familyplaner.games.PlayAwake]. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        de.reuschlerit.familyplaner.games.PlayAwake.touched()
+    }
+
     private companion object { const val LINK_HANDLED = "linkHandled" }
 
     private fun startAlarmFrom(i: Intent?) {

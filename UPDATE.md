@@ -1,3 +1,44 @@
+# Update: Version 0.19.8
+
+Datum: 23. Dezember 2026 · Updates installieren sich selbst, Display bleibt im Spiel an, Wetter antippen
+
+## Deutsch
+
+### Neu
+- **Updates von selbst:** Neue App-Versionen werden im WLAN geladen und installiert, sobald niemand die App benutzt. Ab Android 12 ohne Rückfrage von Android. Ältere Geräte laden von selbst und brauchen noch einen Tipp auf die Meldung.
+- **Infoscreens** öffnen sich nach einem Update selbst wieder.
+
+### Behoben
+- **Spiele:** Das Display ging nach der Wartezeit von Android aus, obwohl ein Spiel offen war. Es bleibt jetzt an, bis 30 Minuten niemand das Gerät berührt.
+- **Heute:** Das Wetter in der Begrüßung ließ sich nicht antippen. Es öffnet jetzt die Wetter-Ansicht.
+
+### Hinweis
+- **Auf 0.19.8 noch einmal wie bisher aktualisieren.** Erst danach geht es von selbst.
+- Google Play Protect kann bei einer neuen Version fragen, ob es die App prüfen soll. Das kann die App nicht verhindern.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator (Android 17): Wetter als Kachel und in der Begrüßung, Display im Spiel und in der Übersicht, Update laden, Verlassen der App, abgelehnte Prüfung, Meldung antippen, Infoscreen nach dem Update.
+- **Noch nicht geprüft:** eine stille Installation bis zum Ende. Im Emulator hielt Google Play Protect sie an.
+
+## English
+
+Version 0.19.8 (23 December 2026):
+- New app versions download on Wi-Fi and install themselves when nobody is using the app. Android 12 and later does not ask; older devices still need one tap.
+- Update to 0.19.8 by hand once; later versions install themselves. Google Play Protect may still ask to scan a new version.
+- The display stays on during a game, until the device has not been touched for 30 minutes.
+- Tapping the weather in the greeting on the Today page opens the weather view.
+
+## Français
+
+Version 0.19.8 (23 décembre 2026) :
+- Les nouvelles versions se téléchargent en Wi-Fi et s'installent seules quand personne n'utilise l'application. À partir d'Android 12, sans question ; les appareils plus anciens demandent encore un appui.
+- Passer une dernière fois à la version 0.19.8 à la main. Google Play Protect peut encore proposer une analyse.
+- L'écran reste allumé pendant un jeu, jusqu'à 30 minutes sans toucher l'appareil.
+- Toucher la météo dans l'accueil ouvre la page météo.
+
+---
+
 # Update: Version 0.19.7
 
 Datum: 23. Dezember 2026 · Spiele-Tablet, Infoscreen-Display aus und an mit Nachtmodus, Haustiere, Rommé-Fehler behoben

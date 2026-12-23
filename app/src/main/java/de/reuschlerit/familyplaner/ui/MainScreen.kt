@@ -68,6 +68,8 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     val gamesOnly = vm.gamesOnly
     LaunchedEffect(current) { if (gamesOnly && current != null && current !in GAME_ROUTES && !nav.popBackStack("games", false)) nav.navigate("games") }
     LaunchedEffect(Unit) { if (!gamesOnly) vm.refreshNotifications() }
+    // 0.19.8: im Spiel (nicht in der Spiele-Übersicht) bleibt das Display an
+    if (current != null && current != "games" && current in GAME_ROUTES) de.reuschlerit.familyplaner.games.KeepScreenOnWhilePlaying()
     de.reuschlerit.familyplaner.sos.FindingOverlay()
 
     // Infoscreen-Gerät (Wand-Tablet): nur die Übersicht im Kioskmodus, keine Navigation und keine Einstellungen.

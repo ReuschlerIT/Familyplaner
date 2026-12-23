@@ -41,11 +41,14 @@ object RemoteControl {
             DeviceCommands.SCREEN_OFF -> ScreenPower.command(c, off = true)
             DeviceCommands.UPDATE -> scope.launch {
                 // Neueste Version holen; auf verwalteten Geräten installiert check() selbst still
-                runCatching { updater.check(autoDownload = true) }
-                if (Kiosk.isDeviceOwner(c)) return@launch
+                val owner = Kiosk.isDeviceOwner(c)
+                runCatching { updater.check(autoDownload = owner) }
+                if (owner) return@launch
                 runCatching { updater.download() }
                 // Den Installationsdialog öffnet die App im Vordergrund (Bildschirm-Anheften wird dafür kurz gelöst)
-                if (updater.state.value is AppUpdater.State.Ready) bringToFront(c, DeviceCommands.UPDATE)
+                // (0.19.8: nur nötig, wenn Android keine stille Installation erlaubt)
+                val ready = updater.state.value as? AppUpdater.State.Ready ?: return@launch
+                if (!updater.installsItself(ready.info)) bringToFront(c, DeviceCommands.UPDATE)
             }
         }
     }

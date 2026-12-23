@@ -191,7 +191,7 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
                     onClick = {
                         // Anheften kurz aufheben, sonst blockiert Android den Installations-Dialog; nach dem Update heftet sich die App wieder an
                         (context as? android.app.Activity)?.let { a -> runCatching { a.stopLockTask() } }
-                        if (u is de.reuschlerit.familyplaner.update.AppUpdater.State.Ready) vm.updater.install() else vm.updater.startDownload()
+                        if (u is de.reuschlerit.familyplaner.update.AppUpdater.State.Ready) vm.updater.install() else vm.updater.startDownloadAndInstall()
                     },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 ) { Text("⬆ Neue Version – installieren", fontSize = 14.sp) }

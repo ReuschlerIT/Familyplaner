@@ -204,9 +204,10 @@ fun WeatherSkyCard(weather: WeatherResponse?, design: DesignSettings, onSetPlace
 
 /** Wetter ohne Kachel: klein in der Begrüßung (Himmel als runder Ausschnitt, Temperatur, Tage). */
 @Composable
-fun HeaderWeather(weather: WeatherResponse, design: DesignSettings) {
+fun HeaderWeather(weather: WeatherResponse, design: DesignSettings, onOpen: (() -> Unit)? = null) {
     val sky = currentSky(weather)
-    Column(Modifier.padding(top = 8.dp)) {
+    // 0.19.8: Antippen öffnet die Wetter-Ansicht (wie bei der Wetter-Kachel)
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(MaterialTheme.shapes.medium).then(if (onOpen != null) Modifier.clickable(onClickLabel = "Wetter öffnen", onClick = onOpen) else Modifier)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SkyBackdrop(sky, design.weatherStyle, design.animateWeather, Modifier.size(46.dp).clip(CircleShape), landscape = false)
             Column(Modifier.padding(start = 10.dp)) {

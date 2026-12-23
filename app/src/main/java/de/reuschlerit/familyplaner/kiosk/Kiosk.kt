@@ -43,7 +43,7 @@ object Kiosk {
     fun isDeviceOwner(c: Context) = runCatching { dpm(c).isDeviceOwnerApp(c.packageName) }.getOrDefault(false)
     private fun pinned(c: Context) = c.getSystemService(ActivityManager::class.java).lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
     private fun alias(c: Context) = ComponentName(c.packageName, ALIAS)
-    private fun aliasEnabled(c: Context) =
+    internal fun aliasEnabled(c: Context) =
         c.packageManager.getComponentEnabledSetting(alias(c)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
     /**
