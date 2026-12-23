@@ -117,6 +117,7 @@ class PetWorldViewModel @Inject constructor(
                         putJsonArray("parents") { p.parents.forEach { add(it) } }
                         if (p.isHybrid) putJsonArray("hy") { p.hybridOf.forEach { add(it) } } else put("hy", JsonNull)
                         putJsonObject("st") { put("h", p.hunger); put("c", p.clean); put("f", p.joy); put("e", p.energy) }
+                        put("sl", p.sleepUntil)
                     }
                 }
             }
@@ -148,11 +149,11 @@ class PetWorldViewModel @Inject constructor(
         if (next != cur) sync.save(RecordTypes.PET_RELATION, PetRelationData.serializer(), PetWorld.relation(a, b, next), id)
     }
 
-    private suspend fun careMine(id: String, kind: PetCare): Boolean {
+    private suspend fun careMine(id: String, kind: PetCare, favorite: Boolean = false): Boolean {
         val item = pet(id) ?: return false
         val me = myId ?: return false
         if (me !in item.data.owners) return false
-        val next = PetWorld.care(item.data, kind, System.currentTimeMillis(), treatsLeft()) ?: return false
+        val next = PetWorld.care(item.data, kind, System.currentTimeMillis(), treatsLeft(), favorite) ?: return false
         savePet(id, next)
         return true
     }
@@ -180,7 +181,7 @@ class PetWorldViewModel @Inject constructor(
                 }
                 "care" -> {
                     val kind = runCatching { PetCare.valueOf(s("kind")!!) }.getOrNull() ?: return@launch
-                    if (careMine(s("id") ?: return@launch, kind)) bumpQuest(PetQuests.kindOf(kind))
+                    if (careMine(s("id") ?: return@launch, kind, o["fav"]?.jsonPrimitive?.booleanOrNull == true)) bumpQuest(PetQuests.kindOf(kind))
                     else if (kind == PetCare.TREAT) Feedback.show("Keine Leckerlis übrig.")
                 }
                 "photo" -> {
@@ -195,14 +196,15 @@ class PetWorldViewModel @Inject constructor(
                 "photoDelete" -> {
                     val id = s("id") ?: return@launch
                     val ph = world.value.photos.firstOrNull { it.id == id } ?: return@launch
-                    val parent = account.me.value?.member?.role == Role.PARENT
+                    val parent = account.me.value?.let { it.member.role == Role.PARENT && !it.gamesOnly } == true
                     if (ph.data.by == me || parent || pet(ph.data.pet)?.data?.owners?.contains(me) == true) sync.delete(id)
                 }
                 "play" -> {
                     val mine = s("mine") ?: return@launch; val other = s("other") ?: return@launch
                     if (pet(mine)?.data?.owners?.contains(me) != true || pet(other) == null) return@launch
                     careMine(mine, PetCare.PLAY)
-                    addHearts(mine, other, 5)
+                    // 0.19.7: Ball-Spiel – Herzen je nach Treffern (1 bis 5)
+                    addHearts(mine, other, (o["hearts"]?.jsonPrimitive?.intOrNull ?: 1).coerceIn(1, 5))
                     bumpQuest(QuestKind.PLAY)
                 }
                 "wave" -> {

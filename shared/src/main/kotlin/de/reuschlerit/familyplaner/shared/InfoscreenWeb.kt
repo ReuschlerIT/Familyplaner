@@ -46,6 +46,9 @@ data class InfoscreenView(
     /** Tagesablauf der Kinder (heute), 0.10.0. */
     val dayPlans: List<WebDayPlan> = emptyList(),
     val canCheckDayPlans: Boolean = false,
+    /** 0.19.7: letzter Befehl „Display aus/an“ der Eltern (null = keiner) und wann. */
+    val screenOff: Boolean? = null,
+    val screenOffAt: Long = 0,
     val generatedAt: Long,
 )
 

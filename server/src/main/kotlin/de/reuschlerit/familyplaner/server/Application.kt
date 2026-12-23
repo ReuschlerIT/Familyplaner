@@ -62,6 +62,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val infoscreenWeb by lazy {
         InfoscreenWebService(family, sync, locations, { f -> weather.weather(f) }, config.mapStreetTiles, config.mapStreetAttribution, config.mapStyleLight, clock,
             smartHome = { c -> extras.status(c) },
+            screenCommand = { c -> notifications.lastScreenCommand(c) },
             publicHolidays = { f, d -> holidays.holidays(f.bundesland, d, d.plusDays(2)).holidays.filter { it.type == HolidayType.PUBLIC }
                 .flatMap { h -> generateSequence(java.time.LocalDate.parse(h.start)) { it.plusDays(1) }.takeWhile { it <= java.time.LocalDate.parse(h.end) }.toList() }.toSet() })
     }
@@ -164,8 +165,10 @@ fun Application.familyplanerModule(services: Services) {
             familyId = p.payload.getClaim("fam").asString(),
             deviceId = p.payload.getClaim("dev").asString(),
             role = Role.valueOf(p.payload.getClaim("role").asString()),
+            gamesOnly = p.payload.getClaim("games").asBoolean() ?: false,
         )
         services.family.checkCaller(caller)
+        if (!caller.mayCall(request.httpMethod.value, request.path())) throw forbidden("Dieses Tablet ist nur für die Familienspiele freigegeben.")
         return caller
     }
 
@@ -217,7 +220,7 @@ fun Application.familyplanerModule(services: Services) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
                 }
-                val unregister = services.ws.register(caller!!.familyId, caller.deviceId, caller.memberId, this)
+                val unregister = services.ws.register(caller!!.familyId, caller.deviceId, if (caller.gamesOnly) "" else caller.memberId, this) // Spiele-Tablet: keine Meldungen und Anrufe
                 try {
                     for (frame in incoming) { /* Die App sendet nichts außer Pings. */ }
                 } finally {

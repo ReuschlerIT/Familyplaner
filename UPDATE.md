@@ -1,3 +1,54 @@
+# Update: Version 0.19.7
+
+Datum: 23. Dezember 2026 · Spiele-Tablet, Infoscreen-Display aus und an mit Nachtmodus, Haustiere, Rommé-Fehler behoben
+
+## Deutsch
+
+### Neu
+- **Spiele-Tablet:** Ein Tablet mit dem Profil einer Person verknüpfen, das nur die Familienspiele zeigt. Alles andere sperrt der Server. *Mehr → Angemeldete Geräte → Spiele-Tablet verbinden*.
+- **Infoscreen:** Display aus der Ferne aus- und einschalten. „App starten“ weckt auch den Bildschirm. Nachtmodus mit festen Zeiten.
+- **Haustiere:** Futter auswählen und beim Fressen zusehen, im Nest schlafen und aufwecken, Ball-Spiel beim Zusammenspielen.
+- **Zahlen-Rommé:** Nach den ersten 30 Punkten im selben Zug die Reihen auf dem Tisch benutzen und umbauen.
+
+### Behoben
+- **Zahlen-Rommé:** Gegen den Computer wurde ein gültiger erster Zug mit Joker-Reihe nach „Fertig“ zurückgesetzt.
+- **Privater Chat:** Empfangene Nachrichten waren eingerückt.
+- **Haustiere:** fehlende Augen und gestreifte Schatten.
+- **Neu beigetretene Geräte** bekamen Änderungen und Fernbefehle erst nach dem nächsten Öffnen der App.
+
+### Geändert
+- Lehnt der Server einen Spielzug ab, zeigt die App einen Hinweis.
+
+### Hinweis
+- **Zuerst den Server aktualisieren, dann die Apps.** Der Rommé-Fehler steckte im Server. Infoscreens brauchen ebenfalls 0.19.7.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden, darunter der gemeldete Rommé-Zug und die Sperren des Spiele-Tablets.
+- Im Emulator: Spiele-Tablet, privater Chat, Display aus und an, „App starten“ bei schlafendem Display. Im Browser: Haustiere und Infoscreen.
+- **Noch nicht geprüft:** ein echtes Wand-Tablet, der Nachtmodus über eine ganze Nacht.
+
+## English
+
+Version 0.19.7 (23 December 2026):
+- Games tablet: link a tablet to one person's profile; it shows the family games only. The server blocks everything else.
+- Info screen: switch the display off and on remotely, wake it when starting the app, and set night hours.
+- Pets: choose food and watch it being eaten, sleep in a nest, wake them up, and play a small ball game together. Missing eyes and striped shadows are fixed.
+- Number rummy: after laying 30 points you may rearrange the table in the same turn. A valid first turn against the computer is no longer reset.
+- Private chat: received messages are aligned to the left.
+- Update the server first, then the apps.
+
+## Français
+
+Version 0.19.7 (23 décembre 2026) :
+- Tablette de jeux : une tablette liée au profil d'une personne n'affiche que les jeux de la famille. Le serveur bloque tout le reste.
+- Écran d'information : éteindre et rallumer l'écran à distance, le réveiller au démarrage de l'application, horaires de nuit.
+- Animaux : choisir la nourriture, dormir dans un nid, réveiller l'animal et jouer à un petit jeu de balle. Yeux manquants et ombres rayées corrigés.
+- Rami des nombres : après 30 points, on peut réorganiser la table dans le même tour. Un premier tour valable contre l'ordinateur n'est plus annulé.
+- Chat privé : les messages reçus sont alignés à gauche.
+- Mettre à jour d'abord le serveur, puis les applications.
+
+---
+
 # Update: Version 0.19.6
 
 Datum: 22. Dezember 2026 · Sudoku-XP nach Stufe, Rommé: mehrere Steine auswählen, Profilbild beim Anrufen

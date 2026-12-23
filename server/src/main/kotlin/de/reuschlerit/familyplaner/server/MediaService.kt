@@ -89,6 +89,8 @@ class MediaService(private val db: Db, config: ServerConfig, private val clock: 
     fun file(caller: Caller, id: String, thumb: Boolean, compat: Boolean = false): Pair<Info, File> {
         if (!id.matches(Regex("[0-9a-f-]{36}"))) throw notFound()
         val info = info(caller.familyId, id) ?: throw notFound()
+        // 0.19.7: Spiele-Tablets bekommen nur Profilbilder, keine Fotos aus Chat oder Galerie
+        if (caller.gamesOnly && db.tx { Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.avatarMediaId eq id) }.empty() }) throw notFound()
         // 0.16.3: H.264-Fassung für alte Tablets (vom Handy umgewandelt); fehlt sie, gibt es 404
         if (compat) return File(dir, "$id.compat").takeIf { it.exists() }?.let { info.copy(mime = "video/mp4") to it } ?: throw notFound()
         val f = if (thumb && info.hasThumb) File(dir, "$id.thumb") else File(dir, id)

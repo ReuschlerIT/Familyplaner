@@ -346,6 +346,8 @@ Kinder brauchen kein Passwort. Ihr Handy bleibt angemeldet.
 
 Auf einem neuen Handy oder Tablet **„Als Elternteil anmelden“** wählen und Server-Adresse, E-Mail und Passwort eingeben.
 
+**Tablet nur zum Spielen:** *Mehr → Angemeldete Geräte → Spiele-Tablet verbinden* verknüpft ein Tablet mit einer Person, zeigt dort aber nur die Familienspiele (ab 0.19.7, siehe 4.3).
+
 ### 3.4 Rechte anpassen
 
 Unter **Mehr → Familienmitglieder** öffnet das Schild-Symbol neben einem Kind oder Gast die Rechte. Pro Bereich gibt es drei Stufen: **keins**, **lesen** oder **bearbeiten**. Dort wird auch der **Kinder-Modus** ein- oder ausgeschaltet; er bietet große Bildkacheln, Vorlesen und gesperrte Einstellungen.
@@ -399,7 +401,30 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.6
+### 4.3 Neu in Version 0.8.0 bis 0.19.7
+
+**Spiele-Tablet, Infoscreen-Display aus und an, Haustiere, Rommé (0.19.7)**
+
+- **Wichtig:** Zuerst den **Server** aktualisieren, danach die App auf Handys und Tablets.
+- **Spiele-Tablet:** Ein Tablet lässt sich mit dem Profil einer Person verknüpfen (Kind oder erwachsen) und zeigt dann **nur die Familienspiele**.
+  - Einrichten: *Mehr → Angemeldete Geräte → Spiele-Tablet verbinden* → Person wählen. Am Tablet Familyplaner öffnen → **„Mit Einladung beitreten“** → QR-Code scannen, Namen leer lassen. Der Code gilt 30 Minuten und nur einmal.
+  - Spielstände, Haustier, Bestenlisten und XP zählen für diese Person. Ein Spiel vom Handy lässt sich am Tablet weiterspielen.
+  - Kalender, Chat, Fotos, Standorte und Einstellungen sind auf dem Server gesperrt, nicht nur ausgeblendet. Das gilt auch, wenn das Tablet mit dem Profil eines Elternteils verknüpft ist.
+  - In der Geräteliste steht 🎮 und „nur Spiele“. Dort meldest du das Tablet auch wieder ab.
+- **Infoscreen: Display aus und an:** Unter *Mehr → Infoscreens* öffnet das Fernbedienungs-Symbol die Knöpfe **☀️ Display an**, **🌙 Display aus** und **App starten und Display wecken**.
+  - **Nachtmodus:** In den Einstellungen des Infoscreens unter *Nachtmodus: Display aus* legst du feste Zeiten fest, z. B. aus um 22:00, an um 06:00.
+  - Antippen oder die Einschalttaste zeigt den Infoscreen in dieser Zeit für 2 Minuten. „Display an“ oder „Display aus“ per Hand gilt bis zur nächsten Schaltzeit.
+  - Mit Geräteverwaltung geht das Display sofort aus. Ohne wird es erst schwarz, und Android schaltet es nach seiner eigenen Wartezeit ab. Stelle diese am Tablet möglichst kurz ein.
+- **Haustiere:**
+  - **Füttern:** Du wählst das Futter aus und siehst, wie das Tier es auffrisst. Lieblingsfutter macht zusätzlich Freude.
+  - **Schlafen:** Das Tier legt sich in ein Nest und schläft höchstens 5 Minuten, bis die Energie voll ist. Mit **Aufwecken** geht es früher.
+  - **Zusammen spielen** ist jetzt ein kleines **Ball-Spiel**: Tippe, wenn der gelbe Ring auf den weißen trifft. 10 Treffer sind das Ziel, drei Fehler sind erlaubt. Je mehr Treffer, desto mehr Herzen (1 bis 5).
+  - Alle Tiere haben sichtbare Augen, und die Schatten sind weich statt gestreift.
+- **Zahlen-Rommé:**
+  - Hast du im ersten Zug eigene Reihen mit 30 Punkten gelegt, darfst du **im selben Zug** auch die Reihen auf dem Tisch benutzen und umbauen.
+  - Gegen den Computer wurde ein gültiger erster Zug mit einer Joker-Reihe nach „Fertig“ manchmal komplett zurückgesetzt. Das ist behoben. Lehnt der Server einmal einen Spielzug ab, sagt die App das jetzt.
+- **Privater Chat:** Empfangene Nachrichten stehen jetzt ganz links.
+- **Nach dem Beitreten** bekommt ein neues Gerät Änderungen und Fernbefehle sofort, nicht erst nach dem nächsten Öffnen der App.
 
 **Chat beim Drehen, Rommé: mehrere Steine, Sudoku-XP, Anrufe (0.19.6)**
 
@@ -570,7 +595,7 @@ Unter **Mehr → Familienspiele** gibt es den neuen Bereich **Arcade**. Die Arca
 - **Neues Familienspiel Zahlen-Rommé** (*Mehr → Familienspiele*) für 2–4 Personen, auf Wunsch mit dem Computer (Leicht, Mittel, Schwer), über mehrere Runden.
   - Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz – bis 0.16.6 Orange statt Grün –, jeder doppelt, dazu zwei Joker ★).
   - **Folge:** mindestens 3 aufeinanderfolgende Zahlen einer Farbe (z. B. 7 8 9). **Gruppe:** 3 oder 4 gleiche Zahlen in verschiedenen Farben (z. B. 7 7 7). Der Joker ersetzt jeden Stein.
-  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne Joker (ab 0.16.7); ab 0.16.9 darf man danach im selben Zug auch anlegen. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
+  - **Erstes Auslegen:** mindestens 30 Punkte nur aus eigenen Steinen, ohne Joker (ab 0.16.7); ab 0.16.9 darf man danach im selben Zug auch anlegen, ab 0.19.7 auch umbauen. Die Anzeige „Erstes Auslegen: … von mindestens 30 Punkten“ hilft dabei.
   - Danach darf man **anlegen** und die Reihen auf dem Tisch **umbauen** – am Ende des Zugs muss jede Reihe gültig sein, sonst ist sie rot umrandet und *Fertig* erklärt, was fehlt.
   - **Bedienung:** Steine antippen (sie heben sich an), dann **＋** an einer Reihe (anlegen) oder **＋ Neue Reihe**. *↩ Zur Hand* nimmt eigene Steine zurück, *Zurücksetzen* stellt den Zugbeginn wieder her, **✓ Fertig** beendet den Zug. Wer nichts legen kann oder will, tippt **＋ Ziehen** (ist der Stapel leer: *Passen*).
   - **789 / 777** sortiert die eigenen Steine nach Farbe oder nach Zahl.
@@ -1410,6 +1435,15 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.19.7)
+
+- **Spiele-Tablet:** Es begrenzt nur den Familyplaner. Andere Apps am Tablet sperrt es nicht; dafür gibt es die Kindergeräte-Funktion oder die Bildschirm-Anheftung von Android.
+- Das Spiele-Tablet meldet nicht, wenn du an der Reihe bist, und zeigt keine Rangliste. „Du bist dran“ kommt weiter auf das Handy der Person. Bildschirmzeit-Regeln gelten dort nicht.
+- Infoscreen: Weckt das Display nicht, prüfe am Tablet die Akku-Einstellung der App (nicht einschränken). Auf Geräten einzelner Hersteller kann Android das Wecken verhindern.
+- Infoscreen im Browser: Die Seite wird nur schwarz. Den Monitor kann sie nicht ausschalten.
+- Der Bewegungsmelder weckt das Display während der Aus-Zeit nicht.
+- Haustiere: Handys mit älterer App-Version zeigen schlafende Tiere als wach.
 
 ### Bekannte Einschränkungen (Version 0.19.6)
 

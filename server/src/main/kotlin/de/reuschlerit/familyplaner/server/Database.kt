@@ -67,6 +67,8 @@ object Devices : Table("devices") {
     val pollHash = varchar("poll_hash", 64).nullable()
     val pushEndpoint = varchar("push_endpoint", 1000).nullable()
     val lastSeen = long("last_seen")
+    /** 0.19.7: Spiele-Tablet – darf nur die Familienspiele. */
+    val gamesOnly = bool("games_only").default(false)
     val revoked = bool("revoked")
     val createdAt = long("created_at")
     override val primaryKey = PrimaryKey(id)
@@ -87,6 +89,7 @@ object Invites : Table("invites") {
     val createdAt = long("created_at")
     /** 0.13.3: Beim Beitritt alle anderen Geräte des Mitglieds abmelden (neues Handy statt zusätzliches). */
     val replaceDevices = bool("replace_devices").default(false)
+    val gamesOnly = bool("games_only").default(false)
     override val primaryKey = PrimaryKey(id)
 }
 

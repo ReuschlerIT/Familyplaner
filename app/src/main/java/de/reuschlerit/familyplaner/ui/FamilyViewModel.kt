@@ -97,7 +97,9 @@ class FamilyViewModel @Inject constructor(
 
     fun mediaUrl(id: String, thumb: Boolean) = api.mediaUrl(id, thumb)
 
-    val isParent: Boolean get() = me.value?.member?.role == Role.PARENT
+    /** 0.19.7: Spiele-Tablet (nur Familienspiele). */
+    val gamesOnly: Boolean get() = account.session.value?.gamesOnly == true
+    val isParent: Boolean get() = me.value?.member?.role == Role.PARENT && !gamesOnly
     val myId: String? get() = me.value?.member?.id
 
     /** Inhalte für die App-Suche: nur Bereiche, die diese Person sehen darf. */

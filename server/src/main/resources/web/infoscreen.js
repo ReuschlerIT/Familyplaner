@@ -211,12 +211,35 @@
     const hour = Number(fmt(Date.now(), { hour: "2-digit", hourCycle: "h23" }));
     return c.nightFrom >= 0 && c.nightTo >= 0 && (c.nightFrom <= c.nightTo ? hour >= c.nightFrom && hour < c.nightTo : hour >= c.nightFrom || hour < c.nightTo);
   }
+  // 0.19.7: Display aus – Befehl der Eltern oder feste Zeiten. Die Webseite kann den Bildschirm nicht ausschalten, sie wird ganz schwarz.
+  let peekUntil = 0;
+  function screenOff() {
+    const c = view.config, now = Date.now();
+    if (now < peekUntil) return false;
+    const from = c.screenOffFrom ?? -1, to = c.screenOffTo ?? -1, times = from >= 0 && to >= 0 && from !== to;
+    const [h, m] = fmt(now, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number);
+    const t = h * 60 + m;
+    const manual = view.screenOff;
+    if (manual !== null && manual !== undefined) {
+      // Ein Befehl gilt bis zum nächsten Wechsel der festen Zeiten
+      const since = times ? Math.min((t - from + 1440) % 1440, (t - to + 1440) % 1440) : Infinity;
+      if (now - (view.screenOffAt || 0) <= since * 60_000 + now % 60_000) return manual;
+    }
+    if (!times) return false;
+    return from < to ? t >= from && t < to : t >= from || t < to;
+  }
   function applyMotion(night) {
     const s = $("sleep");
     if (!s || !view) return;
-    s.hidden = !isDark(night === undefined ? currentNight() : night);
+    const off = screenOff();
+    s.style.background = off ? "#000" : "";
+    s.hidden = !off && !isDark(night === undefined ? currentNight() : night);
   }
-  function wake() { lastMotion = Date.now(); applyMotion(); }
+  function wake() {
+    lastMotion = Date.now();
+    if (view && screenOff()) { peekUntil = Date.now() + 120_000; setTimeout(() => applyMotion(), 120_500); }
+    applyMotion();
+  }
   async function pollMotion() {
     if (!view || !view.config.motionEntity) return;
     try {
@@ -776,7 +799,8 @@
       ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + API + "/ws?token=" + encodeURIComponent(t));
       ws.onmessage = (m) => {
         try {
-          if (JSON.parse(m.data).type === "changed") { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 1500); }
+          const type = JSON.parse(m.data).type;
+          if (type === "changed" || type === "notify") { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 1500); }
         } catch (_) { /* ignorieren */ }
       };
       ws.onclose = () => { clearTimeout(wsTimer); wsTimer = setTimeout(connect, 15_000); };
@@ -794,7 +818,7 @@
     if (started) return;
     started = true;
     setInterval(() => { if (view) renderHeader(); }, 1000);
-    setInterval(() => { if (view) applyTheme(); }, 60_000);
+    setInterval(() => { if (view) applyTheme(); }, 20_000);
     setInterval(load, 120_000);
     startMotion();
     connect();

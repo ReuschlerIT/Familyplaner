@@ -283,6 +283,55 @@ class ServerFlowTest {
     }
 
     @Test
+    fun gamesTabletSeesAndDoesOnlyGames() = withServer { services, client ->
+        val parent = setupFamily(services, client, requireApproval = false)
+        val child = joinChild(client, parent)
+        fun push(token: String, vararg c: PushChange) =
+            kotlinx.coroutines.runBlocking { client.postJson("$base/sync/push", PushRequest(c.toList()), token).body<PushResponse>() }
+        val eventId = UUID.randomUUID().toString()
+        val gameId = UUID.randomUUID().toString()
+        val game = Games.new(GameKind.CONNECT4, listOf(parent.memberId, child.memberId), GameLevel.EASY, 1, parent.memberId)
+        push(parent.accessToken, eventChange(eventId, EventData("Arzt", 1, 2)), PushChange(gameId, RecordTypes.GAME, FamilyJson.encodeToJsonElement(game)))
+
+        // Nur für ein bestehendes Mitglied, nur durch Eltern
+        assertEquals(HttpStatusCode.BadRequest, client.postJson("$base/invites", InviteCreateRequest(Role.CHILD, 30, gamesOnly = true), parent.accessToken).status)
+        for (who in listOf(parent, child)) {
+            val inv = client.postJson("$base/invites", InviteCreateRequest(Role.CHILD, 30, forMemberId = who.memberId, gamesOnly = true), parent.accessToken).body<InviteDto>()
+            assertTrue(inv.gamesOnly)
+            val first = client.postJson("$base/auth/join", JoinRequest(inv.code!!, "", "#000000", "Spieletablet")).body<JoinResponse>().tokens!!
+            assertTrue(first.gamesOnly)
+            assertEquals(who.memberId, first.memberId)
+            // Die Begrenzung bleibt auch nach dem Erneuern der Anmeldung
+            val tab = client.postJson("$base/auth/refresh", RefreshRequest(first.refreshToken)).body<TokenResponse>()
+            assertTrue(tab.gamesOnly)
+            val me = client.get("$base/me") { bearerAuth(tab.accessToken) }.body<MeResponse>()
+            assertTrue(me.gamesOnly)
+            assertEquals(setOf(Module.GAMES), me.permissions.filterValues { it != PermissionLevel.NONE }.keys)
+            assertEquals(PermissionLevel.WRITE, me.permissions[Module.GAMES])
+            // Abgleich: nur das Spiel, kein Termin
+            val seen = client.get("$base/sync/pull?since=0") { bearerAuth(tab.accessToken) }.body<PullResponse>().records
+            assertTrue(seen.any { it.id == gameId })
+            assertTrue(seen.none { it.id == eventId })
+            assertTrue(seen.all { RecordTypes.all[it.type]!!.module == Module.GAMES })
+            val denied = push(tab.accessToken, eventChange(UUID.randomUUID().toString(), EventData("X", 1, 2)), PushChange(eventId, RecordTypes.EVENT, null, true))
+            assertTrue(denied.results.none { it.accepted })
+            // Neues Spiel ja – im Namen des Mitglieds
+            val own = Games.new(GameKind.CONNECT4, listOf(who.memberId, Board.CPU), GameLevel.EASY, 1, who.memberId)
+            assertTrue(push(tab.accessToken, PushChange(UUID.randomUUID().toString(), RecordTypes.GAME, FamilyJson.encodeToJsonElement(own))).results.single().accepted)
+            // Alles andere ist gesperrt, auch für das Tablet eines Elternteils
+            for (path in listOf("notifications", "location/latest", "devices", "invites", "infoscreen/view", "smarthome", "admin/health", "members/${parent.memberId}/permissions", "location/settings"))
+                assertEquals(HttpStatusCode.Forbidden, client.get("$base/$path") { bearerAuth(tab.accessToken) }.status, path)
+            assertEquals(HttpStatusCode.Forbidden, client.postJson("$base/invites", InviteCreateRequest(Role.PARENT, 30), tab.accessToken).status)
+            // Fremde Geräte abmelden geht nicht, sich selbst schon
+            assertEquals(HttpStatusCode.Forbidden, client.delete("$base/devices/${who.deviceId}") { bearerAuth(tab.accessToken) }.status)
+            assertTrue(client.get("$base/devices") { bearerAuth(parent.accessToken) }.body<List<DeviceDto>>().single { it.id == tab.deviceId }.gamesOnly)
+            assertTrue(client.delete("$base/devices/${tab.deviceId}") { bearerAuth(tab.accessToken) }.status.isSuccess())
+            assertEquals(HttpStatusCode.Unauthorized, client.get("$base/me") { bearerAuth(tab.accessToken) }.status)
+            assertEquals(HttpStatusCode.OK, client.get("$base/me") { bearerAuth(who.accessToken) }.status)
+        }
+    }
+
+    @Test
     fun appUpdateFromServer() = withServer { services, client ->
         val parent = setupFamily(services, client, requireApproval = false)
         // Ohne hinterlegte APK: kein Update
@@ -330,6 +379,12 @@ class ServerFlowTest {
         assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/update") { bearerAuth(parent.accessToken) }.status)
         val inbox = client.get("$base/notifications") { bearerAuth(dev.accessToken) }.body<NotificationList>()
         assertEquals(setOf("START", "UPDATE"), inbox.items.mapNotNull { DeviceCommands.parse(it.deepLink) }.toSet())
+        // 0.19.7: Display aus/an – auch der Infoscreen im Browser erfährt davon
+        assertEquals(false, client.get("$base/infoscreen/view") { bearerAuth(dev.accessToken) }.body<InfoscreenView>().screenOff)
+        Thread.sleep(5)
+        assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/screen_off") { bearerAuth(parent.accessToken) }.status)
+        assertEquals(true, client.get("$base/infoscreen/view") { bearerAuth(dev.accessToken) }.body<InfoscreenView>().screenOff)
+        assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/screen_on") { bearerAuth(dev.accessToken) }.status)
         assertEquals(HttpStatusCode.BadRequest, client.post("$base/devices/${me.member.id}/wipe") { bearerAuth(parent.accessToken) }.status)
         assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/start") { bearerAuth(dev.accessToken) }.status)
         val parentId = client.get("$base/me") { bearerAuth(parent.accessToken) }.body<MeResponse>().member.id

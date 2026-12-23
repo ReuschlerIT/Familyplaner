@@ -3,6 +3,7 @@ package de.reuschlerit.familyplaner.server
 import com.auth0.jwt.JWT
 import com.auth0.jwt.JWTVerifier
 import com.auth0.jwt.algorithms.Algorithm
+import de.reuschlerit.familyplaner.shared.ApiInfo
 import de.reuschlerit.familyplaner.shared.Role
 import io.ktor.http.HttpStatusCode
 import java.util.Date
@@ -13,8 +14,22 @@ data class Caller(
     val familyId: String,
     val deviceId: String,
     val role: Role,
+    /** 0.19.7: Spiele-Tablet. Hat nie Eltern-Rechte, auch wenn es mit dem Konto eines Elternteils verknüpft ist. */
+    val gamesOnly: Boolean = false,
 ) {
-    val isParent: Boolean get() = role == Role.PARENT
+    val isParent: Boolean get() = role == Role.PARENT && !gamesOnly
+
+    /** Spiele-Tablets erreichen nur, was die Spiele brauchen; alles andere ist gesperrt (auch künftige Adressen). */
+    fun mayCall(method: String, path: String): Boolean {
+        if (!gamesOnly) return true
+        val p = path.removePrefix(ApiInfo.BASE_PATH)
+        return when (method) {
+            "GET" -> p == "/me" || p == "/members" || p == "/sync/pull" || Regex("/media/[0-9a-f-]{36}").matches(p)
+            "POST" -> p == "/sync/push"
+            "DELETE" -> p == "/devices/$deviceId" // sich selbst abmelden
+            else -> false
+        }
+    }
 }
 
 class ApiException(val status: HttpStatusCode, val code: String, override val message: String) : RuntimeException(message)
@@ -39,6 +54,7 @@ class Tokens(private val config: ServerConfig, @Suppress("unused") private val c
             .withClaim("fam", caller.familyId)
             .withClaim("dev", caller.deviceId)
             .withClaim("role", caller.role.name)
+            .withClaim("games", caller.gamesOnly)
             .withIssuedAt(Date(now))
             .withExpiresAt(Date(expires))
             .sign(algorithm)
@@ -53,6 +69,7 @@ class Tokens(private val config: ServerConfig, @Suppress("unused") private val c
             familyId = jwt.getClaim("fam").asString(),
             deviceId = jwt.getClaim("dev").asString(),
             role = Role.valueOf(jwt.getClaim("role").asString()),
+            gamesOnly = jwt.getClaim("games").asBoolean() ?: false,
         )
     }.getOrNull()
 }

@@ -118,13 +118,19 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                     Text("Der Befehl erreicht das Tablet über die Push-Verbindung, auch wenn die App dort geschlossen ist.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = { send(DeviceCommands.START, "Gesendet – die App startet am Tablet.") }, Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("App starten")
+                        Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("App starten und Display wecken")
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { send(DeviceCommands.SCREEN_ON, "Gesendet – das Display geht an.") }, Modifier.weight(1f)) { Text("☀️ Display an") }
+                        OutlinedButton(onClick = { send(DeviceCommands.SCREEN_OFF, "Gesendet – das Display geht aus.") }, Modifier.weight(1f)) { Text("🌙 Display aus") }
                     }
                     OutlinedButton(onClick = { send(DeviceCommands.UPDATE, "Gesendet – das Tablet lädt die neueste Version.") }, Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.SystemUpdate, null); Spacer(Modifier.width(6.dp)); Text("App aktualisieren")
                     }
                     Text("Ohne Geräteverwaltung muss am Tablet einmal „Über anderen Apps einblenden“ erlaubt sein, damit die App von selbst " +
-                        "nach vorn kommt, und beim Update dort jemand „Installieren“ tippen. Als verwaltetes Gerät geht beides ohne Tippen.",
+                        "nach vorn kommt, und beim Update dort jemand „Installieren“ tippen. Als verwaltetes Gerät geht beides ohne Tippen. " +
+                        "„Display aus“ wirkt dort sofort; ohne Geräteverwaltung wird der Bildschirm zuerst schwarz und Android schaltet ihn nach seiner eigenen Wartezeit aus. " +
+                        "Das Tablet braucht dafür Version 0.19.7.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     result?.let { Text(it, fontWeight = FontWeight.Bold) }
                 }
@@ -374,6 +380,24 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                     Slider(cfg.nightTo.toFloat(), { v -> upd { it.copy(nightTo = v.toInt()) } }, valueRange = 0f..23f, steps = 22)
                     Labeled("Abdunkeln: ${(cfg.nightDim * 100).toInt()} %")
                     Slider(cfg.nightDim, { v -> upd { it.copy(nightDim = (v * 20).toInt() / 20f) } }, valueRange = 0f..0.95f)
+                }
+            }
+
+            item {
+                Section("Nachtmodus: Display aus")
+                val offOn = cfg.hasScreenOffTimes
+                SwitchRow("Display zu festen Zeiten ausschalten", offOn) { v -> upd { if (v) it.copy(screenOffFrom = 22 * 60, screenOffTo = 6 * 60) else it.copy(screenOffFrom = -1, screenOffTo = -1) } }
+                if (offOn) {
+                    val ctx = LocalContext.current
+                    fun pick(min: Int, set: (Int) -> Unit) = android.app.TimePickerDialog(ctx, { _, h, m -> set(h * 60 + m) }, min / 60, min % 60, true).show()
+                    fun hm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { pick(cfg.screenOffFrom) { m -> if (m != cfg.screenOffTo) upd { it.copy(screenOffFrom = m) } } }, Modifier.weight(1f)) { Text("Aus um ${hm(cfg.screenOffFrom)}") }
+                        OutlinedButton(onClick = { pick(cfg.screenOffTo) { m -> if (m != cfg.screenOffFrom) upd { it.copy(screenOffTo = m) } } }, Modifier.weight(1f)) { Text("An um ${hm(cfg.screenOffTo)}") }
+                    }
+                    Text("In dieser Zeit weckt Antippen oder die Einschalttaste das Display für 2 Minuten; ein Bewegungsmelder weckt es nicht. " +
+                        "Mit „Display an“ (Fernbedienung in der Liste der Infoscreens) bleibt es bis zur nächsten Schaltzeit an.",
+                        Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 

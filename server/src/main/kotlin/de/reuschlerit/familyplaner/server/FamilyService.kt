@@ -115,7 +115,8 @@ class FamilyService(
             val member = Members.selectAll().where { Members.id eq caller.memberId }.singleOrNull()
             val valid = device != null && !device[Devices.revoked] &&
                 member != null && member[Members.status] == MemberStatus.ACTIVE.name &&
-                member[Members.role] == caller.role.name
+                member[Members.role] == caller.role.name &&
+                device[Devices.gamesOnly] == caller.gamesOnly
             if (valid && clock.now() - device!![Devices.lastSeen] > 60_000) {
                 Devices.update({ Devices.id eq caller.deviceId }) { it[lastSeen] = clock.now() }
             }
@@ -141,6 +142,11 @@ class FamilyService(
             } ?: throw notFound()
         }
         val role = target?.let { Role.valueOf(it[Members.role]) } ?: req.role
+        if (req.gamesOnly) {
+            if (target == null || target[Members.status] != MemberStatus.ACTIVE.name || role == Role.DEVICE) throw badRequest("bad_member", "Bitte wählen, wer auf dem Tablet spielt.")
+            if (permissionsOf(target[Members.id], role)[Module.GAMES] != PermissionLevel.WRITE)
+                throw badRequest("no_games", "${target[Members.name]} darf die Familienspiele nicht spielen. Bitte zuerst unter Mitglieder → Rechte freigeben.")
+        }
         val prefill = target?.get(Members.name) ?: req.prefillName?.trim()?.takeIf { n -> n.isNotEmpty() }
         val code = Crypto.inviteCode()
         val now = clock.now()
@@ -153,7 +159,8 @@ class FamilyService(
                 it[Invites.role] = role.name
                 it[prefillName] = prefill
                 it[forMember] = target?.get(Members.id)
-                it[replaceDevices] = target != null && req.replaceDevices
+                it[replaceDevices] = target != null && req.replaceDevices && !req.gamesOnly
+                it[gamesOnly] = req.gamesOnly
                 it[expiresAt] = now + minutes * 60_000L
                 it[createdBy] = caller.memberId
                 it[revoked] = false
@@ -169,6 +176,7 @@ class FamilyService(
             createdBy = caller.memberId,
             code = InviteCodes.format(code),
             joinUri = InviteCodes.joinUri(config.publicUrl, code),
+            gamesOnly = req.gamesOnly,
         )
     }
 
@@ -180,7 +188,7 @@ class FamilyService(
                 (Invites.familyId eq caller.familyId) and Invites.usedAt.isNull() and
                     (Invites.revoked eq false) and (Invites.expiresAt greater now)
             }.map {
-                InviteDto(it[Invites.id], Role.valueOf(it[Invites.role]), it[Invites.prefillName], it[Invites.expiresAt], it[Invites.createdBy], forMemberId = it[Invites.forMember])
+                InviteDto(it[Invites.id], Role.valueOf(it[Invites.role]), it[Invites.prefillName], it[Invites.expiresAt], it[Invites.createdBy], forMemberId = it[Invites.forMember], gamesOnly = it[Invites.gamesOnly])
             }
         }
     }
@@ -210,14 +218,14 @@ class FamilyService(
             when (member[Members.status]) {
                 MemberStatus.ACTIVE.name -> Unit
                 // 0.13.3: entferntes Mitglied kommt mit derselben ID zurück – alle Einträge sind sofort wieder da
-                MemberStatus.REMOVED.name -> Members.update({ Members.id eq mid }) { it[status] = MemberStatus.ACTIVE.name }
+                MemberStatus.REMOVED.name -> if (invite[Invites.gamesOnly]) throw invalidInvite() else Members.update({ Members.id eq mid }) { it[status] = MemberStatus.ACTIVE.name }
                 else -> throw invalidInvite()
             }
             if (invite[Invites.replaceDevices]) {
                 Devices.update({ Devices.memberId eq mid }) { it[revoked] = true; it[refreshHash] = null; it[pollHash] = null }
             }
             Invites.update({ Invites.id eq invite[Invites.id] }) { it[usedAt] = now; it[usedBy] = mid }
-            return@tx JoinResponse(JoinStatus.APPROVED, tokens = newDeviceWithTokens(mid, member[Members.familyId], Role.valueOf(member[Members.role]), req.deviceName, now))
+            return@tx JoinResponse(JoinStatus.APPROVED, tokens = newDeviceWithTokens(mid, member[Members.familyId], Role.valueOf(member[Members.role]), req.deviceName, now, invite[Invites.gamesOnly]))
         }
         val familyId = invite[Invites.familyId]
         val family = Families.selectAll().where { Families.id eq familyId }.single()
@@ -298,7 +306,8 @@ class FamilyService(
 
     fun me(caller: Caller): MeResponse = db.tx {
         val member = Members.selectAll().where { Members.id eq caller.memberId }.single().toMemberDto()
-        MeResponse(member, familyDto(caller.familyId), permissionsFor(caller.copy(role = Role.valueOf(member.role.name))), caller.deviceId)
+        val fam = familyDto(caller.familyId).let { if (caller.gamesOnly) it.copy(placeName = null, latitude = null, longitude = null) else it }
+        MeResponse(if (caller.gamesOnly) member.forGames() else member, fam, permissionsFor(caller.copy(role = Role.valueOf(member.role.name))), caller.deviceId, caller.gamesOnly)
     }
 
     fun family(caller: Caller): FamilyDto = db.tx { familyDto(caller.familyId) }
@@ -341,8 +350,12 @@ class FamilyService(
         Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }
             .orderBy(Members.createdAt)
             .map { it.toMemberDto() }
-            .filter { includeDevices || it.role != Role.DEVICE }
+            .filter { (includeDevices && !caller.gamesOnly) || it.role != Role.DEVICE }
+            .map { if (caller.gamesOnly) it.forGames() else it }
     }
+
+    /** Für Spiele-Tablets: Name, Farbe und Bild genügen – ohne Telefonnummer und Geburtstag. */
+    private fun MemberDto.forGames() = copy(phone = null, birthday = null)
 
     /** Namen der Mitglieder, z. B. für „Termin von Papa“. */
     fun memberNames(familyId: String): Map<String, String> = db.tx {
@@ -441,6 +454,11 @@ class FamilyService(
      * Für Abgleich und /me; Benachrichtigungen richten sich weiter nach dem Konto.
      */
     fun permissionsFor(caller: Caller): Map<Module, PermissionLevel> {
+        val own = accountPermissionsFor(caller)
+        return if (caller.gamesOnly) own.mapValues { (m, l) -> if (m == Module.GAMES) l else PermissionLevel.NONE } else own
+    }
+
+    private fun accountPermissionsFor(caller: Caller): Map<Module, PermissionLevel> {
         val base = permissionsOf(caller.memberId, caller.role)
         if (caller.role != Role.CHILD) return base
         val caps = db.tx {
@@ -474,7 +492,7 @@ class FamilyService(
         val familyMembers = Members.selectAll().where { Members.familyId eq caller.familyId }.map { it[Members.id] }
         Devices.selectAll().where { (Devices.memberId inList familyMembers) and (Devices.revoked eq false) and Devices.pollHash.isNull() }
             .filter { caller.isParent || it[Devices.memberId] == caller.memberId }
-            .map { DeviceDto(it[Devices.id], it[Devices.memberId], it[Devices.name], it[Devices.lastSeen], it[Devices.id] == caller.deviceId) }
+            .map { DeviceDto(it[Devices.id], it[Devices.memberId], it[Devices.name], it[Devices.lastSeen], it[Devices.id] == caller.deviceId, it[Devices.gamesOnly]) }
     }
 
     fun revokeDevice(caller: Caller, deviceId: String) {
@@ -573,12 +591,13 @@ class FamilyService(
         }
     }
 
-    private fun newDeviceWithTokens(memberId: String, familyId: String, role: Role, deviceName: String, now: Long): TokenResponse {
+    private fun newDeviceWithTokens(memberId: String, familyId: String, role: Role, deviceName: String, now: Long, games: Boolean = false): TokenResponse {
         val deviceId = uuid()
         Devices.insert {
             it[id] = deviceId
             it[Devices.memberId] = memberId
             it[name] = deviceName.take(100).ifBlank { "Android" }
+            it[gamesOnly] = games
             it[lastSeen] = now
             it[revoked] = false
             it[createdAt] = now
@@ -594,8 +613,9 @@ class FamilyService(
             it[refreshExpires] = now + config.refreshTokenDays * 86_400_000L
             it[lastSeen] = now
         }
-        val (access, expires) = tokens.accessToken(Caller(memberId, familyId, deviceId, role))
-        return TokenResponse(access, refresh, expires, memberId, familyId, deviceId)
+        val games = Devices.selectAll().where { Devices.id eq deviceId }.single()[Devices.gamesOnly]
+        val (access, expires) = tokens.accessToken(Caller(memberId, familyId, deviceId, role, games))
+        return TokenResponse(access, refresh, expires, memberId, familyId, deviceId, games)
     }
 
     private fun familyDto(familyId: String): FamilyDto {

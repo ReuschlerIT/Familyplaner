@@ -3,6 +3,7 @@ package de.reuschlerit.familyplaner.shared
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class InfoscreenTest {
@@ -153,10 +154,30 @@ class InfoscreenPermissionsTest {
         assertEquals("UPDATE", DeviceCommands.parse("familyplaner://device/update"))
         assertEquals(null, DeviceCommands.parse("familyplaner://device/wipe"))
         assertEquals(null, DeviceCommands.parse("familyplaner://open/home"))
+        assertEquals("SCREEN_OFF", DeviceCommands.parse(DeviceCommands.link("SCREEN_OFF")))
         // Bereinigen und Rechte: Bilderrahmen darf die Galerie lesen
         val s = InfoscreenConfig(mode = "X", frameSeconds = 1, frameTransition = "BOOM", frameFit = "?").sanitized()
         assertEquals("INFO", s.mode); assertEquals(3, s.frameSeconds); assertEquals("MIX", s.frameTransition); assertEquals("FILL", s.frameFit)
         val l = HomeLayoutData(memberId = "d", info = cfg)
         assertEquals(PermissionLevel.READ, HomeLayouts.devicePermissions(l)[Module.GALLERY])
+    }
+
+    @Test
+    fun screenOffByTimeAndCommand() {
+        val zone = java.time.ZoneId.of("Europe/Berlin")
+        fun at(d: Int, h: Int, m: Int = 0) = java.time.LocalDateTime.of(2026, 12, d, h, m).atZone(zone).toInstant().toEpochMilli()
+        val c = InfoscreenConfig(screenOffFrom = 22 * 60 + 30, screenOffTo = 6 * 60)
+        fun off(t: Long, manual: Boolean? = null, since: Long = 0) = c.isScreenOff(t, zone, manual, since)
+        assertFalse(off(at(23, 22, 29))); assertTrue(off(at(23, 22, 30))); assertTrue(off(at(24, 5, 59))); assertFalse(off(at(24, 6)))
+        assertEquals(at(24, 6), c.nextScreenSwitch(at(23, 23), zone)); assertEquals(at(24, 22, 30), c.nextScreenSwitch(at(24, 6), zone))
+        // „Display an“ in der Nacht gilt bis zum Morgen, am nächsten Abend geht es wieder aus
+        assertFalse(off(at(23, 23), false, at(23, 22, 45))); assertFalse(off(at(24, 3), false, at(23, 22, 45))); assertTrue(off(at(24, 23), false, at(23, 22, 45)))
+        // „Display aus“ am Nachmittag: am Morgen geht es wieder an
+        assertTrue(off(at(23, 17), true, at(23, 16))); assertFalse(off(at(24, 6, 1), true, at(23, 16)))
+        // Ohne feste Zeiten gilt der letzte Befehl
+        val none = InfoscreenConfig()
+        assertFalse(none.isScreenOff(at(23, 23), zone, null, 0)); assertTrue(none.isScreenOff(at(28, 12), zone, true, at(23, 16)))
+        assertNull(none.nextScreenSwitch(at(23, 1), zone))
+        assertEquals(1439, InfoscreenConfig(screenOffFrom = 5000).sanitized().screenOffFrom)
     }
 }

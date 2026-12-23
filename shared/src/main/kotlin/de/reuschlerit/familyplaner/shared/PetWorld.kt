@@ -33,7 +33,11 @@ data class PetData(
     val careAt: Long = 0,
     /** Ausgegebene Leckerlis (verdient: 2 je erledigte Aufgabe der Person). */
     val treatsSpent: Int = 0,
+    /** 0.19.7: schläft im Nest von/bis (0 = wach); im Schlaf steigt die Energie, siehe [PetWorld.NAP_PER_MINUTE]. */
+    val sleepFrom: Long = 0,
+    val sleepUntil: Long = 0,
 ) {
+    fun asleep(now: Long) = sleepUntil > now
     val isHybrid: Boolean get() = hybridOf.isNotEmpty()
 }
 
@@ -47,7 +51,7 @@ enum class PetStage(val label: String, val fromMonths: Int) {
     BABY("Baby", 0), TODDLER("Kleinkind", 3), TEEN("Teenager", 12), ADULT("Erwachsen", 36), SENIOR("Weiser Senior", 96)
 }
 
-enum class PetCare(val label: String) { FEED("Füttern"), WASH("Pflegen"), SLEEP("Schlafen legen"), TREAT("Leckerli geben"), PLAY("Spielen") }
+enum class PetCare(val label: String) { FEED("Füttern"), WASH("Pflegen"), SLEEP("Schlafen legen"), TREAT("Leckerli geben"), PLAY("Spielen"), WAKE("Aufwecken") }
 
 object PetWorld {
     val SPECIES = listOf("sheep", "monkey", "cat", "dog", "duck", "meerkat", "bunny", "penguin", "sloth", "turtle", "elephant")
@@ -71,18 +75,30 @@ object PetWorld {
     fun current(p: PetData, now: Long): PetData {
         val h = ((now - p.careAt).coerceAtLeast(0)) / 3_600_000.0
         fun d(v: Int, r: Double) = (v - r * h).toInt().coerceIn(0, 100)
-        return p.copy(hunger = d(p.hunger, RATES[0]), clean = d(p.clean, RATES[1]), joy = d(p.joy, RATES[2]), energy = d(p.energy, RATES[3]), careAt = now)
+        // Schlafzeit seit dem letzten Stand: Energie steigt; in der übrigen Zeit sinkt sie wie immer
+        val nap = if (p.sleepUntil <= 0) 0L else (minOf(now, p.sleepUntil) - maxOf(p.careAt, p.sleepFrom)).coerceAtLeast(0)
+        val awake = ((now - p.careAt).coerceAtLeast(0) - nap).coerceAtLeast(0) / 3_600_000.0
+        val energy = ((p.energy + nap / 60_000.0 * NAP_PER_MINUTE).coerceAtMost(100.0) - awake * RATES[3]).toInt().coerceIn(0, 100)
+        return p.copy(hunger = d(p.hunger, RATES[0]), clean = d(p.clean, RATES[1]), joy = d(p.joy, RATES[2]), energy = energy, careAt = now,
+            sleepFrom = if (p.asleep(now)) p.sleepFrom else 0, sleepUntil = if (p.asleep(now)) p.sleepUntil else 0)
     }
 
     fun mood(p: PetData): Int = (p.hunger * 3 + p.clean + p.joy * 2 + p.energy * 2) / 8
 
-    /** Pflege durch die Besitzenden. Null = nicht möglich (z. B. kein Leckerli übrig). */
-    fun care(p: PetData, kind: PetCare, now: Long, treatsLeft: Int = 0): PetData? {
-        val c = current(p, now)
+    /** 0.19.7: Energie je Minute Schlaf – ein müdes Tier ist nach höchstens 5 Minuten wieder fit. */
+    const val NAP_PER_MINUTE = 20
+
+    /**
+     * Pflege durch die Besitzenden. Null = nicht möglich (z. B. kein Leckerli übrig). [favorite] = Lieblingsfutter (macht Spaß).
+     * Schlafen legen dauert, bis die Energie voll ist; jede andere Pflege weckt das Tier.
+     */
+    fun care(p: PetData, kind: PetCare, now: Long, treatsLeft: Int = 0, favorite: Boolean = false): PetData? {
+        val c = current(p, now).copy(sleepFrom = 0, sleepUntil = 0)
         return when (kind) {
-            PetCare.FEED -> c.copy(hunger = (c.hunger + 35).coerceAtMost(100), energy = (c.energy + 5).coerceAtMost(100))
+            PetCare.WAKE -> c
+            PetCare.FEED -> c.copy(hunger = (c.hunger + 35).coerceAtMost(100), joy = (c.joy + if (favorite) 10 else 0).coerceAtMost(100), energy = (c.energy + 5).coerceAtMost(100))
             PetCare.WASH -> c.copy(clean = (c.clean + 40).coerceAtMost(100), joy = (c.joy + 5).coerceAtMost(100))
-            PetCare.SLEEP -> c.copy(energy = (c.energy + 50).coerceAtMost(100), hunger = (c.hunger - 5).coerceAtLeast(0))
+            PetCare.SLEEP -> c.copy(sleepFrom = now, sleepUntil = now + ((100 - c.energy + NAP_PER_MINUTE - 1) / NAP_PER_MINUTE).coerceAtLeast(1) * 60_000L)
             PetCare.PLAY -> c.copy(joy = (c.joy + 20).coerceAtMost(100), energy = (c.energy - 8).coerceAtLeast(0))
             PetCare.TREAT -> if (treatsLeft <= 0) null else c.copy(joy = (c.joy + 25).coerceAtMost(100), hunger = (c.hunger + 10).coerceAtMost(100), treatsSpent = c.treatsSpent + 1)
         }
@@ -141,7 +157,7 @@ object PetWorld {
         caller !in old.owners -> "not_owner"
         new.species != old.species || new.owners != old.owners || new.bornAt != old.bornAt || new.hybridOf != old.hybridOf || new.parents != old.parents -> "bad_change"
         listOf(new.hunger, new.clean, new.joy, new.energy).any { it !in 0..100 } -> "bad_values"
-        new.careAt > now + 120_000 -> "bad_time"
+        new.careAt > now + 120_000 || new.sleepUntil > now + 10 * 60_000 -> "bad_time"
         new.name.isBlank() -> "bad_name"
         new.treatsSpent < old.treatsSpent || new.treatsSpent - old.treatsSpent > 1 || (old.isHybrid && new.treatsSpent != old.treatsSpent) -> "bad_treats"
         new.treatsSpent > old.treatsSpent && new.treatsSpent + spentOnOtherPets > treatsEarned -> "no_treats"
@@ -224,7 +240,7 @@ object PetQuests {
     fun kindOf(care: PetCare): QuestKind? = when (care) {
         PetCare.FEED, PetCare.TREAT -> QuestKind.FEED
         PetCare.WASH, PetCare.SLEEP -> QuestKind.CARE
-        PetCare.PLAY -> null
+        PetCare.PLAY, PetCare.WAKE -> null
     }
 
     /**

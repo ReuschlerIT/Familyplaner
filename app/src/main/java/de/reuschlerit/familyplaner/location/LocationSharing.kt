@@ -281,11 +281,13 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         if (store.session.value == null) return
+        if (store.session.value?.gamesOnly == true) { de.reuschlerit.familyplaner.SyncWorker.schedulePeriodic(context); return } // Spiele-Tablet
         // Hintergrund-Start eines Standort-Dienstes erlaubt Android nur mit Hintergrund-Berechtigung.
         if (sharing.hasBackgroundPermission()) sharing.ensureRunning()
         UnifiedPush.register(context)
         de.reuschlerit.familyplaner.push.LiveService.ensure(context)
         de.reuschlerit.familyplaner.SyncWorker.schedulePeriodic(context)
         de.reuschlerit.familyplaner.automation.RoutineScheduler.restore(context)
+        de.reuschlerit.familyplaner.kiosk.ScreenPower.restore(context)
     }
 }

@@ -46,6 +46,7 @@ class SyncService(
     private fun applyChange(caller: Caller, perms: Map<Module, PermissionLevel>, change: PushChange): Pair<PushResult, Pair<String?, String?>?> {
         if (!change.id.matches(Regex("[0-9a-fA-F-]{36}"))) throw badRequest("bad_id", "Ungültige ID")
         val spec = RecordTypes.all[change.type] ?: throw badRequest("unknown_type", "Unbekannter Typ")
+        if (caller.gamesOnly && spec.module != Module.GAMES) throw forbidden()
         val level = perms[spec.module] ?: PermissionLevel.NONE
 
         return db.tx {
@@ -1414,6 +1415,8 @@ class SyncService(
         albumOf: (String) -> Pair<String, AlbumData>? = { null },
         cycleShares: () -> Map<String, CycleSettingsData> = { emptyMap() },
     ): RecordDto? {
+        // 0.19.7: Spiele-Tablet – alles außer den Spielen verlässt den Server nicht
+        if (caller.gamesOnly && RecordTypes.all[row[Records.type]]?.module != Module.GAMES) return null
         val base = RecordDto(
             id = row[Records.id],
             type = row[Records.type],

@@ -30,6 +30,8 @@ data class TokenResponse(
     val memberId: String,
     val familyId: String,
     val deviceId: String,
+    /** 0.19.7: Spiele-Tablet – dieses Gerät darf nur die Familienspiele. */
+    val gamesOnly: Boolean = false,
 )
 
 @Serializable
@@ -91,6 +93,8 @@ data class MeResponse(
     val family: FamilyDto,
     val permissions: Map<Module, PermissionLevel>,
     val deviceId: String,
+    /** 0.19.7: Spiele-Tablet – dieses Gerät darf nur die Familienspiele. */
+    val gamesOnly: Boolean = false,
 )
 
 @Serializable
@@ -197,6 +201,8 @@ data class InviteCreateRequest(
     val forMemberId: String? = null,
     /** 0.13.3: Beim Beitritt alle bisherigen Geräte des Mitglieds abmelden (z. B. neues Handy). */
     val replaceDevices: Boolean = false,
+    /** 0.19.7: Spiele-Tablet für [forMemberId]: das Gerät spielt als dieses Mitglied, sieht und darf aber nur die Familienspiele. */
+    val gamesOnly: Boolean = false,
 )
 
 @Serializable
@@ -210,6 +216,8 @@ data class InviteDto(
     val code: String? = null,
     val joinUri: String? = null,
     val forMemberId: String? = null,
+    /** Bestätigt, dass der Server die Begrenzung kennt (Server vor 0.19.7 würden einen Code mit vollen Rechten ausstellen). */
+    val gamesOnly: Boolean = false,
 )
 
 @Serializable
@@ -229,6 +237,7 @@ data class DeviceDto(
     val name: String,
     val lastSeen: Long,
     val current: Boolean,
+    val gamesOnly: Boolean = false,
 )
 
 @Serializable

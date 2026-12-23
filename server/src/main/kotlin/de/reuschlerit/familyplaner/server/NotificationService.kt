@@ -111,6 +111,15 @@ class NotificationService(
         NotificationList(rows, unread)
     }
 
+    /** 0.19.7: letzter Befehl „Display aus/an“ an diesen Infoscreen („App starten“ schaltet ebenfalls ein). */
+    fun lastScreenCommand(caller: Caller): Pair<Boolean, Long>? = db.tx {
+        val links = listOf(DeviceCommands.SCREEN_OFF, DeviceCommands.SCREEN_ON, DeviceCommands.START).map(DeviceCommands::link)
+        NotificationsTable.selectAll()
+            .where { (NotificationsTable.recipientId eq caller.memberId) and (NotificationsTable.deepLink inList links) }
+            .orderBy(NotificationsTable.createdAt, SortOrder.DESC).limit(1)
+            .map { (it[NotificationsTable.deepLink] == links[0]) to it[NotificationsTable.createdAt] }.firstOrNull()
+    }
+
     /** Gelesen markieren – gilt dann auch auf den anderen Geräten desselben Mitglieds (11.6). */
     fun markRead(caller: Caller, req: MarkReadRequest) {
         val now = clock.now()

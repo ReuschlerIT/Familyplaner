@@ -80,12 +80,15 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
     var byNumber by rememberSaveable { mutableStateOf(false) }
     val canPlay = ctx.myTurn && !s.over && !busy && me >= 0
     val opened = s.opened.getOrElse(me) { false }
+    /** 0.19.7: Liegen eigene Reihen mit 30 Punkten, sind die Reihen auf dem Tisch schon in diesem Zug frei. */
+    val laidPoints = remember(table, rack, opened) { if (opened) 0 else Rummy.openingValue(mine.filter { it !in rack }, table) }
+    val unlocked = opened || laidPoints >= Rummy.OPEN
     val changed = table != s.table || rack.toSet() != mine.toSet()
     val names: (String) -> String = { ctx.name(it) }
 
     // ---------------- Steine bewegen (0.17.0: Ziehen & Ablegen oder Antippen – ohne dass sich die Reihen verschieben)
-    /** Darf dieser Stein bewegt werden? Eigene Steine immer, Steine vom Tisch erst nach dem ersten Auslegen. */
-    fun movable(t: Int) = canPlay && (t in rack || t in mine || opened)
+    /** Darf dieser Stein bewegt werden? Eigene Steine immer, Steine vom Tisch erst, wenn die 30 Punkte liegen (0.19.7: auch im selben Zug). */
+    fun movable(t: Int) = canPlay && (t in rack || t in mine || unlocked)
     /** [tiles] an Reihe [target] anlegen (null = neue Reihe); [front] = vorne (Joker rutscht nach vorn). */
     fun moveTo(tiles: List<Int>, target: Int?, front: Boolean = false) {
         if (tiles.isEmpty()) return
@@ -113,7 +116,7 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
         val i = table.indexOfFirst { t in it }
         val sameRow = i >= 0 && table[i].containsAll(sel)
         if (sel.isNotEmpty() && t !in sel && i >= 0 && !sameRow) { moveTo(sel.toList(), i, front = table[i].indexOf(t) < table[i].size / 2.0); return }
-        if (!movable(t)) { error = "Erst nach dem ersten Auslegen (${Rummy.OPEN} Punkte) darfst du Reihen auf dem Tisch umbauen."; return }
+        if (!movable(t)) { error = "Lege zuerst eigene Reihen mit ${Rummy.OPEN} Punkten (ohne Joker) – dann darfst du die Reihen auf dem Tisch sofort benutzen."; return }
         sel = if (t in sel) sel - t else sel + t
     }
 
@@ -176,8 +179,6 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
 
     // 0.16.8/0.16.9: Spieltisch. Querformat nur, wenn das Handy gedreht ist (dann im Vollbild, siehe GameScreen):
     // links die Mitspielenden, Mitte Tisch und Ablage, rechts Sortieren, Fertig und Ziehen. Hochformat: dieselben Teile untereinander.
-    val fresh = table.filter { m -> m.all { it in mine } && s.table.none { it.toSet() == m.toSet() } }
-
     val seats: @Composable () -> Unit = {
         g.players.forEachIndexed { i, p ->
             val count = if (p == ctx.myId && canPlay) rack.size else s.racks.getOrNull(i)?.size ?: 0
@@ -193,8 +194,9 @@ fun RummyGame(ctx: GameCtx, onBack: (() -> Unit)? = null) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusLine(ctx, s, canPlay, busy)
                 if (canPlay && !opened) {
-                    val pts = fresh.filter { m -> Rummy.valid(m) && m.none(Rummy::isJoker) }.sumOf { Rummy.meldValue(it) ?: 0 }
-                    Text("Erstes Auslegen: $pts / ${Rummy.OPEN} Punkte (ohne Joker)", fontWeight = FontWeight.SemiBold,
+                    val pts = laidPoints
+                    Text(if (unlocked) "Erstes Auslegen: $pts Punkte ✓ – du darfst die Reihen auf dem Tisch jetzt umbauen"
+                        else "Erstes Auslegen: $pts / ${Rummy.OPEN} Punkte (ohne Joker)", fontWeight = FontWeight.SemiBold,
                         color = if (pts >= Rummy.OPEN) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                 }
                 error?.let { Text(it, color = Color(0xFFFCA5A5), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) }

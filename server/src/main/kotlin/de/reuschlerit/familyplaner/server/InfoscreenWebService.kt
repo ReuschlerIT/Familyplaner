@@ -25,6 +25,8 @@ class InfoscreenWebService(
     private val smartHome: suspend (Caller) -> SmartHomeStatus? = { null },
     /** Feiertage (für Sonntagsfahrplan), 0.10.0. */
     private val publicHolidays: (FamilyDto, LocalDate) -> Set<LocalDate> = { _, _ -> emptySet() },
+    /** Letzter Befehl „Display aus/an“ und sein Zeitpunkt, 0.19.7. */
+    private val screenCommand: (Caller) -> Pair<Boolean, Long>? = { null },
 ) {
     private class Cached(val at: Long, val seq: Long, val view: InfoscreenView)
     private val cache = ConcurrentHashMap<String, Cached>()
@@ -33,10 +35,11 @@ class InfoscreenWebService(
         device(caller)
         val now = clock.now()
         val seq = sync.latestSeq()
-        cache[caller.deviceId]?.let { if (it.seq == seq && now - it.at < 60_000) return it.view }
-        val v = build(caller, now)
-        cache[caller.deviceId] = Cached(now, seq, v)
-        return v
+        val v = cache[caller.deviceId]?.takeIf { it.seq == seq && now - it.at < 60_000 }?.view
+            ?: build(caller, now).also { cache[caller.deviceId] = Cached(now, seq, it) }
+        // 0.19.7: Display aus/an gehört nicht zu den Familiendaten und darf deshalb nicht aus dem Zwischenspeicher kommen
+        val (off, at) = screenCommand(caller) ?: return v
+        return v.copy(screenOff = off, screenOffAt = at)
     }
 
     /** Alle Einträge, die dieses Gerät sehen darf (wie beim Abgleich des Tablets). */

@@ -75,7 +75,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
             override fun onStart(owner: LifecycleOwner) {
                 sync.startLive()
                 // Dauerverbindung für Anrufe (im Vordergrund darf Android den Dienst immer starten)
-                if (store.session.value != null) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp, foreground = true)
+                if (store.session.value != null && store.session.value?.gamesOnly != true) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp, foreground = true)
             }
             override fun onStop(owner: LifecycleOwner) = sync.stopLive()
         })
@@ -87,12 +87,24 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
         de.reuschlerit.familyplaner.guard.GuardEngine.start(this, sync, api, store, account, appScope)
         // Nach dem Anmelden: Push einrichten, Standort-Freigabe und Benachrichtigungs-Einstellungen laden.
         appScope.launch {
+            var previous: String? = store.session.value?.deviceId
             store.session.map { it?.deviceId }.distinctUntilChanged().collect { device ->
                 if (device == null) {
+                    previous = null
                     locationSharing.stop()
                     de.reuschlerit.familyplaner.push.LiveService.stop(this@FamilyplanerApp)
                     return@collect
                 }
+                if (previous != device) sync.restartLive()
+                previous = device
+                // 0.19.7: Spiele-Tablet – keine Meldungen, Anrufe und kein Standort
+                if (store.session.value?.gamesOnly == true) {
+                    locationSharing.stop()
+                    de.reuschlerit.familyplaner.push.LiveService.stop(this@FamilyplanerApp)
+                    return@collect
+                }
+                // Gleich nach dem Beitritt auch die Dauerverbindung starten (sonst erst beim nächsten Öffnen der App)
+                if (sync.foreground) de.reuschlerit.familyplaner.push.LiveService.ensure(this@FamilyplanerApp, foreground = true)
                 val endpoint = de.reuschlerit.familyplaner.push.UnifiedPush.endpoint(this@FamilyplanerApp)
                 if (endpoint != null) runCatching { api.setPushEndpoint(endpoint) }
                 de.reuschlerit.familyplaner.push.UnifiedPush.register(this@FamilyplanerApp)
@@ -118,7 +130,7 @@ class SyncWorker @AssistedInject constructor(
         if (importer.ongoing) runCatching { importer.importSelected() }
         sync.sync()
         // Sicherheitsnetz: Standort-Dienst läuft noch? Gepufferte Punkte senden.
-        runCatching { location.refresh(); location.submit(null) }
+        if (!sync.gamesOnly) runCatching { location.refresh(); location.submit(null) }
         // Neue App-Version auf dem Server? Verwaltete Geräte installieren sie von selbst, alle anderen bekommen
         // einmal je Version eine Benachrichtigung – auch ohne Push und ohne die App zu öffnen (0.14.2).
         runCatching { updater.checkInBackground() }

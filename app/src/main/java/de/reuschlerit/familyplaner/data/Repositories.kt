@@ -180,6 +180,9 @@ class SyncRepository @Inject constructor(
     /** Gerade geöffneter Chat (keine Benachrichtigung für diesen). */
     @Volatile var openChatId: String? = null
 
+    /** 0.19.7: Spiele-Tablet – keine Benachrichtigungen, kein Standort. */
+    val gamesOnly: Boolean get() = store.session.value?.gamesOnly == true
+
     private val mutex = Mutex()
     private val _status = MutableStateFlow<String?>(null)
     /** null = alles abgeglichen, sonst Hinweis (z. B. offline). */
@@ -308,6 +311,8 @@ class SyncRepository @Inject constructor(
             } else {
                 // Vom Server abgelehnt (z. B. fehlende Rechte): lokale Änderung verwerfen, Serverstand neu laden.
                 if (local.seq == 0L) db.records().delete(r.id) else { db.records().markSynced(r.id, local.seq); needFullPull = true }
+                // 0.19.7: Spielzüge nicht stillschweigend zurücksetzen – sagen, warum
+                if (local.type == RecordTypes.GAME) de.reuschlerit.familyplaner.ui.components.Feedback.show("Der Server hat den Spielzug nicht angenommen (${r.error ?: "abgelehnt"}). Es gilt wieder der letzte Stand.")
             }
         }
         }
@@ -362,7 +367,7 @@ class SyncRepository @Inject constructor(
      * Im Vordergrund erscheinen nur dringende Meldungen und Chats, die gerade nicht offen sind.
      */
     suspend fun fetchNotifications() = notifMutex.withLock {
-        if (store.session.value == null) return@withLock
+        if (store.session.value == null || gamesOnly) return@withLock
         val list = runCatching { api.notifications() }.getOrNull() ?: return@withLock
         _unread.value = list.unread
         val lastShown = notifPrefs.getLong("last_created", -1L)
@@ -521,6 +526,15 @@ class SyncRepository @Inject constructor(
                 backoff = (backoff * 2).coerceAtMost(60_000L)
             }
         }
+    }
+
+    /**
+     * 0.19.7: Neu angemeldet, während die App offen ist: Verbindung mit der neuen Anmeldung aufbauen. Vorher lief sie
+     * erst nach dem nächsten Öffnen der App (Infoscreen und Spiele-Tablet reagierten nach dem Einrichten nicht).
+     */
+    fun restartLive() {
+        liveJob?.cancel(); liveJob = null
+        if (foreground || keepAlive) ensureLive()
     }
 
     fun stopLive() {

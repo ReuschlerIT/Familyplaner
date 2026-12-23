@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,7 +43,7 @@ import kotlin.random.Random
 // ============================================================ Übersicht
 
 @Composable
-fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
+fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel(), tabletTop: (@Composable () -> Unit)? = null) {
     val games by vm.games.collectAsStateWithLifecycle()
     val me by vm.me.collectAsStateWithLifecycle()
     val members by vm.members.collectAsStateWithLifecycle()
@@ -50,9 +51,13 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
     var confirmClear by remember { mutableStateOf<List<String>?>(null) }
     val myId = me?.member?.id
 
-    SubScaffold("Familienspiele", nav) { pad ->
+    var confirmLogout by remember { mutableStateOf(false) }
+    SubScaffold("Familienspiele", nav, actions = {
+        if (tabletTop != null) IconButton(onClick = { confirmLogout = true }) { Icon(Icons.AutoMirrored.Filled.Logout, "Tablet abmelden") }
+    }) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { RankingTeaser(nav) }
+            // 0.19.7: Spiele-Tablet – statt der Rangliste (braucht andere Bereiche) steht hier, wer spielt
+            item { if (tabletTop != null) tabletTop() else RankingTeaser(nav) }
             // 0.19.0: Arcade-Spiele (Schlangen-Party live mit allen, Blocksturz, Flipper)
             // 0.19.1: alle Spiele als gleichartige Kacheln mit Farbverlauf (ohne Bereiche)
             item {
@@ -92,6 +97,13 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel()) {
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
+    if (confirmLogout) AlertDialog(
+        onDismissRequest = { confirmLogout = false },
+        title = { Text("Tablet abmelden?") },
+        text = { Text("Danach braucht dieses Tablet einen neuen Code von den Eltern. Spielstände bleiben auf dem Server erhalten.") },
+        confirmButton = { TextButton(onClick = { confirmLogout = false; vm.logout() }) { Text("Abmelden") } },
+        dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Abbrechen") } },
+    )
     confirmClear?.let { ids ->
         AlertDialog(
             onDismissRequest = { confirmClear = null },
@@ -313,7 +325,7 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
     GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dann nimmst du einen gegnerischen Stein weg – aber nie einen, der selbst in einer Mühle steht. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
     GameKind.CHECKERS -> "Steine ziehen schräg nach vorn. Steht ein gegnerischer Stein schräg vor dir und dahinter ist frei, musst du ihn überspringen – auch mehrmals hintereinander und auch rückwärts. Wer die letzte Reihe erreicht, wird Dame und zieht beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert."
-    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Danach darfst du auch die Reihen auf dem Tisch umbauen. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
+    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Sobald deine 30 Punkte liegen, darfst du die Reihen auf dem Tisch benutzen und umbauen – auch noch im selben Zug. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
     GameKind.SUDOKU -> "Alle bekommen dasselbe Rätsel und lösen es gleichzeitig. In jede Zeile, jede Spalte und jeden 3×3-Block gehören die Zahlen 1 bis 9 genau einmal. Feld antippen, dann Zahl antippen. Falsche Zahlen werden rot angezeigt und zählen als Fehler. Punkte: je nach Stufe, minus Fehler, plus Bonus für Schnelligkeit und Platz."
     GameKind.TRUTH -> "Wer dran ist, wählt Wahrheit (eine Frage ehrlich beantworten) oder Pflicht (eine kleine Aufgabe erfüllen). Geschafft: Wahrheit 1 Punkt, Pflicht 2 Punkte. Passen ist erlaubt (0 Punkte). Am besten spielt ihr zusammen im selben Raum."
     GameKind.DICE -> "Wer dran ist, würfelt bis zu dreimal mit fünf Würfeln. Würfel antippen hält sie fest, die anderen werden neu geworfen. Danach trägst du genau ein freies Feld ein – passt nichts, trägst du 0 ein (Streichen). Oben zählen gleiche Augen (Einser bis Sechser); ab 63 Punkten oben gibt es 35 Bonuspunkte. Unten: Dreier- und Viererpasch (Summe aller Würfel), Full House 25, kleine Straße 30, große Straße 40, Fünferpasch 50 und Chance (Summe). Nach 13 Runden gewinnt die höchste Summe."

@@ -34,6 +34,13 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-
 .tag.me{background:var(--coral);color:#fff}.tag.me i{color:#ffe3dc}
 .tag.hy{background:#fde68a}
 #hud{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,33,61,.88);color:#fff;border-radius:16px;padding:8px 18px;font-weight:800;display:none;text-align:center;white-space:nowrap}
+#hudX{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:none;min-height:46px;border:0;border-radius:23px;padding:0 20px;background:rgba(255,255,255,.92);color:#14213d;font:800 15px system-ui,Roboto,sans-serif;z-index:3}
+.foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.food{border:2px solid var(--line);border-radius:16px;padding:8px 4px;min-height:92px;background:var(--bg);color:var(--ink);font:800 14px system-ui,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.food span{font-size:32px;line-height:1.15}.food small{font-weight:700;font-size:11px;color:var(--soft)}
+.food.fav{border-color:var(--coral)}
+.nap{background:#312e81;color:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:8px;font-weight:600}
+.nap [data-nap]{font-weight:900}
 #hud b{font-size:24px;color:#ffd27a}
 #toast{position:absolute;left:50%;bottom:14px;transform:translate(-50%,20px);background:#14213d;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;opacity:0;transition:.25s;max-width:92%;text-align:center;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -96,7 +103,7 @@ select,input[type=text]{min-height:46px;border-radius:12px;border:1px solid var(
     <button class="fab" id="backBtn" aria-label="Zurück">‹</button>
     <button class="fab" id="panelBtn" aria-label="Familien-Übersicht">☰</button>
     <div id="tags"></div>
-    <div id="hud"></div>
+    <div id="hud"></div><button id="hudX" type="button">Beenden</button>
     <div id="toast" role="status"></div>
     <div id="flash"></div>
   </div>
@@ -198,7 +205,7 @@ stage.prepend(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Die 3D-Ansicht wurde vom Gerät angehalten. Bitte Haustier neu öffnen.'); });
 $('backBtn').onclick = () => send({a:'back'});
 // 0.18.4: Ohne Auswahl Vollbild-Garten; Tier antippen = Karte + Kamera folgt; Wiese antippen = schließen; ☰ = Familien-Übersicht
-function select(id) { S.sel = id; S.panel = id ? 'pet' : null; render(); }
+function select(id) { S.feed = false; S.sel = id; S.panel = id ? 'pet' : null; render(); }
 function showPanel(kind) { S.panel = kind; if (kind !== 'pet') S.sel = null; render(); }
 $('panelBtn').onclick = () => showPanel(S.panel === 'family' ? null : 'family');
 
@@ -238,7 +245,9 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(PHONE ? 1024 : 2048, PHONE ? 1024 : 2048);
 sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, {left:-16, right:16, top:16, bottom:-16, near:1, far:50});
-sun.shadow.bias = -.0005;
+sun.shadow.bias = -.0005; sun.shadow.normalBias = .04;
+// 0.19.7: Haus, Bäume und Blumen stehen still – ihr Schatten wird nur einmal berechnet. Tiere haben einen eigenen, weichen Schatten.
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 scene.add(sun);
 
 const MATS = {};
@@ -387,13 +396,28 @@ let EYES = null;
 function eye(parent, R, x, y, z, iris, size = .19, yaw = 0, slit = false) {
   const r = R * size * 1.12;
   const e = new THREE.Group(); e.position.set(x * 1.03, y, z * 1.03); e.rotation.y = yaw; parent.add(e);
-  EYES?.push({p:e.position.clone(), r});
+  e.userData.eye = r;
+  if (EYES) EYES.push({e, p:e.position.clone(), r});
   plain(e, SPH2, gloss(iris, .12), 0, 0, 0, r, r, r * .8);
   plain(e, SPH2, gloss('#050505', .1), 0, 0, r * .52, slit ? r * .26 : r * .58, slit ? r * .82 : r * .58, r * .32);
   const hl = new THREE.MeshBasicMaterial({color:'#ffffff'});
   plain(e, SPHL, hl, r * .32, r * .34, r * .78, r * .17, r * .17, r * .08).castShadow = false;
   plain(e, SPHL, hl, -r * .26, -r * .26, r * .8, r * .07, r * .07, r * .04).castShadow = false;
   return e;
+}
+// 0.19.7: Augen immer auf die Kopfoberfläche setzen (vorher steckten sie bei manchen Tieren im Kopf)
+const EYE_RAY = new THREE.Raycaster();
+function fitEyes(eyes, solids) {
+  const d = new THREE.Vector3();
+  solids.forEach(m => m.updateMatrixWorld(true));
+  eyes.forEach(e => {
+    const len = e.p.length(); d.copy(e.p).divideScalar(len);
+    EYE_RAY.set(d.clone().multiplyScalar(len * 5), d.clone().negate());
+    const hit = EYE_RAY.intersectObjects(solids, false)[0];
+    if (!hit) return;
+    const want = len * 5 - hit.distance - e.r * .22;   // Augapfel schaut gut zur Hälfte heraus
+    if (want > len) { e.p.copy(d).multiplyScalar(want); e.e.position.copy(e.p); }
+  });
 }
 function whiskers(parent, R, y, z) {
   const m = new THREE.MeshBasicMaterial({color:'#f6f2ea'});
@@ -469,6 +493,7 @@ function furHead(R, set, fill) {
   const g = new THREE.Group(), list = []; EYES = [];
   fill(list, g);
   const eyes = EYES; EYES = null;
+  fitEyes(eyes, list.map(p => new THREE.Mesh(p.g, FUR_BASE)).concat(g.children.filter(o => o.isMesh && !o.material.isMeshBasicMaterial)));
   list.forEach(p => {
     const fn0 = p.fn;
     p.fn = (v, c) => {
@@ -534,9 +559,9 @@ const ANIMALS = {
         for (const s of [-1, 1]) {
           part(L, SPH2, '#f6f2ea', .015 * f, s * R * .98, R * .15, -R * .1, R * .4, R * .12, R * .2, 0, 0, s * .2);
           plain(g, SPH2, skin('#efbcb6'), s * R * 1.02, R * .15, -R * .06, R * .3, R * .05, R * .13, 0, 0, s * .2);
-          eye(g, R, s * R * .46, R * .16, R * .6, '#2b1d14', .15, s * .6);
+          eye(g, R, s * R * .46, R * .16, R * .6, '#2b1d14', .17, s * .6);
         }
-        plain(g, SPH2, gloss('#e3a8a3', .35), 0, -R * .26, R * 1.24, R * .14, R * .08, R * .06);
+        plain(g, SPH2, gloss('#e3a8a3', .35), 0, -R * .24, R * 1.29, R * .15, R * .09, R * .07);
       });
       const top = []; part(top, SPH2, '#f6f2e8', .06 * f, 0, R * .75, -R * .05, R * .62, R * .4, R * .62); g.add(furObj(top, FLUFF));
       return g;
@@ -556,7 +581,7 @@ const ANIMALS = {
         plain(g, SPH2, skin('#e8b4b2'), s * R * .32, R * 1.3, -R * .16, R * .15, R * .68, R * .04, -.25, 0, -s * .12);
         eye(g, R, s * R * .5, R * .12, R * .58, '#1a120c', .22, s * .75);
       }
-      plain(g, SPH2, gloss('#d98c95', .35), 0, -R * .18, R * 1.0, R * .08, R * .05, R * .05);
+      plain(g, SPH2, gloss('#d98c95', .35), 0, -R * .2, R * 1.08, R * .1, R * .07, R * .06);
       whiskers(g, R, -R * .3, R * .85);
     })},
   // Äffchen: graubraunes Fell, rosa Gesicht, Hände, langer Schwanz
@@ -567,7 +592,7 @@ const ANIMALS = {
       part(L, SPH2, '#8a7258', .03 * f, 0, 0, 0, R, R, R);
       part(L, SPH2, '#9a8268', .045 * f, 0, R * .82, -R * .05, R * .5, R * .25, R * .5);
       const sk = skin('#d9a790');
-      plain(g, SPH2, sk, 0, -R * .08, R * .52, R * .7, R * .76, R * .5);
+      plain(g, SPH2, sk, 0, -R * .08, R * .58, R * .7, R * .76, R * .5);
       plain(g, SPH2, skin('#e2b39d'), 0, -R * .42, R * .82, R * .36, R * .26, R * .3);
       for (const s of [-1, 1]) {
         plain(g, SPH2, sk, s * R * .97, R * .05, 0, R * .08, R * .26, R * .22, 0, s * .4, 0);
@@ -606,9 +631,9 @@ const ANIMALS = {
       part(L, SPH2, '#dcc29d', .01 * f, 0, -R * .16, R * .82, R * .4, R * .33, R * .62);
       for (const s of [-1, 1]) {
         part(L, SPHL, '#3b2a1c', .01 * f, s * R * .78, R * .12, -R * .1, R * .16, R * .16, R * .08);
-        eye(g, R, s * R * .38, R * .08, R * .74, '#1a120c', .18, s * .3);
+        eye(g, R, s * R * .38, R * .08, R * .74, '#8a5526', .2, s * .3);
       }
-      plain(g, SPH2, gloss('#1d1715', .25), 0, -R * .12, R * 1.4, R * .1, R * .07, R * .06);
+      plain(g, SPH2, gloss('#1d1715', .25), 0, -R * .1, R * 1.45, R * .13, R * .09, R * .08);
     })},
   // Entenküken: flauschiger Flaum, Schnabel, Schwimmfüße
   duck: {R:.13,
@@ -632,7 +657,7 @@ const ANIMALS = {
     head: (R, f) => furHead(R, FLUFF, (L, g) => {
       const fn = (v, c) => { if (v.y > R * .55) c.lerp(C('#7d6a33'), .5); if (Math.abs(v.y - R * .1) < R * .07 && Math.abs(v.x) > R * .5 && v.z > -R * .3) c.lerp(C('#5a4a26'), .7); };
       part(L, SPH2, '#f6d64c', .045 * f, 0, 0, 0, R, R * .95, R, 0, 0, 0, fn);
-      for (const s of [-1, 1]) eye(g, R, s * R * .55, R * .12, R * .6, '#0d0b0a', .16, s * .65);
+      for (const s of [-1, 1]) eye(g, R, s * R * .55, R * .14, R * .66, '#0d0b0a', .18, s * .65);
       plain(g, SPH2, gloss('#e98a2a', .35), 0, -R * .12, R * .98, R * .42, R * .13, R * .5);
       plain(g, SPH2, gloss('#d9772a', .35), 0, -R * .22, R * .92, R * .38, R * .08, R * .44);
     })},
@@ -656,7 +681,7 @@ const ANIMALS = {
       const fn = (v, c) => { const d = Math.hypot(v.x / (R * .78), (v.y + R * .05) / (R * .62)); c.set(v.z > 0 && d < 1 ? C('#f4f4f2') : C('#1f2124')); };
       part(L, SPH2, '#1f2124', .04 * f, 0, 0, 0, R, R * .95, R, 0, 0, 0, fn);
       for (const s of [-1, 1]) eye(g, R, s * R * .32, R * .08, R * .86, '#0d0b0a', .14, s * .2);
-      plain(g, SPH2, gloss('#202224', .3), 0, -R * .16, R * 1.0, R * .1, R * .07, R * .24);
+      plain(g, SPH2, gloss('#202224', .3), 0, -R * .16, R * 1.0, R * .13, R * .09, R * .32);
     })},
   // Faultierbaby: zotteliges Fell, helles Gesicht mit dunklen Augenstreifen, lange Krallen
   sloth: {R:.17,
@@ -693,7 +718,9 @@ const ANIMALS = {
       plain(g, SPH2, sk, 0, 0, 0, R, R * .85, R * 1.15);
       plain(g, SPH2, sk, 0, -R * .3, -R * .9, R * .75, R * .6, R * .9);
       plain(g, SPH2, gloss('#4d6236', .5), 0, -R * .32, R * .95, R * .5, R * .15, R * .3);
-      for (const s of [-1, 1]) eye(g, R, s * R * .52, R * .15, R * .62, '#14100c', .24, s * .7);
+      EYES = [];
+      for (const s of [-1, 1]) eye(g, R, s * R * .52, R * .22, R * .62, '#14100c', .24, s * .7);
+      const eyes = EYES; EYES = null; fitEyes(eyes, g.children.filter(o => o.isMesh));
       return g;
     }},
   // Elefantenbaby: faltige graue Haut, große Ohren, beweglicher Rüssel, Säulenbeine mit Zehennägeln
@@ -709,10 +736,12 @@ const ANIMALS = {
       part(L, SPH2, '#8e8a87', 0, 0, -R * 1.74, R * 1.2, R * .12, R * .12, R * .12);
       for (const s of [-1, 1]) part(L, SPH2, '#8a8682', 0, s * R * .92, -R * .05, -R * .25, R * .07, R * .9, R * .72, 0, s * .45, 0);
       g.add(skinObj(L));
+      EYES = [];
       for (const s of [-1, 1]) {
         plain(g, SPH2, skin('#b59a98'), s * R * .9, -R * .05, -R * .2, R * .04, R * .72, R * .56, 0, s * .45, 0);
-        eye(g, R, s * R * .55, R * .12, R * .62, '#1e140e', .1, s * .6);
+        eye(g, R, s * R * .5, R * .14, R * .72, '#1e140e', .13, s * .6);
       }
+      const eyes = EYES; EYES = null; fitEyes(eyes, [g.children[0]]);
       return g;
     }},
 };
@@ -751,10 +780,25 @@ function build(spA, st, spB = spA) {
   b.g.add(hd);
   const g = new THREE.Group(); g.add(b.g);
   g.scale.setScalar(S0.s * 1.35);
-  g.userData.parts = {legs:b.legs, wings:b.wings, body:b.g, head:hd, waddle:!!b.waddle};
+  g.userData.parts = {legs:b.legs, wings:b.wings, body:b.g, head:hd, waddle:!!b.waddle, eyes:[]};
+  hd.traverse(o => { if (o.userData.eye) g.userData.parts.eyes.push(o); });
   return g;
 }
 const hybridName = (a, b) => a.n.slice(0, 3) + b.n.slice(-3).toLowerCase();
+
+// ---------- Weicher Schatten unter jedem Tier (statt der gestreiften Schattenkarte)
+const BLOB_TEX = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 6, 64, 64, 64);
+  g.addColorStop(0, 'rgba(18,34,12,.62)'); g.addColorStop(.45, 'rgba(18,34,12,.4)'); g.addColorStop(.8, 'rgba(18,34,12,.1)'); g.addColorStop(1, 'rgba(18,34,12,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+const BLOB_GEO = new THREE.PlaneGeometry(1, 1); BLOB_GEO.rotateX(-Math.PI / 2);
+function blob() {
+  const m = new THREE.Mesh(BLOB_GEO, new THREE.MeshBasicMaterial({map:BLOB_TEX, transparent:true, depthWrite:false}));
+  m.renderOrder = 1; scene.add(m); return m;
+}
 
 // ---------- Tiere im Garten
 const RT = new Map(); // id → Laufzeitobjekt
@@ -769,14 +813,14 @@ function freeSpot() {
 function spawn(p, opt = {}) {
   const st = stageOf(p.b);
   const g = p.hy ? build(spOf(p.hy[0]), st, spOf(p.hy[1])) : build(spOf(p.sp), st);
-  const h = new THREE.Box3().setFromObject(g).max.y;
+  const box = new THREE.Box3().setFromObject(g), h = box.max.y, size = box.getSize(new THREE.Vector3());
   const [x, z] = opt.at || freeSpot();
   g.position.set(x, opt.drop ? 9 : 0, z);
-  g.traverse(o => o.userData.pet = p.id);
+  g.traverse(o => { o.userData.pet = p.id; o.castShadow = o.receiveShadow = false; });
   scene.add(g);
   const tag = document.createElement('div'); tag.className = 'tag' + (p.preview ? ' hy' : '');
   tagsEl.appendChild(tag);
-  const r = {id:p.id, g, tag, x, z, tx:x, tz:z, wait:Math.random() * 3, t:Math.random() * 10, hop:0, vy:0, drop:!!opt.drop, speed:STAGES[st].speed, st, h, still:!!opt.still};
+  const r = {id:p.id, g, tag, x, z, tx:x, tz:z, wait:Math.random() * 3, t:Math.random() * 10, hop:0, vy:0, drop:!!opt.drop, speed:STAGES[st].speed, st, h, size, shadow:blob(), blink:2 + Math.random() * 4, pose:0, still:!!opt.still};
   RT.set(p.id, r);
   updateTag(p);
   return r;
@@ -784,9 +828,9 @@ function spawn(p, opt = {}) {
 function updateTag(p) {
   const r = RT.get(p.id); if (!r) return;
   r.tag.className = 'tag' + (p.preview ? ' hy' : isMine(p) ? ' me' : '');
-  r.tag.innerHTML = esc(p.n) + ' <i>' + esc(p.preview ? 'Vorschau' : STAGES[stageOf(p.b)].n) + '</i>';
+  r.tag.innerHTML = esc(p.n) + (asleep(p) ? ' 💤' : '') + ' <i>' + esc(p.preview ? 'Vorschau' : STAGES[stageOf(p.b)].n) + '</i>';
 }
-function despawn(id) { const r = RT.get(id); if (!r) return; scene.remove(r.g); r.tag.remove(); RT.delete(id); }
+function despawn(id) { const r = RT.get(id); if (!r) return; scene.remove(r.g); scene.remove(r.shadow); r.shadow.material.dispose(); endMeal(r); removeNest(r); r.tag.remove(); RT.delete(id); }
 function goTo(id, x, z, wait = 2) { const r = RT.get(id); if (r) { r.tx = x; r.tz = z; r.wait = wait; r.busy = true; } }
 
 // ---------- Effekte: Herzen, Blasen, Konfetti, Beeren
@@ -823,7 +867,7 @@ function dropBerry() {
 // ---------- Auswahl per Antippen
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null, fingers = 0, multi = false;
-renderer.domElement.addEventListener('pointerdown', e => { fingers++; if (fingers > 1) multi = true; else { multi = false; down = [e.clientX, e.clientY]; } });
+renderer.domElement.addEventListener('pointerdown', e => { fingers++; if (ball) { ballTap(); return; } if (fingers > 1) multi = true; else { multi = false; down = [e.clientX, e.clientY]; } });
 renderer.domElement.addEventListener('pointercancel', () => { fingers = Math.max(0, fingers - 1); });
 renderer.domElement.addEventListener('pointerup', e => {
   fingers = Math.max(0, fingers - 1);
@@ -832,6 +876,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const rc = renderer.domElement.getBoundingClientRect();
   ptr.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
   ray.setFromCamera(ptr, camera);
+  if (ball) return;
   if (game) {
     const hit = ray.intersectObjects(berries.map(b => b.m), true)[0];
     if (hit) { let o = hit.object; while (!o.userData.berry) o = o.parent; catchBerry(o); return; }
@@ -856,7 +901,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 let game = null;
 const GOAL = 20;
 function startGame() {
-  if (game) return;
+  if (game || ball) return;
   game = {t:20, n:0, next:0};
   controls.autoRotate = false;
   toast('Futter-Regen! Fangt gemeinsam ' + GOAL + ' Beeren – einfach antippen.');
@@ -873,25 +918,19 @@ window.fpToast = toast;
 function care(kind) {
   const p = pet(S.sel); if (!p || !isMine(p)) return;
   const r = RT.get(p.id); if (!r) return;
-  if (kind === 'FEED') {
-    if (p.st.h > 95) { toast(p.n + ' ist pappsatt.'); return; }
-    fx(BERRY, ['#e11d48', '#f59e0b', '#22c55e'], r.g.position.x, 2.2, r.g.position.z, 5, {size:.6, vy:-1.2, life:.9});
-    setTimeout(() => heartsAt(r, 4), 600);
-  } else if (kind === 'WASH') fx(SPH, '#dff3ff', r.g.position.x, .4, r.g.position.z, 16, {size:.12, spread:1.2, vy:1.2, life:1.8});
+  if (kind === 'WAKE') { if (asleep(p)) { p.sl = 0; send({a:'care', id:p.id, kind}); render(); } return; }
+  if (asleep(p)) { toast(p.n + ' schläft gerade. Wecke dein Tier zuerst auf.'); return; }
+  if (r.meal) { toast(p.n + ' frisst gerade.'); return; }
+  if (kind === 'SLEEP') {
+    if (p.st.e >= 95) { toast(p.n + ' ist gar nicht müde.'); return; }
+    p.sl = Date.now() + Math.max(1, Math.ceil((100 - p.st.e) / NAP_PER_MIN)) * 60000;
+    toast(p.n + ' geht ins Nest und schläft, bis die Energie voll ist.');
+    send({a:'care', id:p.id, kind}); render(); return;
+  }
+  if (kind === 'WASH') fx(SPH, '#dff3ff', r.g.position.x, .4, r.g.position.z, 16, {size:.12, spread:1.2, vy:1.2, life:1.8});
   else if (kind === 'TREAT') { if (S.treats <= 0) { toast('Keine Leckerlis übrig – erledige Aufgaben im Familyplaner, dann gibt es neue.'); return; } heartsAt(r, 8); }
-  else if (kind === 'SLEEP') fx(SPH, '#c7d2fe', r.g.position.x, r.h, r.g.position.z, 6, {size:.08, spread:.4, vy:.6, life:2.4});
   r.hop = .8;
   send({a:'care', id:p.id, kind});
-}
-function play(withId) {
-  const mine = myPet(), other = pet(withId);
-  if (!mine || !other || mine.id === other.id) return;
-  const a = RT.get(mine.id), b = RT.get(other.id); if (!a || !b) return;
-  const mx = (a.g.position.x + b.g.position.x) / 2, mz = (a.g.position.z + b.g.position.z) / 2;
-  goTo(mine.id, mx - .6, mz, 3); goTo(other.id, mx + .6, mz, 3);
-  a.onArrive = () => { a.hop = 1.5; b.hop = 1.5; heartsAt(a, 5); heartsAt(b, 5); };
-  toast(mine.n + ' und ' + other.n + ' spielen Fangen. +5 Herzen!');
-  send({a:'play', mine:mine.id, other:other.id});
 }
 function wave() {
   const mine = myPet(), other = pet(S.sel); if (!mine || !other) return;
@@ -913,6 +952,216 @@ function endGame() {
   } else toast(n + ' von ' + GOAL + ' Beeren – fast! Gleich nochmal?');
   render();
 }
+
+// ---------- 0.19.7: Schlafen im Nest
+/** Energie je Minute Schlaf (wie PetWorld.NAP_PER_MINUTE). */
+const NAP_PER_MIN = 20;
+const asleep = p => !!p && (p.sl || 0) > Date.now();
+const napText = p => { const s = Math.max(0, Math.ceil((p.sl - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' Min.'; };
+const NEST_AT = [[-6.5, 3.5], [6.5, 4.5], [-8.6, 5], [8.4, 6], [-5, 5.9], [5, 7], [-7, 7.4], [7, 8.8]];
+const TWIG = new THREE.CylinderGeometry(.5, .5, 1, 5);
+function makeNest(r) {
+  const g = new THREE.Group(), R = (r.size.x + r.size.z) * .25 + .14;
+  const browns = ['#8a6239', '#a57a48', '#6f4d2b', '#b98f5a'];
+  for (let i = 0; i < 64; i++) {
+    const a = i / 64 * Math.PI * 2 + Math.random() * .1, lay = i % 3;
+    const t = plain(g, TWIG, mat(browns[i % 4]), Math.cos(a) * R * (1 + lay * .06), .05 + lay * .06, Math.sin(a) * R * (1 + lay * .06), .035, .5 * R + .15, .035);
+    t.rotation.set((Math.random() - .5) * .35 + Math.PI / 2, -a + (Math.random() - .5) * .45, 0, 'YXZ');
+  }
+  plain(g, SPH2, mat('#b99a5e'), 0, .03, 0, R * .98, .07, R * .98);
+  g.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
+  return g;
+}
+function removeNest(r) { if (r.nest) { scene.remove(r.nest); r.nest = null; } }
+/** Schlafzustand anwenden; liefert true, solange das Tier schläft (oder ins Nest geht). */
+function updateSleep(r, dt) {
+  const p = pet(r.id), nap = !r.still && asleep(p);
+  if (nap && !r.nest) {
+    endMeal(r);
+    const i = S.pets.filter(q => !q.preview).findIndex(q => q.id === r.id), at = NEST_AT[i] || freeSpot();
+    r.nest = makeNest(r); r.nest.position.set(at[0], 0, at[1]); r.nest.scale.setScalar(.01); scene.add(r.nest);
+    r.tx = at[0]; r.tz = at[1]; r.busy = true; r.onArrive = null; r.hop = 0;
+    if (r.t < 11 && !r.moved) { r.g.position.x = at[0]; r.g.position.z = at[1]; r.pose = 1; r.nest.scale.setScalar(1); }   // schlief schon beim Öffnen
+    updateTag(p);
+  }
+  r.moved = true;
+  if (!nap && r.nest) {
+    removeNest(r); r.wait = 1; r.busy = false; r.hop = .8;
+    if (p) { updateTag(p); if (isMine(p)) toast(p.n + (p.st.e >= 97 ? ' ist ausgeschlafen und voller Energie!' : ' ist wach.')); if (S.sel === p.id) render(); }
+  }
+  const there = nap && Math.hypot(r.tx - r.g.position.x, r.tz - r.g.position.z) < .1;
+  if (r.nest && r.nest.scale.x < 1) r.nest.scale.setScalar(Math.min(1, r.nest.scale.x + dt * 2.5));
+  r.pose = Math.max(0, Math.min(1, r.pose + (there ? dt * 1.2 : -dt * 3)));
+  return nap;
+}
+
+// ---------- 0.19.7: Füttern mit Auswahl – das Tier frisst den Napf Stück für Stück leer
+const FC = {red:'#dc2626', orange:'#f97316', green:'#4caf50', leaf:'#2f9e44', yellow:'#facc15', hay:'#d9b65a', brown:'#8b5a2b', meat:'#a8483a', white:'#f5efe2', blue:'#7fa3c4', purple:'#7c3aed', pink:'#fb8a78', seed:'#e3b64f', nut:'#9a6233'};
+// Jedes Stück ist eine kleine Gruppe: [Form, Farbe, x, y, z, sx, sy, sz, rx, ry, rz]
+const row = (n, f) => Array.from({length:n}, (_, i) => f(i, i / (n - 1) - .5));
+const heap = (n, c, s, g) => row(n, i => { const a = i * 2.4, q = i < n - 1 ? .11 : 0; return [[g || SPHL, Array.isArray(c) ? c[i % c.length] : c, Math.cos(a) * q, i < n - 1 ? .06 : .15, Math.sin(a) * q, s, s * .9, s]]; });
+const leaves = c => row(6, i => { const a = i * 1.05; return [[SPHL, i % 2 ? c : FC.leaf, Math.cos(a) * .08, .06 + i * .022, Math.sin(a) * .08, .12, .018, .075, .25, a, .3]]; });
+const FOODS = {
+  heu:{n:'Heu', e:'🌾', c:FC.hay, make:() => row(6, i => row(7, j => [CYL, j % 2 ? FC.hay : '#c49a3c', (i % 3 - 1) * .08 + (j - 3) * .012, .05 + Math.floor(i / 3) * .07, (j - 3) * .02, .007, .24, .007, 1.5, i * .9 + j * .4, .2 * j]))},
+  salat:{n:'Salat', e:'🥬', c:FC.green, make:() => leaves(FC.green)},
+  algen:{n:'Algen', e:'🌿', c:FC.leaf, make:() => leaves('#1f7a4d')},
+  karotte:{n:'Karotte', e:'🥕', c:FC.orange, make:() => row(5, (i, k) => [[CYL, FC.orange, k * .34, .08, 0, .075 - i * .011, .085, .075 - i * .011, 0, 0, Math.PI / 2]].concat(i ? [] : [[CONE, FC.leaf, -.26, .09, 0, .05, .14, .05, 0, 0, Math.PI / 2], [CONE, FC.green, -.25, .11, .03, .035, .12, .035, .3, 0, Math.PI / 2]])).reverse()},
+  apfel:{n:'Apfel', e:'🍎', c:FC.red, make:() => row(5, i => { const a = i * 1.257; return [[SPHL, i % 2 ? '#ef4444' : FC.red, Math.cos(a) * .055, .12, Math.sin(a) * .055, .085, .105, .085]].concat(i === 4 ? [[CYL, FC.brown, 0, .24, 0, .009, .07, .009], [SPHL, FC.leaf, .035, .25, 0, .04, .01, .02, 0, 0, .3]] : []); }).reverse()},
+  banane:{n:'Banane', e:'🍌', c:FC.yellow, make:() => row(6, (i, k) => [[SPHL, i === 0 || i === 5 ? '#a98a2c' : FC.yellow, k * .36, .07 + k * k * .42, 0, i === 0 || i === 5 ? .03 : .055, .05, .055]])},
+  beeren:{n:'Beeren', e:'🍓', c:FC.red, make:() => heap(7, [FC.red, FC.purple, '#be123c'], .058)},
+  nuesse:{n:'Nüsse', e:'🥜', c:FC.nut, make:() => heap(7, [FC.nut, '#b67a45'], .055)},
+  koerner:{n:'Körner', e:'🌽', c:FC.seed, make:() => row(6, i => row(8, j => [SPHL, j % 3 ? FC.seed : '#f3d27a', Math.cos(i * 1.05 + j) * (.03 + j * .009) + Math.cos(i * 1.05) * .06, .05 + (j % 3) * .022, Math.sin(i * 1.05 + j) * (.03 + j * .009) + Math.sin(i * 1.05) * .06, .017, .014, .022]))},
+  fisch:{n:'Fisch', e:'🐟', c:FC.blue, make:() => [[[CONE, '#5f86a8', -.22, .09, 0, .075, .12, .02, 0, 0, -Math.PI / 2]], [[SPHL, FC.blue, -.11, .09, 0, .075, .05, .035]], [[SPHL, FC.blue, -.03, .09, 0, .085, .07, .045]], [[SPHL, FC.blue, .06, .09, 0, .085, .075, .048], [CONE, '#5f86a8', .03, .17, 0, .05, .06, .012]], [[SPHL, '#8fb2d0', .15, .09, 0, .075, .062, .043], [SPHL, '#0b0b0b', .185, .11, .034, .011, .011, .008]]]},
+  garnelen:{n:'Garnelen', e:'🦐', c:FC.pink, make:() => row(5, i => { const a = i * 1.257; return [[TOR, FC.pink, Math.cos(a) * .09, .06 + (i === 4 ? .05 : 0), Math.sin(a) * .09, .045, .045, .07, Math.PI / 2, 0, a]]; })},
+  fleisch:{n:'Fleischbällchen', e:'🍖', c:FC.meat, make:() => heap(6, [FC.meat, '#8f3b2f'], .068)},
+  trocken:{n:'Trockenfutter', e:'🥣', c:FC.brown, make:() => row(6, i => row(5, j => [CYL, j % 2 ? '#a9713a' : FC.brown, Math.cos(i * 1.05) * .07 + (j - 2) * .025, .05 + (j % 2) * .03, Math.sin(i * 1.05) * .07 + (j % 3 - 1) * .03, .026, .02, .026, .3 * j, 0, .2 * i]))},
+  knochen:{n:'Knochen', e:'🦴', c:FC.white, make:() => [[[SPHL, FC.white, -.18, .1, .04, .055, .05, .05], [SPHL, FC.white, -.18, .1, -.04, .055, .05, .05]], [[CYL, FC.white, -.1, .1, 0, .036, .11, .036, 0, 0, Math.PI / 2]], [[CYL, FC.white, 0, .1, 0, .034, .11, .034, 0, 0, Math.PI / 2]], [[CYL, FC.white, .1, .1, 0, .036, .11, .036, 0, 0, Math.PI / 2]], [[SPHL, FC.white, .18, .1, .04, .055, .05, .05], [SPHL, FC.white, .18, .1, -.04, .055, .05, .05]]]},
+};
+// Speiseplan je Tierart; das erste ist das Lieblingsfutter
+const MENU = {
+  sheep:['heu', 'salat', 'karotte', 'apfel', 'koerner'], monkey:['banane', 'apfel', 'beeren', 'nuesse', 'salat'], cat:['fisch', 'fleisch', 'garnelen', 'trocken'],
+  dog:['knochen', 'fleisch', 'trocken', 'karotte', 'apfel'], duck:['koerner', 'salat', 'beeren', 'garnelen'], meerkat:['fleisch', 'nuesse', 'beeren', 'koerner', 'apfel'],
+  bunny:['karotte', 'salat', 'heu', 'apfel', 'beeren'], penguin:['fisch', 'garnelen', 'algen'], sloth:['salat', 'beeren', 'banane', 'apfel', 'karotte'],
+  turtle:['beeren', 'salat', 'algen', 'karotte', 'garnelen'], elephant:['banane', 'heu', 'apfel', 'salat', 'nuesse'],
+};
+const favOf = p => (MENU[p.hy ? p.hy[0] : p.sp] || MENU.dog)[0];
+const menuOf = p => p.hy ? [...new Set([...(MENU[p.hy[0]] || []).slice(0, 4), ...(MENU[p.hy[1]] || []).slice(0, 3)])] : MENU[p.sp] || MENU.dog;
+function foodHtml(p) {
+  return '<div class="foods">' + menuOf(p).map(k => '<button class="food' + (k === favOf(p) ? ' fav' : '') + '" data-act="food" data-food="' + k + '"><span>' + FOODS[k].e + '</span>' + esc(FOODS[k].n) + (k === favOf(p) ? '<small>❤ Lieblingsfutter</small>' : '') + '</button>').join('') + '</div>' +
+    '<div class="note">Such etwas aus und schau zu, wie ' + esc(p.n) + ' den Napf leer frisst. Lieblingsfutter macht zusätzlich Spaß.</div>';
+}
+function openFeed() {
+  const p = pet(S.sel); if (!p || !isMine(p)) return;
+  if (p.st.h > 95) { toast(p.n + ' ist pappsatt.'); return; }
+  const r = RT.get(p.id); if (r && r.meal) { toast(p.n + ' frisst gerade.'); return; }
+  S.feed = true; render(); $('panel').scrollTop = 0;
+}
+function endMeal(r) { if (r.meal) { scene.remove(r.meal.g); r.meal = null; } }
+function feed(id, key) {
+  const p = pet(id), r = RT.get(id), F = FOODS[key]; if (!p || !r || !F || r.meal || asleep(p)) return;
+  const k = Math.max(.75, Math.min(1.5, Math.max(r.size.x, r.size.z) * 1.1)), g = new THREE.Group();
+  // Napf: seitlich zur Kamera, damit man beim Fressen zusehen kann
+  plain(g, new THREE.LatheGeometry([[0, .012], [.2, .012], [.25, .1], [.275, .1], [.235, 0], [0, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 28), new THREE.MeshStandardMaterial({color:'#3b82f6', roughness:.4, side:THREE.DoubleSide}), 0, 0, 0, 1, 1, 1);
+  const bites = F.make().map(parts => { const b = new THREE.Group(); parts.forEach(a => plain(b, a[0], mat(a[1]), a[2], a[3], a[4], a[5], a[6], a[7], a[8] || 0, a[9] || 0, a[10] || 0)); g.add(b); return b; });
+  g.traverse(o => { o.castShadow = o.receiveShadow = false; });
+  const x0 = r.g.position.x, z0 = r.g.position.z, d = r.size.z * .5 + .24 * k;
+  let vx = camera.position.z - z0, vz = -(camera.position.x - x0); const l = Math.hypot(vx, vz) || 1; vx /= l; vz /= l;
+  if ((x0 + vx) ** 2 + (z0 + vz) ** 2 > (x0 - vx) ** 2 + (z0 - vz) ** 2) { vx = -vx; vz = -vz; }   // lieber zur Gartenmitte
+  g.position.set(x0 + vx * d, .04, z0 + vz * d); g.scale.setScalar(k); g.rotation.y = Math.atan2(vx, vz) + Math.PI / 2; scene.add(g);
+  r.tx = x0; r.tz = z0; r.hop = 0; r.onArrive = null;
+  r.meal = {g, bites, t:0, next:1.1, on:false, dir:Math.atan2(vx, vz), F, fav:key === favOf(p), top:.1 * k};
+  send({a:'care', id, kind:'FEED', fav:r.meal.fav});
+}
+function updateMeal(r, dt) {
+  const m = r.meal; if (!m) return;
+  m.t += dt;
+  let diff = m.dir - r.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); r.g.rotation.y += diff * Math.min(1, dt * 7);
+  m.on = m.t > .7 && m.bites.length > 0;
+  if (m.shrink) { const q = m.shrink.scale.x - dt * 5; if (q <= .05) { m.g.remove(m.shrink); m.shrink = null; } else m.shrink.scale.setScalar(q); }
+  if (m.t < m.next) return;
+  if (m.bites.length) {
+    m.shrink = m.bites.pop(); m.next = m.t + .9;
+    fx(SPHL, m.F.c, m.g.position.x, m.top + .1, m.g.position.z, 5, {size:.035, spread:.15, vx:1.1, vy:.9, gravity:-4, life:.7});
+    if (!m.bites.length) m.next = m.t + .8;
+  } else if (!m.done) {
+    m.done = true; m.next = m.t + 1.2; r.hop = .8; heartsAt(r, m.fav ? 9 : 4);
+    const p = pet(r.id); if (p) toast(p.n + ' hat alles aufgefuttert.' + (m.fav ? ' Das ist das Lieblingsfutter!' : ' Lecker!'));
+  } else { endMeal(r); r.wait = 1; }
+}
+
+// ---------- 0.19.7: Miteinander spielen – Ball-Spiel
+// Das andere Tier wirft den Ball. Wenn der große Ring auf den kleinen trifft, tippen: dein Tier spielt ihn zurück.
+const BALL_GOAL = 10;
+let ball = null;
+const flat = (r0, r1, c) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 48), new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:.9, side:THREE.DoubleSide, depthWrite:false})); m.rotation.x = -Math.PI / 2; m.renderOrder = 2; return m; };
+function play(withId) {
+  const mine = myPet(), other = pet(withId);
+  if (!mine || !other || mine.id === other.id || game || ball) return;
+  const a = RT.get(mine.id), b = RT.get(other.id); if (!a || !b) return;
+  if (asleep(mine) || asleep(other)) { toast((asleep(mine) ? mine : other).n + ' schläft gerade und kann nicht mitspielen.'); return; }
+  if (mine.st.e < 8) { toast(mine.n + ' ist zu müde. Lege dein Tier zuerst schlafen.'); return; }
+  endMeal(a); endMeal(b);
+  const g = new THREE.Group();
+  plain(g, SPH2, mat('#ef4444'), 0, 0, 0, .22, .22, .22);
+  plain(g, TOR, mat('#ffffff'), 0, 0, 0, .19, .19, .19); plain(g, TOR, mat('#ffffff'), 0, 0, 0, .19, .19, .19, Math.PI / 2, 0, 0);
+  g.traverse(o => { o.castShadow = o.receiveShadow = false; });
+  scene.add(g);
+  const rA = Math.max(.5, a.size.x * .8);
+  ball = {mine, other, a, b, g, sh:blob(), n:0, lives:3, phase:'walk', t:0, T:1, rA, goal:flat(rA, rA + .1, '#ffffff'), beat:flat(rA, rA + .07, '#ffd23f'),
+    z:[5.2, -.2], cam:[camera.position.clone(), controls.target.clone()], msg:'Los geht’s!'};
+  ball.goal.position.set(0, .07, ball.z[0]); ball.beat.position.set(0, .08, ball.z[0]); scene.add(ball.goal, ball.beat);
+  [[a, ball.z[0]], [b, ball.z[1]]].forEach(([r, z]) => { r.play = true; r.rush = true; r.busy = true; r.onArrive = null; r.tx = 0; r.tz = z; });
+  controls.enabled = false; S.sel = null; S.panel = null; S.feed = false; $('hudX').style.display = 'block'; render();
+  toast('Tippe, wenn der gelbe Ring auf den weißen trifft.');
+}
+const ballWindow = () => Math.max(.16, .26 - ball.n * .008);
+function serve(from) {
+  const B = ball; B.phase = from; B.t = 0; B.used = false;
+  B.T = from === 'in' ? Math.max(.8, 1.75 - B.n * .09) : .95;
+  (from === 'in' ? B.b : B.a).hop = .35;
+}
+function ballTap() {
+  const B = ball; if (!B || B.phase !== 'in' || B.used) return;
+  B.used = true;
+  const off = B.t - B.T;
+  if (Math.abs(off) <= ballWindow()) {
+    B.n++; B.msg = Math.abs(off) < .08 ? 'Perfekt!' : 'Getroffen!';
+    fx(HEART, '#ff4d8d', 0, B.a.h + .2, B.z[0], 2, {size:.16, glow:'#ff4d8d', life:.8});
+    if (B.n >= BALL_GOAL) { B.phase = 'end'; B.t = 0; } else serve('out');
+  } else B.msg = off < 0 ? 'Zu früh!' : 'Zu spät!';
+}
+function updateBall(dt) {
+  const B = ball; B.t += dt;
+  // Kamera schräg hinter dem eigenen Tier
+  const k = Math.min(1, dt * 3), up = camera.aspect < 1 ? 1.25 : 1;
+  v3.set(1.5, 3.9 * up, B.z[0] + 5.6 * up); camera.position.lerp(v3, k); v3.set(0, .5, 2.2); controls.target.lerp(v3, k);
+  const face = (r, to) => { let d = to - r.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); r.g.rotation.y += d * Math.min(1, dt * 8); };
+  const za = B.z[0] - B.a.size.z * .5 - .15, zb = B.z[1] + B.b.size.z * .5 + .15;
+  let u = 0, beat = 3;
+  if (B.phase === 'walk') {
+    const there = [B.a, B.b].every(r => Math.hypot(r.tx - r.g.position.x, r.tz - r.g.position.z) < .15);
+    if (there || B.t > 3.5) { [B.a, B.b].forEach(r => { r.g.position.x = r.tx; r.g.position.z = r.tz; r.rush = false; }); B.phase = 'ready'; B.t = 0; }
+    B.g.position.set(0, .22, zb);
+  } else {
+    face(B.a, Math.PI); face(B.b, 0);
+    if (B.phase === 'ready') { B.g.position.set(0, .22, zb); if (B.t > 1.1) serve('in'); }
+    else if (B.phase === 'in' || B.phase === 'out') {
+      u = B.t / B.T; const inn = B.phase === 'in';
+      B.g.position.set(0, .3 + Math.max(0, Math.sin(Math.min(1, u) * Math.PI)) * 1.7, inn ? zb + (za - zb) * u : za + (zb - za) * u);
+      if (inn) {
+        beat = Math.max(.35, 1 + (1 - u) * 2.4);
+        if (B.t > B.T + ballWindow()) { if (!B.used) B.msg = 'Verpasst!'; B.lives--; B.phase = 'miss'; B.t = 0; }
+      } else if (u >= 1) serve('in');
+    } else if (B.phase === 'miss') {
+      B.g.position.x = Math.min(1.6, B.g.position.x + dt * 2.4); B.g.position.z += dt * 2.5; B.g.position.y = .22 + Math.abs(Math.sin(B.t * 7)) * .3 * Math.max(0, 1 - B.t);
+      if (B.t > 1) { B.g.position.x = 0; if (B.lives <= 0) return endBall(true); B.phase = 'ready'; B.t = .3; }
+    } else if (B.phase === 'end') { B.g.position.y = .3 + B.t * 5; if (B.t > .9) return endBall(true); }
+  }
+  B.g.rotation.x += dt * 7;
+  B.sh.position.set(B.g.position.x, .055, B.g.position.z); B.sh.scale.set(.6, 1, .6); B.sh.material.opacity = Math.max(.25, 1 - B.g.position.y * .35);
+  B.goal.visible = B.beat.visible = B.phase === 'in';
+  B.beat.scale.setScalar(beat);
+  B.beat.material.color.set(Math.abs(B.t - B.T) <= ballWindow() ? '#22c55e' : '#ffd23f');
+  $('hud').style.display = 'block';
+  $('hud').innerHTML = 'Ball-Spiel · <b>' + B.n + '</b> / ' + BALL_GOAL + ' · ' + '⚽'.repeat(Math.max(0, B.lives)) + '<br>' + esc(B.msg);
+}
+function endBall(finished) {
+  const B = ball; if (!B) return; ball = null;
+  scene.remove(B.g, B.goal, B.beat, B.sh);
+  [B.a, B.b].forEach(r => { r.play = r.rush = r.busy = false; r.wait = 1.5; });
+  camera.position.copy(B.cam[0]); controls.target.copy(B.cam[1]); controls.enabled = true;
+  $('hud').style.display = 'none'; $('hudX').style.display = 'none';
+  // Ein ganz durchgespieltes Spiel bringt immer mindestens 1 Herz, 10 Treffer bringen 5
+  const h = finished ? Math.max(1, Math.min(5, Math.floor(B.n / 2))) : Math.min(5, Math.floor(B.n / 2));
+  if (h > 0) {
+    B.a.hop = B.b.hop = 1.2; heartsAt(B.a, h + 1); heartsAt(B.b, h + 1);
+    if (B.n >= BALL_GOAL) confetti(B.a.g.position.x, B.a.g.position.z);
+    toast((B.n >= BALL_GOAL ? 'Geschafft! ' : '') + B.n + ' Treffer' + ': ' + B.mine.n + ' und ' + B.other.n + ' bekommen +' + h + (h === 1 ? ' Herz.' : ' Herzen.'));
+    send({a:'play', mine:B.mine.id, other:B.other.id, hearts:h});
+  }
+  select(B.mine.id);
+}
+$('hudX').onclick = () => endBall(false);
 
 // ---------- Panel
 const BARS = [['h', 'Hunger'], ['c', 'Sauberkeit'], ['f', 'Spaß'], ['e', 'Energie']];
@@ -964,21 +1213,28 @@ function render() {
   if (!others.some(o => o.id === S.partner)) S.partner = others[0]?.id || '';
   const kind = p.hy ? 'Hybrid ' + spOf(p.hy[0]).n + ' × ' + spOf(p.hy[1]).n : spOf(p.sp).n;
   const nPhotos = S.photos.filter(ph => ph.pet === p.id).length;
+  if (S.feed && (!mine || !S.canWrite || asleep(p))) S.feed = false;
+  if (S.feed) { $('panel').innerHTML = '<div class="closeRow"><h3 style="margin:0;font-size:16px;font-weight:900">Was bekommt ' + esc(p.n) + '?</h3><button class="closeBtn" data-act="nofeed" aria-label="Zurück">✕</button></div>' + foodHtml(p); return; }
+  const nap = asleep(p);
+  const napBox = !nap ? '' : '<div class="nap"><b>💤 ' + esc(p.n) + ' schläft im Nest</b><span>Noch <span data-nap>' + napText(p) + '</span>, dann ist die Energie wieder voll.</span>' +
+    (mine && S.canWrite ? '<button class="act main" data-act="WAKE">Aufwecken</button>' : '') + '</div>';
   $('panel').innerHTML = closer(p.preview ? 'Vorschau' : mine ? 'Dein Tier' : 'Zu Besuch') + reqHtml +
     (!own && S.canWrite ? '<div class="req">Du hast noch kein Tier.<button class="act main" data-act="pick">Tier aussuchen</button></div>' : '') +
     '<div><div class="row"><span class="badge' + (mine ? ' own' : '') + '">' + (p.preview ? 'Vorschau' : mine ? 'Dein Tier' : 'Tier von ' + esc(owners(p))) + '</span><span class="badge">' + esc(kind) + '</span></div>' +
     '<h2 style="margin-top:8px">' + esc(p.n) + '</h2><div class="sub">' + esc(STAGES[st].n) + ' · ' + esc(ageText(p.b)) + ' · geboren am ' + esc(de(born)) + '</div></div>' +
+    napBox +
     (p.preview ? '<div class="lock">So könnte euer Hybrid-Baby aussehen. <button class="act" data-act="unpreview" style="margin-top:8px;width:100%">Vorschau schließen</button></div>' :
     '<section><h3>Lebensweg in 10 Jahren</h3><div class="steps">' + steps + '</div><div class="note" style="margin-top:6px">' +
       (next ? 'Nächste Stufe: ' + esc(next.n) + ' ab ' + esc(de(addM(born, next.from))) : 'Wird am ' + esc(de(addM(born, 120))) + ' zur Legende der Familie.') + '</div></section>' +
     '<section><h3>Wie geht es ' + esc(p.n) + '?</h3><div class="bars">' + BARS.map(([k, l]) => barHtml(l, p.st[k], '', 'data-bar="' + k + '"')).join('') + '</div></section>' +
     (mine && S.canWrite
-      ? '<div class="row"><button class="act main" data-act="FEED">Füttern</button><button class="act" data-act="WASH">Pflegen</button></div>' +
+      ? nap ? ''
+      : '<div class="row"><button class="act main" data-act="FEED">Füttern</button><button class="act" data-act="WASH">Pflegen</button></div>' +
         '<div class="row"><button class="act" data-act="SLEEP">Schlafen legen</button>' + (p.hy ? '' : '<button class="act" data-act="TREAT"' + (S.treats > 0 ? '' : ' disabled') + '>Leckerli geben (' + S.treats + ')</button>') + '</div>' +
-        (others.length && own && own.id === p.id ? '<section><h3>Miteinander spielen</h3><div class="row"><select id="partner" aria-label="Mit wem spielen">' + others.map(o => '<option value="' + esc(o.id) + '"' + (o.id === S.partner ? ' selected' : '') + '>' + esc(o.n) + ' (' + esc(owners(o)) + ')</option>').join('') + '</select><button class="act blue" data-act="play">Spielen</button></div></section>' : '')
+        (others.length && own && own.id === p.id ? '<section><h3>Miteinander spielen</h3><div class="row"><select id="partner" aria-label="Mit wem spielen">' + others.map(o => '<option value="' + esc(o.id) + '"' + (o.id === S.partner ? ' selected' : '') + '>' + esc(o.n) + ' (' + esc(owners(o)) + ')' + (asleep(o) ? ' 💤' : '') + '</option>').join('') + '</select><button class="act blue" data-act="play">Ball spielen</button></div><div class="note" style="margin-top:6px">Tippe im richtigen Moment, damit dein Tier den Ball zurückspielt. Je mehr Treffer, desto mehr Herzen.</div></section>' : '')
       : mine ? '' : '<div class="lock">Nur ' + esc(owners(p)) + ' darf ' + esc(p.n) + ' füttern und pflegen. Du kannst vorbeischauen, winken oder zum Spielen einladen.</div>' +
         (own && S.canWrite ? '<div class="row"><button class="act" data-act="wave">Winken</button><button class="act blue" data-act="invite">Zum Spielen einladen</button></div>' : '')) +
-    '<section><h3>Freundschaften</h3><div class="bars">' + (rels.length ? rels.map(([o, v]) => barHtml(o.n, v, 'heart')).join('') : '<div class="note">Noch keine anderen Tiere im Garten.</div>') + '</div><div class="note" style="margin-top:6px">Spielen +5, Winken +1, Challenge +3 Herzen. Ab 80 Herzen können zwei Erwachsene ein Hybrid-Baby bekommen.</div></section>') +
+    '<section><h3>Freundschaften</h3><div class="bars">' + (rels.length ? rels.map(([o, v]) => barHtml(o.n, v, 'heart')).join('') : '<div class="note">Noch keine anderen Tiere im Garten.</div>') + '</div><div class="note" style="margin-top:6px">Ball spielen bis +5, Winken +1, Challenge +3 Herzen. Ab 80 Herzen können zwei Erwachsene ein Hybrid-Baby bekommen.</div></section>') +
     (p.preview ? '' : '<section><h3>Erinnerungen</h3><div class="row">' + (S.canWrite ? '<button class="act blue" data-act="photo">📸 Foto von ' + esc(p.n) + '</button>' : '') +
       '<button class="act" data-act="album">Album (' + nPhotos + ')</button></div></section>') +
     '<section><h3>Für die ganze Familie</h3><div class="row"><button class="act" data-act="game"' + (game ? ' disabled' : '') + '>Familien-Challenge</button><button class="act" data-act="hybrid">Hybrid-Baby</button></div>' +
@@ -988,7 +1244,10 @@ function render() {
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  if (['FEED', 'WASH', 'SLEEP', 'TREAT'].includes(a)) care(a);
+  if (['WASH', 'SLEEP', 'TREAT', 'WAKE'].includes(a)) care(a);
+  if (a === 'FEED') openFeed();
+  if (a === 'food') { S.feed = false; feed(S.sel, b.dataset.food); render(); }
+  if (a === 'nofeed') { S.feed = false; render(); }
   if (a === 'play') play($('partner').value);
   if (a === 'invite') play(S.sel);
   if (a === 'wave') wave();
@@ -1073,7 +1332,7 @@ $('hyPreview').onclick = () => {
   const sa = spOf(a.sp), sb = spOf(b.sp);
   const h = {id:'preview', preview:true, sp:b.sp, hy:[a.sp, b.sp], n:hybridName(sa, sb), o:[...new Set([...a.o, ...b.o])], b:ymd(today), st:{h:90, c:90, f:90, e:90}};
   S.pets.push(h);
-  pedestal = mesh(CYL, mat('#fde68a'), 0, .12, 5.5, 1.1, .24, 1.1); scene.add(pedestal);
+  pedestal = mesh(CYL, mat('#fde68a'), 0, .12, 5.5, 1.1, .24, 1.1); scene.add(pedestal); renderer.shadowMap.needsUpdate = true;
   const r = spawn(h, {at:[0, 5.5], still:true}); r.g.position.y = .24; r.base = .24;
   fx(HEART, ['#ffd23f', '#ff4d8d'], 0, 1, 5.5, 10, {glow:'#ffd23f', spread:1.5});
   $('hyModal').classList.remove('open');
@@ -1165,7 +1424,7 @@ window.fpState = d => {
   const old = new Map(S.pets.map(p => [p.id, p]));
   S.me = d.me; S.canWrite = d.canWrite; S.members = d.members; S.rel = d.rel; S.requests = d.requests; S.treats = d.treats;
   S.photos = d.photos || []; S.quest = d.quest || null; S.questsDone = d.questsDone || 0;
-  S.pets = d.pets.map(p => ({...p, b:ymd(new Date(p.born))})).concat(preview);
+  S.pets = d.pets.map(p => ({...p, sl:p.sl || 0, b:ymd(new Date(p.born))})).concat(preview);
   // Garten abgleichen: neue Tiere einziehen lassen, entfernte ausziehen, gewachsene neu bauen
   RT.forEach((r, id) => { if (!pet(id)) despawn(id); });
   S.pets.forEach(p => {
@@ -1213,10 +1472,19 @@ const stageObserver = new ResizeObserver(resize); stageObserver.observe(stage);
 // ---------- Werte sinken langsam (wie auf dem Server: je Stunde)
 const RATES = {h:2.5, c:1.5, f:2, e:1.5};
 setInterval(() => {
-  S.pets.forEach(p => { if (p.preview) return; for (const k in RATES) p.st[k] = clamp(p.st[k] - RATES[k] / 60); });
+  S.pets.forEach(p => { if (p.preview) return; for (const k in RATES) if (k !== 'e' || !asleep(p)) p.st[k] = clamp(p.st[k] - RATES[k] / 60); });
+  showBars();
+}, 60000);
+// Schlafende Tiere tanken jede Sekunde Energie
+setInterval(() => {
+  let any = false;
+  S.pets.forEach(p => { if (asleep(p)) { any = true; p.st.e = clamp(p.st.e + NAP_PER_MIN / 60); } });
+  if (any) { showBars(); const p = pet(S.sel), el = document.querySelector('[data-nap]'); if (el && p) el.textContent = napText(p); }
+}, 1000);
+function showBars() {
   const p = pet(S.sel); if (!p) return;
   document.querySelectorAll('[data-bar]').forEach(el => { const v = p.st[el.dataset.bar]; el.style.width = Math.round(v) + '%'; el.className = v < 25 ? 'low' : v < 50 ? 'mid' : ''; el.parentNode.nextElementSibling.textContent = Math.round(v); });
-}, 60000);
+}
 const clamp = v => Math.max(0, Math.min(100, v));
 
 // ---------- Hauptschleife
@@ -1232,13 +1500,15 @@ function loop() {
     r.t += dt;
     const parts = r.g.userData.parts;
     let walking = false;
+    const nap = updateSleep(r, dt);
+    updateMeal(r, dt);
     if (r.drop) {
       r.vy -= 18 * dt; r.g.position.y += r.vy * dt;
       if (r.g.position.y <= 0) { r.g.position.y = 0; if (Math.abs(r.vy) > 3) r.vy = -r.vy * .35; else { r.drop = false; r.vy = 0; r.onLand?.(); r.onLand = null; } }
     } else if (!r.still) {
       const dx = r.tx - r.g.position.x, dz = r.tz - r.g.position.z, d = Math.hypot(dx, dz);
       if (d > .08) {
-        const sp = (r.busy || game ? 2.4 : r.speed) * dt;
+        const sp = (r.rush ? 7 : r.busy || game || r.nest ? 2.4 : r.speed) * dt;
         r.g.position.x += dx / d * Math.min(sp, d); r.g.position.z += dz / d * Math.min(sp, d);
         const ang = Math.atan2(dx, dz); let diff = ang - r.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         r.g.rotation.y += diff * Math.min(1, dt * 8);
@@ -1246,7 +1516,7 @@ function loop() {
       } else {
         if (r.onArrive) { r.onArrive(); r.onArrive = null; }
         r.wait -= dt;
-        if (r.wait <= 0) {
+        if (r.wait <= 0 && !nap && !r.meal && !r.play) {
           r.busy = false;
           if (game && berries.length) { const b = berries[Math.floor(Math.random() * berries.length)].m.position; r.tx = b.x; r.tz = b.z; r.wait = .3; }
           else { const [x, z] = freeSpot(); r.tx = x; r.tz = z; r.wait = 2 + Math.random() * 4 / r.speed; }
@@ -1261,8 +1531,26 @@ function loop() {
     parts.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.2 + (walking || r.hop > 0 ? Math.abs(Math.sin(r.t * 14)) * .5 : 0)));
     parts.body.position.y = Math.sin(r.t * 2) * .015;
     parts.body.rotation.z = parts.waddle && walking ? Math.sin(r.t * 11 * r.speed) * .14 : 0;
-    parts.head.rotation.y = Math.sin(r.t * .7) * .25;
-    parts.head.rotation.z = r.st === 4 ? Math.sin(r.t * .5) * .06 : 0;
+    parts.head.rotation.y = Math.sin(r.t * .7) * .25 * (1 - r.pose) * (r.meal ? 0 : 1);
+    parts.head.rotation.z = (r.st === 4 ? Math.sin(r.t * .5) * .06 : 0) + r.pose * .22;
+    // Schlafen: hinlegen, Kopf senken, Augen zu. Fressen: Kopf zum Napf. Sonst ab und zu blinzeln.
+    const bite = r.meal && r.meal.on ? .3 + Math.max(0, Math.sin(r.meal.t * 7)) * .45 : 0;
+    parts.head.rotation.x = r.pose * .3 + bite;
+    parts.body.rotation.x = bite * .25;
+    if (r.pose > 0) {
+      const ly = parts.legs[0] ? parts.legs[0].position.y : 0;
+      parts.legs.forEach(l => l.rotation.x = -1.4 * r.pose);
+      parts.body.position.y = -Math.max(0, ly - .07) * r.pose + Math.sin(r.t * 1.4) * .012;
+    }
+    r.blink -= dt; if (r.blink < -.14) r.blink = 2 + Math.random() * 4;
+    const lid = r.pose > .5 ? .1 : r.blink < 0 ? .12 : 1;
+    parts.eyes.forEach(e => e.scale.y = lid);
+    // Weicher Schatten: folgt dem Tier, wird beim Hüpfen kleiner und heller; leicht von der Sonne weg versetzt
+    const lift = Math.max(0, r.g.position.y - (r.base || 0)), k0 = Math.max(.35, 1 - lift * .5);
+    r.shadow.position.set(r.g.position.x - .06 - lift * .25, .05 + (r.base || 0), r.g.position.z - .05 - lift * .2);
+    r.shadow.rotation.y = r.g.rotation.y;
+    r.shadow.scale.set(Math.max(.35, r.size.x) * 1.55 * k0, 1, Math.max(.35, r.size.z) * 1.35 * k0);
+    r.shadow.material.opacity = k0;
     // Namensschild
     v3.copy(r.g.position); v3.y += r.h + .12 + (r.base || 0); v3.project(camera);
     if (v3.z > 1) r.tag.style.display = 'none';
@@ -1271,11 +1559,13 @@ function loop() {
   const sel = S && RT.get(S.sel);
   ring.visible = !!sel;
   // 0.18.4: Kamera folgt dem ausgewählten Tier (sanft, Drehen und Zoomen bleiben möglich)
-  if (sel && !game) {
+  if (ball) updateBall(dt);
+  if (sel && !game && !ball) {
     const k = Math.min(1, dt * 3);
     v3.set(sel.g.position.x - controls.target.x, 0, sel.g.position.z - controls.target.z).multiplyScalar(k);
     controls.target.add(v3); camera.position.add(v3);
   }
+  if (sel && !game && !ball && sel.meal) { const d = camera.position.distanceTo(controls.target); if (d > 6.5) camera.position.sub(controls.target).multiplyScalar(1 - Math.min(.05, dt * 1.6)).add(controls.target); }
   if (sel) { ring.position.set(sel.g.position.x, .03 + (sel.base || 0), sel.g.position.z); ring.scale.setScalar(STAGES[sel.st].s * 1.25 * (1 + Math.sin(clock.elapsedTime * 4) * .05)); }
   // Effekte
   for (let i = FX.length - 1; i >= 0; i--) {

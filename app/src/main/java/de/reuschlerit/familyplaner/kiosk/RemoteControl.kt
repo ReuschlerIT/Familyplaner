@@ -35,7 +35,10 @@ object RemoteControl {
 
     fun run(c: Context, action: String, updater: AppUpdater) {
         when (action) {
-            DeviceCommands.START -> bringToFront(c, null)
+            // 0.19.7: weckt auch den Bildschirm und beendet „Display aus“
+            DeviceCommands.START -> { ScreenPower.command(c, off = false); bringToFront(c, DeviceCommands.START) }
+            DeviceCommands.SCREEN_ON -> ScreenPower.command(c, off = false)
+            DeviceCommands.SCREEN_OFF -> ScreenPower.command(c, off = true)
             DeviceCommands.UPDATE -> scope.launch {
                 // Neueste Version holen; auf verwalteten Geräten installiert check() selbst still
                 runCatching { updater.check(autoDownload = true) }
@@ -47,7 +50,7 @@ object RemoteControl {
         }
     }
 
-    private fun bringToFront(c: Context, extra: String?) {
+    internal fun bringToFront(c: Context, extra: String?) {
         val i = Intent(c, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .apply { if (extra != null) putExtra(EXTRA, extra) }
@@ -75,6 +78,13 @@ object RemoteControl {
         val extra = intent?.getStringExtra(EXTRA) ?: return
         intent.removeExtra(EXTRA)
         a.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        if (extra == DeviceCommands.START) {
+            // Bildschirm beim Öffnen einschalten; danach wieder zurücknehmen, sonst ließe er sich nicht ausschalten
+            if (Build.VERSION.SDK_INT >= 27) {
+                a.setTurnScreenOn(true)
+                a.window.decorView.postDelayed({ a.setTurnScreenOn(false) }, 5_000)
+            }
+        }
         if (extra == DeviceCommands.UPDATE) {
             // Angeheftete App: Android ließe den Installationsdialog nicht nach vorn
             if (Build.VERSION.SDK_INT >= 23 && a.getSystemService(android.app.ActivityManager::class.java).lockTaskModeState != android.app.ActivityManager.LOCK_TASK_MODE_NONE)

@@ -696,9 +696,15 @@ fun DevicesScreen(vm: FamilyViewModel, nav: NavHostController) {
     var link by remember { mutableStateOf<InviteDto?>(null) }
     val members by vm.members.collectAsStateWithLifecycle()
     var pickFor by remember { mutableStateOf(false) }
-    fun createLink(memberId: String) = scope.launch {
-        runCatching { vm.api.createInvite(InviteCreateRequest(Role.PARENT, 30, forMemberId = memberId)) }
-            .onSuccess { link = it }.onFailure { error = it.message }
+    var pickGames by remember { mutableStateOf(false) }
+    fun createLink(memberId: String, games: Boolean = false) = scope.launch {
+        error = null
+        runCatching {
+            val inv = vm.api.createInvite(InviteCreateRequest(Role.PARENT, 30, forMemberId = memberId, gamesOnly = games))
+            // Ein Server vor 0.19.7 kennt die Begrenzung nicht und hätte einen Code mit allen Rechten ausgestellt
+            if (games && !inv.gamesOnly) { vm.api.revokeInvite(inv.id); error("Spiele-Tablets brauchen den Server ab Version 0.19.7. Bitte zuerst den Server aktualisieren.") }
+            inv
+        }.onSuccess { link = it }.onFailure { error = it.message }
     }
     SubScaffold("Angemeldete Geräte", nav) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize()) {
@@ -713,13 +719,18 @@ fun DevicesScreen(vm: FamilyViewModel, nav: NavHostController) {
                         Button(onClick = { vm.myId?.let { createLink(it) } }) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Weiteres Gerät für mich") }
                         OutlinedButton(onClick = { pickFor = true }) { Text("Für …") }
                     }
+                    Text(
+                        "🎮 Spiele-Tablet: mit dem Profil einer Person verknüpft (Kind oder erwachsen), zeigt aber nur die Familienspiele. Kalender, Chat, Fotos und Standorte bekommt das Tablet nie vom Server.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
+                    )
+                    OutlinedButton(onClick = { pickGames = true }) { Icon(Icons.Default.SportsEsports, null); Spacer(Modifier.width(6.dp)); Text("Spiele-Tablet verbinden") }
                 }
             }
             items(devices, key = { it.id }) { d ->
                 ListItem(
                     leadingContent = { MemberAvatar(vm.member(d.memberId), 40.dp) },
-                    headlineContent = { Text(d.name + if (d.current) " (dieses Gerät)" else "") },
-                    supportingContent = { Text("${vm.member(d.memberId)?.name ?: ""} · zuletzt aktiv ${d.lastSeen.toLocalDateTime().format(DateTimeFormatter.ofPattern("d.M. HH:mm", DE))}") },
+                    headlineContent = { Text((if (d.gamesOnly) "🎮 " else "") + d.name + if (d.current) " (dieses Gerät)" else "") },
+                    supportingContent = { Text("${vm.member(d.memberId)?.name ?: ""}${if (d.gamesOnly) " · nur Spiele" else ""} · zuletzt aktiv ${d.lastSeen.toLocalDateTime().format(DateTimeFormatter.ofPattern("d.M. HH:mm", DE))}") },
                     trailingContent = {
                         if (!d.current) IconButton(onClick = { scope.launch { runCatching { vm.api.revokeDevice(d.id) }.onFailure { error = it.message }; load() } }) {
                             Icon(Icons.Default.LinkOff, "Abmelden")
@@ -729,29 +740,30 @@ fun DevicesScreen(vm: FamilyViewModel, nav: NavHostController) {
             }
         }
     }
-    if (pickFor) AlertDialog(
-        onDismissRequest = { pickFor = false },
-        title = { Text("Weiteres Gerät für …") },
+    if (pickFor || pickGames) AlertDialog(
+        onDismissRequest = { pickFor = false; pickGames = false },
+        title = { Text(if (pickGames) "Wer spielt auf dem Tablet?" else "Weiteres Gerät für …") },
         text = {
             Column {
                 members.forEach { m ->
                     ListItem(
                         leadingContent = { MemberAvatar(m, 36.dp) },
                         headlineContent = { Text(m.name) },
-                        modifier = Modifier.clickable { pickFor = false; createLink(m.id) },
+                        modifier = Modifier.clickable { val g = pickGames; pickFor = false; pickGames = false; createLink(m.id, g) },
                     )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { pickFor = false }) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { pickFor = false; pickGames = false }) { Text("Abbrechen") } },
     )
     link?.let { inv ->
         AlertDialog(
             onDismissRequest = { link = null; scope.launch { load() } },
-            title = { Text("Weiteres Gerät für ${inv.prefillName ?: ""}") },
+            title = { Text((if (inv.gamesOnly) "Spiele-Tablet für " else "Weiteres Gerät für ") + (inv.prefillName ?: "")) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Auf dem neuen Gerät: Familyplaner öffnen → „Mit Einladung beitreten“ → QR-Code scannen. Gilt 30 Minuten und nur einmal.",
+                    Text((if (inv.gamesOnly) "Auf dem Tablet" else "Auf dem neuen Gerät") + ": Familyplaner öffnen → „Mit Einladung beitreten“ → QR-Code scannen, Namen leer lassen. Gilt 30 Minuten und nur einmal." +
+                        (if (inv.gamesOnly) " Danach erscheinen dort nur die Familienspiele." else ""),
                         style = MaterialTheme.typography.bodySmall)
                     Text(inv.code ?: "", fontFamily = FontFamily.Monospace, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                     inv.joinUri?.let { QrCode(it, 200.dp) }

@@ -65,7 +65,9 @@ object Kiosk {
     }
 
     fun enter(a: Activity) {
-        a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // 0.19.7: Bei „Display aus“ darf Android den Bildschirm ausschalten
+        if (!ScreenPower.off.value) a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        showWhenLocked(a, true)
         if (!aliasEnabled(a)) runCatching {
             a.packageManager.setComponentEnabledSetting(alias(a), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
         }
@@ -86,6 +88,17 @@ object Kiosk {
         if (!pinned(a)) runCatching { a.startLockTask() }
     }
 
+    /** Infoscreen nach dem Einschalten direkt zeigen, auch über einem Sperrbildschirm. */
+    private fun showWhenLocked(a: Activity, on: Boolean) {
+        if (Build.VERSION.SDK_INT >= 27) a.setShowWhenLocked(on)
+        else @Suppress("DEPRECATION") if (on) a.window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+            else a.window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+    }
+
+    /** Darf die App den Bildschirm sofort ausschalten (Geräteverwaltung aktiv)? */
+    fun canLock(c: Context) = runCatching { isDeviceOwner(c) || dpm(c).isAdminActive(admin(c)) }.getOrDefault(false)
+    fun lockNow(c: Context) = runCatching { dpm(c).lockNow() }.isSuccess
+
     private const val KEY_KIOSK_OWNER = "kioskOwner"
     private fun kioskPrefs(c: Context) = c.getSharedPreferences("kiosk", Context.MODE_PRIVATE)
 
@@ -96,6 +109,7 @@ object Kiosk {
      */
     fun leave(a: Activity) {
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (ScreenPower.stop(a)) showWhenLocked(a, false)
         val owner = isDeviceOwner(a) && kioskPrefs(a).getBoolean(KEY_KIOSK_OWNER, false)
         if (!pinned(a) && !aliasEnabled(a) && !owner) return
         if (pinned(a)) runCatching { a.stopLockTask() }

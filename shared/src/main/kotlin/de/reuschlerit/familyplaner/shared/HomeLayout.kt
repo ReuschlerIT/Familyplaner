@@ -1,6 +1,8 @@
 package de.reuschlerit.familyplaner.shared
 
 import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 
 /**
@@ -146,8 +148,11 @@ object HomeLayouts {
 object DeviceCommands {
     const val START = "START"
     const val UPDATE = "UPDATE"
+    /** 0.19.7: Display aus- und wieder einschalten. */
+    const val SCREEN_OFF = "SCREEN_OFF"
+    const val SCREEN_ON = "SCREEN_ON"
     const val LINK = "familyplaner://device/"
-    val ALL = listOf(START, UPDATE)
+    val ALL = listOf(START, UPDATE, SCREEN_OFF, SCREEN_ON)
 
     /** Großschreibung egal; unbekannt = null. */
     fun normalize(action: String): String? = action.uppercase().takeIf { it in ALL }
@@ -225,6 +230,10 @@ data class InfoscreenConfig(
     val frameFit: String = "FILL",
     /** Antippen zeigt für eine Minute den Infoscreen. */
     val frameTapInfo: Boolean = true,
+    // ---- 0.19.7: Display aus (Nachtmodus) ----
+    /** Display ganz ausschalten von/bis (Minuten seit Mitternacht, über Mitternacht möglich, -1 = nie). */
+    val screenOffFrom: Int = -1,
+    val screenOffTo: Int = -1,
 ) {
     fun card(key: String): InfoCardOptions = cards[key] ?: InfoCardOptions()
 
@@ -248,7 +257,33 @@ data class InfoscreenConfig(
         frameSeconds = frameSeconds.coerceIn(3, 600),
         frameTransition = frameTransition.takeIf { t -> PhotoFrames.TRANSITIONS.any { it.first == t } } ?: "MIX",
         frameFit = if (frameFit == "FIT") "FIT" else "FILL",
+        screenOffFrom = screenOffFrom.coerceIn(-1, 1439), screenOffTo = screenOffTo.coerceIn(-1, 1439),
     )
+
+    /** Gibt es feste Zeiten für „Display aus“? */
+    val hasScreenOffTimes: Boolean get() = screenOffFrom >= 0 && screenOffTo >= 0 && screenOffFrom != screenOffTo
+
+    /** Letzter Wechsel (Beginn oder Ende der Display-aus-Zeit) bis [now] bzw. der nächste danach; null = keine Zeiten. */
+    private fun screenSwitches(now: Long, zone: ZoneId): List<Long> {
+        if (!hasScreenOffTimes) return emptyList()
+        val day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return (-1L..1L).flatMap { d ->
+            listOf(screenOffFrom, screenOffTo).map { m -> day.plusDays(d).atTime(m / 60, m % 60).atZone(zone).toInstant().toEpochMilli() }
+        }.sorted()
+    }
+    fun nextScreenSwitch(now: Long, zone: ZoneId): Long? = screenSwitches(now, zone).firstOrNull { it > now }
+
+    /**
+     * Soll das Display jetzt aus sein? Ein Befehl der Eltern ([manualOff], gegeben um [manualAt]) gilt bis zum nächsten
+     * Wechsel der festen Zeiten, ohne feste Zeiten bis zum nächsten Befehl.
+     */
+    fun isScreenOff(now: Long, zone: ZoneId, manualOff: Boolean?, manualAt: Long): Boolean {
+        val last = screenSwitches(now, zone).lastOrNull { it <= now }
+        if (manualOff != null && (last == null || manualAt >= last)) return manualOff
+        if (!hasScreenOffTimes) return false
+        val t = Instant.ofEpochMilli(now).atZone(zone).let { it.hour * 60 + it.minute }
+        return if (screenOffFrom < screenOffTo) t in screenOffFrom until screenOffTo else t >= screenOffFrom || t < screenOffTo
+    }
 
     /** Ist gerade Nachtruhe (Stunde 0..23)? */
     fun isNight(hour: Int): Boolean {

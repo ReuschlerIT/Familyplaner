@@ -20,6 +20,8 @@ data class Session(
     val memberId: String,
     val familyId: String,
     val deviceId: String,
+    /** 0.19.7: Spiele-Tablet – nur die Familienspiele. */
+    val gamesOnly: Boolean = false,
 )
 
 /** Beitritt wartet auf Bestätigung durch ein Elternteil. */
@@ -63,6 +65,7 @@ class SessionStore @Inject constructor(@ApplicationContext context: Context) {
             .putString("member", t.memberId)
             .putString("family", t.familyId)
             .putString("device", t.deviceId)
+            .putBoolean("games_only", t.gamesOnly)
             .remove("pending_server").remove("pending_poll").remove("pending_name")
             // Sofort schreiben (commit statt apply): Wird die App direkt danach beendet, wäre sonst
             // noch das alte, inzwischen ungültige Erneuerungs-Token gespeichert.
@@ -97,6 +100,7 @@ class SessionStore @Inject constructor(@ApplicationContext context: Context) {
             memberId = prefs.getString("member", null) ?: return null,
             familyId = prefs.getString("family", null) ?: return null,
             deviceId = prefs.getString("device", null) ?: return null,
+            gamesOnly = prefs.getBoolean("games_only", false),
         )
     }
 

@@ -319,6 +319,7 @@ fun ChatScreen(vm: FamilyViewModel, nav: NavHostController, chatId: String) {
                             vm = vm,
                             item = r.item,
                             showSender = r.showSender && chat?.partner == null,
+                            avatarSpace = chat?.partner == null,
                             replied = r.item.data.replyToId?.let { id -> messages.firstOrNull { it.id == id } },
                             readByAll = othersInChat.isNotEmpty() && othersInChat.all { (reads[it] ?: 0) >= vm.messageTime(r.item) },
                             readBySome = othersInChat.any { (reads[it] ?: 0) >= vm.messageTime(r.item) },
@@ -489,6 +490,8 @@ private fun MessageBubble(
     vm: FamilyViewModel,
     item: Item<ChatMessageData>,
     showSender: Boolean,
+    /** Platz für das Profilbild links (nur Gruppen). Im privaten Chat stehen Nachrichten ganz links (0.19.7). */
+    avatarSpace: Boolean,
     replied: Item<ChatMessageData>?,
     readByAll: Boolean,
     readBySome: Boolean,
@@ -518,7 +521,7 @@ private fun MessageBubble(
         horizontalArrangement = if (own) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Top,
     ) {
-        if (!own) {
+        if (!own && avatarSpace) {
             Box(Modifier.width(40.dp)) { if (showSender && sender != null) MemberAvatar(sender, 34.dp) }
         }
         Column(horizontalAlignment = if (own) Alignment.End else Alignment.Start, modifier = Modifier.widthIn(max = 300.dp)) {

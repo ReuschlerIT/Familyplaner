@@ -12,6 +12,11 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.view.WindowManager
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.lifecycle.compose.LifecycleStartEffect
+import de.reuschlerit.familyplaner.kiosk.ScreenPower
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,6 +139,26 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
     val owner = remember { de.reuschlerit.familyplaner.kiosk.Kiosk.isDeviceOwner(context) }
     if (!preview) LaunchedEffect(update is de.reuschlerit.familyplaner.update.AppUpdater.State.Available) {
         if (owner && update is de.reuschlerit.familyplaner.update.AppUpdater.State.Available) vm.updater.startDownload()
+    }
+    // 0.19.7: Display aus (Befehl der Eltern oder feste Zeiten)
+    val screenOff by ScreenPower.off.collectAsStateWithLifecycle()
+    if (!preview) {
+        LaunchedEffect(layout != null, cfg.screenOffFrom, cfg.screenOffTo) { if (layout != null) ScreenPower.configure(context, cfg) }
+        LifecycleStartEffect(Unit) { ScreenPower.visible = true; onStopOrDispose { ScreenPower.visible = false } }
+        DisposableEffect(screenOff) {
+            val w = (context as? android.app.Activity)?.window
+            fun set(off: Boolean) {
+                if (w == null) return
+                if (off) w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                w.attributes = w.attributes.apply { screenBrightness = if (off) 0f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
+            }
+            set(screenOff)
+            onDispose { if (screenOff) set(false) }
+        }
+        if (screenOff) {
+            Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) { detectTapGestures { ScreenPower.peek(context) } })
+            return
+        }
     }
     val scope = rememberCoroutineScope()
     // 0.16.0: Bilderrahmen; Antippen zeigt für eine Minute den Infoscreen

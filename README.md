@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.19.6**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.19.7**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -55,9 +55,10 @@ Aktuelle Version: **0.19.6**. Was sich in welcher Version geändert hat, steht i
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
 - **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, im Querformat als Spieltisch im Vollbild), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) **Wahrheit oder Pflicht** (familienfreundliche Karten) und **Würfelglück** (fünf Würfel, 13 Felder). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen.
 - **Arcade:** **Schlangen-Party** (alle aus der Familie live auf einem Spielfeld, dazu Computer-Schlangen), **Blocksturz** (Fallsteine-Puzzle) und **Flipper** (Neon-Flipper), jeweils mit Familien-Bestenliste.
+- **Spiele-Tablet:** Ein Tablet, das mit dem Profil einer Person verknüpft ist, aber nur die Familienspiele zeigt. Alles andere sperrt der Server.
 - **Haustier** (3D-Tierwelt): Jede Person adoptiert ein Tierbaby (Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte, Elefant; jede Art einmal je Familie), das in 10 echten Jahren vom Baby zum weisen Senior heranwächst. Ein drehbarer 3D-Garten im Vollbild, hochkant und quer: Tier antippen, die Kamera folgt; mit zwei Fingern bis zur Draufsicht kippen.
-  - Füttern, Pflegen, Schlafen legen und Leckerlis geben nur beim eigenen Tier; Leckerlis gibt es für erledigte Aufgaben und geschaffte Wochen-Quests.
-  - Andere Tiere besuchen, winken und zum Spielen einladen bringt Herzen; ab 80 Herzen können zwei erwachsene Tiere mit Zustimmung beider Seiten ein **Hybrid-Baby** bekommen.
+  - Füttern (mit Futterauswahl), Pflegen, im Nest schlafen legen und Leckerlis geben nur beim eigenen Tier; Leckerlis gibt es für erledigte Aufgaben und geschaffte Wochen-Quests.
+  - Andere Tiere besuchen, winken und zusammen das Ball-Spiel spielen bringt Herzen; ab 80 Herzen können zwei erwachsene Tiere mit Zustimmung beider Seiten ein **Hybrid-Baby** bekommen.
   - Familien-Challenge „Futter-Regen“, **wöchentliche Familien-Quests**, **Erinnerungsfotos** (auch automatisch bei Einzug, Geburt und neuer Lebensstufe), Album und Hybrid-Album.
   - Benachrichtigungen bei Hunger oder Müdigkeit des eigenen Tiers, Hybrid-Anfragen, neuen Tieren und Quests. Der Garten läuft offline auf dem Handy.
 - **Kindergeräte** (wie Family Link), in zwei Varianten: normal eingerichtet oder als Geräteeigentümer mit harten Sperren. Siehe [Kindergeraete.md](Kindergeraete.md).
@@ -77,7 +78,7 @@ Aktuelle Version: **0.19.6**. Was sich in welcher Version geändert hat, steht i
 - Eltern legen in ihrer App fest: Kacheln (Größe, Reihenfolge, Abhaken, Einkauf ergänzen), Person, Design, Hintergrund, Nachtruhe und Bewegungsmelder aus Home Assistant.
 - **Im Browser** (`/infoscreen`) für PC mit Windows, Linux oder Mac, mit denselben Kacheln, Karte, Abhaken und Anrufen.
 - **Digitaler Bilderrahmen** als zweite Anzeige: Fotos und Videos aus Galerie-Alben mit Übergängen (Überblenden, Schieben, Zoomen, Schwenk, Drehen), Uhr, Datum und Familienname bleiben stehen. Hochformat-Fotos ganz mit weichgezeichnetem Rand. Videos neuer Handys (H.265) wandelt ein Elternhandy im WLAN beim Laden für ältere Tablets um. **Ordner vom Handy** (z. B. Kamera) lassen sich als Album freigeben und gleichen sich selbst ab.
-- **Fernsteuern:** Eltern starten oder aktualisieren die App am Tablet aus der Ferne, auch wenn sie dort geschlossen ist.
+- **Fernsteuern:** Eltern starten oder aktualisieren die App am Tablet aus der Ferne, auch wenn sie dort geschlossen ist, und schalten das **Display aus und an**. Der **Nachtmodus** macht das zu festen Zeiten.
 
 ### Familie und Server
 

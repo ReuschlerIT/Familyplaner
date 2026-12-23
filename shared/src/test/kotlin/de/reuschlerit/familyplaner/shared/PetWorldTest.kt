@@ -29,6 +29,28 @@ class PetWorldTest {
     }
 
     @Test
+    fun sleepRefillsEnergyWithinMinutes() {
+        val min = 60_000L
+        val tired = PetWorld.newPet("cat", "Minka", "a", now).copy(energy = 30)
+        val nap = PetWorld.care(tired, PetCare.SLEEP, now)!!
+        assertEquals(now + 4 * min, nap.sleepUntil); assertEquals(30, nap.energy)
+        assertNull(PetWorld.checkUpdate(tired, nap, "a", 0, 0, now))
+        assertEquals("bad_time", PetWorld.checkUpdate(tired, nap.copy(sleepUntil = now + 60 * min), "a", 0, 0, now))
+        val half = PetWorld.current(nap, now + 2 * min)
+        assertEquals(70, half.energy); assertTrue(half.asleep(now + 2 * min))
+        // Zwischenstand verändert das Ergebnis nicht
+        assertEquals(100, PetWorld.current(half, now + 4 * min).energy)
+        val woken = PetWorld.care(nap, PetCare.WAKE, now + 2 * min)!!
+        assertEquals(70, woken.energy); assertFalse(woken.asleep(now + 2 * min))
+        // Ausgeschlafen: danach sinkt die Energie wie immer
+        val later = PetWorld.current(nap, now + 4 * min + 10 * 3600_000L)
+        assertEquals(85, later.energy); assertEquals(0L, later.sleepUntil)
+        // Lieblingsfutter macht zusätzlich Spaß
+        val fav = PetWorld.care(tired.copy(joy = 50), PetCare.FEED, now, favorite = true)!!
+        assertEquals(60, fav.joy)
+    }
+
+    @Test
     fun speciesOnlyOncePerFamily() {
         val family = listOf(PetWorld.newPet("cat", "Minka", "a", now))
         assertEquals("species_taken", PetWorld.checkCreate(PetWorld.newPet("cat", "Mimi", "b", now), "b", family))

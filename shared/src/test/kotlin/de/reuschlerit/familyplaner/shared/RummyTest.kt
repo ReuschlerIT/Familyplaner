@@ -90,7 +90,7 @@ class RummyTest {
         // … aber nicht, wenn die 30 nur mit dem Anlegen zusammenkommen
         val onlyAdd = Rummy.checkTurn(s, 0, listOf(listOf(k(7), k(8), k(9), k(10)), listOf(b(1), b(2), b(3))), listOf(r(10), r(11), r(12)))
         assertNotNull(onlyAdd); assertTrue("30 Punkte" in onlyAdd)
-        // Umbauen noch nicht: 7-8-9 Schwarz aufteilen
+        // Ungültige Reihen bleiben verboten: 7-8-9 Schwarz aufteilen
         val split = Rummy.checkTurn(s, 0, listOf(listOf(k(7), k(8)), listOf(k(9), k(10)), listOf(r(10), r(11), r(12))), listOf(b(1), b(2), b(3)))
         assertNotNull(split)
         val ok = s.table + listOf(listOf(r(10), r(11), r(12)))
@@ -99,6 +99,52 @@ class RummyTest {
         val g2 = Rummy.play(g, ok, listOf(b(1), b(2), b(3), k(10)))!!
         assertTrue(g2.rummy!!.opened[0]); assertEquals(1, g2.turn)
         assertNull(Games.validate(g, g2, "a", false))
+    }
+
+    @Test
+    fun computerAddsToFreshOpeningRows() {
+        // 0.19.7, gemeldet mit Bildern: 86 Punkte und eine Joker-Reihe gelegt, „Fertig“ – danach war alles zurückgesetzt.
+        // Der Computer legt gleich danach an die neuen Reihen an; der Server zählte sie dann nicht mehr als eigene.
+        val mine = listOf(r(1), r(2), r(4), r(4) + 13, r(8), r(11), r(11) + 13, r(12), r(13), b(2), b(3), b(4), b(5), b(6), b(6) + 13, b(9), b(10), b(11),
+            o(1), o(4), o(5), o(8), o(13), k(9), k(10), k(10) + 13, J)
+        val cpu = listOf(r(10), b(1), b(12), r(3), r(6) + 13, r(9), o(2), o(3) + 13, o(7) + 13, k(1), k(3), k(5), k(7), k(13), b(8) + 13, o(10) + 13)
+        val table = listOf(listOf(b(12) + 13, o(12), k(12)), listOf(r(6), o(6), k(6)), listOf(o(9), o(10), o(11)))
+        val base = game(mine, cpu, table = table, opened = listOf(false, true))
+        val g = base.copy(players = listOf("a", Board.CPU), scores = mapOf("a" to 0, Board.CPU to 0), rounds = 1)
+        val next = listOf(table[0], listOf(r(6), b(6), o(6), k(6)), listOf(o(8), o(9), o(10), o(11)), listOf(r(11), r(12), r(13)),
+            listOf(b(2), b(3), b(4), b(5), b(6) + 13), listOf(b(9), b(10), b(11)), listOf(r(1), r(2), J, r(4)))
+        val rack = mine - next.flatten().toSet()
+        assertEquals(10, rack.size)
+        assertNull(Rummy.checkTurn(g.rummy!!, 0, next, rack))
+        val after = Rummy.play(g, next, rack)!!
+        assertTrue(after.rummy!!.racks[1].size < cpu.size, "Der Computer hat angelegt")
+        // Nach der alten Regel (nur unveränderte eigene Reihen zählen) blieben keine 30 Punkte übrig
+        assertTrue(Rummy.openingPoints(after.rummy!!.table.filter { m -> m.all { it in mine } }) < Rummy.OPEN)
+        assertNull(Games.validate(g, after, "a", false))
+    }
+
+    @Test
+    fun rearrangeInTheOpeningTurn() {
+        // 0.19.7: 10 11 12 Rot (33 Punkte) gelegt, danach im selben Zug die Reihen auf dem Tisch benutzt
+        val table = listOf(listOf(k(5), k(6), k(7), k(8)), listOf(r(13), b(13), o(13), k(13)))
+        val g = game(listOf(r(10), r(11), r(12), k(9), k(10), b(1)), listOf(o(1), o(2)), table = table)
+        val s = g.rummy!!
+        val next = listOf(listOf(r(10), r(11), r(12), r(13)), listOf(b(13), o(13), k(13)), listOf(k(5), k(6), k(7)), listOf(k(8), k(9), k(10)))
+        assertNull(Rummy.checkTurn(s, 0, next, listOf(b(1))))
+        val after = Rummy.play(g, next, listOf(b(1)))!!
+        assertTrue(after.rummy!!.opened[0])
+        assertNull(Games.validate(g, after, "a", false))
+        // Ohne eigene 30 Punkte bleibt der Tisch gesperrt – auch auf dem Server
+        val few = listOf(listOf(k(5), k(6), k(7)), listOf(k(8), k(9), k(10)), table[1])
+        assertNotNull(Rummy.checkTurn(s, 0, few, listOf(r(10), r(11), r(12), b(1))))
+        val forged = g.copy(moves = g.moves + 1, turn = 1, rummy = s.copy(table = few, racks = listOf(listOf(r(10), r(11), r(12), b(1)), s.racks[1]), opened = listOf(true, false)))
+        assertEquals("bad_move", Games.validate(g, forged, "a", false))
+        // Dieselbe kleine Reihe doppelt (jeden Stein gibt es zweimal): 2 × 15 Punkte
+        val five = listOf(r(4), r(5), r(6))
+        val twice = five + five.map { it + 13 }
+        assertEquals(30, Rummy.openingValue(twice, emptyList()))
+        // Joker zählen nicht mit
+        assertEquals(0, Rummy.openingValue(listOf(r(10), r(11), J), emptyList()))
     }
 
     @Test

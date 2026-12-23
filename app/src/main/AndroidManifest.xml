@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 0.19.7: Infoscreen-Display aus der Ferne und zu festen Zeiten wieder einschalten -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <!-- Routinen pünktlich auf die Minute (der Nutzer kann es in den Einstellungen erlauben) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -297,6 +300,7 @@
         <receiver android:name=".guard.GuardActionReceiver" android:exported="false" />
 
         <!-- Infoscreen-Kioskmodus als verwaltetes Gerät (optional, siehe Anleitung) -->
+        <receiver android:name=".kiosk.ScreenPowerReceiver" android:exported="false" />
         <receiver
             android:name=".kiosk.KioskAdminReceiver"
             android:exported="true"

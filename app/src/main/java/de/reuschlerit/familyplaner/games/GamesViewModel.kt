@@ -23,7 +23,10 @@ class GamesViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val myId: String? get() = me.value?.member?.id
-    val isParent: Boolean get() = me.value?.member?.role == Role.PARENT
+    val isParent: Boolean get() = me.value?.let { it.member.role == Role.PARENT && !it.gamesOnly } == true
+    /** 0.19.7: Spiele-Tablet (nur Familienspiele, verknüpft mit dem Konto eines Mitglieds). */
+    val gamesOnly: Boolean get() = account.session.value?.gamesOnly == true
+    fun logout() { viewModelScope.launch { account.logout() } }
     fun canPlay(): Boolean = me.value?.permissions?.get(Module.GAMES) == PermissionLevel.WRITE
 
     fun game(id: String): Flow<Item<GameData>?> = games.map { l -> l.firstOrNull { it.id == id } }

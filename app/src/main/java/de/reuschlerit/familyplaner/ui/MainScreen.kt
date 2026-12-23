@@ -64,7 +64,10 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             onDeepLinkHandled()
         }
     }
-    LaunchedEffect(Unit) { vm.refreshNotifications() }
+    // 0.19.7: Spiele-Tablet – verknüpft mit dem Konto eines Mitglieds, zeigt aber nur die Familienspiele
+    val gamesOnly = vm.gamesOnly
+    LaunchedEffect(current) { if (gamesOnly && current != null && current !in GAME_ROUTES && !nav.popBackStack("games", false)) nav.navigate("games") }
+    LaunchedEffect(Unit) { if (!gamesOnly) vm.refreshNotifications() }
     de.reuschlerit.familyplaner.sos.FindingOverlay()
 
     // Infoscreen-Gerät (Wand-Tablet): nur die Übersicht im Kioskmodus, keine Navigation und keine Einstellungen.
@@ -78,6 +81,9 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     }
     if (isInfoscreen) {
         de.reuschlerit.familyplaner.kiosk.ImmersiveMode()
+        // 0.19.7: „Display aus“ gilt auch, wenn gerade ein freigegebener Bereich offen ist
+        val screenOff by de.reuschlerit.familyplaner.kiosk.ScreenPower.off.collectAsStateWithLifecycle()
+        LaunchedEffect(screenOff) { if (screenOff) nav.popBackStack("home", false) }
         // Kiosk: nur freigegebene Bereiche öffnen, keine Einstellungen; nach 3 Minuten zurück zur Übersicht
         LaunchedEffect(current) {
             val r = current ?: return@LaunchedEffect
@@ -87,7 +93,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     }
 
     val visibleTabs = tabs.filter { me == null || vm.canSee(it.module) }
-    val showBar = !isInfoscreen && (current == null || current in visibleTabs.map { it.route } || current == "more")
+    val showBar = !isInfoscreen && !gamesOnly && (current == null || current in visibleTabs.map { it.route } || current == "more")
 
     val design by de.reuschlerit.familyplaner.ui.theme.DesignStore.settings.collectAsStateWithLifecycle()
     val weather by vm.weather.collectAsStateWithLifecycle()
@@ -123,7 +129,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(pad)) {
+        NavHost(nav, startDestination = if (gamesOnly) "games" else "home", modifier = Modifier.padding(pad)) {
             composable("home") {
                 when {
                     isInfoscreen -> de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(
@@ -183,7 +189,9 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("scanner", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/scanner" })) { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav) }
             composable("scanner/receipt") { de.reuschlerit.familyplaner.ui.extras.ScannerScreen(nav, receipt = true) }
             composable("countdowns", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/countdowns" })) { de.reuschlerit.familyplaner.ui.phase3.CountdownsScreen(nav) }
-            composable("games", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/games" })) { de.reuschlerit.familyplaner.games.GamesScreen(nav) }
+            composable("games", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/games" })) {
+                de.reuschlerit.familyplaner.games.GamesScreen(nav, tabletTop = if (!gamesOnly) null else { { GamesTabletHeader(vm, me?.member) } })
+            }
             composable("arcade/{key}", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/arcade/{key}" })) { e ->
                 de.reuschlerit.familyplaner.games.ArcadeScreen(nav, e.arguments?.getString("key") ?: "blocks")
             }
@@ -275,6 +283,25 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
         }
     }
     }
+    }
+}
+
+private val GAME_ROUTES = setOf("games", "game/{id}", "arcade/{key}", "petworld")
+
+/** Spiele-Tablet: wer hier spielt, und bei Bedarf der Hinweis auf eine neue App-Version. */
+@Composable
+private fun GamesTabletHeader(vm: FamilyViewModel, me: de.reuschlerit.familyplaner.shared.MemberDto?) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        de.reuschlerit.familyplaner.update.AppUpdateCard(vm.updater, Modifier.fillMaxWidth())
+        de.reuschlerit.familyplaner.ui.components.FpCard {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                de.reuschlerit.familyplaner.ui.components.MemberAvatar(me, 44.dp)
+                Column {
+                    Text(if (me == null) "Spiele-Tablet" else "Hier spielt ${me.name}", style = MaterialTheme.typography.titleMedium)
+                    Text("Spiele-Tablet: Alle Spielstände zählen für dieses Profil.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 
