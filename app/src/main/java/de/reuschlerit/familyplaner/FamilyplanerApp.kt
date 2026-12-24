@@ -83,6 +83,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
                 updater.installWhenIdle() // 0.19.8: fertig geladenes Update einspielen, sobald niemand die App benutzt
             }
         })
+        de.reuschlerit.familyplaner.kiosk.Kiosk.protectFrame(this)
         SyncWorker.schedulePeriodic(this)
         de.reuschlerit.familyplaner.data.FolderShare.schedule(this)
         de.reuschlerit.familyplaner.data.VideoCompat.schedule(this)

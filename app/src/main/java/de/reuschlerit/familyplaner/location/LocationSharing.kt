@@ -290,7 +290,9 @@ class BootReceiver : BroadcastReceiver() {
         de.reuschlerit.familyplaner.automation.RoutineScheduler.restore(context)
         de.reuschlerit.familyplaner.kiosk.ScreenPower.restore(context)
         // 0.19.8: Infoscreen nach einem Update wieder nach vorn holen
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && de.reuschlerit.familyplaner.kiosk.ScreenPower.isInfoscreen(context))
-            de.reuschlerit.familyplaner.kiosk.RemoteControl.bringToFront(context, null)
+        if (de.reuschlerit.familyplaner.kiosk.ScreenPower.isInfoscreen(context)) {
+            if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) de.reuschlerit.familyplaner.kiosk.RemoteControl.bringToFront(context, null)
+            else if (de.reuschlerit.familyplaner.kiosk.Kiosk.mustKeepHome(context)) de.reuschlerit.familyplaner.kiosk.RemoteControl.openAfterBoot(context)
+        }
     }
 }

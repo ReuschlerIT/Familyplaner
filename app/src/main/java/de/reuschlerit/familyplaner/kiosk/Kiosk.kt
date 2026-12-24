@@ -47,6 +47,28 @@ object Kiosk {
         c.packageManager.getComponentEnabledSetting(alias(c)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 
     /**
+     * 0.19.9: Bilderrahmen, dessen Startbildschirm bleiben muss (Frameo). Dort beendet erst die Rahmen-App beim
+     * Einschalten das Startbild. Startet stattdessen eine andere App, hängt der Rahmen in der Startanimation fest und
+     * lässt sich nicht mehr bedienen. Der Familyplaner meldet sich dort deshalb nie als Startbildschirm an.
+     */
+    fun mustKeepHome(c: Context) = FRAME_APPS.any { p -> runCatching { c.packageManager.getPackageInfo(p, 0) }.isSuccess }
+    private val FRAME_APPS = listOf("net.frameo.frame")
+
+    /** Beim App-Start: eine Anmeldung als Startbildschirm aus einer älteren Version zurücknehmen. */
+    fun protectFrame(c: Context) {
+        if (!aliasEnabled(c) || !mustKeepHome(c)) return
+        kioskPrefs(c).edit().putBoolean(KEY_INFOSCREEN, true).apply()
+        disableAlias(c)
+    }
+
+    private fun disableAlias(c: Context) = runCatching {
+        c.packageManager.setComponentEnabledSetting(alias(c), PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+    }
+
+    /** Ist dieses Gerät ein Infoscreen? */
+    fun isInfoscreen(c: Context) = aliasEnabled(c) || kioskPrefs(c).getBoolean(KEY_INFOSCREEN, false)
+
+    /**
      * Seiten, die ein Infoscreen nie öffnen darf (Einstellungen, Profil, Chat, Karte im Vollbild …).
      * Freigegebene Bereiche öffnen sich aus der Karte „Weitere Bereiche“.
      */
@@ -68,7 +90,10 @@ object Kiosk {
         // 0.19.7: Bei „Display aus“ darf Android den Bildschirm ausschalten
         if (!ScreenPower.off.value) a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         showWhenLocked(a, true)
-        if (!aliasEnabled(a)) runCatching {
+        kioskPrefs(a).edit().putBoolean(KEY_INFOSCREEN, true).apply()
+        val keepHome = mustKeepHome(a)
+        if (keepHome) protectFrame(a)
+        else if (!aliasEnabled(a)) runCatching {
             a.packageManager.setComponentEnabledSetting(alias(a), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
         }
         if (isDeviceOwner(a)) runCatching {
@@ -77,7 +102,8 @@ object Kiosk {
             val d = dpm(a); val adm = admin(a)
             d.setLockTaskPackages(adm, arrayOf(a.packageName))
             if (Build.VERSION.SDK_INT >= 28) d.setLockTaskFeatures(adm, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
-            d.addPersistentPreferredActivity(adm, IntentFilter(Intent.ACTION_MAIN).apply {
+            if (keepHome) d.clearPackagePersistentPreferredActivities(adm, a.packageName)
+            else d.addPersistentPreferredActivity(adm, IntentFilter(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME); addCategory(Intent.CATEGORY_DEFAULT)
             }, alias(a))
             d.setKeyguardDisabled(adm, true)
@@ -100,6 +126,7 @@ object Kiosk {
     fun lockNow(c: Context) = runCatching { dpm(c).lockNow() }.isSuccess
 
     private const val KEY_KIOSK_OWNER = "kioskOwner"
+    private const val KEY_INFOSCREEN = "infoscreen"
     private fun kioskPrefs(c: Context) = c.getSharedPreferences("kiosk", Context.MODE_PRIVATE)
 
     /**
@@ -111,11 +138,10 @@ object Kiosk {
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (ScreenPower.stop(a)) showWhenLocked(a, false)
         val owner = isDeviceOwner(a) && kioskPrefs(a).getBoolean(KEY_KIOSK_OWNER, false)
-        if (!pinned(a) && !aliasEnabled(a) && !owner) return
+        if (!pinned(a) && !isInfoscreen(a) && !owner) return
+        kioskPrefs(a).edit().remove(KEY_INFOSCREEN).apply()
         if (pinned(a)) runCatching { a.stopLockTask() }
-        runCatching {
-            a.packageManager.setComponentEnabledSetting(alias(a), PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
-        }
+        disableAlias(a)
         if (owner) runCatching {
             val d = dpm(a); val adm = admin(a)
             d.clearPackagePersistentPreferredActivities(adm, a.packageName)

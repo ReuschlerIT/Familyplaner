@@ -50,7 +50,7 @@ object ScreenPower {
     }
 
     /** Ist dieses Gerät ein Infoscreen? */
-    fun isInfoscreen(c: Context) = Kiosk.aliasEnabled(c)
+    fun isInfoscreen(c: Context) = Kiosk.isInfoscreen(c)
 
     /** Nach einem Neustart des Geräts weitermachen. */
     fun restore(c: Context) { if (prefs(c).getBoolean("active", false)) start(c) }

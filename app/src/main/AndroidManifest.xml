@@ -49,6 +49,8 @@
 
     <!-- UnifiedPush-Verteiler (z. B. ntfy) finden -->
     <queries>
+        <!-- 0.19.9: Bilderrahmen erkennen, deren Startbildschirm bleiben muss -->
+        <package android:name="net.frameo.frame" />
         <intent>
             <action android:name="org.unifiedpush.android.distributor.REGISTER" />
         </intent>

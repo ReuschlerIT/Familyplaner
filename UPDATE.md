@@ -1,3 +1,34 @@
+# Update: Version 0.19.9
+
+Datum: 24. Dezember 2026 · Infoscreen auf Frameo-Bilderrahmen abgesichert
+
+## Deutsch
+
+### Behoben
+- **Frameo-Bilderrahmen:** Als Infoscreen meldete sich die App als Startbildschirm an. Der Rahmen startet aber nur mit seiner Frameo-App richtig und konnte beim Einschalten hängen bleiben. Frameo bleibt jetzt Startbildschirm, der Infoscreen öffnet sich danach von selbst darüber. Eine frühere Anmeldung nimmt das Update zurück.
+
+### Hinweis
+- **Frameo-Rahmen erst ab 0.19.9 als Infoscreen verbinden** und Frameo dort nie deaktivieren.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator mit Android 8.1 und einer Attrappe der Frameo-App: Mit 0.19.8 erschien beim Einschalten ein Auswahlfenster statt der Rahmen-App. Mit 0.19.9 startet die Rahmen-App, danach der Infoscreen.
+- **Noch nicht geprüft:** ein echter Rahmen mit Frameo.
+
+## English
+
+Version 0.19.9 (24 December 2026):
+- Frameo picture frames: the info screen no longer registers as the home screen, because these frames only finish starting with their own app. Frameo starts first, then the info screen opens on top.
+- Use a Frameo frame as an info screen only with 0.19.9 or later, and never disable Frameo.
+
+## Français
+
+Version 0.19.9 (24 décembre 2026) :
+- Cadres photo Frameo : l'écran d'information ne devient plus l'écran d'accueil, car ces cadres ne démarrent correctement qu'avec leur propre application. Frameo démarre d'abord, puis l'écran d'information s'ouvre par-dessus.
+- N'utiliser un cadre Frameo comme écran d'information qu'à partir de la version 0.19.9 et ne jamais désactiver Frameo.
+
+---
+
 # Update: Version 0.19.8
 
 Datum: 23. Dezember 2026 · Updates installieren sich selbst, Display bleibt im Spiel an, Wetter antippen

@@ -370,6 +370,7 @@ object GuardEngine {
     private fun applyLauncher(on: Boolean) {
         val was = prefs().getBoolean("launcher", false)
         if (on == was) return
+        if (on && de.reuschlerit.familyplaner.kiosk.Kiosk.mustKeepHome(app)) return // 0.19.9: Bilderrahmen braucht seinen eigenen Startbildschirm
         runCatching {
             val d = dpm(); val a = admin(); val pm = app.packageManager
             if (on) {

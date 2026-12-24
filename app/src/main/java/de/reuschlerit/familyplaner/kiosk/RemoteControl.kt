@@ -31,7 +31,7 @@ object RemoteControl {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Darf die App sich selbst aus dem Hintergrund öffnen? */
-    fun canStartFromBackground(c: Context) = Kiosk.isDeviceOwner(c) || Settings.canDrawOverlays(c)
+    fun canStartFromBackground(c: Context) = Build.VERSION.SDK_INT < 29 || Kiosk.isDeviceOwner(c) || Settings.canDrawOverlays(c)
 
     fun run(c: Context, action: String, updater: AppUpdater) {
         when (action) {
@@ -49,6 +49,20 @@ object RemoteControl {
                 // (0.19.8: nur nötig, wenn Android keine stille Installation erlaubt)
                 val ready = updater.state.value as? AppUpdater.State.Ready ?: return@launch
                 if (!updater.installsItself(ready.info)) bringToFront(c, DeviceCommands.UPDATE)
+            }
+        }
+    }
+
+    /**
+     * 0.19.9: Auf Bilderrahmen mit Frameo startet nach dem Einschalten zuerst Frameo (muss so sein). Danach legt sich
+     * der Infoscreen darüber; ein zweiter Versuch, falls sich Frameo noch einmal nach vorn geholt hat.
+     */
+    fun openAfterBoot(c: Context) {
+        val app = c.applicationContext
+        scope.launch {
+            for (wait in longArrayOf(20_000, 30_000)) {
+                kotlinx.coroutines.delay(wait)
+                if (!ScreenPower.visible) bringToFront(app, null)
             }
         }
     }
