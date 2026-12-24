@@ -1,0 +1,371 @@
+package de.reuschlerit.familyplaner.ui.infoscreen
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import de.reuschlerit.familyplaner.shared.InfoClocks
+import de.reuschlerit.familyplaner.shared.InfoscreenConfig
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/** Schriftfarbe der Uhr: eigene Farbe oder passend zum Hintergrund. */
+fun InfoscreenConfig.clockColor(): Color = clockFg?.let { Color(it) } ?: if (Color(clockBg).luminance() > 0.45f) Color(0xFF111827) else Color.White
+
+/** 0.20.0: Uhr im Vollbild. [onTap] zeigt den Infoscreen für eine Minute. */
+@Composable
+fun FullscreenClock(cfg: InfoscreenConfig, onTap: (() -> Unit)?) {
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(cfg.clockSeconds) {
+        while (true) {
+            now = LocalDateTime.now()
+            val ms = System.currentTimeMillis()
+            // Ohne Sekunden genügt es, zur vollen Minute zu zeichnen (höchstens 10 s warten, falls die Uhr gestellt wird)
+            delay(if (cfg.clockSeconds) 1_000 - ms % 1_000 else (60_000 - ms % 60_000).coerceAtMost(10_000))
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Color(cfg.clockBg)).then(
+        if (onTap != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap) else Modifier
+    )) { ClockFace(cfg.clockStyle, now, cfg.clockColor(), Color(cfg.clockBg), cfg.clockSeconds, cfg.clockDate, Modifier.fillMaxSize()) }
+}
+
+private val DATE = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMANY)
+
+@Composable
+fun ClockFace(style: String, now: LocalDateTime, fg: Color, bg: Color, seconds: Boolean, date: Boolean, modifier: Modifier = Modifier) {
+    val tm = rememberTextMeasurer(cacheSize = 80)
+    Canvas(modifier) {
+        val dateH = if (date) size.height * 0.13f else 0f
+        // Jede Minute ein wenig versetzt, damit sich auf Dauer nichts einbrennt
+        val shift = Offset(((now.minute * 7) % 5 - 2) * size.width * 0.004f, ((now.minute * 3) % 5 - 2) * size.height * 0.004f)
+        FacePainter(this, tm, now, fg, bg, seconds, Size(size.width, size.height - dateH), shift).run {
+            paint(style)
+            if (date) {
+                // „Zweigeteilt“: quer steht das Datum in der linken Hälfte, hochkant auf der farbigen unteren
+                val half = style == "SPLIT" && size.width > size.height
+                val onColor = style == "SPLIT" && !half
+                text(now.format(DATE), size.width * (if (half) 0.25f else 0.5f), size.height - dateH * 0.62f, dateH * 0.5f, size.width * (if (half) 0.42f else 0.9f), if (onColor) bg else fg.copy(alpha = 0.8f))
+            }
+        }
+    }
+}
+
+private class FacePainter(
+    private val d: DrawScope, private val tm: TextMeasurer, now: LocalDateTime,
+    private val fg: Color, private val bg: Color, private val sec: Boolean, area: Size, private val shift: Offset,
+) {
+    private val h = now.hour; private val m = now.minute; private val s = now.second
+    private val w = area.width; private val ht = area.height
+    private val cx = w / 2; private val cy = ht / 2 + ht * 0.02f
+    private val r = min(w, ht) * 0.45f
+    private val hh = "%02d".format(h); private val mm = "%02d".format(m); private val ss = "%02d".format(s)
+    private val hm = "$hh:$mm"; private val full = if (sec) "$hm:$ss" else hm
+    private val red = Color(0xFFE53935)
+    private fun soft(a: Float) = fg.copy(alpha = fg.alpha * a)
+
+    /** Text mit Mittelpunkt ([x], [y]), Schriftgröße in Pixeln; wird verkleinert, wenn er breiter als [maxW] ist. */
+    fun text(t: String, x: Float, y: Float, px: Float, maxW: Float = Float.MAX_VALUE, color: Color = fg, weight: FontWeight = FontWeight.Normal,
+             family: FontFamily = FontFamily.SansSerif, shadow: Shadow? = null) = with(d) {
+        if (px < 1f) return@with
+        if (px > 450f && shadow == null) return@with outline(t, x, y, px, maxW, color, weight)
+        fun lay(p: Float) = tm.measure(t, TextStyle(color = color, fontSize = p.toSp(), fontWeight = weight, fontFamily = family, shadow = shadow), softWrap = false, maxLines = 1)
+        var l = lay(px)
+        if (l.size.width > maxW) l = lay(px * maxW / l.size.width)
+        drawText(l, topLeft = Offset(x - l.size.width / 2f, y - l.size.height / 2f) + shift)
+    }
+
+    /**
+     * Große Ziffern als Umriss: Android bis 8.1 zeichnet Buchstaben ab etwa 550 Pixeln Höhe gar nicht
+     * („Font size too large to fit in cache“) – auf Bilderrahmen fehlte dann die Uhrzeit.
+     */
+    private fun outline(t: String, x: Float, y: Float, px: Float, maxW: Float, color: Color, weight: FontWeight) {
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.typeface = when {
+            weight.weight >= 900 -> android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
+            weight.weight >= 600 -> android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            weight.weight >= 500 -> android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            weight.weight >= 400 -> android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+            weight.weight >= 300 -> android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            else -> android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
+        }
+        p.textSize = px
+        val width = p.measureText(t)
+        if (width > maxW) p.textSize = px * maxW / width
+        val path = android.graphics.Path()
+        val fm = p.fontMetrics
+        p.getTextPath(t, 0, t.length, x - p.measureText(t) / 2 + shift.x, y - (fm.ascent + fm.descent) / 2 + shift.y, path)
+        d.drawPath(path.asComposePath(), color)
+    }
+
+    private fun line(a: Offset, b: Offset, width: Float, color: Color, cap: StrokeCap = StrokeCap.Round) = d.drawLine(color, a + shift, b + shift, width, cap)
+    private fun circle(c: Offset, radius: Float, color: Color, stroke: Float? = null) =
+        d.drawCircle(color, radius, c + shift, style = if (stroke == null) androidx.compose.ui.graphics.drawscope.Fill else Stroke(stroke))
+    private fun rect(x: Float, y: Float, rw: Float, rh: Float, corner: Float, color: Color) =
+        d.drawRoundRect(color, Offset(x, y) + shift, Size(rw, rh), CornerRadius(corner))
+    /** Punkt auf einem Kreis um die Mitte; [turn] 0..1, oben beginnend im Uhrzeigersinn. */
+    private fun at(turn: Float, radius: Float): Offset {
+        val a = turn * 2 * PI - PI / 2
+        return Offset(cx + (cos(a) * radius).toFloat(), cy + (sin(a) * radius).toFloat())
+    }
+    private val hTurn = (h % 12 + m / 60f) / 12f
+    private val mTurn = (m + if (sec) s / 60f else 0f) / 60f
+    private val sTurn = s / 60f
+
+    fun paint(style: String) = when (style) {
+        "BOLD" -> bold()
+        "THIN" -> thin()
+        "SEGMENT" -> segment()
+        "FLIP" -> flip()
+        "DOTS" -> dots()
+        "NEON" -> neon()
+        "BINARY" -> binary()
+        "WORDS" -> words()
+        "TEXT" -> sentence()
+        "SPLIT" -> split()
+        "CLASSIC" -> { ticks(false); numerals((1..12).map { "$it" }); hands(r * 0.035f) }
+        "MINIMAL" -> hands(r * 0.05f)
+        "STATION" -> station()
+        "ROMAN" -> { circle(Offset(cx, cy), r, soft(0.7f), r * 0.02f); numerals(ROMAN, FontFamily.Serif); hands(r * 0.03f) }
+        "LUME" -> lume()
+        "COLOR" -> color()
+        "RINGS" -> rings()
+        "BARS" -> bars()
+        "ORBIT" -> orbit()
+        else -> text(full, cx, cy, ht * 0.6f, w * 0.9f, weight = FontWeight.SemiBold)
+    }
+
+    private fun bold() {
+        if (w > ht) {
+            text(hh, w * 0.27f, cy, ht * 1.0f, w * 0.46f, weight = FontWeight.Black)
+            text(mm, w * 0.73f, cy, ht * 1.0f, w * 0.46f, soft(0.55f), FontWeight.Black)
+        } else {
+            text(hh, cx, ht * 0.28f, ht * 0.5f, w * 0.9f, weight = FontWeight.Black)
+            text(mm, cx, ht * 0.72f, ht * 0.5f, w * 0.9f, soft(0.55f), FontWeight.Black)
+        }
+        if (sec) text(ss, cx, ht * 0.96f, ht * 0.07f, color = soft(0.7f))
+    }
+
+    private fun thin() {
+        text(hm, cx, cy, ht * 0.6f, w * 0.85f, weight = FontWeight.Thin)
+        val y = min(ht * 0.88f, cy + w * 0.2f); val lw = w * 0.4f
+        line(Offset(cx - lw / 2, y), Offset(cx + lw / 2, y), ht * 0.004f, soft(0.25f))
+        val part = if (sec) s / 60f else m / 60f
+        if (part > 0) line(Offset(cx - lw / 2, y), Offset(cx - lw / 2 + lw * part, y), ht * 0.008f, fg)
+    }
+
+    private fun segment() {
+        val chars = full.toList()
+        val units = chars.sumOf { if (it == ':') 0.4 else 1.0 }.toFloat() + (chars.size - 1) * 0.22f
+        val dw = min(w * 0.9f / units, ht * 0.75f / 1.8f); val dh = dw * 1.8f; val t = dw * 0.17f
+        var x = cx - dw * units / 2; val y = cy - dh / 2
+        chars.forEach { c ->
+            if (c == ':') { for (k in listOf(0.32f, 0.68f)) circle(Offset(x + dw * 0.2f, y + dh * k), t * 0.6f, fg); x += dw * 0.62f }
+            else {
+                val on = SEGMENTS[c - '0']; val g = t * 0.62f
+                fun seg(i: Int, a: Offset, b: Offset) = line(a, b, t, if (on[i] == '1') fg else soft(0.07f))
+                val l = x + t / 2; val rr = x + dw - t / 2; val top = y + t / 2; val mid = y + dh / 2; val bot = y + dh - t / 2
+                seg(0, Offset(l + g, top), Offset(rr - g, top)); seg(1, Offset(rr, top + g), Offset(rr, mid - g)); seg(2, Offset(rr, mid + g), Offset(rr, bot - g))
+                seg(3, Offset(l + g, bot), Offset(rr - g, bot)); seg(4, Offset(l, mid + g), Offset(l, bot - g)); seg(5, Offset(l, top + g), Offset(l, mid - g))
+                seg(6, Offset(l + g, mid), Offset(rr - g, mid))
+                x += dw * 1.22f
+            }
+        }
+    }
+
+    private fun flip() {
+        val parts = if (sec) listOf(hh, mm, ss) else listOf(hh, mm)
+        val n = parts.size; val gap = w * 0.03f
+        val cw = min((w * 0.9f - gap * (n - 1)) / n, ht * 0.8f); val ch = cw * 0.9f
+        var x = cx - (cw * n + gap * (n - 1)) / 2
+        parts.forEach { p ->
+            rect(x, cy - ch / 2, cw, ch, cw * 0.08f, soft(0.16f)); rect(x, cy, cw, ch / 2, cw * 0.08f, soft(0.05f))
+            text(p, x + cw / 2, cy, ch * 0.78f, cw * 0.88f, weight = FontWeight.Bold)
+            line(Offset(x, cy), Offset(x + cw, cy), ch * 0.02f, bg, StrokeCap.Butt)
+            x += cw + gap
+        }
+    }
+
+    private fun dots() {
+        val chars = full.toList()
+        val cols = chars.size * 6 - chars.count { it == ':' } * 4 - 1
+        val cell = min(w * 0.92f / cols, ht * 0.75f / 7); var x = cx - cell * cols / 2; val y = cy - cell * 3.5f
+        chars.forEach { c ->
+            if (c == ':') { for (row in listOf(2, 4)) circle(Offset(x + cell / 2, y + cell * (row + 0.5f)), cell * 0.4f, fg); x += cell * 2 }
+            else {
+                MATRIX[c - '0'].forEachIndexed { row, bits ->
+                    bits.forEachIndexed { col, b -> circle(Offset(x + cell * (col + 0.5f), y + cell * (row + 0.5f)), cell * 0.4f, if (b == '1') fg else soft(0.08f)) }
+                }
+                x += cell * 6
+            }
+        }
+    }
+
+    private fun neon() {
+        val px = min(ht * 0.55f, 600f) // Leuchten geht nur mit echter Schrift, siehe outline()
+        for (blur in listOf(0.12f, 0.05f)) text(full, cx, cy, px, w * 0.82f, soft(0.55f), FontWeight.Light, shadow = Shadow(fg, blurRadius = min(ht, w * 0.4f) * blur))
+        text(full, cx, cy, px, w * 0.82f, if (bg.luminance() > 0.45f) fg else androidx.compose.ui.graphics.lerp(fg, Color.White, 0.65f), FontWeight.Light)
+    }
+
+    private fun binary() {
+        val digits = (hh + mm + if (sec) ss else "").map { it - '0' }
+        val n = digits.size; val step = min(w * 0.9f / n, ht * 0.9f / 5f); val x0 = cx - step * (n - 1) / 2; val y0 = cy - step * 2
+        digits.forEachIndexed { i, v ->
+            for (b in 0..3) {
+                val c = Offset(x0 + step * i, y0 + step * b)
+                if (v shr (3 - b) and 1 == 1) circle(c, step * 0.36f, fg) else circle(c, step * 0.34f, soft(0.25f), step * 0.04f)
+            }
+            text("$v", x0 + step * i, y0 + step * 4, step * 0.45f, color = soft(0.7f))
+        }
+    }
+
+    private fun words() {
+        val rows = InfoClocks.GRID.size; val ch = ht * 0.94f / rows; val cw = min(w * 0.92f / 10, ch * 1.5f)
+        val lit = InfoClocks.words(h, m)
+        InfoClocks.GRID.forEachIndexed { row, letters ->
+            letters.forEachIndexed { col, c ->
+                val on = lit.any { it.row == row && col in it.start until it.start + it.length }
+                text("$c", cx + cw * (col - 4.5f), ht * 0.03f + ch * (row + 0.5f), min(ch, cw) * 0.72f, color = if (on) fg else soft(0.14f), weight = if (on) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
+    }
+
+    private fun sentence() {
+        // „Es ist / Viertel nach / sieben“: untereinander, das letzte Wort groß
+        val words = InfoClocks.phrase(h, m).split(' ')
+        val hour = if (words.last() == "Uhr") words.takeLast(2) else words.takeLast(1)
+        val middle = words.drop(2).dropLast(hour.size)
+        val lines = listOfNotNull(words.take(2).joinToString(" ") to 0.6f, middle.takeIf { it.isNotEmpty() }?.joinToString(" ")?.let { it to 1f }, hour.joinToString(" ") to 1.25f)
+        val unit = ht * 0.8f / lines.sumOf { it.second.toDouble() }.toFloat()
+        var y = ht * 0.1f
+        lines.forEachIndexed { i, (t, k) -> text(t, cx, y + unit * k / 2, unit * k * 0.72f, w * 0.9f, if (i == 0) soft(0.6f) else fg, if (i == lines.lastIndex) FontWeight.Bold else FontWeight.Light); y += unit * k }
+    }
+
+    private fun split() {
+        if (w > ht) {
+            d.drawRect(fg, Offset(w / 2, 0f), Size(w / 2, d.size.height))
+            text(hh, w * 0.25f, cy, ht * 0.75f, w * 0.42f, weight = FontWeight.Bold)
+            text(mm, w * 0.75f, cy, ht * 0.75f, w * 0.42f, bg, FontWeight.Bold)
+        } else {
+            d.drawRect(fg, Offset(0f, d.size.height / 2), Size(w, d.size.height / 2))
+            text(hh, cx, d.size.height * 0.25f, ht * 0.42f, w * 0.85f, weight = FontWeight.Bold)
+            text(mm, cx, d.size.height * 0.7f, ht * 0.42f, w * 0.85f, bg, FontWeight.Bold)
+        }
+    }
+
+    // ---- Zeigeruhren ----
+
+    private fun ticks(bars: Boolean) {
+        for (i in 0 until 60) {
+            val big = i % 5 == 0
+            val len = if (big) (if (bars) 0.24f else 0.08f) else (if (bars) 0.07f else 0.035f)
+            line(at(i / 60f, r * (1 - len)), at(i / 60f, r), r * (if (big) (if (bars) 0.07f else 0.025f) else (if (bars) 0.025f else 0.01f)), if (big) fg else soft(0.6f), StrokeCap.Butt)
+        }
+    }
+
+    private fun numerals(labels: List<String>, family: FontFamily = FontFamily.SansSerif, colors: List<Color>? = null) =
+        labels.forEachIndexed { i, t -> val p = at((i + 1) / 12f, r * 0.78f); text(t, p.x, p.y, r * 0.2f, color = colors?.get(i) ?: fg, weight = FontWeight.Medium, family = family) }
+
+    private fun hands(width: Float, hour: Color = fg, minute: Color = fg, second: Color = red) {
+        line(at(hTurn + 0.5f, r * 0.08f), at(hTurn, r * 0.5f), width * 1.7f, hour)
+        line(at(mTurn + 0.5f, r * 0.1f), at(mTurn, r * 0.82f), width, minute)
+        if (sec) line(at(sTurn + 0.5f, r * 0.16f), at(sTurn, r * 0.88f), width * 0.4f, second)
+        circle(Offset(cx, cy), width * 1.5f, if (sec) second else hour)
+    }
+
+    private fun station() {
+        circle(Offset(cx, cy), r * 1.06f, soft(0.5f), r * 0.03f); ticks(true)
+        line(at(hTurn + 0.5f, r * 0.2f), at(hTurn, r * 0.6f), r * 0.12f, fg, StrokeCap.Butt)
+        line(at(mTurn + 0.5f, r * 0.2f), at(mTurn, r * 0.92f), r * 0.09f, fg, StrokeCap.Butt)
+        if (sec) line(at(sTurn + 0.5f, r * 0.24f), at(sTurn, r * 0.7f), r * 0.03f, red, StrokeCap.Butt)
+    }
+
+    private fun lume() {
+        val glow = if (bg.luminance() > 0.45f) fg else androidx.compose.ui.graphics.lerp(fg, Color(0xFF9CFFB0), 0.7f)
+        for (i in 0 until 12) at(i / 12f, r * 0.92f).let { p -> circle(p, r * 0.085f, glow.copy(alpha = 0.18f)); circle(p, r * (if (i % 3 == 0) 0.055f else 0.035f), glow) }
+        line(at(0f, 0f), at(hTurn, r * 0.5f), r * 0.16f, glow.copy(alpha = 0.18f)); line(at(0f, 0f), at(mTurn, r * 0.78f), r * 0.13f, glow.copy(alpha = 0.18f))
+        hands(r * 0.045f, glow, glow, glow.copy(alpha = 0.7f))
+    }
+
+    private fun color() {
+        val cols = (0 until 12).map { if (bg.luminance() > 0.45f) Color.hsv(it * 30f, 0.8f, 0.7f) else Color.hsv(it * 30f, 0.5f, 1f) }
+        circle(Offset(cx, cy), r * 1.02f, soft(0.12f))
+        for (i in 0 until 60) circle(at(i / 60f, r * 0.96f), r * (if (i % 5 == 0) 0.022f else 0.01f), if (i % 5 == 0) cols[(i / 5 + 11) % 12] else soft(0.5f))
+        numerals((1..12).map { "$it" }, colors = cols)
+        hands(r * 0.05f, Color(0xFFE53935), Color(0xFF1E88E5), Color(0xFFFFB300))
+    }
+
+    // ---- Abstrakt ----
+
+    private fun rings() {
+        val t = r * 0.11f
+        fun ring(i: Int, part: Float, alpha: Float) {
+            val rad = r - i * t * 1.5f - t / 2; val tl = Offset(cx - rad, cy - rad) + shift; val sz = Size(rad * 2, rad * 2)
+            d.drawArc(soft(0.12f), 0f, 360f, false, tl, sz, style = Stroke(t))
+            if (part > 0f) d.drawArc(soft(alpha), -90f, 360f * part, false, tl, sz, style = Stroke(t, cap = StrokeCap.Round))
+        }
+        ring(0, (h % 12 + m / 60f) / 12f, 1f); ring(1, mTurn, 0.75f); if (sec) ring(2, sTurn, 0.5f)
+        text(hm, cx, cy, r * 0.36f, r * (if (sec) 0.95f else 1.2f), weight = FontWeight.SemiBold)
+    }
+
+    private fun bars() {
+        val rows = listOfNotNull(Triple(hh, (h + m / 60f) / 24f, "Std"), Triple(mm, m / 60f, "Min"), if (sec) Triple(ss, s / 60f, "Sek") else null)
+        val bh = ht * 0.9f / rows.size; val x = w * 0.05f; val label = min(w * 0.22f, bh * 1.2f)
+        rows.forEachIndexed { i, (t, part, unit) ->
+            val y = ht * 0.05f + bh * i; val bw = w * 0.9f - label
+            rect(x + label, y + bh * 0.2f, bw, bh * 0.6f, bh * 0.12f, soft(0.12f))
+            if (part > 0f) rect(x + label, y + bh * 0.2f, bw * part, bh * 0.6f, bh * 0.12f, soft(1f - i * 0.22f))
+            text(t, x + label * 0.45f, y + bh * 0.44f, bh * 0.5f, label * 0.8f, weight = FontWeight.Bold)
+            text(unit, x + label * 0.45f, y + bh * 0.76f, bh * 0.13f, label * 0.8f, soft(0.6f))
+        }
+    }
+
+    private fun orbit() {
+        circle(Offset(cx, cy), r * 0.16f, Color(0xFFFFB300)); circle(Offset(cx, cy), r * 0.22f, Color(0x33FFB300))
+        fun planet(rad: Float, turn: Float, size: Float, c: Color, t: String) {
+            circle(Offset(cx, cy), rad, soft(0.22f), r * 0.008f)
+            val p = at(turn, rad); circle(p, size, c); text(t, p.x, p.y, size * 1.1f, size * 1.6f, Color.White, FontWeight.Bold)
+        }
+        planet(r * 0.46f, hTurn, r * 0.13f, Color(0xFFD84315), hh)
+        planet(r * 0.84f, mTurn, r * 0.13f, Color(0xFF1565C0), mm)
+        if (sec) at(sTurn, r * 0.65f).let { circle(Offset(cx, cy), r * 0.65f, soft(0.12f), r * 0.004f); circle(it, r * 0.04f, soft(0.9f)) }
+    }
+
+    private companion object {
+        val ROMAN = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
+        /** Segmente a–g je Ziffer. */
+        val SEGMENTS = listOf("1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000", "1111111", "1111011")
+        val MATRIX = listOf(
+            listOf("01110", "10001", "10011", "10101", "11001", "10001", "01110"), listOf("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+            listOf("01110", "10001", "00001", "00110", "01000", "10000", "11111"), listOf("01110", "10001", "00001", "00110", "00001", "10001", "01110"),
+            listOf("00010", "00110", "01010", "10010", "11111", "00010", "00010"), listOf("11111", "10000", "11110", "00001", "00001", "10001", "01110"),
+            listOf("00110", "01000", "10000", "11110", "10001", "10001", "01110"), listOf("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
+            listOf("01110", "10001", "10001", "01110", "10001", "10001", "01110"), listOf("01110", "10001", "10001", "01111", "00001", "00010", "01100"),
+        )
+    }
+}

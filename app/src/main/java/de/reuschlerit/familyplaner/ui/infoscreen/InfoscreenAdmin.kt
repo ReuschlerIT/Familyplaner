@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.FamilyViewModel
@@ -54,7 +55,7 @@ import kotlinx.coroutines.withContext
  * Ein Infoscreen ist kein Familienmitglied; er sieht nur, was er anzeigt, und hat selbst keine Einstellungen.
  */
 @Composable
-fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
+fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController, pair: String = "") {
     val screens by vm.infoscreens.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
@@ -62,6 +63,14 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
     var link by remember { mutableStateOf<Pair<String, InviteDto>?>(null) }
     var remove by remember { mutableStateOf<MemberDto?>(null) }
     var remote by remember { mutableStateOf<MemberDto?>(null) }
+
+    // 0.20.0: Status alle 5 Sekunden, solange die Seite offen ist (null = Server kennt ihn noch nicht oder nicht erreichbar)
+    val status = rememberInfoscreenStatus(vm)
+    var pairing by androidx.compose.runtime.saveable.rememberSaveable(pair) { mutableStateOf(pair) }
+    val scanner = rememberLauncherForActivityResult(com.journeyapps.barcodescanner.ScanContract()) { r ->
+        val t = r.contents ?: return@rememberLauncherForActivityResult
+        if (PairLink.parse(t) != null) { error = null; pairing = t } else error = "Das ist kein QR-Code eines Infoscreens. Am Infoscreen „Als Infoscreen einrichten“ wählen."
+    }
 
     fun invite(title: String, req: InviteCreateRequest) = scope.launch {
         runCatching { vm.api.createInvite(req) }.onSuccess { link = title to it }.onFailure { error = it.message }
@@ -79,6 +88,12 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                 Button(onClick = { askName = true }, modifier = Modifier.padding(top = 12.dp)) {
                     Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Infoscreen hinzufügen")
                 }
+                OutlinedButton(onClick = {
+                    scanner.launch(com.journeyapps.barcodescanner.ScanOptions().setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE)
+                        .setPrompt("QR-Code am Infoscreen scannen").setBeepEnabled(false).setOrientationLocked(false))
+                }) { Icon(Icons.Default.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); Text("QR-Code vom Infoscreen scannen") }
+                Text("Für Rahmen ohne Kamera: dort „Als Infoscreen einrichten“ antippen und den gezeigten Code hier scannen.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (screens.isEmpty()) item { Text("Noch kein Infoscreen eingerichtet.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
             items(screens, key = { it.id }) { s ->
@@ -87,7 +102,8 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                         Icon(Icons.Default.Tv, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(s.name, fontWeight = FontWeight.SemiBold)
-                            Text("Antippen zum Einrichten", style = MaterialTheme.typography.bodySmall)
+                            StatusLine(status, s.id)
+                            Text("Antippen zum Einrichten", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { remote = s }) { Icon(Icons.Default.SettingsRemote, "Starten / Aktualisieren") }
                         IconButton(onClick = { invite(s.name, InviteCreateRequest(Role.DEVICE, 60, forMemberId = s.id)) }) { Icon(Icons.Default.QrCode, "Tablet neu verbinden") }
@@ -95,6 +111,16 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                     }
                 }
             }
+        }
+    }
+
+    PairLink.parse(pairing)?.let { p ->
+        PairDialog(p, screens, onDismiss = { pairing = "" }) { name, existing ->
+            val inv = vm.api.createInvite(InviteCreateRequest(Role.DEVICE, 30, prefillName = name, forMemberId = existing))
+            val uri = inv.joinUri ?: return@PairDialog "Der Server hat keine Einladung geliefert."
+            val err = de.reuschlerit.familyplaner.pairing.PairingClient.send(p, uri)
+            if (err == null) vm.refresh() else runCatching { vm.api.revokeInvite(inv.id) }
+            err
         }
     }
 
@@ -203,6 +229,82 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
     }
 }
 
+/** Status aller Infoscreens; null, solange keiner geladen werden konnte. */
+@Composable
+private fun rememberInfoscreenStatus(vm: FamilyViewModel): Map<String, InfoscreenStatus>? {
+    var status by remember { mutableStateOf<Map<String, InfoscreenStatus>?>(null) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                status = runCatching { vm.api.infoscreenStatus() }.getOrNull()?.associateBy { it.memberId }
+                kotlinx.coroutines.delay(5_000)
+            }
+        }
+    }
+    return status
+}
+
+/** Grüner Punkt „Verbunden“ oder roter Punkt „Getrennt“, dazu die Adresse im Heimnetz. */
+@Composable
+private fun StatusLine(status: Map<String, InfoscreenStatus>?, id: String) {
+    val s = status?.get(id)
+    val color = when { s == null -> Color.Gray; s.connected -> Color(0xFF2E9E4F); else -> Color(0xFFD93025) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(when { s == null -> "Status unbekannt"; s.connected -> "Verbunden"; else -> "Getrennt" }, style = MaterialTheme.typography.bodyMedium)
+    }
+    if (s != null) Text("IP: " + (s.ip ?: "noch nicht gemeldet"), style = MaterialTheme.typography.bodySmall)
+    if (s != null && !s.connected && s.lastSeen > 0) Text("Zuletzt gesehen: ${seen(s.lastSeen)}", style = MaterialTheme.typography.bodySmall)
+}
+
+private fun seen(at: Long) = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
+    .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm")) + " Uhr"
+
+/** Nach dem Scannen: neuer Infoscreen oder einen vorhandenen neu verbinden. [connect] liefert null bei Erfolg, sonst den Fehler. */
+@Composable
+private fun PairDialog(link: PairLink, screens: List<MemberDto>, onDismiss: () -> Unit, connect: suspend (name: String?, existing: String?) -> String?) {
+    var name by remember { mutableStateOf("Infoscreen") }
+    var existing by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        icon = { Icon(Icons.Default.Tv, null) },
+        title = { Text(if (done) "Verbunden ✓" else "Infoscreen verbinden") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (done) Text("Der Infoscreen ist verbunden und lädt jetzt eure Daten. Fragt er nach dem Anheften, dort „OK“ antippen.")
+                else {
+                    Text("${link.device.ifBlank { "Gerät" }} · ${link.ips.joinToString(" / ")}", style = MaterialTheme.typography.bodySmall)
+                    if (screens.isNotEmpty()) Chips(listOf("" to "Neuer Infoscreen") + screens.map { it.id to it.name }, existing) { existing = it }
+                    if (existing.isEmpty()) OutlinedTextField(name, { name = it.take(40) }, label = { Text("Name, z. B. Flur oder Küche") }, singleLine = true, enabled = !busy,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                    else Text("Das Gerät übernimmt die Einstellungen dieses Infoscreens.", style = MaterialTheme.typography.bodySmall)
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    ErrorText(error)
+                }
+            }
+        },
+        confirmButton = {
+            if (done) TextButton(onClick = onDismiss) { Text("Fertig") }
+            else TextButton(enabled = !busy && (existing.isNotEmpty() || name.isNotBlank()), onClick = {
+                busy = true; error = null
+                scope.launch {
+                    error = try { connect(name.trim().takeIf { existing.isEmpty() }, existing.ifEmpty { null }) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) { e.message ?: "Unbekannter Fehler" }
+                    busy = false; done = error == null
+                }
+            }) { Text("Verbinden") }
+        },
+        dismissButton = { if (!done) TextButton(enabled = !busy, onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
 private data class CardRow(val key: String, val title: String, val visible: Boolean)
 
 /** Alle Einstellungen eines Infoscreens: Karten, Design, Hintergrund, Schrift, Wetter, Nachtruhe – mit Vorschau. */
@@ -233,6 +335,7 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
     val wastePlaces = Waste.places(wasteSettings.firstOrNull()?.data ?: WasteSettingsData())
     var sensors by remember { mutableStateOf<List<SmartEntityDto>?>(null) }
     val albums by avm.albums.collectAsStateWithLifecycle()
+    val status = rememberInfoscreenStatus(vm)
 
     fun draft() = HomeLayoutData(
         memberId = memberId,
@@ -266,6 +369,16 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                 }
             }
 
+            // 0.20.0: Status mit Adresse, Version und Gerät
+            item {
+                Section("Status")
+                StatusLine(status, memberId)
+                status?.get(memberId)?.let { s ->
+                    s.version?.let { Text("App-Version: $it", style = MaterialTheme.typography.bodySmall) }
+                    s.device?.let { Text("Gerät: $it", style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+
             // 0.16.0: Infoscreen oder digitaler Bilderrahmen
             item {
                 Section("Anzeige")
@@ -296,6 +409,48 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                     SwitchRow("Videos zeigen", cfg.frameVideos) { v -> upd { it.copy(frameVideos = v) } }
                     if (cfg.frameVideos) SwitchRow("Videos mit Ton", cfg.frameVideoSound) { v -> upd { it.copy(frameVideoSound = v) } }
                     SwitchRow("Antippen zeigt 1 Minute den Infoscreen", cfg.frameTapInfo) { v -> upd { it.copy(frameTapInfo = v) } }
+                }
+            }
+
+            // 0.20.0: Uhr im Vollbild, immer oder zu festen Zeiten
+            item {
+                Section("Vollbild-Uhr")
+                Chips(InfoClocks.MODES, cfg.clockMode) { v -> upd { it.copy(clockMode = v) } }
+                if (cfg.clockMode == "TIMES") {
+                    fun pick(min: Int, set: (Int) -> Unit) = android.app.TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, min / 60, min % 60, true).show()
+                    fun hm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
+                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { pick(cfg.clockFrom) { m -> if (m != cfg.clockTo) upd { it.copy(clockFrom = m) } } }, Modifier.weight(1f)) { Text("Von ${hm(cfg.clockFrom)}") }
+                        OutlinedButton(onClick = { pick(cfg.clockTo) { m -> if (m != cfg.clockFrom) upd { it.copy(clockTo = m) } } }, Modifier.weight(1f)) { Text("Bis ${hm(cfg.clockTo)}") }
+                    }
+                }
+                if (cfg.clockMode != "OFF") {
+                    val fg = cfg.clockColor(); val bg = Color(cfg.clockBg)
+                    val sample = remember { java.time.LocalDateTime.of(2026, 1, 1, 10, 8, 36) }
+                    Box(Modifier.fillMaxWidth().padding(top = 8.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(bg)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))) {
+                        ClockFace(cfg.clockStyle, sample, fg, bg, cfg.clockSeconds, cfg.clockDate, Modifier.fillMaxSize())
+                    }
+                    Labeled("Stil")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InfoClocks.STYLES.forEach { (key, label) ->
+                            val sel = key == cfg.clockStyle
+                            Column(Modifier.width(100.dp).clickable { upd { it.copy(clockStyle = key) } }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(10.dp)).background(bg)
+                                    .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))) {
+                                    ClockFace(key, sample, fg, bg, seconds = false, date = false, Modifier.fillMaxSize().padding(4.dp))
+                                }
+                                Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
+                    }
+                    Labeled("Hintergrundfarbe"); Palette(cfg.clockBg) { v -> upd { it.copy(clockBg = v) } }
+                    SwitchRow("Eigene Farbe für Ziffern und Zeiger", cfg.clockFg != null) { v -> upd { it.copy(clockFg = if (v) 0xFFFFCC80 else null) } }
+                    cfg.clockFg?.let { c -> Palette(c) { v -> upd { it.copy(clockFg = v) } } }
+                    SwitchRow("Datum anzeigen", cfg.clockDate) { v -> upd { it.copy(clockDate = v) } }
+                    SwitchRow("Sekunden anzeigen", cfg.clockSeconds) { v -> upd { it.copy(clockSeconds = v) } }
+                    Text("Antippen zeigt am Tablet für eine Minute den Infoscreen. „Display aus“ hat Vorrang vor der Uhr.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 

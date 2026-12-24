@@ -240,6 +240,21 @@ data class DeviceDto(
     val gamesOnly: Boolean = false,
 )
 
+/** 0.20.0: Ein Infoscreen meldet seine Adresse im Heimnetz und seine App-Version. */
+@Serializable
+data class DeviceStatusReport(val ip: String? = null, val version: String? = null)
+
+/** 0.20.0: Status eines Infoscreens für die Eltern. [ip] ist die zuletzt gemeldete Adresse im Heimnetz. */
+@Serializable
+data class InfoscreenStatus(
+    val memberId: String,
+    val connected: Boolean,
+    val lastSeen: Long,
+    val ip: String? = null,
+    val version: String? = null,
+    val device: String? = null,
+)
+
 @Serializable
 data class PermissionsDto(val memberId: String, val levels: Map<Module, PermissionLevel>)
 

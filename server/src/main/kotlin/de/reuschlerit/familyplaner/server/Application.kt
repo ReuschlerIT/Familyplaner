@@ -225,6 +225,7 @@ fun Application.familyplanerModule(services: Services) {
                     for (frame in incoming) { /* Die App sendet nichts außer Pings. */ }
                 } finally {
                     unregister()
+                    runCatching { services.family.touch(caller.deviceId) } // 0.20.0: „Zuletzt gesehen“ = Ende der Verbindung
                 }
             }
 
@@ -322,6 +323,14 @@ fun Application.familyplanerModule(services: Services) {
                 delete("/devices/{id}") {
                     services.family.revokeDevice(call.caller(), call.parameters["id"]!!)
                     call.respond(HttpStatusCode.NoContent)
+                }
+                put("/devices/me/status") {
+                    services.family.reportStatus(call.caller(), call.receive())
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                get("/infoscreens/status") {
+                    val caller = call.caller()
+                    call.respond(services.family.infoscreenStatus(caller, services.ws.connectedDevices(caller.familyId)))
                 }
                 put("/devices/me/push") {
                     services.family.setPushEndpoint(call.caller(), call.receive<PushEndpointRequest>().endpoint)

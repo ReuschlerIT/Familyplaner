@@ -385,6 +385,17 @@ class ServerFlowTest {
         assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/screen_off") { bearerAuth(parent.accessToken) }.status)
         assertEquals(true, client.get("$base/infoscreen/view") { bearerAuth(dev.accessToken) }.body<InfoscreenView>().screenOff)
         assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/screen_on") { bearerAuth(dev.accessToken) }.status)
+        // 0.20.0: Status mit Adresse im Heimnetz – nur Eltern sehen ihn, nur Infoscreens melden ihn
+        assertEquals(HttpStatusCode.Forbidden, client.get("$base/infoscreens/status") { bearerAuth(dev.accessToken) }.status)
+        assertEquals(true, client.get("$base/infoscreens/status") { bearerAuth(parent.accessToken) }.body<List<InfoscreenStatus>>().single().connected) // wie im Browser: gerade erst gemeldet
+        suspend fun report(token: String, ip: String) = client.put("$base/devices/me/status") { bearerAuth(token); contentType(ContentType.Application.Json); setBody(DeviceStatusReport(ip, "0.20.0")) }.status
+        assertEquals(HttpStatusCode.Forbidden, report(parent.accessToken, "192.168.1.5"))
+        assertEquals(HttpStatusCode.NoContent, report(dev.accessToken, "192.168.1.5"))
+        val st = client.get("$base/infoscreens/status") { bearerAuth(parent.accessToken) }.body<List<InfoscreenStatus>>().single()
+        assertEquals(me.member.id, st.memberId); assertEquals("192.168.1.5", st.ip); assertEquals("0.20.0", st.version)
+        assertFalse(st.connected) // die App gilt nur mit offener Live-Verbindung als verbunden
+        report(dev.accessToken, "8.8.8.8")
+        assertEquals(null, client.get("$base/infoscreens/status") { bearerAuth(parent.accessToken) }.body<List<InfoscreenStatus>>().single().ip)
         // 0.19.10: Fixierung lösen – nur Eltern; ändert nichts am Display-Zustand
         assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/unlock") { bearerAuth(parent.accessToken) }.status)
         assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/lock") { bearerAuth(parent.accessToken) }.status)

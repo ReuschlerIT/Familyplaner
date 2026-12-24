@@ -401,7 +401,17 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.11
+### 4.3 Neu in Version 0.8.0 bis 0.20.0
+
+**Status, Vollbild-Uhr und Verbinden per QR-Code (0.20.0)**
+
+- **Status:** Unter *Mehr → Infoscreens* steht bei jedem Infoscreen ein grüner Punkt mit „Verbunden“ oder ein roter mit „Getrennt“, dazu seine IP-Adresse im Heimnetz. Ist er getrennt, siehst du, wann er zuletzt da war. In den Einstellungen des Infoscreens stehen zusätzlich App-Version und Gerät. Die Anzeige erneuert sich alle 5 Sekunden.
+- **Infoscreen ohne Kamera verbinden:**
+  1. Auf dem Rahmen den Familyplaner öffnen und „Als Infoscreen einrichten“ antippen. Er zeigt einen QR-Code.
+  2. Auf dem Elternhandy *Mehr → Infoscreens → QR-Code vom Infoscreen scannen* antippen.
+  3. Namen eingeben oder einen vorhandenen Infoscreen wählen, dessen Einstellungen das Gerät übernehmen soll, dann „Verbinden“.
+  - Handy und Rahmen müssen im selben Heimnetz sein. Der QR-Code gilt nur, solange er zu sehen ist. Sind die Netze durch eine Firewall getrennt, muss das Handy den Rahmen über TCP-Port 47810 erreichen.
+- **Vollbild-Uhr:** *Mehr → Infoscreens → Infoscreen antippen → Vollbild-Uhr*. „Immer“ oder „Zu festen Zeiten“ (von–bis, auch über Mitternacht), 20 Stile, Hintergrundfarbe, auf Wunsch eigene Farbe für Ziffern und Zeiger, Datum und Sekunden. Danach „Speichern“. Antippen am Infoscreen zeigt für eine Minute die normale Ansicht.
 
 **Home-Taste am Infoscreen ausgeblendet (0.19.11)**
 
@@ -1467,7 +1477,11 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
-### Bekannte Einschränkungen (Version 0.19.11)
+### Bekannte Einschränkungen (Version 0.20.0)
+
+- **Status:** Version und IP-Adresse melden nur Infoscreens mit der App ab 0.20.0, auch der Server muss 0.20.0 haben. Der Infoscreen im Browser meldet keine IP-Adresse. Fällt das WLAN eines Infoscreens plötzlich aus, dauert es bis zu etwa anderthalb Minuten, bis der Punkt rot wird.
+- **Vollbild-Uhr:** nur in der App, nicht im Infoscreen im Browser. „Display aus“ hat Vorrang vor der Uhr.
+- **Verbinden per QR-Code:** geht nicht über mobile Daten, ein Gäste-WLAN oder ein WLAN, das Geräte voneinander trennt.
 
 - **Infoscreen entsperren:** Die Home-Taste in der eingeblendeten Android-Leiste kann die App nicht auswerten. Es zählt die Home-Taste im Infoscreen oder, nach dem Einrichten, die Taste am Gehäuse. Ist das Display per „Display aus“ dunkel, zuerst antippen.
 

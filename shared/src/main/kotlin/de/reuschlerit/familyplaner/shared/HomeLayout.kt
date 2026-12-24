@@ -237,7 +237,27 @@ data class InfoscreenConfig(
     /** Display ganz ausschalten von/bis (Minuten seit Mitternacht, über Mitternacht möglich, -1 = nie). */
     val screenOffFrom: Int = -1,
     val screenOffTo: Int = -1,
+    // ---- 0.20.0: Vollbild-Uhr ----
+    /** OFF, ALWAYS oder TIMES (nur von [clockFrom] bis [clockTo]), siehe [InfoClocks.MODES]. */
+    val clockMode: String = "OFF",
+    /** Minuten seit Mitternacht, über Mitternacht möglich. */
+    val clockFrom: Int = 20 * 60,
+    val clockTo: Int = 7 * 60,
+    /** Aussehen, siehe [InfoClocks.STYLES]. */
+    val clockStyle: String = "DIGITAL",
+    val clockBg: Long = 0xFF000000,
+    /** Farbe von Ziffern und Zeigern (ARGB) oder null = passend zum Hintergrund. */
+    val clockFg: Long? = null,
+    val clockDate: Boolean = true,
+    val clockSeconds: Boolean = false,
 ) {
+    /** Zeigt der Infoscreen um diese Zeit (Minuten seit Mitternacht) die Vollbild-Uhr? */
+    fun isClock(minute: Int): Boolean = when (clockMode) {
+        "ALWAYS" -> true
+        "TIMES" -> if (clockFrom <= clockTo) minute in clockFrom until clockTo else minute >= clockFrom || minute < clockTo
+        else -> false
+    }
+
     fun card(key: String): InfoCardOptions = cards[key] ?: InfoCardOptions()
 
     /** Werte in sinnvolle Grenzen bringen (der Server speichert nur bereinigte Einstellungen). */
@@ -261,6 +281,9 @@ data class InfoscreenConfig(
         frameTransition = frameTransition.takeIf { t -> PhotoFrames.TRANSITIONS.any { it.first == t } } ?: "MIX",
         frameFit = if (frameFit == "FIT") "FIT" else "FILL",
         screenOffFrom = screenOffFrom.coerceIn(-1, 1439), screenOffTo = screenOffTo.coerceIn(-1, 1439),
+        clockMode = clockMode.takeIf { m -> InfoClocks.MODES.any { it.first == m } } ?: "OFF",
+        clockFrom = clockFrom.coerceIn(0, 1439), clockTo = clockTo.coerceIn(0, 1439),
+        clockStyle = clockStyle.takeIf { s -> InfoClocks.STYLES.any { it.first == s } } ?: "DIGITAL",
     )
 
     /** Gibt es feste Zeiten für „Display aus“? */

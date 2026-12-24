@@ -67,6 +67,9 @@ object Devices : Table("devices") {
     val pollHash = varchar("poll_hash", 64).nullable()
     val pushEndpoint = varchar("push_endpoint", 1000).nullable()
     val lastSeen = long("last_seen")
+    /** 0.20.0: von Infoscreens gemeldet. */
+    val localIp = varchar("local_ip", 45).nullable()
+    val appVersion = varchar("app_version", 20).nullable()
     /** 0.19.7: Spiele-Tablet – darf nur die Familienspiele. */
     val gamesOnly = bool("games_only").default(false)
     val revoked = bool("revoked")

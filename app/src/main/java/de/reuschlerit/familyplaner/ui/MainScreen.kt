@@ -57,6 +57,10 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             // „Teilen“ → Familyplaner: Rezept-Link importieren
             deepLink.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.contains("http") }?.let { nav.navigate("recipe-import?text=" + android.net.Uri.encode(it.take(2000))) }
             onDeepLinkHandled()
+        } else if (deepLink?.data?.host == "pair") {
+            // 0.20.0: QR-Code eines Infoscreens mit der Handy-Kamera gescannt
+            nav.navigate("infoscreens?pair=" + android.net.Uri.encode(deepLink.dataString))
+            onDeepLinkHandled()
         } else if (deepLink?.data != null) {
             // Aus einer Benachrichtigung geöffnet → als gelesen markieren (11.6)
             deepLink.getStringExtra(de.reuschlerit.familyplaner.Notifications.EXTRA_NOTIFICATION_LINK)?.let { vm.markNotificationRead(it) }
@@ -212,7 +216,9 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             composable("calls", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/calls" })) { CallsScreen(vm, nav) }
             composable("search") { AppSearchScreen(vm, nav) }
             composable("home-layout/{id}") { e -> HomeLayoutScreen(vm, nav, e.arguments?.getString("id")!!) }
-            composable("infoscreens") { de.reuschlerit.familyplaner.ui.infoscreen.InfoscreensScreen(vm, nav) }
+            composable("infoscreens?pair={pair}", arguments = listOf(navArgument("pair") { type = NavType.StringType; defaultValue = "" })) { e ->
+                de.reuschlerit.familyplaner.ui.infoscreen.InfoscreensScreen(vm, nav, e.arguments?.getString("pair") ?: "")
+            }
             composable("infoscreen/{id}") { e -> de.reuschlerit.familyplaner.ui.infoscreen.InfoscreenSettingsScreen(vm, nav, e.arguments?.getString("id")!!) }
             composable("cycle", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/cycle" })) { de.reuschlerit.familyplaner.cycle.CycleScreen(nav) }
             composable("cycle-settings") { de.reuschlerit.familyplaner.cycle.CycleSettingsScreen(nav) }

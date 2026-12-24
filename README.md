@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.19.11**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.20.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -78,6 +78,9 @@ Aktuelle Version: **0.19.11**. Was sich in welcher Version geändert hat, steht 
 - Eltern legen in ihrer App fest: Kacheln (Größe, Reihenfolge, Abhaken, Einkauf ergänzen), Person, Design, Hintergrund, Nachtruhe und Bewegungsmelder aus Home Assistant.
 - **Im Browser** (`/infoscreen`) für PC mit Windows, Linux oder Mac, mit denselben Kacheln, Karte, Abhaken und Anrufen.
 - **Digitaler Bilderrahmen** als zweite Anzeige: Fotos und Videos aus Galerie-Alben mit Übergängen (Überblenden, Schieben, Zoomen, Schwenk, Drehen), Uhr, Datum und Familienname bleiben stehen. Hochformat-Fotos ganz mit weichgezeichnetem Rand. Videos neuer Handys (H.265) wandelt ein Elternhandy im WLAN beim Laden für ältere Tablets um. **Ordner vom Handy** (z. B. Kamera) lassen sich als Album freigeben und gleichen sich selbst ab.
+- **Vollbild-Uhr** in 20 Stilen (digital, Klappzahlen, Buchstabenfeld, Bahnhof, Kinderuhr …) mit wählbarer Hintergrundfarbe, immer oder zu festen Zeiten.
+- **Verbinden ohne Kamera:** Der Infoscreen zeigt einen QR-Code, ein Elternhandy im selben Heimnetz scannt ihn.
+- **Status** in der Eltern-App: verbunden oder getrennt, IP-Adresse, zuletzt gesehen und App-Version.
 - **Fernsteuern:** Eltern starten oder aktualisieren die App am Tablet aus der Ferne, auch wenn sie dort geschlossen ist, und schalten das **Display aus und an**. Der **Nachtmodus** macht das zu festen Zeiten.
 
 ### Familie und Server

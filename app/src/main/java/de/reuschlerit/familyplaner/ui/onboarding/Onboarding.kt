@@ -84,6 +84,22 @@ class OnboardingViewModel @Inject constructor(private val account: AccountReposi
         run { account.join(server, code, name, color) }
     }
 
+    private var host: de.reuschlerit.familyplaner.pairing.PairingHost? = null
+
+    /** 0.20.0: Als Infoscreen auf die Einladung eines Elternhandys warten; liefert den Inhalt des QR-Codes. */
+    fun startPairing(ips: List<String>): String {
+        val h = host ?: de.reuschlerit.familyplaner.pairing.PairingHost(viewModelScope) { text ->
+            val l = JoinLink.parse(text)
+            if (l == null) "Ungültige Einladung."
+            else try { busy = true; error = null; account.join(l.server, l.code, "", FpColors.Member[2]); null }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { ("Der Infoscreen erreicht den Server nicht: " + (e.message ?: "unbekannter Fehler")).also { error = it } }
+            finally { busy = false }
+        }.also { host = it; it.start() }
+        return h.link(ips).toUri()
+    }
+    fun stopPairing() { host?.stop(); host = null }
+
     fun cancelPending() = account.cancelPending()
 
     /** Wartet auf die Bestätigung durch ein Elternteil. */
@@ -99,7 +115,7 @@ class OnboardingViewModel @Inject constructor(private val account: AccountReposi
     }
 }
 
-private enum class Step { WELCOME, JOIN, SETUP, LOGIN }
+private enum class Step { WELCOME, JOIN, INFOSCREEN, SETUP, LOGIN }
 
 @Composable
 fun OnboardingScreen(initialLink: JoinLink?, vm: OnboardingViewModel = hiltViewModel()) {
@@ -109,17 +125,18 @@ fun OnboardingScreen(initialLink: JoinLink?, vm: OnboardingViewModel = hiltViewM
 
     val back = { vm.clearError(); step = Step.WELCOME }
     when (step) {
-        Step.WELCOME -> Welcome(onJoin = { step = Step.JOIN }, onSetup = { step = Step.SETUP }, onLogin = { step = Step.LOGIN })
+        Step.WELCOME -> Welcome(onJoin = { step = Step.JOIN }, onInfoscreen = { step = Step.INFOSCREEN }, onSetup = { step = Step.SETUP }, onLogin = { step = Step.LOGIN })
         Step.JOIN -> JoinForm(vm, link, onLink = { link = it }, onBack = back)
+        Step.INFOSCREEN -> InfoscreenPairing(vm, onBack = back)
         Step.SETUP -> SetupForm(vm, onBack = back)
         Step.LOGIN -> LoginForm(vm, onBack = back)
     }
 }
 
 @Composable
-private fun Welcome(onJoin: () -> Unit, onSetup: () -> Unit, onLogin: () -> Unit) {
+private fun Welcome(onJoin: () -> Unit, onInfoscreen: () -> Unit, onSetup: () -> Unit, onLogin: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().padding(24.dp).systemBarsPadding(),
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -133,6 +150,8 @@ private fun Welcome(onJoin: () -> Unit, onSetup: () -> Unit, onLogin: () -> Unit
             modifier = Modifier.padding(top = 8.dp, bottom = 40.dp),
         )
         Button(onClick = onJoin, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Mit Einladung beitreten") }
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = onInfoscreen, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Als Infoscreen einrichten") }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onSetup, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Neue Familie einrichten") }
         Spacer(Modifier.height(12.dp))
@@ -202,6 +221,41 @@ private fun JoinForm(vm: OnboardingViewModel, link: JoinLink?, onLink: (JoinLink
             enabled = !vm.busy && server.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { if (vm.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Beitreten") }
+    }
+}
+
+/** 0.20.0: Für Rahmen und Tablets ohne Kamera – der Infoscreen zeigt den QR-Code, das Elternhandy scannt ihn. */
+@Composable
+private fun InfoscreenPairing(vm: OnboardingViewModel, onBack: () -> Unit) {
+    var ips by remember { mutableStateOf(emptyList<String>()) }
+    // WLAN kann erst später verbunden sein oder wechseln
+    LaunchedEffect(Unit) { while (true) { ips = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.reuschlerit.familyplaner.pairing.localIps() }; delay(3_000) } }
+    DisposableEffect(Unit) { onDispose { vm.stopPairing() } }
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
+    FormScaffold("Als Infoscreen einrichten", onBack) {
+        if (ips.isEmpty()) {
+            CircularProgressIndicator()
+            Text("Warte auf das WLAN … Bitte dieses Gerät mit dem Heimnetz verbinden.")
+        } else {
+            val uri = remember(ips) { vm.startPairing(ips) }
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                de.reuschlerit.familyplaner.ui.components.QrCode(uri, 280.dp)
+                Column(Modifier.widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Auf dem Handy eines Elternteils:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("1. Familyplaner öffnen → Mehr → Infoscreens")
+                    Text("2. „QR-Code vom Infoscreen scannen“ antippen")
+                    Text("3. Diesen Code scannen und einen Namen wählen")
+                    Text("Handy und Infoscreen müssen im selben Heimnetz sein. IP-Adresse: ${ips.joinToString(" / ")}",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (vm.busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text("Wird verbunden …")
+                    }
+                    ErrorText(vm.error)
+                }
+            }
+        }
     }
 }
 

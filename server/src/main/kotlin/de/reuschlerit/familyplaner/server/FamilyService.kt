@@ -505,6 +505,36 @@ class FamilyService(
         }
     }
 
+    fun touch(deviceId: String) { db.tx { Devices.update({ Devices.id eq deviceId }) { it[lastSeen] = clock.now() } } }
+
+    /** 0.20.0: Nur Infoscreens melden ihre Adresse – Handys der Familie nicht. */
+    fun reportStatus(caller: Caller, report: DeviceStatusReport) {
+        if (caller.role != Role.DEVICE) throw forbidden("Nur Infoscreens melden ihren Status.")
+        val ip = report.ip?.takeIf { PairLink.isLocal(it) }
+        db.tx { Devices.update({ Devices.id eq caller.deviceId }) { it[localIp] = ip; it[appVersion] = report.version?.take(20) } }
+    }
+
+    /**
+     * 0.20.0: Status aller Infoscreens. Die App hält eine dauerhafte Verbindung ([online]); der Infoscreen im Browser
+     * fragt nur regelmäßig nach und gilt als verbunden, solange die letzte Anfrage höchstens drei Minuten her ist.
+     */
+    fun infoscreenStatus(caller: Caller, online: Set<String>): List<InfoscreenStatus> {
+        requireParent(caller)
+        val now = clock.now()
+        return db.tx {
+            val screens = Members.selectAll().where {
+                (Members.familyId eq caller.familyId) and (Members.role eq Role.DEVICE.name) and (Members.status eq MemberStatus.ACTIVE.name)
+            }.map { it[Members.id] }
+            val devices = Devices.selectAll().where { (Devices.memberId inList screens) and (Devices.revoked eq false) }.groupBy { it[Devices.memberId] }
+            screens.map { id ->
+                fun up(d: ResultRow) = d[Devices.id] in online || (d[Devices.appVersion] == null && now - d[Devices.lastSeen] < 180_000)
+                val d = devices[id]?.maxWithOrNull(compareBy({ up(it) }, { it[Devices.lastSeen] }))
+                    ?: return@map InfoscreenStatus(id, false, 0)
+                InfoscreenStatus(id, up(d), d[Devices.lastSeen], d[Devices.localIp], d[Devices.appVersion], d[Devices.name])
+            }
+        }
+    }
+
     fun setPushEndpoint(caller: Caller, endpoint: String?) {
         if (endpoint != null && !endpoint.startsWith("https://") && !endpoint.startsWith("http://")) {
             throw badRequest("bad_endpoint", "Ungültige Push-Adresse.")

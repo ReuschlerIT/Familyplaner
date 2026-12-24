@@ -122,6 +122,16 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
     if (!preview) LaunchedEffect(Unit) { var n = 0; while (true) { vm.refresh(); if (n % 15 == 0) vm.loadWeather(); n++; delay(120_000) } }
     else LaunchedEffect(Unit) { if (vm.weather.value == null) vm.loadWeather() }
 
+    // 0.20.0: eigene Adresse melden (Status in der Eltern-App); nur bei Änderung, nach einem Fehler erneut
+    if (!preview) LaunchedEffect(Unit) {
+        var sent: DeviceStatusReport? = null
+        while (true) {
+            val r = DeviceStatusReport(withContext(Dispatchers.IO) { de.reuschlerit.familyplaner.pairing.localIps().firstOrNull() }, ApiInfo.VERSION_NAME)
+            if (r != sent) runCatching { vm.api.reportStatus(r) }.onSuccess { sent = r }
+            delay(30_000)
+        }
+    }
+
     val weather by vm.weather.collectAsStateWithLifecycle()
     val night = cfg.isNight(now.local().hour)
     // Bewegungsmelder (Home Assistant): alle 3 Sekunden fragen; der Bildschirm wacht bei Bewegung auf
@@ -164,11 +174,13 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
     // 0.16.0: Bilderrahmen; Antippen zeigt für eine Minute den Infoscreen
     var infoUntil by remember { mutableLongStateOf(0L) }
     if (infoUntil > 0) LaunchedEffect(infoUntil) { delay((infoUntil - System.currentTimeMillis()).coerceAtLeast(0)); infoUntil = 0 }
+    val clock = infoUntil == 0L && now.local().let { cfg.isClock(it.hour * 60 + it.minute) }
     val frame = cfg.mode == "FRAME" && infoUntil == 0L
 
     FamilyplanerTheme(override = design) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (frame) PhotoFrame(vm, avm, cfg, now, preview, onTap = if (cfg.frameTapInfo && !preview) ({ infoUntil = System.currentTimeMillis() + 60_000 }) else null)
+            if (clock) FullscreenClock(cfg, onTap = if (preview) null else ({ infoUntil = System.currentTimeMillis() + 60_000 }))
+            else if (frame) PhotoFrame(vm, avm, cfg, now, preview, onTap = if (cfg.frameTapInfo && !preview) ({ infoUntil = System.currentTimeMillis() + 60_000 }) else null)
             else AppBackground(design, weather) {
                 Column(Modifier.fillMaxSize().systemBarsPadding()) {
                     if ("clock" in HomeLayouts.infoCards(layout)) {

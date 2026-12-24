@@ -1,3 +1,40 @@
+# Update: Version 0.20.0
+
+Datum: 24. Dezember 2026 · Infoscreen: Status mit IP, Vollbild-Uhr, Verbinden per QR-Code
+
+## Deutsch
+
+### Neu
+- **Status der Infoscreens:** Unter Mehr → Infoscreens zeigt ein grüner Punkt „Verbunden“, ein roter „Getrennt“, dazu IP-Adresse und zuletzt gesehen.
+- **Vollbild-Uhr:** 20 Stile, Hintergrundfarbe wählbar, immer oder zu festen Zeiten.
+- **Verbinden ohne Kamera:** Der Infoscreen zeigt einen QR-Code, ein Elternhandy im selben Heimnetz scannt ihn und verbindet das Gerät.
+
+### Hinweis
+- Zuerst den Server aktualisieren, dann die Apps. Die Datenbank wird dabei automatisch erweitert.
+- Die Vollbild-Uhr gibt es nur in der App, nicht im Infoscreen im Browser.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden. Verbinden, Status und alle 20 Uhren sind im Emulator geprüft (Android 8.1 als Infoscreen).
+- **Noch nicht geprüft:** echte Tablets, der Frameo-Rahmen und das Scannen mit einer echten Kamera.
+
+## English
+
+Version 0.20.0 (24 December 2026):
+- Info screens show their status (green dot connected, red dot disconnected), IP address and last contact in the parent app.
+- Full-screen clock with 20 styles and a selectable background colour, always on or at set times.
+- Pairing without a camera: the info screen shows a QR code, a parent's phone on the same home network scans it.
+- Update the server first, then the apps.
+
+## Français
+
+Version 0.20.0 (24 décembre 2026) :
+- L'application des parents affiche l'état des écrans d'information (point vert connecté, point rouge déconnecté), l'adresse IP et le dernier contact.
+- Horloge plein écran avec 20 styles et couleur de fond au choix, en permanence ou à heures fixes.
+- Connexion sans caméra : l'écran d'information affiche un code QR, le téléphone d'un parent sur le même réseau domestique le scanne.
+- Mettre d'abord le serveur à jour, puis les applications.
+
+---
+
 # Update: Version 0.19.11
 
 Datum: 24. Dezember 2026 · Home-Taste am Infoscreen erscheint erst beim Antippen
