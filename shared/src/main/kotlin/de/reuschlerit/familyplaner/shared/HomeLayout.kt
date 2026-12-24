@@ -151,8 +151,11 @@ object DeviceCommands {
     /** 0.19.7: Display aus- und wieder einschalten. */
     const val SCREEN_OFF = "SCREEN_OFF"
     const val SCREEN_ON = "SCREEN_ON"
+    /** 0.19.10: Fixierung (Kioskmodus) lösen und wieder setzen. */
+    const val UNLOCK = "UNLOCK"
+    const val LOCK = "LOCK"
     const val LINK = "familyplaner://device/"
-    val ALL = listOf(START, UPDATE, SCREEN_OFF, SCREEN_ON)
+    val ALL = listOf(START, UPDATE, SCREEN_OFF, SCREEN_ON, UNLOCK, LOCK)
 
     /** Großschreibung egal; unbekannt = null. */
     fun normalize(action: String): String? = action.uppercase().takeIf { it in ALL }

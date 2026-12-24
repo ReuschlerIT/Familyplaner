@@ -7,5 +7,6 @@
     <string name="widget_desc_meal">Heute gibt es …</string>
     <string name="widget_desc_countdown">Wie lange noch bis Ferien, Urlaub, Geburtstag …</string>
     <string name="widget_desc_sos">Großer SOS-Knopf – Hilfe holen, ohne die App zu öffnen</string>
+    <string name="home_key_accessibility_desc">Infoscreen: Die Home-Taste am Gehäuse 5 Sekunden halten löst die Fixierung. Es wird nur diese eine Taste beachtet; Bildschirminhalte und Texteingaben werden nicht gelesen. Nur auf Infoscreens nötig.</string>
     <string name="guard_accessibility_desc">Kinderschutz des Familyplaners: erkennt, welche App gerade geöffnet ist, damit Sperren, Sperrzeiten und Bildschirmzeit sofort greifen. Es werden keine Bildschirminhalte oder Eingaben gelesen. Nur auf Kindergeräten einschalten.</string>
 </resources>

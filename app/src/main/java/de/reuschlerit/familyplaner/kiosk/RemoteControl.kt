@@ -39,6 +39,9 @@ object RemoteControl {
             DeviceCommands.START -> { ScreenPower.command(c, off = false); bringToFront(c, DeviceCommands.START) }
             DeviceCommands.SCREEN_ON -> ScreenPower.command(c, off = false)
             DeviceCommands.SCREEN_OFF -> ScreenPower.command(c, off = true)
+            // 0.19.10: Fixierung lösen bzw. wieder fixieren (geht nur, wenn der Infoscreen vorne ist)
+            DeviceCommands.UNLOCK -> KioskUnlock.set(true)
+            DeviceCommands.LOCK -> { KioskUnlock.set(false); if (!ScreenPower.visible) bringToFront(c, null) }
             DeviceCommands.UPDATE -> scope.launch {
                 // Neueste Version holen; auf verwalteten Geräten installiert check() selbst still
                 val owner = Kiosk.isDeviceOwner(c)

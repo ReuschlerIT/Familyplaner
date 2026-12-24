@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -114,15 +115,19 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
             icon = { Icon(Icons.Default.SettingsRemote, null) },
             title = { Text("Infoscreen „${s.name}“") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Der Befehl erreicht das Tablet über die Push-Verbindung, auch wenn die App dort geschlossen ist.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = { send(DeviceCommands.START, "Gesendet – die App startet am Tablet.") }, Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("App starten und Display wecken")
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { send(DeviceCommands.SCREEN_ON, "Gesendet – das Display geht an.") }, Modifier.weight(1f)) { Text("☀️ Display an") }
-                        OutlinedButton(onClick = { send(DeviceCommands.SCREEN_OFF, "Gesendet – das Display geht aus.") }, Modifier.weight(1f)) { Text("🌙 Display aus") }
+                        OutlinedButton(onClick = { send(DeviceCommands.SCREEN_ON, "Gesendet – das Display geht an.") }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("☀️ Display an") }
+                        OutlinedButton(onClick = { send(DeviceCommands.SCREEN_OFF, "Gesendet – das Display geht aus.") }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("🌙 Display aus") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { send(DeviceCommands.UNLOCK, "Gesendet – die Fixierung wird gelöst.") }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("🔓 Entsperren") }
+                        OutlinedButton(onClick = { send(DeviceCommands.LOCK, "Gesendet – der Infoscreen wird wieder fixiert.") }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("🔒 Fixieren") }
                     }
                     OutlinedButton(onClick = { send(DeviceCommands.UPDATE, "Gesendet – das Tablet lädt die neueste Version.") }, Modifier.fillMaxWidth()) {
                         Icon(Icons.Default.SystemUpdate, null); Spacer(Modifier.width(6.dp)); Text("App aktualisieren")
@@ -130,7 +135,9 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                     Text("Ohne Geräteverwaltung muss am Tablet einmal „Über anderen Apps einblenden“ erlaubt sein, damit die App von selbst " +
                         "nach vorn kommt, und beim Update dort jemand „Installieren“ tippen. Als verwaltetes Gerät geht beides ohne Tippen. " +
                         "„Display aus“ wirkt dort sofort; ohne Geräteverwaltung wird der Bildschirm zuerst schwarz und Android schaltet ihn nach seiner eigenen Wartezeit aus. " +
-                        "Das Tablet braucht dafür Version 0.19.7.",
+                        "Das Tablet braucht dafür Version 0.19.7. " +
+                        "„Entsperren“ löst die Fixierung (ab 0.19.10), bis du wieder fixierst oder das Tablet neu startet. " +
+                        "Direkt am Tablet geht es mit der Home-Taste unten: 5 Sekunden halten.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     result?.let { Text(it, fontWeight = FontWeight.Bold) }
                 }

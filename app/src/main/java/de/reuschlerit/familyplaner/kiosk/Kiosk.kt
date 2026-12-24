@@ -86,7 +86,29 @@ object Kiosk {
         return BLOCKED.any { head == it || head.startsWith("$it-") }
     }
 
+    private fun homeKey(c: Context, on: Boolean) = runCatching {
+        c.packageManager.setComponentEnabledSetting(ComponentName(c, HomeKeyService::class.java),
+            if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+    }
+
+    /** 0.19.10: Fixierung lösen; der Infoscreen läuft weiter. [enter] fixiert wieder. */
+    fun unlock(a: Activity) {
+        if (isDeviceOwner(a)) runCatching { dpm(a).setStatusBarDisabled(admin(a), false) }
+        if (pinned(a)) runCatching { a.stopLockTask() }
+    }
+
+    /** Eigentlichen Startbildschirm des Geräts öffnen (die Home-Taste führt sonst wieder zum Infoscreen). */
+    fun openHome(a: Activity) {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val r = a.packageManager.queryIntentActivities(home, 0)
+            .filter { it.activityInfo.packageName != a.packageName && it.activityInfo.packageName != "com.android.settings" }
+            .maxByOrNull { it.priority }
+        if (r != null) home.component = ComponentName(r.activityInfo.packageName, r.activityInfo.name)
+        runCatching { a.startActivity(home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     fun enter(a: Activity) {
+        homeKey(a, true)
         // 0.19.7: Bei „Display aus“ darf Android den Bildschirm ausschalten
         if (!ScreenPower.off.value) a.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         showWhenLocked(a, true)
@@ -139,6 +161,8 @@ object Kiosk {
         if (ScreenPower.stop(a)) showWhenLocked(a, false)
         val owner = isDeviceOwner(a) && kioskPrefs(a).getBoolean(KEY_KIOSK_OWNER, false)
         if (!pinned(a) && !isInfoscreen(a) && !owner) return
+        KioskUnlock.set(false)
+        homeKey(a, false)
         kioskPrefs(a).edit().remove(KEY_INFOSCREEN).apply()
         if (pinned(a)) runCatching { a.stopLockTask() }
         disableAlias(a)

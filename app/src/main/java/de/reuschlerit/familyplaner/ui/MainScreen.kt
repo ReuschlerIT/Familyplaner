@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.withResumed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -77,12 +78,16 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     val layouts by vm.homeLayouts.collectAsStateWithLifecycle()
     val isInfoscreen = me?.member?.role == Role.DEVICE
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-    LaunchedEffect(isInfoscreen, me != null) {
+    val unlocked by de.reuschlerit.familyplaner.kiosk.KioskUnlock.unlocked.collectAsStateWithLifecycle()
+    LaunchedEffect(isInfoscreen, me != null, unlocked) {
         if (me == null || activity == null) return@LaunchedEffect
-        if (isInfoscreen) de.reuschlerit.familyplaner.kiosk.Kiosk.enter(activity) else de.reuschlerit.familyplaner.kiosk.Kiosk.leave(activity)
+        if (isInfoscreen && unlocked) de.reuschlerit.familyplaner.kiosk.Kiosk.unlock(activity)
+        // Anheften geht nur im Vordergrund
+        else if (isInfoscreen) (activity as androidx.lifecycle.LifecycleOwner).lifecycle.withResumed { de.reuschlerit.familyplaner.kiosk.Kiosk.enter(activity) }
+        else de.reuschlerit.familyplaner.kiosk.Kiosk.leave(activity)
     }
     if (isInfoscreen) {
-        de.reuschlerit.familyplaner.kiosk.ImmersiveMode()
+        if (!unlocked) de.reuschlerit.familyplaner.kiosk.ImmersiveMode()
         // 0.19.7: „Display aus“ gilt auch, wenn gerade ein freigegebener Bereich offen ist
         val screenOff by de.reuschlerit.familyplaner.kiosk.ScreenPower.off.collectAsStateWithLifecycle()
         LaunchedEffect(screenOff) { if (screenOff) nav.popBackStack("home", false) }
@@ -131,7 +136,9 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
             }
         },
     ) { pad ->
-        NavHost(nav, startDestination = if (gamesOnly) "games" else "home", modifier = Modifier.padding(pad)) {
+        // 0.19.10: Der Infoscreen hält den Abstand zu den Leisten selbst ein; so bleibt am Rand kein heller Streifen
+        val full = isInfoscreen && (current == null || current == "home")
+        NavHost(nav, startDestination = if (gamesOnly) "games" else "home", modifier = if (full) Modifier else Modifier.padding(pad)) {
             composable("home") {
                 when {
                     isInfoscreen -> de.reuschlerit.familyplaner.ui.infoscreen.InfoScreen(
@@ -286,6 +293,8 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     }
     }
     }
+    // 0.19.10: Home-Taste zum Entsperren, auch in freigegebenen Bereichen
+    if (isInfoscreen) de.reuschlerit.familyplaner.kiosk.KioskUnlockOverlay()
 }
 
 private val GAME_ROUTES = setOf("games", "game/{id}", "arcade/{key}", "petworld")

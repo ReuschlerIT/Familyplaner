@@ -307,6 +307,8 @@ class LocationService(
             DeviceCommands.START -> "Infoscreen starten"
             DeviceCommands.SCREEN_OFF -> "Display ausschalten"
             DeviceCommands.SCREEN_ON -> "Display einschalten"
+            DeviceCommands.UNLOCK -> "Fixierung lösen"
+            DeviceCommands.LOCK -> "Wieder fixieren"
             else -> "Infoscreen aktualisieren"
         }
         return FindPhoneResponse(notifications.emit(caller.familyId, listOf(target), NotificationKind.TEST, title, "", DeviceCommands.link(a), actorId = caller.memberId))

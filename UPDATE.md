@@ -1,3 +1,42 @@
+# Update: Version 0.19.10
+
+Datum: 24. Dezember 2026 · Infoscreen entsperren
+
+## Deutsch
+
+### Neu
+- **Home-Taste halten:** Unten im Infoscreen gibt es eine kleine Home-Taste. 5 Sekunden halten löst die Fixierung. Danach lassen sich Startbildschirm und Einstellungen öffnen oder der Infoscreen wieder fixieren.
+- **Aus der Eltern-App:** *Mehr → Infoscreens* → Fernbedienung → **Entsperren** und **Fixieren**.
+- **Home-Taste am Gehäuse:** Geht ebenfalls, wenn am Tablet einmal die Bedienungshilfe „Familyplaner Home-Taste“ eingeschaltet wird.
+
+### Hinweis
+- Zuerst den Server aktualisieren, dann Infoscreen und Elternhandy. Ein älterer Server lehnt den neuen Befehl ab.
+- Die Home-Taste kann jeder am Tablet halten, auch Kinder.
+
+### Behoben
+- Ein früherer Infoscreen, der als Handy oder Tablet eines Familienmitglieds neu beitritt, fragt nicht mehr nach dem Anheften.
+- Am Rand des Infoscreens blieb auf manchen Geräten ein heller Streifen frei.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden.
+- Im Emulator mit aktuellem Android und mit Android 8.1: Taste kurz und lang halten, wieder fixieren, Entsperren und Fixieren aus der Ferne.
+- Nur mit aktuellem Android: Home-Taste am Gehäuse und verwaltetes Gerät.
+- **Noch nicht geprüft:** echte Tablets und der Frameo-Rahmen.
+
+## English
+
+Version 0.19.10 (24 December 2026):
+- Info screen: hold the new Home button at the bottom for 5 seconds to unlock the pinned screen. A physical Home button works too once the accessibility service "Familyplaner Home-Taste" is switched on.
+- Parents can unlock and lock an info screen from *Mehr → Infoscreens* → remote control. Update the server first.
+
+## Français
+
+Version 0.19.10 (24 décembre 2026) :
+- Écran d'information : maintenir 5 secondes le nouveau bouton d'accueil en bas de l'écran pour le déverrouiller. Un bouton d'accueil physique fonctionne aussi après activation du service d'accessibilité « Familyplaner Home-Taste ».
+- Les parents peuvent déverrouiller et verrouiller un écran depuis *Mehr → Infoscreens* → télécommande. Mettre d'abord le serveur à jour.
+
+---
+
 # Update: Version 0.19.9
 
 Datum: 24. Dezember 2026 · Infoscreen auf Frameo-Bilderrahmen abgesichert

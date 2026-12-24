@@ -385,6 +385,11 @@ class ServerFlowTest {
         assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/screen_off") { bearerAuth(parent.accessToken) }.status)
         assertEquals(true, client.get("$base/infoscreen/view") { bearerAuth(dev.accessToken) }.body<InfoscreenView>().screenOff)
         assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/screen_on") { bearerAuth(dev.accessToken) }.status)
+        // 0.19.10: Fixierung lösen – nur Eltern; ändert nichts am Display-Zustand
+        assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/unlock") { bearerAuth(parent.accessToken) }.status)
+        assertEquals(HttpStatusCode.OK, client.post("$base/devices/${me.member.id}/lock") { bearerAuth(parent.accessToken) }.status)
+        assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/unlock") { bearerAuth(dev.accessToken) }.status)
+        assertEquals(true, client.get("$base/infoscreen/view") { bearerAuth(dev.accessToken) }.body<InfoscreenView>().screenOff)
         assertEquals(HttpStatusCode.BadRequest, client.post("$base/devices/${me.member.id}/wipe") { bearerAuth(parent.accessToken) }.status)
         assertEquals(HttpStatusCode.Forbidden, client.post("$base/devices/${me.member.id}/start") { bearerAuth(dev.accessToken) }.status)
         val parentId = client.get("$base/me") { bearerAuth(parent.accessToken) }.body<MeResponse>().member.id

@@ -401,7 +401,15 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.9
+### 4.3 Neu in Version 0.8.0 bis 0.19.10
+
+**Infoscreen entsperren (0.19.10)**
+
+- **Am Tablet:** Unten in der Mitte des Infoscreens ist jetzt eine kleine **Home-Taste**. **5 Sekunden halten** löst die Fixierung; ein Ring zeigt, wie lange noch. Kurzes Antippen zeigt nur den Hinweis.
+- **In der Eltern-App:** *Mehr → Infoscreens* → Fernbedienungs-Symbol → **🔓 Entsperren** oder **🔒 Fixieren**. Dafür müssen Server und Infoscreen Version 0.19.10 haben.
+- **Danach** steht am Tablet „Fixierung gelöst“ mit den Knöpfen **Wieder fixieren**, **Startbildschirm** und **Einstellungen**. Der Infoscreen läuft weiter und bleibt gelöst, bis jemand wieder fixiert oder die App bzw. das Tablet neu startet. Ohne Geräteverwaltung fragt Android beim Fixieren erneut nach dem Anheften.
+- **Echte Home-Taste am Gehäuse** (z. B. ältere Samsung-Tablets): Android meldet sie nur einer Bedienungshilfe. Einmal entsperren, **Gehäuse-Taste einrichten** antippen und den Dienst **„Familyplaner Home-Taste“** einschalten. Danach löst auch sie nach 5 Sekunden die Fixierung. Der Dienst beachtet nur diese eine Taste.
+- Das gilt auch für Tablets, die als verwaltetes Gerät ganz gesperrt sind. **Wer die Taste kennt, kann entsperren, auch Kinder.**
 
 **Infoscreen auf Frameo-Bilderrahmen (0.19.9)**
 
@@ -1075,7 +1083,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 - **Kioskmodus:** Das Tablet zeigt nur den Infoscreen, ohne Menüs und Einstellungen, blendet Status- und Navigationsleiste aus und lässt den Bildschirm an. Beim ersten Start fragt Android „App anheften?“: mit „OK“ bestätigen. Beim Drücken der Home-Taste einmal „Familyplaner“ und „Immer“ wählen, dann startet das Tablet auch nach einem Neustart direkt im Infoscreen.
 - **Ganz gesperrt (empfohlen für die Wand):** Das Tablet einmalig als verwaltetes Gerät einrichten. Das geht nur auf einem frisch zurückgesetzten Tablet **ohne Google-Konto**: Familyplaner installieren, USB-Debugging einschalten und am PC ausführen:
   `adb shell dpm set-device-owner de.reuschlerit.familyplaner.debug/de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver`
-  Danach lässt sich der Infoscreen nicht mehr verlassen, es gibt keinen Sperrbildschirm, am Ladegerät bleibt der Bildschirm an, und App-Updates installieren sich von selbst.
+  Danach lässt sich der Infoscreen nur noch über „Entsperren“ verlassen (ab 0.19.10), es gibt keinen Sperrbildschirm, am Ladegerät bleibt der Bildschirm an, und App-Updates installieren sich von selbst.
 - **Beenden:** Unter *Mehr → Infoscreens* den Infoscreen entfernen. Sobald sich das Tablet meldet, hebt es den Kioskmodus auf und gibt auch die Geräteverwaltung ab; danach ist es wieder ein normales Tablet.
 - Ein Infoscreen aus 0.8.5 (Gast mit Schalter „Als Infoscreen anzeigen“) wird nicht übernommen: Gast entfernen und den Infoscreen neu hinzufügen.
 - **Erst alle Handys auf 0.8.6 aktualisieren**, dann Infoscreens hinzufügen. Ältere Apps bekommen Infoscreens vom Server nicht angezeigt.
@@ -1373,7 +1381,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Update-Hinweis erscheint nicht | Auf dem Server prüfen, ob `familyplaner-apk` mit einem **höheren** versionCode aufgerufen wurde. Die App fragt beim Öffnen nach. |
 | Update lässt sich nicht installieren („App nicht installiert“) | Die neue APK ist mit einem anderen Schlüssel signiert als die installierte App. Mit demselben Schlüssel bauen. |
 | Infoscreen zeigt eine Karte nicht | Unter *Mehr → Infoscreens → Name* prüfen, ob die Karte angehakt ist, und speichern. Das Tablet übernimmt es spätestens nach 2 Minuten. |
-| Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben. Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
+| Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben, ab 0.19.10 auch mit der Home-Taste unten (5 Sekunden halten). Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
 | `dpm set-device-owner` meldet einen Fehler | Auf dem Tablet ist noch ein Konto angemeldet oder es wurde schon eingerichtet. Tablet zurücksetzen, ohne Google-Konto einrichten, dann erneut. |
 | Infoscreen zeigt keine Karte, nur „Noch keine Standorte geteilt“ | Die Familie teilt noch keinen Standort, oder der Infoscreen ist auf eine Person gestellt, die keinen teilt. |
 | Karte auf altem Tablet bleibt grau | Das Tablet erreicht den Kartendienst nicht (Internet/Firewall prüfen). Auf Geräten mit normaler Karte hilft notfalls „Einfache Karte“ in der Kachel „Karte“. |
@@ -1455,7 +1463,9 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
-### Bekannte Einschränkungen (Version 0.19.9)
+### Bekannte Einschränkungen (Version 0.19.10)
+
+- **Infoscreen entsperren:** Die Home-Taste in der eingeblendeten Android-Leiste kann die App nicht auswerten. Es zählt die Home-Taste im Infoscreen oder, nach dem Einrichten, die Taste am Gehäuse. Ist das Display per „Display aus“ dunkel, zuerst antippen.
 
 - Bilderrahmen: Erkannt werden nur Rahmen mit Frameo. Bei Rahmen anderer Hersteller meldet sich der Infoscreen weiter als Startbildschirm an. Verbinde sie nicht als Infoscreen, wenn du nicht sicher bist, dass sie auch ohne ihre eigene App starten.
 

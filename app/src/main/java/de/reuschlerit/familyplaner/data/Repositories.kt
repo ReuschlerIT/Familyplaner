@@ -115,6 +115,8 @@ class AccountRepository @Inject constructor(
         db.records().clear()
         db.members().clear()
         store.lastSeq = 0
+        // 0.19.10: altes Profil vergessen, sonst gälte ein früherer Infoscreen beim neuen Beitritt kurz wieder als Infoscreen
+        _me.value = null
         store.save(server, tokens)
         refresh()
     }

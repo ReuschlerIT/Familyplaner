@@ -155,6 +155,8 @@ class InfoscreenPermissionsTest {
         assertEquals(null, DeviceCommands.parse("familyplaner://device/wipe"))
         assertEquals(null, DeviceCommands.parse("familyplaner://open/home"))
         assertEquals("SCREEN_OFF", DeviceCommands.parse(DeviceCommands.link("SCREEN_OFF")))
+        assertEquals("UNLOCK", DeviceCommands.parse(DeviceCommands.link("UNLOCK")))
+        assertEquals("LOCK", DeviceCommands.parse(DeviceCommands.link("LOCK")))
         // Bereinigen und Rechte: Bilderrahmen darf die Galerie lesen
         val s = InfoscreenConfig(mode = "X", frameSeconds = 1, frameTransition = "BOOM", frameFit = "?").sanitized()
         assertEquals("INFO", s.mode); assertEquals(3, s.frameSeconds); assertEquals("MIX", s.frameTransition); assertEquals("FILL", s.frameFit)
