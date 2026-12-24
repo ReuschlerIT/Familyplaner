@@ -137,7 +137,7 @@ fun InfoscreensScreen(vm: FamilyViewModel, nav: NavHostController) {
                         "„Display aus“ wirkt dort sofort; ohne Geräteverwaltung wird der Bildschirm zuerst schwarz und Android schaltet ihn nach seiner eigenen Wartezeit aus. " +
                         "Das Tablet braucht dafür Version 0.19.7. " +
                         "„Entsperren“ löst die Fixierung (ab 0.19.10), bis du wieder fixierst oder das Tablet neu startet. " +
-                        "Direkt am Tablet geht es mit der Home-Taste unten: 5 Sekunden halten.",
+                        "Direkt am Tablet: Bildschirm antippen, dann die Home-Taste unten 5 Sekunden halten.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     result?.let { Text(it, fontWeight = FontWeight.Bold) }
                 }

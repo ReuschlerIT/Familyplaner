@@ -86,6 +86,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
     override fun onUserInteraction() {
         super.onUserInteraction()
         de.reuschlerit.familyplaner.games.PlayAwake.touched()
+        de.reuschlerit.familyplaner.kiosk.KioskUnlock.touched()
     }
 
     private companion object { const val LINK_HANDLED = "linkHandled" }

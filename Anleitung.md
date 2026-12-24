@@ -401,7 +401,11 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.19.10
+### 4.3 Neu in Version 0.8.0 bis 0.19.11
+
+**Home-Taste am Infoscreen ausgeblendet (0.19.11)**
+
+- Die Home-Taste zum Entsperren erscheint erst, wenn jemand den Bildschirm berührt, und verschwindet nach 8 Sekunden wieder. Also: einmal antippen, dann die Home-Taste unten 5 Sekunden halten.
 
 **Infoscreen entsperren (0.19.10)**
 
@@ -1381,7 +1385,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 | Update-Hinweis erscheint nicht | Auf dem Server prüfen, ob `familyplaner-apk` mit einem **höheren** versionCode aufgerufen wurde. Die App fragt beim Öffnen nach. |
 | Update lässt sich nicht installieren („App nicht installiert“) | Die neue APK ist mit einem anderen Schlüssel signiert als die installierte App. Mit demselben Schlüssel bauen. |
 | Infoscreen zeigt eine Karte nicht | Unter *Mehr → Infoscreens → Name* prüfen, ob die Karte angehakt ist, und speichern. Das Tablet übernimmt es spätestens nach 2 Minuten. |
-| Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben, ab 0.19.10 auch mit der Home-Taste unten (5 Sekunden halten). Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
+| Infoscreen lässt sich am Tablet verlassen | Ohne verwaltetes Gerät kann man das Anheften mit „Zurück“ + „Übersicht“ lange drücken aufheben, ab 0.19.10 auch mit der Home-Taste unten (Bildschirm antippen, dann 5 Sekunden halten). Für einen gesperrten Kiosk das Tablet als verwaltetes Gerät einrichten (4.3). |
 | `dpm set-device-owner` meldet einen Fehler | Auf dem Tablet ist noch ein Konto angemeldet oder es wurde schon eingerichtet. Tablet zurücksetzen, ohne Google-Konto einrichten, dann erneut. |
 | Infoscreen zeigt keine Karte, nur „Noch keine Standorte geteilt“ | Die Familie teilt noch keinen Standort, oder der Infoscreen ist auf eine Person gestellt, die keinen teilt. |
 | Karte auf altem Tablet bleibt grau | Das Tablet erreicht den Kartendienst nicht (Internet/Firewall prüfen). Auf Geräten mit normaler Karte hilft notfalls „Einfache Karte“ in der Kachel „Karte“. |
@@ -1463,7 +1467,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
-### Bekannte Einschränkungen (Version 0.19.10)
+### Bekannte Einschränkungen (Version 0.19.11)
 
 - **Infoscreen entsperren:** Die Home-Taste in der eingeblendeten Android-Leiste kann die App nicht auswerten. Es zählt die Home-Taste im Infoscreen oder, nach dem Einrichten, die Taste am Gehäuse. Ist das Display per „Display aus“ dunkel, zuerst antippen.
 

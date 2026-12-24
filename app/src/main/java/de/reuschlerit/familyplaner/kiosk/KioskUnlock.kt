@@ -43,12 +43,26 @@ import kotlinx.coroutines.launch
  */
 object KioskUnlock {
     const val HOLD_MS = 5_000L
+    /** 0.19.11: So lange bleibt die Home-Taste nach einer Berührung sichtbar. */
+    private const val SHOW_MS = 8_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private val _unlocked = MutableStateFlow(false)
     val unlocked: StateFlow<Boolean> = _unlocked.asStateFlow()
     private val _holding = MutableStateFlow(false)
     val holding: StateFlow<Boolean> = _holding.asStateFlow()
+
+    private var hide: Job? = null
+    private val _shown = MutableStateFlow(false)
+    /** Home-Taste sichtbar? Sonst ist sie ausgeblendet und nimmt keine Berührung an. */
+    val shown: StateFlow<Boolean> = _shown.asStateFlow()
+
+    /** Bildschirm berührt: Home-Taste zeigen und nach [SHOW_MS] wieder ausblenden. */
+    fun touched() {
+        _shown.value = true
+        hide?.cancel()
+        hide = scope.launch { delay(SHOW_MS); _shown.value = false }
+    }
 
     fun set(unlocked: Boolean) { hold(false); _unlocked.value = unlocked }
 
@@ -84,7 +98,8 @@ fun KioskUnlockOverlay() {
     val unlocked by KioskUnlock.unlocked.collectAsStateWithLifecycle()
     val holding by KioskUnlock.holding.collectAsStateWithLifecycle()
     val screenOff by ScreenPower.off.collectAsStateWithLifecycle()
-    if (screenOff && !holding && !unlocked) return
+    val shown by KioskUnlock.shown.collectAsStateWithLifecycle()
+    if (!holding && !unlocked && (screenOff || !shown)) return
     var hint by remember { mutableStateOf(false) }
     if (hint && !holding) LaunchedEffect(Unit) { delay(2_500); hint = false }
     val progress = remember { Animatable(0f) }
@@ -111,7 +126,7 @@ fun KioskUnlockOverlay() {
                         KioskUnlock.hold(true)
                         try {
                             do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
-                        } finally { KioskUnlock.hold(false) }
+                        } finally { KioskUnlock.hold(false); KioskUnlock.touched() }
                     }
                 },
                 contentAlignment = Alignment.Center,

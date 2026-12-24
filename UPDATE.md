@@ -1,3 +1,28 @@
+# Update: Version 0.19.11
+
+Datum: 24. Dezember 2026 · Home-Taste am Infoscreen erscheint erst beim Antippen
+
+## Deutsch
+
+### Geändert
+- **Infoscreen:** Die Home-Taste zum Entsperren ist ausgeblendet. Sie erscheint, sobald jemand den Bildschirm berührt, und verschwindet nach 8 Sekunden wieder.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden, das Ein- und Ausblenden ist im Emulator geprüft.
+- **Noch nicht geprüft:** echte Tablets und der Frameo-Rahmen.
+
+## English
+
+Version 0.19.11 (24 December 2026):
+- Info screen: the Home button for unlocking is hidden. It appears when the screen is touched and disappears after 8 seconds.
+
+## Français
+
+Version 0.19.11 (24 décembre 2026) :
+- Écran d'information : le bouton d'accueil est masqué. Il apparaît quand on touche l'écran et disparaît après 8 secondes.
+
+---
+
 # Update: Version 0.19.10
 
 Datum: 24. Dezember 2026 · Infoscreen entsperren
