@@ -347,7 +347,7 @@ fun Application.familyplanerModule(services: Services) {
                 // ---------- Medien ----------
                 post("/media") {
                     val caller = call.caller()
-                    services.rateLimiter.check("media:" + caller.memberId, 60)
+                    services.rateLimiter.check("media:" + caller.memberId, 600)
                     val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
                     if (length != null && length > MediaService.MAX_VIDEO_BYTES) throw ApiException(HttpStatusCode.PayloadTooLarge, "too_large", "Die Datei ist größer als 100 MB.")
                     val bytes = call.receiveChannel().readRemaining(MediaService.MAX_VIDEO_BYTES + 1).readByteArray()
@@ -368,7 +368,7 @@ fun Application.familyplanerModule(services: Services) {
                 }
                 put("/media/{id}/compat") {
                     val caller = call.caller()
-                    services.rateLimiter.check("media:" + caller.memberId, 60)
+                    services.rateLimiter.check("media:" + caller.memberId, 600)
                     val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
                     if (length != null && length > MediaService.MAX_VIDEO_BYTES) throw ApiException(HttpStatusCode.PayloadTooLarge, "too_large", "Die Datei ist größer als 100 MB.")
                     val bytes = call.receiveChannel().readRemaining(MediaService.MAX_VIDEO_BYTES + 1).readByteArray()

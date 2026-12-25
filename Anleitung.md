@@ -401,7 +401,23 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.20.2
+### 4.3 Neu in Version 0.8.0 bis 0.20.3
+
+**Beliebig viele Fotos auf einmal hochladen (0.20.3)**
+
+- **+** im Album öffnet jetzt die Bilder-Ordner des Handys. Dort lassen sich beliebig viele Fotos markieren (ein Foto lange drücken, dann weitere antippen), über **⋮ → Alle auswählen** auch alle eines Ordners. Bisher waren es höchstens 30.
+- Videos stehen in derselben Auswahl unter **☰ → Videos**.
+- Das Hochladen läuft im Hintergrund weiter, auch wenn du das Album verlässt. Den Stand zeigen das Album und eine Benachrichtigung. *Abbrechen* stoppt den Rest, schon Hochgeladenes bleibt.
+- Fehlt das Netz, geht es später von selbst an derselben Stelle weiter. Einzelne Videos dürfen weiterhin höchstens 100 MB groß sein.
+
+**Bilderrahmen: weicher Rand bei Hochkant-Bildern (0.20.3)**
+
+- Der Hintergrund links und rechts ist jetzt wirklich weichgezeichnet und nicht mehr pixelig.
+
+**Bilderrahmen mischt alle Alben (0.20.3)**
+
+- In zufälliger Reihenfolge wechselt der Bilderrahmen jetzt zwischen allen gewählten Alben. Auch ein neu hinzugefügtes Album läuft nicht mehr am Stück durch.
+- Aus großen Alben kommen mehr Bilder als aus kleinen. Innerhalb eines Albums ist jedes Bild einmal dran, bevor sich eines wiederholt. Bilder aus kleinen Alben kommen deshalb früher wieder.
 
 **Zwei weitere Uhren, Sekunden überall, Wetter-Icon (0.20.2)**
 
@@ -1348,7 +1364,7 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
 **Galerie** (*Mehr → Galerie*)
 
 - Album anlegen. Optional „Nur für ausgewählte Mitglieder“; Eltern sehen es immer.
-- **+** im Album fügt Fotos oder **Videos** (bis 100 MB) hinzu.
+- **+** im Album fügt beliebig viele Fotos und **Videos** (je bis 100 MB) hinzu.
 - Ein Foto antippen öffnet die Großansicht mit Reaktionen ❤️😂, Kommentaren und Bildunterschrift.
 - Aus **Chat und Pinnwand:** Bild groß öffnen, dann **„Ins Album“**.
 - GPS-Daten werden aus Fotos entfernt.
@@ -1493,8 +1509,9 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
-### Bekannte Einschränkungen (Version 0.20.2)
+### Bekannte Einschränkungen (Version 0.20.3)
 
+- **Viele Fotos hochladen:** Mit einem älteren Server geht es ebenfalls, aber nur mit höchstens 60 Dateien je Minute. Wird die App bei mehreren hundert Fotos aus der Übersicht gewischt oder das Handy neu gestartet, müssen einzelne Fotos eventuell noch einmal ausgewählt werden.
 - **Wetter-Icon der Uhr:** Es erscheint nur, wenn der Wohnort festgelegt ist. Sind die Wetterdaten älter als drei Stunden, blendet die Uhr das Icon aus. Server und Infoscreen brauchen Version 0.20.2.
 
 - **Neue Uhren:** Ein Infoscreen mit älterer App zeigt bei einem der 15 neuen Stile die Uhr „Digital“, bis er aktualisiert ist. Ein Server vor 0.20.1 speichert die neuen Stile als „Digital“, darum zuerst den Server aktualisieren.

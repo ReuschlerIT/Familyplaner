@@ -1,7 +1,6 @@
 package de.reuschlerit.familyplaner.ui.phase3
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -163,39 +162,53 @@ private fun AlbumDialog(vm: Phase3ViewModel, d: AlbumData?, onDismiss: () -> Uni
     )
 }
 
+/** Dateiauswahl, die gleich bei den Bilder-Ordnern des Handys beginnt (statt bei „Zuletzt verwendet“). */
+private class PickAnyMedia : ActivityResultContracts.OpenMultipleDocuments() {
+    override fun createIntent(context: android.content.Context, input: Array<String>) = super.createIntent(context, input)
+        .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+            android.provider.DocumentsContract.buildRootUri("com.android.providers.media.documents", "images_root"))
+}
+
+/** Fortschritt des Hochladens; bleibt nach dem Ende nur stehen, wenn etwas nicht geklappt hat. */
+@Composable
+private fun UploadStatus(s: de.reuschlerit.familyplaner.data.AlbumUpload.State, onCancel: () -> Unit, onDismiss: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(when {
+                !s.running -> "${s.total - s.failed} von ${s.total} hochgeladen"
+                s.waiting -> "${s.done} von ${s.total} hochgeladen – wartet auf Verbindung"
+                else -> "${s.done} von ${s.total} hochgeladen"
+            }, Modifier.weight(1f))
+            if (s.running) TextButton(onClick = onCancel) { Text("Abbrechen") } else TextButton(onClick = onDismiss) { Text("OK") }
+        }
+        if (s.running) LinearProgressIndicator({ s.done.toFloat() / s.total }, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        if (s.failed > 0) ErrorText("${s.failed} nicht hochgeladen. ${s.error ?: ""}")
+    }
+}
+
 @Composable
 fun AlbumScreen(nav: NavHostController, albumId: String, vm: Phase3ViewModel = hiltViewModel()) {
     val albums by vm.albums.collectAsStateWithLifecycle()
     val photos by vm.photos.collectAsStateWithLifecycle()
     val album = albums.firstOrNull { it.id == albumId }
-    val scope = rememberCoroutineScope()
-    var progress by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val up by vm.upload.collectAsStateWithLifecycle()
     var viewing by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(30)) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
-            error = null
-            uris.forEachIndexed { i, uri ->
-                vm.addToAlbum(albumId, uri) { progress = "${i + 1}/${uris.size}: $it" }.onFailure { error = it.message ?: "Hochladen fehlgeschlagen" }
-            }
-            progress = null
-        }
-    }
+    // Die Foto-Auswahl von Android nimmt höchstens 100 auf einmal, die Dateiauswahl beliebig viele (mit „Alle auswählen“)
+    val picker = rememberLauncherForActivityResult(PickAnyMedia()) { uris -> vm.addToAlbum(albumId, uris) }
     if (album == null) { SubScaffold("Album", nav) { pad -> Box(Modifier.padding(pad)) { EmptyHint("Album nicht (mehr) sichtbar.") } }; return }
     val list = photos.filter { it.data.albumId == albumId }.sortedByDescending { it.data.takenAt ?: it.updatedAt }
     val canManage = album.ownerId == vm.myId || vm.isParent
     SubScaffold(album.data.title, nav, actions = {
         if (canManage) IconButton(onClick = { editing = true }) { Icon(Icons.Default.Edit, "Album bearbeiten") }
     }, fab = {
-        if (vm.canWrite(Module.GALLERY) && progress == null) FloatingActionButton(onClick = {
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+        if (vm.canWrite(Module.GALLERY)) FloatingActionButton(onClick = {
+            runCatching { picker.launch(arrayOf("image/*", "video/*")) }
         }) { Icon(Icons.Default.AddPhotoAlternate, "Fotos oder Videos hinzufügen") }
     }) { pad ->
         Column(Modifier.padding(pad)) {
             album.data.description?.let { Text(it, Modifier.padding(12.dp, 8.dp), style = MaterialTheme.typography.bodySmall) }
-            progress?.let { Text(it, Modifier.padding(horizontal = 12.dp)); LinearProgressIndicator(Modifier.fillMaxWidth().padding(12.dp, 4.dp)) }
-            error?.let { Box(Modifier.padding(horizontal = 12.dp)) { ErrorText(it) } }
+            if (albumId in up.albums) UploadStatus(up, { vm.cancelUpload() }) { vm.dismissUpload() }
             if (list.isEmpty()) EmptyHint("Noch leer. Tippe auf + oder übernimm Bilder aus Chat und Pinnwand.")
             LazyVerticalGrid(GridCells.Adaptive(110.dp), contentPadding = PaddingValues(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 items(list, key = { it.id }) { p ->

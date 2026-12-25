@@ -3,7 +3,6 @@ package de.reuschlerit.familyplaner.ui.phase3
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.view.WindowManager
@@ -154,39 +153,12 @@ class Phase3ViewModel @Inject constructor(
         }
     }.getOrNull() ?: (null to null)
 
-    /**
-     * Foto oder Video hochladen und ins Album legen. Fotos werden verkleinert (der Server entfernt GPS-Daten);
-     * Videos werden gestreamt, das Vorschaubild erzeugt das Handy (Entscheidung 5b).
-     */
-    suspend fun addToAlbum(albumId: String, uri: Uri, onProgress: (String) -> Unit): Result<Unit> = runCatching {
-        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-        if (mime.startsWith("video/")) {
-            val (_, size) = nameAndSize(uri)
-            if (size != null && size > 100L * 1024 * 1024) throw IllegalArgumentException("Das Video ist größer als 100 MB.")
-            onProgress("Video wird hochgeladen …")
-            var duration: Long? = null
-            val thumb = withContext(Dispatchers.IO) {
-                runCatching {
-                    val r = MediaMetadataRetriever()
-                    try {
-                        r.setDataSource(context, uri)
-                        duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-                        r.getFrameAtTime(1_000_000)?.let { bmp -> ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray() }
-                    } finally { r.release() }
-                }.getOrNull()
-            }
-            val media = api.uploadStream({ context.contentResolver.openInputStream(uri) ?: throw IllegalStateException("Datei nicht lesbar") }, if (mime == "video/mp4" || mime == "video/3gpp" || mime == "video/webm" || mime == "video/quicktime") mime else "video/mp4", size)
-            thumb?.let { runCatching { api.setMediaThumb(media.id, it) } }
-            sync.save(RecordTypes.PHOTO, PhotoData.serializer(), PhotoData(albumId, media.id, PhotoKind.VIDEO, takenAt = System.currentTimeMillis(), durationMs = duration))
-        } else {
-            onProgress("Foto wird hochgeladen …")
-            val jpeg = withContext(Dispatchers.IO) { de.reuschlerit.familyplaner.ui.screens.loadBitmap(context, uri, 2048)?.let { b -> ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 88, it) }.toByteArray() } }
-                ?: throw IllegalArgumentException("Bild konnte nicht gelesen werden.")
-            val media = api.uploadMedia(jpeg, "image/jpeg")
-            sync.save(RecordTypes.PHOTO, PhotoData.serializer(), PhotoData(albumId, media.id, PhotoKind.IMAGE, takenAt = System.currentTimeMillis()))
-        }
-        Unit
-    }
+    /** Beliebig viele Fotos und Videos ins Album laden (läuft im Hintergrund weiter). */
+    val upload = AlbumUpload.state
+    init { viewModelScope.launch(Dispatchers.IO) { AlbumUpload.init(context) } }
+    fun addToAlbum(albumId: String, uris: List<Uri>) = viewModelScope.launch(Dispatchers.IO) { AlbumUpload.add(context, albumId, uris) }
+    fun cancelUpload() = viewModelScope.launch(Dispatchers.IO) { AlbumUpload.cancel(context) }
+    fun dismissUpload() = viewModelScope.launch(Dispatchers.IO) { AlbumUpload.dismiss(context) }
 
     /** Vorhandenes Bild (Chat, Pinnwand) ins Album übernehmen – ohne erneutes Hochladen. */
     fun copyToAlbum(albumId: String, mediaId: String, caption: String? = null) =

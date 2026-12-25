@@ -1,3 +1,38 @@
+# Update: Version 0.20.3
+
+Datum: 25. Dezember 2026 · Unbegrenzt Fotos hochladen, Bilderrahmen mischt alle Alben
+
+## Deutsch
+
+### Neu
+- **Galerie:** Beliebig viele Fotos und Videos auf einmal in ein Album laden, bisher höchstens 30. Das Hochladen läuft im Hintergrund weiter und setzt nach einem Verbindungsabbruch von selbst fort.
+
+### Behoben
+- **Bilderrahmen, Hochkant-Bilder:** Der unscharfe Hintergrund links und rechts war pixelig, jetzt ist er weich.
+- **Bilderrahmen, zufällige Reihenfolge:** Kam ein Album neu dazu, lief es erst komplett durch, und ein großes Album verdrängte die kleinen. Jetzt wechselt der Rahmen zwischen allen gewählten Alben.
+
+### Geändert
+- Jedes Album hat seine eigene Runde: Darin kommt jedes Bild einmal dran, bevor sich eines wiederholt. Aus großen Alben kommen mehr Bilder, Bilder aus kleinen Alben kommen früher wieder.
+
+### Hinweis
+- Den Server zuerst aktualisieren: Ein älterer Server nimmt höchstens 60 Dateien je Minute an. Danach die App auf Handys und Bilderrahmen.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: 150 Fotos auf einmal hochgeladen (auch mit Unterbrechung) und der Rand bei Hochkant-Bildern.
+- **Noch nicht geprüft:** echte Handys und echter Bilderrahmen.
+
+## English
+
+Version 0.20.3 (25 December 2026):
+- Gallery: upload any number of photos and videos at once (previously 30), in the background. Picture frame: the blurred background beside portrait pictures is smooth now. Shuffle now mixes all selected albums instead of playing a newly added or large album in one go. Each album shows every picture once before repeating. Update the app on the frame.
+
+## Français
+
+Version 0.20.3 (25 décembre 2026) :
+- Galerie : envoi d'un nombre illimité de photos et vidéos à la fois (30 auparavant), en arrière-plan. Cadre photo : l'arrière-plan flou des images en portrait est maintenant lisse. Le mode aléatoire mélange désormais tous les albums choisis au lieu de passer d'un bloc un album ajouté ou volumineux. Dans chaque album, chaque image passe une fois avant de se répéter. Mettre à jour l'application sur le cadre.
+
+---
+
 # Update: Version 0.20.2
 
 Datum: 25. Dezember 2026 · Zwei weitere Uhren, Sekunden bei jeder Uhr, Wetter-Icon, Bilderrahmen verbessert

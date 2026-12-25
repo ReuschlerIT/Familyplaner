@@ -185,27 +185,62 @@ class InfoscreenPermissionsTest {
 
     @Test
     fun shuffleDeck() {
-        val ids = (1..30).map { "p$it" }
+        val ids = (1..30).map { "p$it" to "alb" }
+        val all = ids.map { it.first }.toSet()
         val log = mutableListOf<String>()
         var deck = PhotoFrames.ShuffleDeck(emptyList(), kotlin.random.Random(1))
-        fun step(from: List<String> = ids) = deck.pick(from)!!.also { if (deck.shown(it)) log.clear(); log += it }
+        fun step(from: List<Pair<String, String>> = ids) =
+            deck.pick(from)!!.also { deck.shown(it, "alb"); log += PhotoFrames.ShuffleDeck.line(it, "alb") }
         val first = (1..12).map { step() }
         // Neustart mitten in der Runde: der Rest kommt dran, nichts doppelt
         deck = PhotoFrames.ShuffleDeck(log.toList(), kotlin.random.Random(2))
         assertEquals(first.last(), deck.lastId)
         val rest = (1..18).map { step() }
-        assertEquals(ids.toSet(), (first + rest).toSet())
+        assertEquals(all, (first + rest).toSet())
         // Neue Runde: nicht gleich die zuletzt gezeigten, wieder alle, andere Reihenfolge
         val second = (1..30).map { step() }
-        assertEquals(ids.toSet(), second.toSet())
+        assertEquals(all, second.toSet())
         assertTrue(second.first() !in rest.takeLast(10))
         assertTrue(second != first + rest)
         // Neues Bild kommt noch in dieser Runde
-        val more = ids + "neu"
-        assertEquals("neu", step(more))
+        assertEquals("neu", step(ids + ("neu" to "alb")))
         // Grenzfälle
-        assertEquals("a", PhotoFrames.ShuffleDeck(listOf("a")).pick(listOf("a")))
-        assertEquals("b", PhotoFrames.ShuffleDeck(listOf("b", "a")).pick(listOf("a", "b")))
+        val a = "a" to "x"; val b = "b" to "x"
+        assertEquals("a", PhotoFrames.ShuffleDeck(listOf("a\tx")).pick(listOf(a)))
+        assertEquals("b", PhotoFrames.ShuffleDeck(listOf("b\tx", "a\tx")).pick(listOf(a, b)))
+        assertEquals("b", PhotoFrames.ShuffleDeck(listOf("b", "a")).pick(listOf(a, b)))   // Datei aus 0.20.2
         assertEquals(null, PhotoFrames.ShuffleDeck(emptyList()).pick(emptyList()))
+    }
+
+    /** 0.20.3: Alben werden gemischt statt nacheinander gezeigt. */
+    @Test
+    fun shuffleMixesAlbums() {
+        fun album(name: String, n: Int) = (1..n).map { "$name$it" to name }
+        fun longestRun(l: List<String>): Int { var best = 0; var run = 0; var last = ""; l.forEach { run = if (it == last) run + 1 else 1; last = it; best = maxOf(best, run) }; return best }
+        for (seed in 1..20) {
+            var deck = PhotoFrames.ShuffleDeck(emptyList(), kotlin.random.Random(seed))
+            fun play(photos: List<Pair<String, String>>, n: Int): List<Pair<String, String>> {
+                val of = photos.toMap()
+                return (1..n).map { val id = deck.pick(photos)!!; deck.shown(id, of.getValue(id)); id to of.getValue(id) }
+            }
+            // Ein Album ist schon komplett gezeigt, dann kommen zwei dazu: trotzdem gemischt
+            val a = album("A", 60)
+            play(a, 60)
+            val three = a + album("B", 60) + album("C", 60)
+            play(three, 10)
+            val mixed = play(three, 150)
+            assertTrue(longestRun(mixed.map { it.second }) <= 4, "Seed $seed: ${mixed.map { it.second }}")
+            mixed.groupingBy { it.second }.eachCount().let { c -> assertTrue(c.size == 3 && c.values.all { it in 35..65 }, "$c") }
+            // Sehr ungleich große Alben: das kleine taucht regelmäßig auf, ohne dass sich seine Bilder schnell wiederholen
+            deck = PhotoFrames.ShuffleDeck(emptyList(), kotlin.random.Random(seed))
+            val uneven = album("G", 500) + album("K", 20)
+            val shown = play(uneven, 1200)
+            assertTrue(longestRun(shown.map { it.second }) <= 25, "Seed $seed: ${longestRun(shown.map { it.second })}")
+            assertEquals(520, shown.toSet().size)
+            shown.withIndex().groupBy({ it.value }, { it.index }).values.forEach { at -> assertTrue(at.zipWithNext().all { (x, y) -> y - x > 100 }) }
+            // Kurzfassung für den Neustart ist gleichwertig
+            val again = PhotoFrames.ShuffleDeck(deck.lines(), kotlin.random.Random(7))
+            assertEquals(deck.lines(), again.lines())
+        }
     }
 }

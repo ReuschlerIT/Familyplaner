@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -114,8 +113,7 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
                     .memoryCachePolicy(coil.request.CachePolicy.DISABLED).build())   // RAM schonen (alte Tablets); Plattenspeicher bleibt
                 val bmp = (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return@runCatching null
                 val portrait = bmp.height > bmp.width * 1.05f
-                // Weichgezeichneter Rand: winzig verkleinert, beim Zeichnen weich hochskaliert (geht auch vor Android 12)
-                val small = if (portrait) android.graphics.Bitmap.createScaledBitmap(bmp, 16, (16f * bmp.height / bmp.width).toInt().coerceAtLeast(16), true) else null
+                val small = if (portrait) softCopy(bmp) else null
                 Slide(seq, id, p, bmp.asImageBitmap(), small?.asImageBitmap(), portrait)
             }
         }.getOrNull()
@@ -127,6 +125,7 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
             // Gezeigtes dieser Runde merken: nach Neustart, Antippen oder Uhr geht es weiter statt von vorn (nicht in der Vorschau)
             val log = File(context.filesDir, "frame-shown.txt").takeIf { !preview }
             val deck = withContext(Dispatchers.IO) { PhotoFrames.ShuffleDeck(runCatching { log?.readLines() }.getOrNull().orEmpty().filter { it.isNotBlank() }) }
+            var logged = Int.MAX_VALUE   // Zeilen seit dem letzten Zusammenfassen
             var played = true   // letztes Video ohne Fehler zu Ende
             suspend fun await(s: Slide) {
                 played = withTimeoutOrNull(((s.photo.durationMs ?: 600_000L) + 5_000L).coerceAtMost(600_000L)) { s.done.await() } ?: true
@@ -135,7 +134,7 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
                 val l = latestList
                 if (l.isEmpty()) { stage = Stage(null, null, "FADE", Animatable(1f)); delay(5_000); continue }
                 val ids = l.map { it.first }
-                val (id, p) = l[if (latestCfg.frameShuffle) ids.indexOf(deck.pick(ids)) else PhotoFrames.nextIndex(ids, deck.lastId)]
+                val (id, p) = l[if (latestCfg.frameShuffle) ids.indexOf(deck.pick(l.map { (i, d) -> i to d.albumId })) else PhotoFrames.nextIndex(ids, deck.lastId)]
                 val cur = stage.cur
                 if (id == cur?.id && l.size == 1) {
                     if (cur.video == null) { delay(10_000); continue }   // nur ein Foto: stehen lassen
@@ -143,8 +142,12 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
                     delay(5_000)                                         // Fehler: gleich neu laden
                 }
                 val slide = load(++seq, id, p)
-                val newRound = deck.shown(id)
-                if (log != null) withContext(Dispatchers.IO) { runCatching { if (newRound) log.writeText("$id\n") else log.appendText("$id\n") } }
+                deck.shown(id, p.albumId)
+                if (log != null) {
+                    val whole = if (logged >= 500) deck.lines().joinToString("\n", postfix = "\n") else null
+                    logged = if (whole != null) 0 else logged + 1
+                    withContext(Dispatchers.IO) { runCatching { if (whole != null) log.writeText(whole) else log.appendText(PhotoFrames.ShuffleDeck.line(id, p.albumId) + "\n") } }
+                }
                 if (slide == null) { if (++fails >= l.size) { fails = 0; delay(30_000) }; continue }
                 fails = 0
                 val fx = PhotoFrames.effect(latestCfg.frameTransition, seq)
@@ -212,15 +215,32 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
 }
 
 /**
+ * Weichgezeichnete kleine Kopie für den Rand (0.20.3): 96 Pixel breit und echt weichgezeichnet. Weil sie keine Kanten mehr
+ * enthält, bleibt sie auch bildschirmfüllend vergrößert glatt – auf jeder Android-Version gleich.
+ */
+internal fun softCopy(src: android.graphics.Bitmap): android.graphics.Bitmap {
+    val w = 96
+    val h = (w.toFloat() * src.height / src.width).toInt().coerceAtLeast(1)
+    var b = src
+    // Schrittweise halbieren, damit jedes Pixel einfließt
+    while (b.width >= w * 4) b = android.graphics.Bitmap.createScaledBitmap(b, b.width / 2, (b.height / 2).coerceAtLeast(1), true).also { if (b !== src) b.recycle() }
+    val s = android.graphics.Bitmap.createScaledBitmap(b, w, h, true)
+    if (b !== src && b !== s) b.recycle()
+    val px = IntArray(w * h)
+    s.getPixels(px, 0, w, 0, 0, w, h)
+    if (s !== src) s.recycle()
+    return android.graphics.Bitmap.createBitmap(SoftBlur.blur(px, w, h, 5), w, h, android.graphics.Bitmap.Config.ARGB_8888)
+}
+
+/**
  * Foto aus dem fertig geladenen Bitmap (kein Nachladen beim Zeichnen → kein Blinken). Hochformat (0.16.1): ganz zeigen,
- * links und rechts dasselbe Bild weichgezeichnet; ab Android 12 zusätzlich echter Blur.
+ * links und rechts dasselbe Bild weichgezeichnet ([softCopy]).
  */
 @Composable
 private fun FrameImage(s: Slide, scale: ContentScale, modifier: Modifier) {
     Box(modifier) {
         s.blurred?.let { b ->
-            Image(b, null, Modifier.fillMaxSize().then(if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.blur(24.dp) else Modifier),
-                contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
+            Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
         }
         s.image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = if (s.portrait) ContentScale.Fit else scale, filterQuality = FilterQuality.High) }

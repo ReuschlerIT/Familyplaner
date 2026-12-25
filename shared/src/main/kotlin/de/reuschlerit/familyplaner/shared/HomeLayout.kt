@@ -408,32 +408,67 @@ object PhotoFrames {
     }
 
     /**
-     * 0.20.2: Zufällige Reihenfolge ohne Wiederholung: Jedes Bild kommt einmal dran, bevor eines zum zweiten Mal erscheint.
-     * [history] = bereits Gezeigtes dieser Runde (älteste zuerst), damit es nach einem Neustart weitergeht.
+     * Zufällige Reihenfolge, über alle Alben gemischt (0.20.3): Erst wird das Album gewählt – große öfter, aber je länger eines
+     * nicht dran war, desto eher –, dann daraus ein Bild. Je Album kommt jedes Bild einmal dran, bevor sich eines wiederholt.
+     * So läuft auch ein neu dazugekommenes Album nicht am Stück durch.
+     * [history] = Zeilen aus [line] bzw. [lines] (älteste zuerst), damit es nach einem Neustart weitergeht.
      */
     class ShuffleDeck(history: List<String>, private val random: kotlin.random.Random = kotlin.random.Random.Default) {
-        private val seen = history.toMutableSet()
-        private val recent = ArrayDeque(history.takeLast(RECENT))
+        /** In der laufenden Runde ihres Albums gezeigt: Bild → Album. */
+        private val seen = LinkedHashMap<String, String>()
+        private val recent = ArrayDeque<String>()
         val lastId: String? get() = recent.lastOrNull()
 
-        /** Nächstes Bild aus [ids]; neue Bilder kommen noch in dieser Runde dran. */
-        fun pick(ids: List<String>): String? {
-            val open = ids.filter { it !in seen }.ifEmpty { ids }
-            // Zu Beginn einer neuen Runde nicht gleich die zuletzt gezeigten
-            val avoid = recent.takeLast((ids.size / 3).coerceAtMost(RECENT)).toSet()
-            return (open.filter { it !in avoid }.ifEmpty { open.filter { it != lastId } }.ifEmpty { open }).randomOrNull(random)
+        init {
+            // Zeile ohne Album (0.20.2 oder frühere Runde): zählt nur als „kürzlich gezeigt“
+            history.forEach { l -> if ('\t' in l) shown(l.substringBefore('\t'), l.substringAfter('\t')) else remember(l) }
         }
 
-        /** [id] wurde gezeigt; true = damit hat eine neue Runde begonnen. */
-        fun shown(id: String): Boolean {
-            val newRound = id in seen
-            if (newRound) seen.clear()
-            seen += id; recent += id
+        /** Nächstes Bild aus [photos] (Bild, Album). */
+        fun pick(photos: List<Pair<String, String>>): String? {
+            if (photos.isEmpty()) return null
+            val albums = photos.groupBy({ it.second }, { it.first })
+            val avoid = recent.takeLast((photos.size / 3).coerceIn(1, RECENT)).toSet()
+            // Je Album: was in seiner Runde noch fehlt (sonst neue Runde), ohne die zuletzt gezeigten
+            fun open(skip: Set<String>) = albums.mapValues { (album, ids) ->
+                ids.filter { seen[it] != album }.ifEmpty { ids }.filter { it !in skip }
+            }.filterValues { it.isNotEmpty() }
+            val open = open(avoid).ifEmpty { open(setOfNotNull(lastId)) }
+            if (open.isEmpty()) return photos.map { it.first }.let { all -> all.filter { it != lastId }.ifEmpty { all } }.random(random)
+            val albumOf = photos.toMap()
+            val lastAt = HashMap<String, Int>()
+            recent.forEachIndexed { i, id -> albumOf[id]?.let { lastAt[it] = i } }
+            val album = open.keys.maxBy { a ->
+                val waited = recent.size - (lastAt[a] ?: -1)
+                kotlin.math.sqrt(albums.getValue(a).size.toDouble()) * waited * (0.5 + random.nextDouble())
+            }
+            return open.getValue(album).random(random)
+        }
+
+        /** [id] aus [album] wurde gezeigt. */
+        fun shown(id: String, album: String) {
+            if (seen[id] == album) seen.values.removeAll { it == album }   // neue Runde dieses Albums
+            seen.remove(id)
+            seen[id] = album
+            remember(id)
+        }
+
+        private fun remember(id: String) {
+            recent += id
             if (recent.size > RECENT) recent.removeFirst()
-            return newRound
         }
 
-        private companion object { const val RECENT = 50 }
+        /** Alles Nötige zum Weitermachen, kurz gefasst. */
+        fun lines(): List<String> {
+            val late = recent.toSet()
+            return seen.filterKeys { it !in late }.map { line(it.key, it.value) } +
+                recent.mapIndexed { i, id -> seen[id]?.takeIf { recent.lastIndexOf(id) == i }?.let { line(id, it) } ?: id }
+        }
+
+        companion object {
+            private const val RECENT = 100
+            fun line(id: String, album: String) = "$id\t$album"
+        }
     }
 
     /** Effekt für den [index]-ten Wechsel (bei MIX abwechselnd, ohne zweimal denselben hintereinander). */

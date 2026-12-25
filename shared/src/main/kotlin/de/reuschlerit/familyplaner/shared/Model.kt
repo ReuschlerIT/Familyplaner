@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /** Version der Schnittstelle. App und Server müssen dieselbe Hauptversion sprechen. */
 object ApiInfo {
     const val API_VERSION = 1
-    const val VERSION_NAME = "0.20.2"
+    const val VERSION_NAME = "0.20.3"
     const val BASE_PATH = "/api/v1"
 }
 

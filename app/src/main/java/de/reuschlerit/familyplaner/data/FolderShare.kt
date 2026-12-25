@@ -2,8 +2,6 @@ package de.reuschlerit.familyplaner.data
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.hilt.work.HiltWorker
@@ -11,11 +9,8 @@ import androidx.work.*
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import de.reuschlerit.familyplaner.shared.*
-import de.reuschlerit.familyplaner.ui.screens.loadBitmap
-import de.reuschlerit.familyplaner.ui.screens.toJpeg
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -142,26 +137,7 @@ object FolderShare {
 
     private suspend fun upload(context: Context, api: ApiClient, sync: SyncRepository, albumId: String, d: Doc): String {
         val id = UUID.randomUUID().toString()
-        if (d.mime.startsWith("video/")) {
-            if (d.size != null && d.size > MediaLimits.VIDEO_BYTES) throw IllegalArgumentException("Video größer als 100 MB übersprungen.")
-            var duration: Long? = null
-            val thumb = runCatching {
-                val r = MediaMetadataRetriever()
-                try {
-                    r.setDataSource(context, d.uri)
-                    duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-                    r.getFrameAtTime(1_000_000)?.let { b -> ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray() }
-                } finally { r.release() }
-            }.getOrNull()
-            val mime = if (d.mime in setOf("video/mp4", "video/3gpp", "video/webm", "video/quicktime")) d.mime else "video/mp4"
-            val media = api.uploadStream({ context.contentResolver.openInputStream(d.uri) ?: throw IllegalStateException("Datei nicht lesbar") }, mime, d.size)
-            thumb?.let { runCatching { api.setMediaThumb(media.id, it) } }
-            sync.save(RecordTypes.PHOTO, PhotoData.serializer(), PhotoData(albumId, media.id, PhotoKind.VIDEO, takenAt = d.modified, durationMs = duration), id)
-        } else {
-            val jpeg = loadBitmap(context, d.uri, 2048)?.toJpeg(88) ?: throw IllegalArgumentException("Bild nicht lesbar.")
-            val media = api.uploadMedia(jpeg, "image/jpeg")
-            sync.save(RecordTypes.PHOTO, PhotoData.serializer(), PhotoData(albumId, media.id, PhotoKind.IMAGE, takenAt = d.modified), id)
-        }
+        AlbumUpload.upload(context, api, sync, albumId, d.uri, d.mime, d.size, d.modified, id)
         return id
     }
 }

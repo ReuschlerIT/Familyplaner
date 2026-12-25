@@ -50,6 +50,8 @@ object Notifications {
     const val CHANNEL_SYSTEM = "system"
     const val CHANNEL_LOCATION_SERVICE = "location_service"
 
+    const val CHANNEL_UPLOAD = "upload"
+
     const val EXTRA_NOTIFICATION_LINK = "notification_link"
     const val KEY_REPLY = "reply"
 
@@ -74,6 +76,7 @@ object Notifications {
             },
         )
         nm.createNotificationChannel(NotificationChannel(CHANNEL_SYSTEM, "System und Tests", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_UPLOAD, "Fotos hochladen", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         de.reuschlerit.familyplaner.cycle.CycleReminders.channel(context)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_LOCATION_SERVICE, "Standort teilen (dauerhaft)", NotificationManager.IMPORTANCE_LOW).apply {
