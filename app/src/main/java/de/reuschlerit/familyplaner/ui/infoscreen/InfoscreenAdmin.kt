@@ -429,7 +429,7 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                     val sample = remember { java.time.LocalDateTime.of(2026, 1, 1, 10, 8, 36) }
                     Box(Modifier.fillMaxWidth().padding(top = 8.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(bg)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))) {
-                        ClockFace(cfg.clockStyle, sample, fg, bg, cfg.clockSeconds, cfg.clockDate, Modifier.fillMaxSize())
+                        ClockFace(cfg.clockStyle, sample, fg, bg, cfg.clockSeconds, cfg.clockDate, Modifier.fillMaxSize(), if (cfg.clockWeather) "SUNCLOUD" else null)
                     }
                     Labeled("Stil")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -449,6 +449,9 @@ fun InfoscreenSettingsScreen(vm: FamilyViewModel, nav: NavHostController, member
                     cfg.clockFg?.let { c -> Palette(c) { v -> upd { it.copy(clockFg = v) } } }
                     SwitchRow("Datum anzeigen", cfg.clockDate) { v -> upd { it.copy(clockDate = v) } }
                     SwitchRow("Sekunden anzeigen", cfg.clockSeconds) { v -> upd { it.copy(clockSeconds = v) } }
+                    SwitchRow("Wetter als Icon anzeigen", cfg.clockWeather) { v -> upd { it.copy(clockWeather = v) } }
+                    if (cfg.clockWeather) Text("Das Bild oben ist ein Beispiel. Der Infoscreen zeigt das aktuelle Wetter am Wohnort der Familie.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Antippen zeigt am Tablet für eine Minute den Infoscreen. „Display aus“ hat Vorrang vor der Uhr.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -179,7 +179,7 @@ fun InfoScreen(vm: FamilyViewModel, layout: HomeLayoutData?, preview: Boolean = 
 
     FamilyplanerTheme(override = design) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            if (clock) FullscreenClock(cfg, onTap = if (preview) null else ({ infoUntil = System.currentTimeMillis() + 60_000 }))
+            if (clock) FullscreenClock(cfg, weather, onTap = if (preview) null else ({ infoUntil = System.currentTimeMillis() + 60_000 }))
             else if (frame) PhotoFrame(vm, avm, cfg, now, preview, onTap = if (cfg.frameTapInfo && !preview) ({ infoUntil = System.currentTimeMillis() + 60_000 }) else null)
             else AppBackground(design, weather) {
                 Column(Modifier.fillMaxSize().systemBarsPadding()) {

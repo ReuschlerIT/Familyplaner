@@ -22,7 +22,7 @@ class InfoClockTest {
 
     @Test
     fun wordsAndStyles() {
-        assertEquals(35, InfoClocks.STYLES.map { it.first }.distinct().size)
+        assertEquals(37, InfoClocks.STYLES.map { it.first }.distinct().size)
         assertTrue(InfoClocks.GRID.all { it.length == 10 })
         for (h in 0..23) for (m in 0..59) assertTrue(InfoClocks.words(h, m).all { it.start >= 0 }, "$h:$m")
         // Ohne blasse Platzhalter müssen sich die Wörter einer Zeile durch eine Lücke trennen
@@ -35,6 +35,13 @@ class InfoClockTest {
         assertEquals("Es ist halb acht", InfoClocks.phrase(19, 34))
         assertEquals("Es ist zehn vor zwölf", InfoClocks.phrase(23, 50))
         assertEquals("Es ist zwölf Uhr", InfoClocks.phrase(0, 0))
+    }
+
+    @Test
+    fun skyIcons() {
+        assertEquals(listOf("SUN", "MOON", "SUNCLOUD", "MOONCLOUD"), listOf(0 to false, 0 to true, 2 to false, 1 to true).map { (c, n) -> InfoClocks.sky(c, n) })
+        assertEquals(listOf("CLOUD", "FOG", "RAIN", "RAIN", "SNOW", "SNOW", "STORM"), listOf(3, 45, 61, 81, 73, 86, 95).map { InfoClocks.sky(it, false) })
+        assertNull(InfoClocks.sky(-1, false))
     }
 
     @Test

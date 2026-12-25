@@ -401,7 +401,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.20.1
+### 4.3 Neu in Version 0.8.0 bis 0.20.2
+
+**Zwei weitere Uhren, Sekunden überall, Wetter-Icon (0.20.2)**
+
+- Neue Stile „Eisblau“ (feine leuchtende Ziffern, Doppelpunkt und Sekunden in Hellblau) und „LED-Tafel“ (weiße Punkte, Doppelpunkt und Sekunden in Rot). Damit sind es 37 Stile.
+- „Sekunden anzeigen“ wirkt jetzt bei jeder Uhr, auch bei Fein, Buchstabenfeld, In Worten, Zweigeteilt und Einzeiger. Zeigeruhren haben einen Sekundenzeiger oder einen Punkt, der im Kreis läuft.
+- Neuer Schalter „Wetter als Icon anzeigen“ unter Mehr → Infoscreens → Vollbild-Uhr. Das Icon steht neben dem Datum und zeigt das aktuelle Wetter am Wohnort der Familie, nachts mit Mond.
+
+**Bilderrahmen: Video-Schleife und besserer Zufall (0.20.2)**
+
+- Enthält die Auswahl nur ein einziges Video, läuft es endlos. Bisher blieb es am Ende stehen.
+- „Zufällige Reihenfolge“ zeigt jedes Bild einmal, bevor sich eines wiederholt. Der Rahmen merkt sich, was schon lief, auch über einen Neustart hinweg. Neue Bilder kommen noch in derselben Runde dran.
 
 **15 weitere Uhren (0.20.1)**
 
@@ -1482,7 +1493,9 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
-### Bekannte Einschränkungen (Version 0.20.1)
+### Bekannte Einschränkungen (Version 0.20.2)
+
+- **Wetter-Icon der Uhr:** Es erscheint nur, wenn der Wohnort festgelegt ist. Sind die Wetterdaten älter als drei Stunden, blendet die Uhr das Icon aus. Server und Infoscreen brauchen Version 0.20.2.
 
 - **Neue Uhren:** Ein Infoscreen mit älterer App zeigt bei einem der 15 neuen Stile die Uhr „Digital“, bis er aktualisiert ist. Ein Server vor 0.20.1 speichert die neuen Stile als „Digital“, darum zuerst den Server aktualisieren.
 

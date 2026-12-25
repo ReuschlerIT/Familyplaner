@@ -250,6 +250,8 @@ data class InfoscreenConfig(
     val clockFg: Long? = null,
     val clockDate: Boolean = true,
     val clockSeconds: Boolean = false,
+    /** 0.20.2: aktuelles Wetter als Icon neben dem Datum. */
+    val clockWeather: Boolean = false,
 ) {
     /** Zeigt der Infoscreen um diese Zeit (Minuten seit Mitternacht) die Vollbild-Uhr? */
     fun isClock(minute: Int): Boolean = when (clockMode) {
@@ -388,14 +390,12 @@ object PhotoFrames {
     val EFFECTS: List<String> get() = TRANSITIONS.map { it.first }.filter { it != "MIX" }
 
     /**
-     * Wiedergabeliste: Fotos (und auf Wunsch Videos) der gewählten Alben (leer = alle), neueste zuerst
-     * oder gemischt (fester [seed], damit die Reihenfolge beim Neuladen stabil bleibt).
+     * Wiedergabeliste: Fotos (und auf Wunsch Videos) der gewählten Alben (leer = alle), neueste zuerst.
+     * Zufällige Reihenfolge: siehe [ShuffleDeck].
      */
-    fun playlist(photos: List<Pair<String, PhotoData>>, cfg: InfoscreenConfig, seed: Long): List<Pair<String, PhotoData>> {
-        val list = photos.filter { (_, p) -> (cfg.frameAlbums.isEmpty() || p.albumId in cfg.frameAlbums) && (cfg.frameVideos || p.kind == PhotoKind.IMAGE) }
+    fun playlist(photos: List<Pair<String, PhotoData>>, cfg: InfoscreenConfig): List<Pair<String, PhotoData>> =
+        photos.filter { (_, p) -> (cfg.frameAlbums.isEmpty() || p.albumId in cfg.frameAlbums) && (cfg.frameVideos || p.kind == PhotoKind.IMAGE) }
             .sortedWith(compareByDescending<Pair<String, PhotoData>> { it.second.takenAt ?: 0 }.thenBy { it.first })
-        return if (cfg.frameShuffle) list.shuffled(kotlin.random.Random(seed)) else list
-    }
 
     /**
      * 0.16.1: Position des nächsten Eintrags nach [lastId]. Ändert sich die Liste (Abgleich), geht es hinter dem
@@ -405,6 +405,35 @@ object PhotoFrames {
         if (ids.isEmpty()) return -1
         val i = ids.indexOf(lastId)
         return if (i < 0) 0 else (i + 1) % ids.size
+    }
+
+    /**
+     * 0.20.2: Zufällige Reihenfolge ohne Wiederholung: Jedes Bild kommt einmal dran, bevor eines zum zweiten Mal erscheint.
+     * [history] = bereits Gezeigtes dieser Runde (älteste zuerst), damit es nach einem Neustart weitergeht.
+     */
+    class ShuffleDeck(history: List<String>, private val random: kotlin.random.Random = kotlin.random.Random.Default) {
+        private val seen = history.toMutableSet()
+        private val recent = ArrayDeque(history.takeLast(RECENT))
+        val lastId: String? get() = recent.lastOrNull()
+
+        /** Nächstes Bild aus [ids]; neue Bilder kommen noch in dieser Runde dran. */
+        fun pick(ids: List<String>): String? {
+            val open = ids.filter { it !in seen }.ifEmpty { ids }
+            // Zu Beginn einer neuen Runde nicht gleich die zuletzt gezeigten
+            val avoid = recent.takeLast((ids.size / 3).coerceAtMost(RECENT)).toSet()
+            return (open.filter { it !in avoid }.ifEmpty { open.filter { it != lastId } }.ifEmpty { open }).randomOrNull(random)
+        }
+
+        /** [id] wurde gezeigt; true = damit hat eine neue Runde begonnen. */
+        fun shown(id: String): Boolean {
+            val newRound = id in seen
+            if (newRound) seen.clear()
+            seen += id; recent += id
+            if (recent.size > RECENT) recent.removeFirst()
+            return newRound
+        }
+
+        private companion object { const val RECENT = 50 }
     }
 
     /** Effekt für den [index]-ten Wechsel (bei MIX abwechselnd, ohne zweimal denselben hintereinander). */

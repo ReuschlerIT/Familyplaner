@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import de.reuschlerit.familyplaner.shared.InfoClocks
 import de.reuschlerit.familyplaner.shared.InfoscreenConfig
+import de.reuschlerit.familyplaner.shared.WeatherResponse
+import de.reuschlerit.familyplaner.ui.home.SunTimes
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -43,7 +45,7 @@ fun InfoscreenConfig.clockColor(): Color = clockFg?.let { Color(it) } ?: if (Col
 
 /** 0.20.0: Uhr im Vollbild. [onTap] zeigt den Infoscreen für eine Minute. */
 @Composable
-fun FullscreenClock(cfg: InfoscreenConfig, onTap: (() -> Unit)?) {
+fun FullscreenClock(cfg: InfoscreenConfig, weather: WeatherResponse?, onTap: (() -> Unit)?) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(cfg.clockSeconds) {
         while (true) {
@@ -53,27 +55,44 @@ fun FullscreenClock(cfg: InfoscreenConfig, onTap: (() -> Unit)?) {
             delay(if (cfg.clockSeconds) 1_000 - ms % 1_000 else (60_000 - ms % 60_000).coerceAtMost(10_000))
         }
     }
+    // Veraltetes Wetter (Server lange nicht erreichbar) lieber weglassen
+    val sky = weather?.takeIf { cfg.clockWeather && System.currentTimeMillis() - it.fetchedAt < 3 * 3_600_000L }
+        ?.let { InfoClocks.sky(it.currentCode, SunTimes.isNight(now.hour + now.minute / 60f, now.toLocalDate())) }
     Box(Modifier.fillMaxSize().background(Color(cfg.clockBg)).then(
         if (onTap != null) Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap) else Modifier
-    )) { ClockFace(cfg.clockStyle, now, cfg.clockColor(), Color(cfg.clockBg), cfg.clockSeconds, cfg.clockDate, Modifier.fillMaxSize()) }
+    )) { ClockFace(cfg.clockStyle, now, cfg.clockColor(), Color(cfg.clockBg), cfg.clockSeconds, cfg.clockDate, Modifier.fillMaxSize(), sky) }
 }
 
 private val DATE = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMANY)
+private val DATE_SHORT = DateTimeFormatter.ofPattern("EE, d. MMM", Locale.GERMANY)
 
+/** [sky]: Wetter-Icon neben dem Datum, siehe [InfoClocks.sky]; null = keins. */
 @Composable
-fun ClockFace(style: String, now: LocalDateTime, fg: Color, bg: Color, seconds: Boolean, date: Boolean, modifier: Modifier = Modifier) {
+fun ClockFace(style: String, now: LocalDateTime, fg: Color, bg: Color, seconds: Boolean, date: Boolean, modifier: Modifier = Modifier, sky: String? = null) {
     val tm = rememberTextMeasurer(cacheSize = 80)
     Canvas(modifier) {
-        val dateH = if (date) size.height * 0.13f else 0f
+        val stripH = if (sky != null) size.height * 0.16f else if (date) size.height * 0.13f else 0f
         // Jede Minute ein wenig versetzt, damit sich auf Dauer nichts einbrennt
         val shift = Offset(((now.minute * 7) % 5 - 2) * size.width * 0.004f, ((now.minute * 3) % 5 - 2) * size.height * 0.004f)
-        FacePainter(this, tm, now, fg, bg, seconds, Size(size.width, size.height - dateH), shift).run {
+        FacePainter(this, tm, now, fg, bg, seconds, Size(size.width, size.height - stripH), shift).run {
             paint(style)
-            if (date) {
+            if (stripH > 0f) {
                 // „Zweigeteilt“: quer steht das Datum in der linken Hälfte, hochkant auf der farbigen unteren
                 val half = style == "SPLIT" && size.width > size.height
                 val onColor = style == "SPLIT" && !half
-                text(now.format(DATE), size.width * (if (half) 0.25f else 0.5f), size.height - dateH * 0.62f, dateH * 0.5f, size.width * (if (half) 0.42f else 0.9f), if (onColor) bg else fg.copy(alpha = 0.8f))
+                val c = if (onColor) bg else fg.copy(alpha = 0.8f)
+                val x = size.width * (if (half) 0.25f else 0.5f); val y = size.height - stripH * 0.6f
+                val maxW = size.width * (if (half) 0.42f else 0.9f)
+                val icon = if (sky != null) min(stripH * 0.8f, maxW * 0.2f) else 0f
+                val quiet = style == "ICE" || style == "LED"
+                val t = when { !date -> ""; style == "LED" -> now.format(DATE_SHORT).replace(".,", ",").removeSuffix(".").uppercase(Locale.GERMANY); quiet -> now.format(DATE).uppercase(Locale.GERMANY); else -> now.format(DATE) }
+                val px = size.height * (if (quiet) 0.045f else 0.065f)
+                val gap = if (date) icon * 0.35f else 0f
+                val family = if (style == "LED") FontFamily.Monospace else FontFamily.SansSerif
+                val tw = if (date) min(textWidth(t, px, family), maxW - icon - gap) else 0f
+                val left = x - (icon + gap + tw) / 2
+                if (sky != null) weather(sky, left + icon / 2, y, icon, c, if (onColor) fg else bg)
+                if (date) text(t, left + icon + gap + tw / 2, y, px, maxW - icon - gap, if (quiet) c.copy(alpha = 0.6f) else c, family = family)
             }
         }
     }
@@ -108,6 +127,20 @@ private class FacePainter(
      * („Font size too large to fit in cache“) – auf Bilderrahmen fehlte dann die Uhrzeit.
      */
     private fun glyphs(t: String, x: Float, y: Float, px: Float, maxW: Float, weight: FontWeight, family: FontFamily = FontFamily.SansSerif): Path {
+        val p = paintOf(weight, family)
+        p.textSize = px
+        val width = p.measureText(t)
+        if (width > maxW) p.textSize = px * maxW / width
+        val path = android.graphics.Path()
+        val fm = p.fontMetrics
+        p.getTextPath(t, 0, t.length, x - p.measureText(t) / 2 + shift.x, y - (fm.ascent + fm.descent) / 2 + shift.y, path)
+        return path.asComposePath()
+    }
+
+    fun textWidth(t: String, px: Float, family: FontFamily = FontFamily.SansSerif, weight: FontWeight = FontWeight.Normal) =
+        paintOf(weight, family).run { textSize = px; measureText(t) }
+
+    private fun paintOf(weight: FontWeight, family: FontFamily): android.graphics.Paint {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         val bold = if (weight.weight >= 600) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         p.typeface = when {
@@ -120,13 +153,7 @@ private class FacePainter(
             weight.weight >= 300 -> android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
             else -> android.graphics.Typeface.create("sans-serif-thin", android.graphics.Typeface.NORMAL)
         }
-        p.textSize = px
-        val width = p.measureText(t)
-        if (width > maxW) p.textSize = px * maxW / width
-        val path = android.graphics.Path()
-        val fm = p.fontMetrics
-        p.getTextPath(t, 0, t.length, x - p.measureText(t) / 2 + shift.x, y - (fm.ascent + fm.descent) / 2 + shift.y, path)
-        return path.asComposePath()
+        return p
     }
 
     private fun line(a: Offset, b: Offset, width: Float, color: Color, cap: StrokeCap = StrokeCap.Round) = d.drawLine(color, a + shift, b + shift, width, cap)
@@ -178,6 +205,8 @@ private class FacePainter(
         "SUN" -> sunMoon()
         "SAND" -> sandglass()
         "WATER" -> water()
+        "ICE" -> ice()
+        "LED" -> led()
         else -> text(full, cx, cy, ht * 0.6f, w * 0.9f, weight = FontWeight.SemiBold)
     }
 
@@ -193,7 +222,7 @@ private class FacePainter(
     }
 
     private fun thin() {
-        text(hm, cx, cy, ht * 0.6f, w * 0.85f, weight = FontWeight.Thin)
+        text(full, cx, cy, ht * 0.6f, w * 0.85f, weight = FontWeight.Thin)
         val y = min(ht * 0.88f, cy + w * 0.2f); val lw = w * 0.4f
         line(Offset(cx - lw / 2, y), Offset(cx + lw / 2, y), ht * 0.004f, soft(0.25f))
         val part = if (sec) s / 60f else m / 60f
@@ -201,16 +230,23 @@ private class FacePainter(
     }
 
     private fun segment() {
-        val chars = full.toList()
-        val units = chars.sumOf { if (it == ':') 0.4 else 1.0 }.toFloat() + (chars.size - 1) * 0.22f
-        val dw = min(w * 0.9f / units, ht * 0.75f / 1.8f); val dh = dw * 1.8f; val t = dw * 0.17f
-        var x = cx - dw * units / 2; val y = cy - dh / 2
-        chars.forEach { c ->
-            if (c == ':') { for (k in listOf(0.32f, 0.68f)) circle(Offset(x + dw * 0.2f, y + dh * k), t * 0.6f, fg); x += dw * 0.62f }
+        val units = segmentUnits(full)
+        val dw = min(w * 0.9f / units, ht * 0.75f / 1.8f)
+        segments(full, cx - dw * units / 2, cy - dw * 0.9f, dw, fg)
+    }
+
+    /** Breite von [t] in Ziffernbreiten. */
+    private fun segmentUnits(t: String) = t.sumOf { if (it == ':') 0.4 else 1.0 }.toFloat() + (t.length - 1) * 0.22f
+
+    /** Sieben-Segment-Ziffern ab links oben ([x0], [y]), eine Ziffer ist [dw] breit und 1,8-mal so hoch. */
+    private fun segments(t: String, x0: Float, y: Float, dw: Float, color: Color) {
+        val dh = dw * 1.8f; val th = dw * 0.17f; var x = x0
+        t.forEach { c ->
+            if (c == ':') { for (k in listOf(0.32f, 0.68f)) circle(Offset(x + dw * 0.2f, y + dh * k), th * 0.6f, color); x += dw * 0.62f }
             else {
-                val on = SEGMENTS[c - '0']; val g = t * 0.62f
-                fun seg(i: Int, a: Offset, b: Offset) { if (on[i] == '1') line(a, b, t, fg) }
-                val l = x + t / 2; val rr = x + dw - t / 2; val top = y + t / 2; val mid = y + dh / 2; val bot = y + dh - t / 2
+                val on = SEGMENTS[c - '0']; val g = th * 0.62f
+                fun seg(i: Int, a: Offset, b: Offset) { if (on[i] == '1') line(a, b, th, color) }
+                val l = x + th / 2; val rr = x + dw - th / 2; val top = y + th / 2; val mid = y + dh / 2; val bot = y + dh - th / 2
                 seg(0, Offset(l + g, top), Offset(rr - g, top)); seg(1, Offset(rr, top + g), Offset(rr, mid - g)); seg(2, Offset(rr, mid + g), Offset(rr, bot - g))
                 seg(3, Offset(l + g, bot), Offset(rr - g, bot)); seg(4, Offset(l, mid + g), Offset(l, bot - g)); seg(5, Offset(l, top + g), Offset(l, mid - g))
                 seg(6, Offset(l + g, mid), Offset(rr - g, mid))
@@ -232,14 +268,20 @@ private class FacePainter(
         }
     }
 
+    /** Breite von [t] in Punkten der Punktmatrix. */
+    private fun matrixCols(t: String) = t.length * 6 - t.count { it == ':' } * 4 - 1
+
     private fun dots() {
-        val chars = full.toList()
-        val cols = chars.size * 6 - chars.count { it == ':' } * 4 - 1
-        val cell = min(w * 0.92f / cols, ht * 0.75f / 7); var x = cx - cell * cols / 2; val y = cy - cell * 3.5f
-        chars.forEach { c ->
-            if (c == ':') { for (row in listOf(2, 4)) circle(Offset(x + cell / 2, y + cell * (row + 0.5f)), cell * 0.4f, fg); x += cell * 2 }
+        val cols = matrixCols(full); val cell = min(w * 0.92f / cols, ht * 0.75f / 7)
+        matrix(full, cx - cell * cols / 2, cell, fg)
+    }
+
+    private fun matrix(t: String, x0: Float, cell: Float, colon: Color, plainZero: Boolean = false) {
+        var x = x0; val y = cy - cell * 3.5f
+        t.forEach { c ->
+            if (c == ':') { for (row in listOf(2, 4)) circle(Offset(x + cell / 2, y + cell * (row + 0.5f)), cell * 0.4f, colon); x += cell * 2 }
             else {
-                MATRIX[c - '0'].forEachIndexed { row, bits ->
+                (if (c == '0' && plainZero) ZERO else MATRIX[c - '0']).forEachIndexed { row, bits ->
                     bits.forEachIndexed { col, b -> if (b == '1') circle(Offset(x + cell * (col + 0.5f), y + cell * (row + 0.5f)), cell * 0.4f, fg) }
                 }
                 x += cell * 6
@@ -266,7 +308,7 @@ private class FacePainter(
     }
 
     private fun words() {
-        val rows = InfoClocks.GRID.size; val ch = ht * 0.94f / rows; val cw = min(w * 0.92f / 10, ch * 1.2f)
+        val rows = InfoClocks.GRID.size; val ch = ht * (if (sec) 0.87f else 0.94f) / rows; val cw = min(w * 0.92f / 10, ch * 1.2f)
         val lit = InfoClocks.words(h, m)
         InfoClocks.GRID.forEachIndexed { row, letters ->
             letters.forEachIndexed { col, c ->
@@ -274,6 +316,7 @@ private class FacePainter(
                 text("$c", cx + cw * (col - 4.5f), ht * 0.03f + ch * (row + 0.5f), min(ch, cw) * 0.72f, weight = FontWeight.Bold)
             }
         }
+        if (sec) text(ss, cx, ht * 0.945f, min(ch, cw) * 0.8f, color = soft(0.7f))
     }
 
     private fun sentence() {
@@ -282,9 +325,10 @@ private class FacePainter(
         val hour = if (words.last() == "Uhr") words.takeLast(2) else words.takeLast(1)
         val middle = words.drop(2).dropLast(hour.size)
         val lines = listOfNotNull(words.take(2).joinToString(" ") to 0.6f, middle.takeIf { it.isNotEmpty() }?.joinToString(" ")?.let { it to 1f }, hour.joinToString(" ") to 1.25f)
-        val unit = ht * 0.8f / lines.sumOf { it.second.toDouble() }.toFloat()
+        val unit = ht * (if (sec) 0.72f else 0.8f) / lines.sumOf { it.second.toDouble() }.toFloat()
         var y = ht * 0.1f
         lines.forEachIndexed { i, (t, k) -> text(t, cx, y + unit * k / 2, unit * k * 0.72f, w * 0.9f, if (i == 0) soft(0.6f) else fg, if (i == lines.lastIndex) FontWeight.Bold else FontWeight.Light); y += unit * k }
+        if (sec) text(ss, cx, ht * 0.9f, ht * 0.09f, color = soft(0.7f))
     }
 
     private fun split() {
@@ -292,10 +336,12 @@ private class FacePainter(
             d.drawRect(fg, Offset(w / 2, 0f), Size(w / 2, d.size.height))
             text(hh, w * 0.25f, cy, ht * 0.75f, w * 0.42f, weight = FontWeight.Bold)
             text(mm, w * 0.75f, cy, ht * 0.75f, w * 0.42f, bg, FontWeight.Bold)
+            if (sec) text(ss, w * 0.75f, d.size.height * 0.92f, ht * 0.09f, color = bg)
         } else {
             d.drawRect(fg, Offset(0f, d.size.height / 2), Size(w, d.size.height / 2))
             text(hh, cx, d.size.height * 0.25f, ht * 0.42f, w * 0.85f, weight = FontWeight.Bold)
-            text(mm, cx, d.size.height * 0.7f, ht * 0.42f, w * 0.85f, bg, FontWeight.Bold)
+            text(mm, cx, d.size.height * (if (sec) 0.67f else 0.7f), ht * (if (sec) 0.36f else 0.42f), w * 0.85f, bg, FontWeight.Bold)
+            if (sec) text(ss, cx, d.size.height * 0.82f, ht * 0.05f, color = bg)
         }
     }
 
@@ -386,7 +432,7 @@ private class FacePainter(
     }
 
     private fun pixel() {
-        val cols = full.length * 6 - full.count { it == ':' } * 4 - 1
+        val cols = matrixCols(full)
         val cell = min(w * 0.92f / cols, ht * 0.75f / 7); var x = cx - cell * cols / 2; val y = cy - cell * 3.5f
         full.forEach { c ->
             if (c == ':') { for (row in listOf(2, 4)) rect(x, y + cell * row, cell, cell, 0f, fg); x += cell * 2 }
@@ -430,6 +476,7 @@ private class FacePainter(
         for (i in 0 until 72) { val b = i % 6 == 0; line(at(i / 72f, r * (if (b) 0.88f else if (i % 3 == 0) 0.92f else 0.95f)), at(i / 72f, r), r * (if (b) 0.022f else 0.01f), if (b) fg else soft(0.65f), StrokeCap.Butt) }
         numerals((1..12).map { "$it" })
         line(at(hTurn + 0.5f, r * 0.15f), at(hTurn, r * 0.96f), r * 0.028f, red); circle(Offset(cx, cy), r * 0.06f, red)
+        if (sec) circle(at(sTurn, r * 1.05f), r * 0.035f, BLUE)
     }
 
     /** Sonne von 6 bis 18 Uhr, sonst der Mond auf seinem Weg über den Horizont. */
@@ -478,6 +525,80 @@ private class FacePainter(
         text(full, cx, cy, ht * 0.6f, w * 0.86f, weight = FontWeight.Bold)
     }
 
+    // ---- 0.20.2 ----
+
+    /** Feine leuchtende Ziffern, Doppelpunkt und Sekunden in Hellblau. */
+    private fun ice() {
+        val light = bg.luminance() > 0.45f
+        val blue = if (light) Color(0xFF0277BD) else Color(0xFF4FC3F7)
+        val thin = FontWeight.Thin
+        val unit = textWidth(hm, 100f, weight = thin) / 100f; val secW = textWidth("00", 100f, weight = thin) / 100f * 0.32f + 0.08f
+        val px = min(ht * 0.72f, w * 0.88f / (unit + if (sec) secW else 0f))
+        fun part(t: String, x: Float, y: Float, size: Float, c: Color) {
+            val p = glyphs(t, x, y, size, Float.MAX_VALUE, thin)
+            if (!light) for (k in 1..14) d.drawPath(p, blue.copy(alpha = 0.022f), style = Stroke(size * 0.009f * k, join = StrokeJoin.Round))
+            d.drawPath(p, c); d.drawPath(p, c, style = Stroke(size * 0.004f, join = StrokeJoin.Round))
+        }
+        val two = textWidth(hh, px, weight = thin); val colon = textWidth(":", px, weight = thin)
+        var x = cx - px * (unit + if (sec) secW else 0f) / 2
+        part(hh, x + two / 2, cy, px, fg); x += two
+        part(":", x + colon / 2, cy, px, blue); x += colon
+        part(mm, x + two / 2, cy, px, fg); x += two
+        // Sekunden unten bündig mit den großen Ziffern (Ziffernhöhe etwa 0,71 der Schriftgröße)
+        if (sec) part(ss, x + px * (0.08f + secW) / 2, cy + digitDrop(px) - digitDrop(px * 0.32f), px * 0.32f, blue)
+    }
+
+    /** Abstand von der Mitte einer Textzeile bis zur Grundlinie. */
+    private fun digitDrop(px: Float) = paintOf(FontWeight.Thin, FontFamily.SansSerif).run { textSize = px; -(fontMetrics.ascent + fontMetrics.descent) / 2 }
+
+    /** Punktmatrix mit rotem Doppelpunkt, rechts unten kleine rote Sekunden. */
+    private fun led() {
+        val c = Color(0xFFE53935); val cols = matrixCols(hm); val extra = if (sec) 4.1f else 0f
+        val cell = min(w * 0.92f / (cols + extra), ht * 0.75f / 7); val x = cx - cell * (cols + extra) / 2
+        matrix(hm, x, cell, c, plainZero = true)
+        if (sec) { val dw = cell * 1.4f; segments(ss, x + cell * (cols + 1), cy + cell * 3.4f - dw * 1.8f, dw, c) }
+    }
+
+    // ---- Wetter ----
+
+    /** Wetter-Icon mit Mittelpunkt ([x], [y]) und Kantenlänge [size]; [c] Farbe der Wolke, [under] Farbe dahinter. */
+    fun weather(kind: String, x: Float, y: Float, size: Float, c: Color, under: Color) {
+        val yellow = Color(0xFFFFB300); val u = size / 10
+        fun p(dx: Float, dy: Float) = Offset(x + dx * u, y + dy * u)
+        fun sun(o: Offset, rad: Float) {
+            circle(o, rad, yellow)
+            for (i in 0 until 8) { val a = i * PI / 4; val v = Offset(cos(a).toFloat(), sin(a).toFloat()); line(o + v * (rad * 1.4f), o + v * (rad * 1.85f), rad * 0.24f, yellow) }
+        }
+        fun moon(o: Offset, rad: Float) {
+            val full = Path().apply { addOval(androidx.compose.ui.geometry.Rect(o + shift, rad)) }
+            val cut = Path().apply { addOval(androidx.compose.ui.geometry.Rect(o + shift + Offset(rad * 0.55f, -rad * 0.35f), rad * 0.9f)) }
+            d.drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, full, cut), if (under.luminance() > 0.45f) Color(0xFF5C6BC0) else Color(0xFFFFF3C4))
+        }
+        // Als ein Umriss, damit sich halbdurchsichtige Teile nicht überlagern
+        fun cloud(dy: Float, k: Float = 1f, dx: Float = 0f) {
+            fun oval(ox: Float, oy: Float, rad: Float) = Path().apply { addOval(androidx.compose.ui.geometry.Rect(p(dx + ox * k, dy + oy * k) + shift, rad * k * u)) }
+            val a = p(dx - 2.9f * k, dy) + shift; val b = p(dx + 2.9f * k, dy + 2f * k) + shift
+            var path = Path().apply { addRect(androidx.compose.ui.geometry.Rect(a, b)) }
+            for (o in listOf(oval(-2.9f, 0.4f, 1.6f), oval(2.8f, 0.2f, 1.8f), oval(-0.3f, -1.1f, 2.6f))) path = Path.combine(androidx.compose.ui.graphics.PathOperation.Union, path, o)
+            d.drawPath(path, under, style = Stroke(u * 0.9f)); d.drawPath(path, androidx.compose.ui.graphics.lerp(under, c.copy(alpha = 1f), 0.85f))
+        }
+        when (kind) {
+            "SUN" -> sun(p(0f, 0f), 2.6f * u)
+            "MOON" -> moon(p(0f, 0f), 3.8f * u)
+            "SUNCLOUD" -> { sun(p(1.8f, -2f), 1.8f * u); cloud(1.6f, 0.95f, -0.6f) }
+            "MOONCLOUD" -> { moon(p(2f, -2f), 2.6f * u); cloud(1.6f, 0.95f, -0.6f) }
+            "FOG" -> listOf(-3f to 3f, -1f to 4.2f, 1f to 3.4f, 3f to 4f).forEach { (dy, l) -> line(p(-l, dy), p(l, dy), u * 0.8f, c) }
+            "RAIN" -> { cloud(-1.2f); for (i in -1..1) line(p(i * 2.2f + 0.4f, 2.2f), p(i * 2.2f - 0.5f, 4.4f), u * 0.7f, BLUE) }
+            "SNOW" -> { cloud(-1.2f); for (i in -1..1) circle(p(i * 2.2f, if (i == 0) 4.2f else 2.9f), u * 0.65f, if (under.luminance() > 0.45f) BLUE else Color(0xFFB3E5FC)) }
+            "STORM" -> {
+                cloud(-1.2f)
+                val z = listOf(p(0.7f, 0.6f), p(-1.5f, 3.2f), p(-0.1f, 3.2f), p(-0.8f, 5f), p(1.6f, 2.3f), p(0.2f, 2.3f))
+                d.drawPath(Path().apply { z.forEachIndexed { i, o -> val q = o + shift; if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) }; close() }, yellow)
+            }
+            else -> cloud(0f, 1.15f)
+        }
+    }
+
     private fun orbit() {
         circle(Offset(cx, cy), r * 0.16f, Color(0xFFFFB300)); circle(Offset(cx, cy), r * 0.22f, Color(0x33FFB300))
         fun planet(rad: Float, turn: Float, size: Float, c: Color, t: String) {
@@ -490,6 +611,9 @@ private class FacePainter(
     }
 
     private companion object {
+        /** Null ohne Schrägstrich. */
+        val ZERO = listOf("01110", "10001", "10001", "10001", "10001", "10001", "01110")
+        val BLUE = Color(0xFF42A5F5)
         val ROMAN = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII")
         /** Segmente a–g je Ziffer. */
         val SEGMENTS = listOf("1111110", "0110000", "1101101", "1111001", "0110011", "1011011", "1011111", "1110000", "1111111", "1111011")

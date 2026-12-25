@@ -1,3 +1,39 @@
+# Update: Version 0.20.2
+
+Datum: 25. Dezember 2026 · Zwei weitere Uhren, Sekunden bei jeder Uhr, Wetter-Icon, Bilderrahmen verbessert
+
+## Deutsch
+
+### Neu
+- **Vollbild-Uhr:** zwei weitere Stile, jetzt 37: Eisblau und LED-Tafel.
+- **Wetter-Icon:** Auf Wunsch steht das aktuelle Wetter als Icon neben dem Datum.
+
+### Geändert
+- „Sekunden anzeigen“ wirkt jetzt bei jeder Uhr, auch bei Fein, Buchstabenfeld, In Worten, Zweigeteilt und Einzeiger.
+- **Bilderrahmen, zufällige Reihenfolge:** Jedes Bild kommt einmal dran, bevor sich eines wiederholt. Das gilt auch nach einem Neustart oder wenn zwischendurch die Uhr lief.
+
+### Behoben
+- **Bilderrahmen:** Ein einzelnes Video lief nur einmal und blieb dann stehen. Es wiederholt sich jetzt endlos.
+
+### Hinweis
+- Zuerst den Server aktualisieren. Ein älterer Server speichert die neuen Stile als „Digital“ und verwirft den Schalter für das Wetter-Icon.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden, die Uhren sind im Emulator geprüft.
+- **Noch nicht geprüft:** echte Tablets und der Frameo-Rahmen.
+
+## English
+
+Version 0.20.2 (25 December 2026):
+- Full-screen clock: two more styles (37 in total), seconds available on every clock, optional icon with the current weather. Picture frame: a single video now loops, and shuffle shows every picture once before repeating. Update the server first.
+
+## Français
+
+Version 0.20.2 (25 décembre 2026) :
+- Horloge plein écran : deux styles de plus (37 au total), secondes possibles sur chaque horloge, icône météo en option. Cadre photo : une vidéo seule tourne en boucle, et en mode aléatoire chaque image passe une fois avant de se répéter. Mettre d'abord le serveur à jour.
+
+---
+
 # Update: Version 0.20.1
 
 Datum: 24. Dezember 2026 · 15 weitere Uhren für den Infoscreen

@@ -38,7 +38,9 @@ import coil.request.ImageRequest
 import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.FamilyViewModel
 import de.reuschlerit.familyplaner.ui.components.LocalMediaUrl
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -51,8 +53,13 @@ private class Slide(
     val image: ImageBitmap? = null, val blurred: ImageBitmap? = null, val portrait: Boolean = false,
     val video: File? = null,
 ) {
-    /** Video zu Ende (oder Fehler). */
-    val done = CompletableDeferred<Unit>()
+    /** Video zu Ende: true, bei Fehler false. */
+    var done = CompletableDeferred<Boolean>()
+        private set
+    /** Wie oft das Video von vorn begonnen hat (einziger Eintrag der Auswahl). */
+    var replays by mutableIntStateOf(0)
+        private set
+    fun replay() { done = CompletableDeferred(); replays++ }
 }
 
 /** Übergang: [old] geht, [cur] kommt; [anim] läuft von 0 bis 1. Ein einziger Zustand, damit nie ein halber Wechsel gezeichnet wird. */
@@ -61,10 +68,8 @@ private class Stage(val old: Slide?, val cur: Slide?, val fx: String, val anim: 
 @Composable
 internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: InfoscreenConfig, now: Long, preview: Boolean, onTap: (() -> Unit)?) {
     val photos by avm.photos.collectAsStateWithLifecycle()
-    // Reihenfolge stabil halten: Mischen mit festem Startwert
-    val seed = remember { System.currentTimeMillis() }
-    val list = remember(photos, cfg.frameAlbums, cfg.frameShuffle, cfg.frameVideos) {
-        PhotoFrames.playlist(photos.map { it.id to it.data }, cfg, seed)
+    val list = remember(photos, cfg.frameAlbums, cfg.frameVideos) {
+        PhotoFrames.playlist(photos.map { it.id to it.data }, cfg)
     }
     val latestList by rememberUpdatedState(list)
     val latestCfg by rememberUpdatedState(cfg)
@@ -118,16 +123,28 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
         // Ablauf: laden → überblenden → anzeigen lassen → nächstes
         LaunchedEffect(Unit) {
             var seq = 0
-            var lastId: String? = null
             var fails = 0
+            // Gezeigtes dieser Runde merken: nach Neustart, Antippen oder Uhr geht es weiter statt von vorn (nicht in der Vorschau)
+            val log = File(context.filesDir, "frame-shown.txt").takeIf { !preview }
+            val deck = withContext(Dispatchers.IO) { PhotoFrames.ShuffleDeck(runCatching { log?.readLines() }.getOrNull().orEmpty().filter { it.isNotBlank() }) }
+            var played = true   // letztes Video ohne Fehler zu Ende
+            suspend fun await(s: Slide) {
+                played = withTimeoutOrNull(((s.photo.durationMs ?: 600_000L) + 5_000L).coerceAtMost(600_000L)) { s.done.await() } ?: true
+            }
             while (true) {
                 val l = latestList
-                val i = PhotoFrames.nextIndex(l.map { it.first }, lastId)
-                if (i < 0) { stage = Stage(null, null, "FADE", Animatable(1f)); lastId = null; delay(5_000); continue }
-                val (id, p) = l[i]
-                if (id == stage.cur?.id && l.size == 1) { delay(10_000); continue }   // nur ein Foto: stehen lassen
+                if (l.isEmpty()) { stage = Stage(null, null, "FADE", Animatable(1f)); delay(5_000); continue }
+                val ids = l.map { it.first }
+                val (id, p) = l[if (latestCfg.frameShuffle) ids.indexOf(deck.pick(ids)) else PhotoFrames.nextIndex(ids, deck.lastId)]
+                val cur = stage.cur
+                if (id == cur?.id && l.size == 1) {
+                    if (cur.video == null) { delay(10_000); continue }   // nur ein Foto: stehen lassen
+                    if (played) { cur.replay(); await(cur); continue }   // nur ein Video: endlos wiederholen
+                    delay(5_000)                                         // Fehler: gleich neu laden
+                }
                 val slide = load(++seq, id, p)
-                lastId = id
+                val newRound = deck.shown(id)
+                if (log != null) withContext(Dispatchers.IO) { runCatching { if (newRound) log.writeText("$id\n") else log.appendText("$id\n") } }
                 if (slide == null) { if (++fails >= l.size) { fails = 0; delay(30_000) }; continue }
                 fails = 0
                 val fx = PhotoFrames.effect(latestCfg.frameTransition, seq)
@@ -136,7 +153,7 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
                 stage = next
                 if (old != null) next.anim.animateTo(1f, tween(if (fx == "KEN_BURNS") 1600 else 1100, easing = FastOutSlowInEasing))
                 stage = Stage(null, slide, fx, next.anim)   // altes Bild loslassen (das neue bleibt dieselbe Anzeige)
-                if (p.kind == PhotoKind.VIDEO) withTimeoutOrNull(((p.durationMs ?: 600_000L) + 5_000L).coerceAtMost(600_000L)) { slide.done.await() }
+                if (p.kind == PhotoKind.VIDEO) await(slide)
                 else delay(latestCfg.frameSeconds * 1000L)
             }
         }
@@ -169,7 +186,7 @@ internal fun PhotoFrame(vm: FamilyViewModel, avm: InfoAppsViewModel, cfg: Infosc
                         }
                     }
                 }
-                if (s.video != null) FrameVideo(s.video, cfg.frameVideoSound, layer) { s.done.complete(Unit) }
+                if (s.video != null) FrameVideo(s.video, cfg.frameVideoSound, s.replays, layer) { ok -> s.done.complete(ok) }
                 else FrameImage(s, fill, layer)
             }
         }
@@ -211,16 +228,18 @@ private fun FrameImage(s: Slide, scale: ContentScale, modifier: Modifier) {
 }
 
 /**
- * Video (schon heruntergeladen) abspielen; [onDone] bei Ende oder Fehler. 0.16.3: TextureView statt VideoView –
+ * Video (schon heruntergeladen) abspielen; [onDone] bei Ende (true) oder Fehler (false).
+ * Steigt [replays], beginnt es von vorn. 0.16.3: TextureView statt VideoView –
  * VideoView ist eine SurfaceView, die hinter dem Compose-Fenster liegt und von Überblendungen verdeckt wurde.
  */
 @Composable
-private fun FrameVideo(file: File, sound: Boolean, modifier: Modifier, onDone: () -> Unit) {
+private fun FrameVideo(file: File, sound: Boolean, replays: Int, modifier: Modifier, onDone: (Boolean) -> Unit) {
     val done by rememberUpdatedState(onDone)
     var aspect by remember(file) { mutableStateOf(16f / 9f) }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         val player = remember(file) { android.media.MediaPlayer() }
         DisposableEffect(player) { onDispose { runCatching { player.stop() }; player.release() } }
+        LaunchedEffect(replays) { if (replays > 0) runCatching { player.seekTo(0); player.start() }.onFailure { done(false) } }
         AndroidView(
             factory = { ctx ->
                 android.view.TextureView(ctx).apply {
@@ -232,10 +251,10 @@ private fun FrameVideo(file: File, sound: Boolean, modifier: Modifier, onDone: (
                                 if (!sound) player.setVolume(0f, 0f)
                                 player.setOnVideoSizeChangedListener { _, vw, vh -> if (vw > 0 && vh > 0) aspect = vw.toFloat() / vh }
                                 player.setOnPreparedListener { it.start() }
-                                player.setOnCompletionListener { done() }
-                                player.setOnErrorListener { _, what, extra -> android.util.Log.w("PhotoFrame", "Video-Fehler $what/$extra"); done(); true }
+                                player.setOnCompletionListener { done(true) }
+                                player.setOnErrorListener { _, what, extra -> android.util.Log.w("PhotoFrame", "Video-Fehler $what/$extra"); done(false); true }
                                 player.prepareAsync()
-                            }.onFailure { android.util.Log.w("PhotoFrame", "Video nicht abspielbar", it); done() }
+                            }.onFailure { android.util.Log.w("PhotoFrame", "Video nicht abspielbar", it); done(false) }
                         }
                         override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, h: Int) {}
                         override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture) = true

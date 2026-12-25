@@ -11,8 +11,22 @@ object InfoClocks {
         "SERIF" to "Elegant", "MONO" to "Schreibmaschine", "CONTOUR" to "Kontur", "STACK" to "Gestapelt", "STRIPES" to "Streifen",
         "GRADIENT" to "Farbverlauf", "RETRO" to "Retro", "PIXEL" to "Pixel", "SQUARE" to "Quadratisch", "DOTRING" to "Punktkreis",
         "SECTOR" to "Tortenuhr", "ONEHAND" to "Einzeiger", "SUN" to "Sonne & Mond", "SAND" to "Sanduhr", "WATER" to "Wasserstand",
+        // 0.20.2
+        "ICE" to "Eisblau", "LED" to "LED-Tafel",
     )
     val MODES = listOf("OFF" to "Aus", "ALWAYS" to "Immer", "TIMES" to "Zu festen Zeiten")
+
+    /** Wetter-Icon zum WMO-Code: SUN, MOON, SUNCLOUD, MOONCLOUD, CLOUD, FOG, RAIN, SNOW, STORM; null = unbekannt. */
+    fun sky(code: Int, night: Boolean): String? = when (code) {
+        0 -> if (night) "MOON" else "SUN"
+        1, 2 -> if (night) "MOONCLOUD" else "SUNCLOUD"
+        3 -> "CLOUD"
+        45, 48 -> "FOG"
+        in 51..67, in 80..82 -> "RAIN"
+        in 71..77, 85, 86 -> "SNOW"
+        in 95..99 -> "STORM"
+        else -> null
+    }
 
     /** Buchstabenfeld: jede Zeile hat 10 Zeichen. */
     val GRID = listOf(

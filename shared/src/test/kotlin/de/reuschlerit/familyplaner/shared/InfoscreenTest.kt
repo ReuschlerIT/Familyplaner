@@ -133,10 +133,10 @@ class InfoscreenPermissionsTest {
             "a" to PhotoData("alb1", "m1", takenAt = 3), "b" to PhotoData("alb1", "m2", PhotoKind.VIDEO, takenAt = 2), "c" to PhotoData("alb2", "m3", takenAt = 1),
         )
         val cfg = InfoscreenConfig(mode = "FRAME", frameShuffle = false)
-        assertEquals(listOf("a", "b", "c"), PhotoFrames.playlist(photos, cfg, 1).map { it.first })
-        assertEquals(listOf("a", "b"), PhotoFrames.playlist(photos, cfg.copy(frameAlbums = listOf("alb1")), 1).map { it.first })
-        assertEquals(listOf("a", "c"), PhotoFrames.playlist(photos, cfg.copy(frameVideos = false), 1).map { it.first })
-        assertEquals(3, PhotoFrames.playlist(photos, cfg.copy(frameShuffle = true), 7).size)
+        assertEquals(listOf("a", "b", "c"), PhotoFrames.playlist(photos, cfg).map { it.first })
+        assertEquals(listOf("a", "b"), PhotoFrames.playlist(photos, cfg.copy(frameAlbums = listOf("alb1"))).map { it.first })
+        assertEquals(listOf("a", "c"), PhotoFrames.playlist(photos, cfg.copy(frameVideos = false)).map { it.first })
+        assertEquals(3, PhotoFrames.playlist(photos, cfg.copy(frameShuffle = true)).size)
         // Gemischt: nie zweimal derselbe Effekt hintereinander
         val fx = (0 until 40).map { PhotoFrames.effect("MIX", it) }
         assertTrue(fx.zipWithNext().none { (x, y) -> x == y })
@@ -181,5 +181,31 @@ class InfoscreenPermissionsTest {
         assertFalse(none.isScreenOff(at(23, 23), zone, null, 0)); assertTrue(none.isScreenOff(at(28, 12), zone, true, at(23, 16)))
         assertNull(none.nextScreenSwitch(at(23, 1), zone))
         assertEquals(1439, InfoscreenConfig(screenOffFrom = 5000).sanitized().screenOffFrom)
+    }
+
+    @Test
+    fun shuffleDeck() {
+        val ids = (1..30).map { "p$it" }
+        val log = mutableListOf<String>()
+        var deck = PhotoFrames.ShuffleDeck(emptyList(), kotlin.random.Random(1))
+        fun step(from: List<String> = ids) = deck.pick(from)!!.also { if (deck.shown(it)) log.clear(); log += it }
+        val first = (1..12).map { step() }
+        // Neustart mitten in der Runde: der Rest kommt dran, nichts doppelt
+        deck = PhotoFrames.ShuffleDeck(log.toList(), kotlin.random.Random(2))
+        assertEquals(first.last(), deck.lastId)
+        val rest = (1..18).map { step() }
+        assertEquals(ids.toSet(), (first + rest).toSet())
+        // Neue Runde: nicht gleich die zuletzt gezeigten, wieder alle, andere Reihenfolge
+        val second = (1..30).map { step() }
+        assertEquals(ids.toSet(), second.toSet())
+        assertTrue(second.first() !in rest.takeLast(10))
+        assertTrue(second != first + rest)
+        // Neues Bild kommt noch in dieser Runde
+        val more = ids + "neu"
+        assertEquals("neu", step(more))
+        // Grenzfälle
+        assertEquals("a", PhotoFrames.ShuffleDeck(listOf("a")).pick(listOf("a")))
+        assertEquals("b", PhotoFrames.ShuffleDeck(listOf("b", "a")).pick(listOf("a", "b")))
+        assertEquals(null, PhotoFrames.ShuffleDeck(emptyList()).pick(emptyList()))
     }
 }
