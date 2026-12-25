@@ -74,8 +74,8 @@ fun DiceGame(ctx: GameCtx) {
         ctx.move { cur -> if (cur.moves != g.moves) null else Dice.take(cur, id, f, ctx.name(id)) }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TurnBanner(ctx)
+    GamePanes(ctx, top = { if (!ctx.wide) TurnBanner(ctx) }, main = { mod -> Column(if (ctx.wide) Modifier.verticalScroll(rememberScrollState()) else mod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (ctx.wide) TurnBanner(ctx)
         // Würfeltisch
         Surface(shape = RoundedCornerShape(24.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -107,13 +107,13 @@ fun DiceGame(ctx: GameCtx) {
                 ) { Text("🎲 Würfeln (${st.rolls}/${Dice.MAX_ROLLS})", fontWeight = FontWeight.Black, fontSize = 18.sp) }
             }
         }
+    } }, bottom = {
         DiceSheet(ctx, st, if (canTake) shown else null, onTake = ::take)
         if (st.history.isNotEmpty()) {
             Text("Zuletzt", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             st.history.take(6).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
         }
-        Spacer(Modifier.height(40.dp))
-    }
+    })
 }
 
 @Composable

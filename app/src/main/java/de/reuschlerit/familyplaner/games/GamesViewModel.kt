@@ -71,4 +71,8 @@ class GamesViewModel @Inject constructor(
     }
 
     fun refresh() = sync.syncSoon()
+
+    val rummyLive = sync.rummyLive
+    fun sendRummyLive(live: RummyLive) = sync.sendRummyLive(live)
+    suspend fun fetchRummyLive(id: String) = sync.fetchRummyLive(id)
 }

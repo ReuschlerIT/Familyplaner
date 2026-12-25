@@ -35,8 +35,10 @@ fun QuizGame(ctx: GameCtx) {
     var questions by remember(g.moves) { mutableStateOf(st.questions) }
     var playing by remember(g.moves) { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TurnBanner(ctx)
+    // Ein Aufbau für beide Formate: Die laufende Frage samt Restzeit bleibt beim Drehen erhalten
+    Row(Modifier.fillMaxSize().padding(if (ctx.wide) 8.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (ctx.wide) 8.dp else 12.dp)) {
+        if (!ctx.wide) TurnBanner(ctx)
         if (!g.finished) Text("Runde ${g.round} von ${g.rounds}" + (st.category?.let { " · ${categoryEmoji(it)} $it" } ?: ""),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
@@ -69,10 +71,17 @@ fun QuizGame(ctx: GameCtx) {
                 Button(onClick = { playing = true }, modifier = Modifier.fillMaxWidth()) { Text("Fragen starten (${Quiz.seconds(g.level)} s pro Frage)") }
             }
         }
-        if (!playing) {
+        if (!playing && !ctx.wide) {
             if (st.results.isNotEmpty()) RoundResults(ctx, st)
             Scoreboard(ctx)
         }
+        if (ctx.wide && !ctx.myTurn) TurnBanner(ctx)
+    }
+    if (ctx.wide && !playing) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (ctx.myTurn) TurnBanner(ctx)
+        if (st.results.isNotEmpty()) RoundResults(ctx, st)
+        Scoreboard(ctx)
+    }
     }
 }
 
@@ -146,7 +155,7 @@ private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, others: Map<St
             Text(questions[i].q, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(20.dp))
         }
     }
-    answers.forEach { (orig, text) ->
+    answers.chunked(if (ctx.wide) 2 else 1).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { pair.forEach { (orig, text) -> key(orig) {
         val isRight = orig == q.correct
         val isChosen = chosen == orig
         val shake = remember(index) { Animatable(0f) }
@@ -168,7 +177,7 @@ private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, others: Map<St
             },
             shape = RoundedCornerShape(14.dp), color = bg,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = shake.value; scaleX = pop; scaleY = pop },
+            modifier = Modifier.weight(1f).graphicsLayer { translationX = shake.value; scaleX = pop; scaleY = pop },
         ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
@@ -183,7 +192,7 @@ private fun QuizPlay(ctx: GameCtx, questions: List<QuizQuestion>, others: Map<St
                 if (revealed && isRight) Text("✓", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
             }
         }
-    }
+    } } } }
     // Wer hatte keine Zeit mehr?
     val late = others.filter { (p, l) -> p != ctx.myId && l.getOrNull(index) == -1 }.keys
     if (revealed && late.isNotEmpty()) Text("⏰ Keine Antwort: " + late.joinToString { ctx.name(it) }, style = MaterialTheme.typography.bodySmall,

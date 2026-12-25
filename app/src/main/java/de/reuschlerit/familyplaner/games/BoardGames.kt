@@ -79,11 +79,10 @@ fun BoardGame(ctx: GameCtx) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TurnBanner(ctx)
-        Versus(ctx, ttt)
-        val boardMod = Modifier.fillMaxWidth().aspectRatio(b.cols / b.rows.toFloat() * if (ttt) 1f else 0.95f)
+    GamePanes(ctx, top = { TurnBanner(ctx); Versus(ctx, ttt) }, main = { mod ->
+        val boardMod = mod.aspectRatio(b.cols / b.rows.toFloat() * if (ttt) 1f else 0.95f)
         if (ttt) TicTacToeBoard(b, g.moves, canPlay, boardMod, ::playAt) else ConnectFourBoard(b, g.moves, canPlay, boardMod, ::playAt)
+    }, bottom = {
         when {
             b.over && !g.finished && ctx.myTurn -> Button(onClick = ::nextRound, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text("▶  Runde ${g.round + 1} von ${g.rounds} starten")
@@ -96,8 +95,7 @@ fun BoardGame(ctx: GameCtx) {
             else "Runde ${g.round} von ${g.rounds}" + if (b.draws > 0) " · ${b.draws}× unentschieden" else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(40.dp))
-    }
+    })
 }
 
 /** „Lena 2 : 1 Mama“ mit Spielfarbe. */

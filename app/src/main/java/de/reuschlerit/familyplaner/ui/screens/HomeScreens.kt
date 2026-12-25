@@ -87,12 +87,12 @@ fun EventData.timeLabel(): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SubScaffold(title: String, nav: NavHostController, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
+fun SubScaffold(title: String, nav: NavHostController, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, /** false = ohne Kopfzeile (Spiele im Vollbild). */ bar: Boolean = true, content: @Composable (PaddingValues) -> Unit) {
     val bgActive = de.reuschlerit.familyplaner.ui.theme.LocalBackgroundActive.current
     Scaffold(
         containerColor = if (bgActive) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            if (bar) TopAppBar(
                 title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = if (bgActive) MaterialTheme.colorScheme.background.copy(alpha = 0.72f) else MaterialTheme.colorScheme.background,

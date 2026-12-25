@@ -38,6 +38,8 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val family = FamilyService(db, tokens, config, clock)
     val sync = SyncService(db, family, clock)
     val ws = WsHub()
+    /** 0.21.0: Zahlen-Rommé live auslegen. */
+    val rummyLive = RummyLiveService(sync, ws)
     /** 0.19.0: Schlangen-Party (Live-Spielfeld je Familie). */
     val snake = SnakeHub()
     val push = PushSender(config.pushRewrite)
@@ -220,7 +222,7 @@ fun Application.familyplanerModule(services: Services) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
                 }
-                val unregister = services.ws.register(caller!!.familyId, caller.deviceId, if (caller.gamesOnly) "" else caller.memberId, this) // Spiele-Tablet: keine Meldungen und Anrufe
+                val unregister = services.ws.register(caller!!.familyId, caller.deviceId, if (caller.gamesOnly) "" else caller.memberId, this, player = caller.memberId) // Spiele-Tablet: keine Meldungen und Anrufe
                 try {
                     for (frame in incoming) { /* Die App sendet nichts außer Pings. */ }
                 } finally {
@@ -552,6 +554,17 @@ fun Application.familyplanerModule(services: Services) {
                     val caller = call.caller()
                     services.rateLimiter.check("sos:" + caller.memberId, 10)
                     call.respond(services.locations.sos(caller, call.receive()))
+                }
+                // ---------- Zahlen-Rommé: live auslegen (0.21.0) ----------
+                post("/games/{id}/live") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("rummy:" + caller.memberId, 400)
+                    services.rummyLive.update(caller, call.parameters["id"]!!, call.receive())
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                get("/games/{id}/live") {
+                    val live = services.rummyLive.current(call.caller(), call.parameters["id"]!!)
+                    if (live == null) call.respond(HttpStatusCode.NoContent) else call.respond(live)
                 }
                 // ---------- App-Anrufe (WebRTC-Vermittlung) ----------
                 post("/calls") {

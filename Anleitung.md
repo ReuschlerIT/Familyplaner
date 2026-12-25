@@ -401,7 +401,25 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.20.3
+### 4.3 Neu in Version 0.8.0 bis 0.21.0
+
+**Zahlen-Rommé: Steine vormerken und live zusehen (0.21.0)**
+
+- **Vormerken:** Eigene Steine lassen sich jederzeit antippen, auch wenn andere dran sind. Mit **📌** werden die ausgewählten Steine zu einer Gruppe, die vorne auf der Ablage steht. Du kannst mehrere Gruppen anlegen.
+- **Grüner Rahmen:** Die Gruppe ist eine gültige Reihe, ihre Punkte stehen daneben. Bist du dran, legt **▲** sie mit einem Tippen aus. **Oranger Rahmen:** noch keine gültige Reihe, zum Beispiel Steine zum Anlegen. Das 📌 an der Gruppe wählt alle ihre Steine aus.
+- **Ändern:** Einen Stein auf eine Gruppe ziehen nimmt ihn dazu, daneben auf die Ablage ziehen nimmt ihn heraus. Vorgemerkte Steine antippen und **📌✕** löst sie aus der Gruppe.
+- Die Vormerkungen sehen die anderen nicht. Sie bleiben gespeichert, bis die Steine gelegt sind oder die Runde vorbei ist, aber nur auf diesem Gerät.
+- **Live auslegen:** Während jemand Steine legt oder Reihen umbaut, sehen die anderen das sofort auf ihrem Tisch („👀 … legt gerade aus“). Neue Steine sind hellblau. Nimmt die Person etwas zurück, verschwindet es wieder. Erst **Fertig** macht den Zug gültig.
+
+**Alle Familienspiele im Querformat (0.21.0)**
+
+- Alle Spiele mit **XP**-Zeichen nutzen jetzt quer gehalten den ganzen Bildschirm: links das Spielfeld in voller Höhe, rechts Punkte und Tasten. Zurück und **⋮** stehen ganz links.
+- Beim Drehen läuft das Spiel einfach weiter: Die Quizfrage samt Restzeit, angefangene Züge und noch nicht bestätigte Rommé-Steine bleiben erhalten.
+
+**Mühle: erst setzen, dann wegnehmen (0.21.0)**
+
+- Schließt du eine Mühle, liegt dein Stein sofort auf dem Brett. Erst danach sind die Steine rot markiert, die du wegnehmen darfst.
+- Verklickt? Den eben gesetzten Stein noch einmal antippen nimmt ihn zurück, solange du noch nichts weggenommen hast.
 
 **Beliebig viele Fotos auf einmal hochladen (0.20.3)**
 
@@ -1509,6 +1527,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
+### Bekannte Einschränkungen (Version 0.21.0)
+
+- Live auslegen beim Zahlen-Rommé braucht den Server und beide Apps ab 0.21.0 und eine Internetverbindung. Sonst sieht man wie bisher erst den fertigen Zug.
+- Vorgemerkte Steine gelten nur auf dem Gerät, auf dem sie vorgemerkt wurden.
+- Verlässt jemand das Spiel mitten im Zug, liegen nicht bestätigte Steine wieder auf der Ablage (auch in der Ansicht der anderen).
+- Das Querformat erscheint nur, wenn am Handy das automatische Drehen eingeschaltet ist.
+
 ### Bekannte Einschränkungen (Version 0.20.3)
 
 - **Viele Fotos hochladen:** Mit einem älteren Server geht es ebenfalls, aber nur mit höchstens 60 Dateien je Minute. Wird die App bei mehreren hundert Fotos aus der Übersicht gewischt oder das Handy neu gestartet, müssen einzelne Fotos eventuell noch einmal ausgewählt werden.
@@ -1540,7 +1565,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 
 ### Bekannte Einschränkungen (Version 0.19.6)
 
-- Zahlen-Rommé: Drehst du das Handy mitten im Zug, liegen noch nicht mit „Fertig“ bestätigte Steine wieder auf der Ablage.
+- Zahlen-Rommé: Drehst du das Handy mitten im Zug, liegen noch nicht mit „Fertig“ bestätigte Steine wieder auf der Ablage (behoben in 0.21.0).
 - Zahlen-Rommé: Vom Tisch lassen sich mehrere Steine nur aus derselben Reihe gemeinsam auswählen.
 
 ### Bekannte Einschränkungen (Version 0.19.5)
@@ -1612,7 +1637,7 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 ### Bekannte Einschränkungen (Version 0.16.9)
 
 - Ist am Handy das automatische Drehen ausgeschaltet, bleibt Zahlen-Rommé im Hochformat.
-- Im Querformat fehlt das Menü ⋮ (Spiel beenden/löschen): dafür das Handy kurz hochkant drehen.
+- Im Querformat fehlt das Menü ⋮ (Spiel beenden/löschen): dafür das Handy kurz hochkant drehen (ab 0.21.0 steht es links).
 
 ### Bekannte Einschränkungen (Version 0.16.8)
 

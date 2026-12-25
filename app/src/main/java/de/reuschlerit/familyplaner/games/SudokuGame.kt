@@ -77,7 +77,7 @@ fun SudokuGame(ctx: GameCtx) {
 
     val secs = if (me != null && me in st.done) st.done[me]!! else ((now - startedAt) / 1000).toInt()
     val selDigit = board.getOrNull(sel)?.takeIf { it != '0' }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    GamePanes(ctx, top = {
         // Fortschritt aller
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             g.players.forEach { p ->
@@ -100,9 +100,10 @@ fun SudokuGame(ctx: GameCtx) {
         }
         g.lastMove?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
+    }, main = { mod ->
         // Spielfeld
         val line = MaterialTheme.colorScheme.onSurface
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface)) {
+        Box(mod.aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface)) {
             Column(Modifier.fillMaxSize()) {
                 for (r in 0 until 9) Row(Modifier.weight(1f)) {
                     for (c in 0 until 9) {
@@ -139,9 +140,10 @@ fun SudokuGame(ctx: GameCtx) {
             }
         }
 
-        // Zahlenfeld (mit Anzahl, wie oft die Zahl noch fehlt)
-        if (playing) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (d in '1'..'9') {
+    }, bottom = {
+        // Zahlenfeld (mit Anzahl, wie oft die Zahl noch fehlt); im Querformat als Block 3 × 3
+        if (playing) ('1'..'9').chunked(if (ctx.wide) 3 else 9).forEach { digits -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (d in digits) {
                 val left = 9 - board.count { it == d }
                 Surface(onClick = { enter(d) }, enabled = left > 0, shape = RoundedCornerShape(10.dp),
                     color = if (left > 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -152,15 +154,14 @@ fun SudokuGame(ctx: GameCtx) {
                     }
                 }
             }
-        }
+        } }
         when {
             me != null && me in st.done -> Text("🎉 Gelöst in ${time(st.done[me]!!)} mit ${st.errors[me] ?: 0} Fehlern!", fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium)
             playing -> Text("Feld antippen, dann die Zahl. Jede Zahl kommt in jeder Zeile, Spalte und jedem 3×3-Block genau einmal vor.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(40.dp))
-    }
+    })
 }
 
 private fun time(s: Int) = "%d:%02d".format(s / 60, s % 60)

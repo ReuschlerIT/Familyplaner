@@ -38,9 +38,11 @@ fun TruthGame(ctx: GameCtx) {
         ctx.move { cur -> if (cur.moves != g.moves) null else TruthOrDare.finish(cur, me, c, ok, ctx.name(me)) }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TurnBanner(ctx)
-        if (ctx.myTurn) {
+    GamePanes(ctx, top = { TurnBanner(ctx) }, main = { mod ->
+        if (!ctx.myTurn) { if (ctx.wide) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("🎭", fontSize = 72.sp)
+            Text(if (g.finished) "Spiel beendet" else "${ctx.name(g.current)} ist dran", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        } } else Box(if (ctx.wide) Modifier.verticalScroll(rememberScrollState()) else mod) {
             AnimatedContent(card, label = "card") { c ->
                 if (c == null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChoiceButton("🙊", "Wahrheit", TRUTH_COLOR, Modifier.weight(1f)) { card = TruthOrDare.draw(st, g.level, false, Random.nextInt()) }
@@ -63,14 +65,14 @@ fun TruthGame(ctx: GameCtx) {
                 }
             }
         }
+    }, bottom = {
         Scoreboard(ctx)
         Text("Runde ${g.round} von ${g.rounds} · ${g.level.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (st.history.isNotEmpty()) {
             Text("Zuletzt", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             st.history.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
         }
-        Spacer(Modifier.height(40.dp))
-    }
+    })
 }
 
 @Composable

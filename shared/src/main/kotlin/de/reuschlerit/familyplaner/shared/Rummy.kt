@@ -47,6 +47,13 @@ data class RummyState(
     val over: Boolean get() = winner != null
 }
 
+/**
+ * 0.21.0: Zwischenstand beim Auslegen, live für die Mitspielenden. Wird nie gespeichert; gültig nur, solange der
+ * Spielstand noch bei [moves] steht. Verraten werden nur gelegte Steine, die Ablage nur als Anzahl.
+ */
+@Serializable
+data class RummyLive(val gameId: String, val moves: Int, val table: List<List<Int>> = emptyList(), val rack: Int = 0)
+
 object Rummy {
     const val TILES = 106
     const val HAND = 14
@@ -157,6 +164,17 @@ object Rummy {
                 else "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Steinen (jetzt $points)."
         }
         return null
+    }
+
+    /** 0.21.0: Zwischenstand von [caller] prüfen: am Zug, passender Stand, alle Tisch-Steine noch da, Neues nur von der eigenen Ablage. */
+    fun cleanLive(g: GameData, live: RummyLive, caller: String): RummyLive? {
+        val s = g.rummy ?: return null
+        if (g.finished || s.over || g.current != caller || live.moves != g.moves) return null
+        val own = s.racks.getOrNull(g.turn) ?: return null
+        val now = live.table.flatten()
+        val before = s.table.flatten().toSet()
+        if (now.toSet().size != now.size || !now.containsAll(before) || (now - before).any { it !in own }) return null
+        return live.copy(table = live.table.filter { it.isNotEmpty() }, rack = own.size - (now.size - before.size))
     }
 
     /** Punkte fürs erste Auslegen: nur neue Reihen ohne Joker zählen (0.18.2). */

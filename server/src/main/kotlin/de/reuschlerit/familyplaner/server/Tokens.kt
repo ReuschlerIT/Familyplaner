@@ -24,12 +24,14 @@ data class Caller(
         if (!gamesOnly) return true
         val p = path.removePrefix(ApiInfo.BASE_PATH)
         return when (method) {
-            "GET" -> p == "/me" || p == "/members" || p == "/sync/pull" || Regex("/media/[0-9a-f-]{36}").matches(p)
-            "POST" -> p == "/sync/push"
+            "GET" -> p == "/me" || p == "/members" || p == "/sync/pull" || Regex("/media/[0-9a-f-]{36}").matches(p) || RUMMY_LIVE.matches(p)
+            "POST" -> p == "/sync/push" || RUMMY_LIVE.matches(p)
             "DELETE" -> p == "/devices/$deviceId" // sich selbst abmelden
             else -> false
         }
     }
+
+    private companion object { val RUMMY_LIVE = Regex("/games/[0-9a-f-]{36}/live") }
 }
 
 class ApiException(val status: HttpStatusCode, val code: String, override val message: String) : RuntimeException(message)

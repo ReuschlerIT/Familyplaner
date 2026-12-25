@@ -1,3 +1,40 @@
+# Update: Version 0.21.0
+
+Datum: 25. Dezember 2026 · Rommé live und mit Vormerken, alle Familienspiele im Querformat, Mühle verbessert
+
+## Deutsch
+
+### Neu
+- **Zahlen-Rommé, vormerken:** Eigene Steine schon für den nächsten Zug zu Gruppen zusammenstellen (antippen, dann 📌), auch wenn andere dran sind. Gültige Gruppen legst du mit ▲ auf einmal aus.
+- **Zahlen-Rommé, live:** Was jemand gerade auslegt oder umbaut, sehen die anderen sofort auf ihrem Tisch.
+- **Querformat:** Alle Familienspiele mit XP-Zeichen nutzen quer den ganzen Bildschirm. Beim Drehen läuft das Spiel weiter.
+
+### Geändert
+- **Mühle:** Beim Schließen einer Mühle liegt dein Stein zuerst auf dem Brett. Danach sind die Steine markiert, die du wegnehmen darfst.
+
+### Behoben
+- **Zahlen-Rommé:** Beim Drehen des Handys mitten im Zug sprangen gelegte Steine zurück auf die Ablage.
+- **Mühle und Dame:** Mögliche Züge der anderen Person sind nicht mehr grün markiert.
+
+### Hinweis
+- Für das Live-Auslegen den Server und alle beteiligten Geräte aktualisieren. Mit einem älteren Server läuft das Spiel wie bisher.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: alle zehn Spiele im Querformat, Mühle, Vormerken und Live-Auslegen in beide Richtungen.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.21.0 (25 December 2026):
+- Number rummy: group your own tiles for your next turn at any time (tap, then 📌) and lay a valid group with ▲. Everyone sees live what the current player is laying out. All family games with an XP badge now use the full screen in landscape and keep running when you rotate. Nine men's morris: your stone is placed first, then the stones you may take are marked. Update the server and all devices for the live view.
+
+## Français
+
+Version 0.21.0 (25 décembre 2026) :
+- Rami : regrouper ses propres pièces pour le prochain tour à tout moment (toucher, puis 📌) et poser un groupe valide avec ▲. Tout le monde voit en direct ce que pose la personne dont c'est le tour. Tous les jeux familiaux avec le badge XP utilisent le plein écran en paysage et continuent après rotation. Jeu du moulin : le pion est d'abord posé, puis les pions à retirer sont marqués. Mettre à jour le serveur et tous les appareils pour la vue en direct.
+
+---
+
 # Update: Version 0.20.3
 
 Datum: 25. Dezember 2026 · Unbegrenzt Fotos hochladen, Bilderrahmen mischt alle Alben

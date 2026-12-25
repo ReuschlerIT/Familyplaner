@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.20.3**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.21.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -53,7 +53,7 @@ Aktuelle Version: **0.20.3**. Was sich in welcher Version geändert hat, steht i
 
 - **Kinder-Modus** mit großen Kacheln, Vorlesen und SOS-Knopf.
 - **Level & Sticker:** XP für erledigte Aufgaben und Spielsiege, Level 1 bis 100, Familien-Rangliste und ein Stickeralbum mit 1000 Stickern.
-- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, im Querformat als Spieltisch im Vollbild), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) **Wahrheit oder Pflicht** (familienfreundliche Karten) und **Würfelglück** (fünf Würfel, 13 Felder). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen.
+- **Familienspiele:** Familien-Quiz (rund 9.700 Fragen, jede Runde wählt eine andere Person die Kategorie), Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, **Zahlen-Rommé** (2–4 Personen, Steine per Ziehen legen, für den nächsten Zug vormerken und live zusehen, was die anderen auslegen), **Sudoku** (alle lösen dasselbe Rätsel gleichzeitig) **Wahrheit oder Pflicht** (familienfreundliche Karten) und **Würfelglück** (fünf Würfel, 13 Felder). Brettspiele und Rommé auch gegen den Computer (Leicht, Mittel, Schwer). Wer an der Reihe ist, bekommt ein **„Du bist dran!“**-Signal; beendete Spiele lassen sich gesammelt löschen. Alle Familienspiele gibt es im Querformat als Vollbild.
 - **Arcade:** **Schlangen-Party** (alle aus der Familie live auf einem Spielfeld, dazu Computer-Schlangen), **Blocksturz** (Fallsteine-Puzzle) und **Flipper** (Neon-Flipper), jeweils mit Familien-Bestenliste.
 - **Spiele-Tablet:** Ein Tablet, das mit dem Profil einer Person verknüpft ist, aber nur die Familienspiele zeigt. Alles andere sperrt der Server.
 - **Haustier** (3D-Tierwelt): Jede Person adoptiert ein Tierbaby (Schaf, Äffchen, Katze, Hund, Ente, Erdmännchen, Häschen, Pinguin, Faultier, Schildkröte, Elefant; jede Art einmal je Familie), das in 10 echten Jahren vom Baby zum weisen Senior heranwächst. Ein drehbarer 3D-Garten im Vollbild, hochkant und quer: Tier antippen, die Kamera folgt; mit zwei Fingern bis zur Draufsicht kippen.

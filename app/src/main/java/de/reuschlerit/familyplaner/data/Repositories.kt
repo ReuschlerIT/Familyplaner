@@ -499,6 +499,15 @@ class SyncRepository @Inject constructor(
         ensureLive()
     }
 
+    /** 0.21.0: Zahlen-Rommé – was die Person am Zug gerade auslegt (zuletzt empfangen). */
+    private val _rummyLive = MutableStateFlow<RummyLive?>(null)
+    val rummyLive: StateFlow<RummyLive?> = _rummyLive.asStateFlow()
+    private val rummyOut = kotlinx.coroutines.channels.Channel<RummyLive>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    /** Nacheinander senden, damit sich Zwischenstände nicht überholen. Fehler (offline, älterer Server) sind unwichtig. */
+    private val rummySender by lazy { scope.launch { for (l in rummyOut) runCatching { api.sendRummyLive(l) } } }
+    fun sendRummyLive(live: RummyLive) { rummySender; rummyOut.trySend(live) }
+    suspend fun fetchRummyLive(gameId: String) { runCatching { api.rummyLive(gameId) }.getOrNull()?.let { _rummyLive.value = it } }
+
     private fun ensureLive() {
         if (liveJob?.isActive == true) return
         liveJob = scope.launch {
@@ -519,7 +528,7 @@ class SyncRepository @Inject constructor(
                                     runCatching { account.refresh() } // z. B. neue Profilbilder
                                 } else if (ev?.type == "notify") {
                                     fetchNotifications()
-                                }
+                                } else if (ev?.type == "rummy") _rummyLive.value = ev.rummy
                             }
                         }
                     }

@@ -1,6 +1,7 @@
 package de.reuschlerit.familyplaner.server
 
 import de.reuschlerit.familyplaner.shared.*
+import io.ktor.client.plugins.websocket.webSocketSession
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -85,6 +86,42 @@ class GameServerTest {
         suspend fun delete(token: String) = c.client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.GAME, deleted = true))), token).body<PushResponse>().results.single()
         assertFalse(delete(c.lena.accessToken).accepted)
         assertTrue(delete(c.mama.accessToken).accepted)
+    }
+
+    /** 0.21.0: Zahlen-Rommé live – Zwischenstand nur für Mitspielende, nur von der Person am Zug. */
+    @Test
+    fun rummyLive() = withFamily { c ->
+        val lena = c.lena.memberId; val mama = c.mama.memberId
+        val id = java.util.UUID.randomUUID().toString()
+        val g = Games.new(GameKind.RUMMY, listOf(lena, mama), GameLevel.EASY, 1, lena)
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
+        val url = "$base/games/$id/live"
+        assertEquals(204, c.client.get(url) { bearerAuth(c.mama.accessToken) }.status.value)
+        val ws = createClient { install(io.ktor.client.plugins.websocket.WebSockets) }
+        val session = ws.webSocketSession("$base/ws?token=${c.mama.accessToken}")
+        val mine = g.rummy!!.racks[0]
+        // Die Anmeldung der Verbindung läuft nebenher: senden, bis sie steht
+        val got = kotlinx.coroutines.withTimeout(10_000) {
+            var ev: WsEvent? = null
+            while (ev?.type != "rummy") {
+                assertEquals(204, c.client.postJson(url, RummyLive(id, 0, listOf(mine.take(3))), c.lena.accessToken).status.value)
+                kotlinx.coroutines.withTimeoutOrNull(300) { (session.incoming.receive() as? io.ktor.websocket.Frame.Text)?.let { ev = FamilyJson.decodeFromString(WsEvent.serializer(), String(it.data)) } }
+            }
+            ev!!.rummy!!
+        }
+        assertEquals(RummyLive(id, 0, listOf(mine.take(3)), rack = 11), got)
+        assertEquals(got, c.client.get(url) { bearerAuth(c.mama.accessToken) }.body<RummyLive>())
+        // Mama ist nicht dran: wird übergangen; Papa spielt nicht mit
+        c.client.postJson(url, RummyLive(id, 0, emptyList()), c.mama.accessToken)
+        assertEquals(got, c.client.get(url) { bearerAuth(c.mama.accessToken) }.body<RummyLive>())
+        assertEquals(404, c.client.get(url) { bearerAuth(c.papa.accessToken) }.status.value)
+        // Spiele-Tablets dürfen das auch, sonst aber nichts Neues
+        val tablet = Caller(mama, "f", "d", Role.PARENT, gamesOnly = true)
+        assertTrue(tablet.mayCall("GET", url) && tablet.mayCall("POST", url))
+        assertFalse(tablet.mayCall("POST", "$base/games/$id/live/x"))
+        // Nach dem Zug ist der Zwischenstand vorbei
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), Rummy.draw(g)!!, id).accepted)
+        assertEquals(204, c.client.get(url) { bearerAuth(c.mama.accessToken) }.status.value)
     }
 
     @Test

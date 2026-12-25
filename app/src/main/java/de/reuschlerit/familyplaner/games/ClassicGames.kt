@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // ============================================================================
-// 0.16.3: Mühle und Dame. Antippen: eigenen Stein wählen, dann Ziel; bei einer Mühle den Stein zum Wegnehmen.
+// 0.16.3: Mühle und Dame. Antippen: eigenen Stein wählen, dann Ziel; bei einer Mühle danach den Stein zum Wegnehmen.
 // Bei Dame tippt man die Sprünge einzeln an, bis der Zug vollständig ist. Der Computer rechnet im Hintergrund.
 // ============================================================================
 
@@ -67,7 +67,8 @@ fun ClassicGame(ctx: GameCtx) {
     fun tap(cell: Int) {
         if (!canPlay) return
         if (takeMode) {
-            fitting.firstOrNull { it.path == sel && it.take == cell }?.let(::send) ?: run { sel = emptyList() }
+            fitting.firstOrNull { it.path == sel && it.take == cell }?.let(::send)
+                ?: run { if (cell == sel.last()) sel = emptyList() }   // eigenen Stein noch einmal antippen = zurücknehmen
             return
         }
         val next = sel + cell
@@ -94,18 +95,22 @@ fun ClassicGame(ctx: GameCtx) {
     }
 
     // Ziele und wegnehmbare Steine hervorheben
-    val targets = if (takeMode) emptySet() else fitting.filter { it.path.size > sel.size }.map { it.path[sel.size] }.toSet()
+    val targets = if (takeMode || !canPlay) emptySet() else fitting.filter { it.path.size > sel.size }.map { it.path[sel.size] }.toSet()
     val takeable = if (takeMode) fitting.mapNotNull { it.take }.toSet() else emptySet()
     // Spieler 1 sieht das Damebrett von seiner Seite
     val flip = kind == GameKind.CHECKERS && g.players.indexOf(ctx.myId) == 1
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TurnBanner(ctx)
-        ClassicVersus(ctx)
-        val mod = Modifier.fillMaxWidth().aspectRatio(1f)
-        if (kind == GameKind.MILL) MillBoard(b, sel, targets, takeable, mod, ::tap)
-        else CheckersBoard(b, sel, targets, flip, mod, ::tap)
-        if (kind == GameKind.MILL) MillHands(b)
+    // 0.21.0: Mühle geschlossen → der eigene Stein liegt schon am neuen Platz, erst dann wird der gegnerische Stein gewählt
+    val shown = if (takeMode && kind == GameKind.MILL) b.copy(
+        cells = b.cells.toMutableList().also { c -> if (sel.size == 2) c[sel[0]] = -1; c[sel.last()] = b.toMove },
+        hand = if (sel.size == 1) b.hand.mapIndexed { i, n -> if (i == b.toMove) n - 1 else n } else b.hand,
+    ) else b
+
+    GamePanes(ctx, top = { TurnBanner(ctx); ClassicVersus(ctx) }, main = { mod ->
+        if (kind == GameKind.MILL) MillBoard(shown, if (takeMode) sel.takeLast(1) else sel, targets, takeable, mod.aspectRatio(1f), ::tap)
+        else CheckersBoard(b, sel, targets, flip, mod.aspectRatio(1f), ::tap)
+    }, bottom = {
+        if (kind == GameKind.MILL) MillHands(shown)
         when {
             b.over && !g.finished && ctx.myTurn -> Button(onClick = ::nextRound, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text("▶  Runde ${g.round + 1} von ${g.rounds} starten")
@@ -119,12 +124,11 @@ fun ClassicGame(ctx: GameCtx) {
                 (if (b.draws > 0) " · ${b.draws}× unentschieden" else "") + if (b.quiet >= 30 && !b.over) " · noch ${Classic.QUIET_DRAW - b.quiet} Züge bis Remis" else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(40.dp))
-    }
+    })
 }
 
 private fun hint(kind: GameKind, b: BoardState, sel: List<Int>, takeMode: Boolean): String = when {
-    takeMode -> "Mühle! Tippe einen roten Stein an, um ihn wegzunehmen."
+    takeMode -> "Mühle! Tippe einen rot markierten Stein an, um ihn wegzunehmen. (Deinen neuen Stein antippen = zurücknehmen.)"
     kind == GameKind.MILL && b.hand.getOrElse(b.toMove) { 0 } > 0 -> "Tippe auf einen freien Punkt, um einen Stein zu setzen."
     sel.isEmpty() -> "Tippe auf einen eigenen Stein, dann auf ein grün markiertes Ziel."
     kind == GameKind.CHECKERS && sel.size > 1 -> "Weiterspringen: tippe auf das nächste grüne Feld."

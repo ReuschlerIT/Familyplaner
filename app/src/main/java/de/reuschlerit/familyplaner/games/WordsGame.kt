@@ -39,15 +39,17 @@ fun WordsGame(ctx: GameCtx) {
     val needsWord = st.word.isEmpty() || st.over
     val canGuess = ctx.myTurn && !needsWord && st.setter != me
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    GamePanes(ctx, top = {
         TurnBanner(ctx)
         Text("Wort ${g.round} von ${g.rounds}" + if (st.hint.isNotBlank() && !needsWord) " · Tipp: ${st.hint}" else "",
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+    }, main = { mod -> Column(mod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StickFigure(st.wrong, Words.maxWrong(g.level), solved = st.over && st.solvedBy != null, lost = st.over && st.solvedBy == null,
-            modifier = Modifier.fillMaxWidth().height(220.dp))
+            modifier = Modifier.fillMaxWidth().then(if (ctx.wide) Modifier.weight(1f) else Modifier.height(220.dp)))
+        if (st.word.isNotEmpty()) WordTiles(st, showAll = st.over || st.setter == me)
+    } }, bottom = {
         if (st.word.isNotEmpty()) {
-            WordTiles(st, showAll = st.over || st.setter == me)
             Text("Fehlversuche: ${st.wrong} von ${Words.maxWrong(g.level)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (st.over) Text(
                 if (st.solvedBy != null) "🎉 ${ctx.name(st.solvedBy)} hat „${st.word}“ erraten!" else "Das Wort war „${st.word}“." + (st.setter?.let { " ${ctx.name(it)} bekommt 15 Punkte." } ?: ""),
@@ -91,7 +93,7 @@ fun WordsGame(ctx: GameCtx) {
         }
         if (st.guessed.isNotEmpty() && !canGuess) Text("Geraten: " + st.guessed.toList().joinToString(" "), style = MaterialTheme.typography.bodySmall)
         Scoreboard(ctx)
-    }
+    })
 
     if (ownWord) OwnWordDialog(onDismiss = { ownWord = false }) { word, hint ->
         ownWord = false

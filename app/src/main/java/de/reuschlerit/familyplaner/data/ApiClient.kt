@@ -150,6 +150,12 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     suspend fun updateLocationSettings(memberId: String, req: UpdateLocationSettings): LocationSettingsDto =
         authedBody(HttpMethod.Put, "/location/settings/$memberId", req)
     suspend fun sos(req: SosRequest): SosResponse = authedBody(HttpMethod.Post, "/sos", req)
+    /** 0.21.0: Zahlen-Rommé – Zwischenstand beim Auslegen senden bzw. abholen (null = keiner). */
+    suspend fun sendRummyLive(live: RummyLive): Unit = authedBody(HttpMethod.Post, "/games/${live.gameId}/live", live)
+    suspend fun rummyLive(gameId: String): RummyLive? {
+        val res = rawAuthed(HttpMethod.Get, "/games/$gameId/live", null)
+        return if (res.status == HttpStatusCode.NoContent) null else parse(res)
+    }
     suspend fun findPhone(memberId: String): FindPhoneResponse = authed(HttpMethod.Post, "/find-phone/$memberId")
     /** 0.16.2: Infoscreen fernsteuern ([DeviceCommands]). */
     /** 0.20.0: Status der Infoscreens (nur Eltern) bzw. eigene Adresse melden (nur Infoscreen). */

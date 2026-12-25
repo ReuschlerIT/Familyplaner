@@ -219,4 +219,22 @@ class RummyTest {
             assertTrue(g.finished, "Spiel endet ($level/$seed)")
         }
     }
+
+    /** 0.21.0: Zwischenstand beim Auslegen. */
+    @Test
+    fun liveDraft() {
+        val g = Games.new(GameKind.RUMMY, listOf("a", "b"), GameLevel.EASY, 1, "a", seed = 5)
+        val mine = g.rummy!!.racks[0]
+        val live = RummyLive("x", 0, listOf(mine.take(2), emptyList()), rack = 99)
+        assertEquals(RummyLive("x", 0, listOf(mine.take(2)), rack = 12), Rummy.cleanLive(g, live, "a"))
+        assertEquals(null, Rummy.cleanLive(g, live, "b"), "nicht am Zug")
+        assertEquals(null, Rummy.cleanLive(g, live.copy(moves = 1), "a"), "anderer Stand")
+        assertEquals(null, Rummy.cleanLive(g, live.copy(table = listOf(g.rummy!!.racks[1].take(1))), "a"), "fremder Stein")
+        assertEquals(null, Rummy.cleanLive(g, live.copy(table = listOf(listOf(mine[0], mine[0]))), "a"), "doppelt")
+        // Steine vom Tisch dürfen nicht verschwinden
+        val meld = listOf(0, 1, 2)
+        val laid = g.copy(rummy = g.rummy!!.copy(table = listOf(meld), racks = listOf(mine - meld.toSet(), g.rummy!!.racks[1] - meld.toSet())))
+        assertEquals(null, Rummy.cleanLive(laid, live.copy(table = listOf(listOf(0, 1))), "a"))
+        assertEquals(laid.rummy!!.racks[0].size, Rummy.cleanLive(laid, live.copy(table = listOf(listOf(0), listOf(1, 2))), "a")!!.rack)
+    }
 }

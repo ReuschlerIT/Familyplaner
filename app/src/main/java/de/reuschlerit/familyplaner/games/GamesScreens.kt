@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -323,9 +324,9 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.QUIZ -> "Wer eine Runde beginnt, wählt eine von drei Kategorien. Alle beantworten dieselben 3 Fragen. Richtige Antworten bringen Punkte, schnelle Antworten Bonuspunkte."
     GameKind.WORDS -> "Reihum einen Buchstaben oder das ganze Wort raten. Jeder Fehler malt ein Stück vom Strichmännchen. Ihr könnt ein Zufallswort nehmen oder euch selbst eins ausdenken."
     GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
-    GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dann nimmst du einen gegnerischen Stein weg – aber nie einen, der selbst in einer Mühle steht. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
+    GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dein Stein liegt dann schon, und du tippst einen rot markierten gegnerischen Stein an, um ihn wegzunehmen – aber nie einen, der selbst in einer Mühle steht. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
     GameKind.CHECKERS -> "Steine ziehen schräg nach vorn. Steht ein gegnerischer Stein schräg vor dir und dahinter ist frei, musst du ihn überspringen – auch mehrmals hintereinander und auch rückwärts. Wer die letzte Reihe erreicht, wird Dame und zieht beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert."
-    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Sobald deine 30 Punkte liegen, darfst du die Reihen auf dem Tisch benutzen und umbauen – auch noch im selben Zug. Kannst oder willst du nichts legen, ziehst du einen Stein. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
+    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Sobald deine 30 Punkte liegen, darfst du die Reihen auf dem Tisch benutzen und umbauen – auch noch im selben Zug. Kannst oder willst du nichts legen, ziehst du einen Stein. Während die anderen dran sind, kannst du eigene Steine antippen und mit 📌 für deinen nächsten Zug vormerken. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
     GameKind.SUDOKU -> "Alle bekommen dasselbe Rätsel und lösen es gleichzeitig. In jede Zeile, jede Spalte und jeden 3×3-Block gehören die Zahlen 1 bis 9 genau einmal. Feld antippen, dann Zahl antippen. Falsche Zahlen werden rot angezeigt und zählen als Fehler. Punkte: je nach Stufe, minus Fehler, plus Bonus für Schnelligkeit und Platz."
     GameKind.TRUTH -> "Wer dran ist, wählt Wahrheit (eine Frage ehrlich beantworten) oder Pflicht (eine kleine Aufgabe erfüllen). Geschafft: Wahrheit 1 Punkt, Pflicht 2 Punkte. Passen ist erlaubt (0 Punkte). Am besten spielt ihr zusammen im selben Raum."
     GameKind.DICE -> "Wer dran ist, würfelt bis zu dreimal mit fünf Würfeln. Würfel antippen hält sie fest, die anderen werden neu geworfen. Danach trägst du genau ein freies Feld ein – passt nichts, trägst du 0 ein (Streichen). Oben zählen gleiche Augen (Einser bis Sechser); ab 63 Punkten oben gibt es 35 Bonuspunkte. Unten: Dreier- und Viererpasch (Summe aller Würfel), Full House 25, kleine Straße 30, große Straße 40, Fünferpasch 50 und Chance (Summe). Nach 13 Runden gewinnt die höchste Summe."
@@ -365,48 +366,50 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
     var menu by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val it = item
-    // 0.16.9: Zahlen-Rommé im Querformat ohne Kopfzeile und Systemleisten (Vollbild)
-    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    if (it != null && it.data.kind == GameKind.RUMMY && landscape) {
-        FullscreenWhileShown()
-        Box(Modifier.fillMaxSize()) {
-            val c = GameCtx(it, me?.member?.id, members, vm)
-            RummyGame(c, onBack = { nav.popBackStack() })
-            if (it.data.finished) Confetti(Modifier.matchParentSize())
-            YourTurnFlash(c.myTurn, Modifier.matchParentSize())
-        }
-        return
-    }
-    SubScaffold(it?.data?.let { g -> "${g.kind.emoji} ${g.title.ifBlank { g.kind.title }}" } ?: "Spiel", nav, actions = {
-        if (it != null && vm.isAdmin(it)) {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
+    // 0.21.0: alle Familienspiele im Querformat ohne Kopfzeile und Systemleisten (bisher nur Zahlen-Rommé). Der Aufbau bleibt
+    // beim Drehen derselbe, damit Zug, Zeit und Auswahl erhalten bleiben.
+    val wide = it != null && androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (wide) FullscreenWhileShown()
+    val menuButton: @Composable (Color) -> Unit = { tint ->
+        if (it != null && vm.isAdmin(it)) Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr", tint = tint) }
             DropdownMenu(menu, { menu = false }) {
                 if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind) && it.data.kind != GameKind.RUMMY && it.data.kind != GameKind.SUDOKU) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
                 if (!it.data.finished) DropdownMenuItem({ Text("Spiel beenden") }, { menu = false; vm.finish(id) }, leadingIcon = { Icon(Icons.Default.Flag, null) })
                 DropdownMenuItem({ Text("Spiel löschen") }, { menu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
         }
-    }) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
+    }
+    /** Zurück und Menü – im Querformat statt der Kopfzeile. */
+    val rail: @Composable (Color) -> Unit = { tint ->
+        IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", tint = tint) }
+        menuButton(tint)
+    }
+    SubScaffold(it?.data?.let { g -> "${g.kind.emoji} ${g.title.ifBlank { g.kind.title }}" } ?: "Spiel", nav, actions = { menuButton(LocalContentColor.current) }, bar = !wide) { pad ->
+        val ownTable = it?.data?.kind == GameKind.RUMMY   // zeichnet Zurück und Menü selbst auf den Spieltisch
+        Row(Modifier.fillMaxSize().padding(pad).then(if (wide && !ownTable) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier)) {
+        if (wide && !ownTable) Column(Modifier.width(48.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) { rail(LocalContentColor.current) }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
             if (it == null) {
                 Text("Spiel wird geladen …", Modifier.align(Alignment.Center))
                 return@Box
             }
             val myId = me?.member?.id
-            val ctx = GameCtx(it, myId, members, vm)
+            val ctx = GameCtx(it, myId, members, vm, wide)
             when (it.data.kind) {
                 GameKind.QUIZ -> QuizGame(ctx)
                 GameKind.WORDS -> WordsGame(ctx)
                 GameKind.ISLAND -> Text("Die Familieninsel gibt es nicht mehr.", Modifier.align(Alignment.Center))
                 GameKind.TICTACTOE, GameKind.CONNECT4 -> BoardGame(ctx)
                 GameKind.MILL, GameKind.CHECKERS -> ClassicGame(ctx)
-                GameKind.RUMMY -> RummyGame(ctx)
+                GameKind.RUMMY -> RummyGame(ctx, if (wide) rail else null)
                 GameKind.SUDOKU -> SudokuGame(ctx)
                 GameKind.TRUTH -> TruthGame(ctx)
                 GameKind.DICE -> DiceGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
             YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())
+        }
         }
     }
     if (confirmDelete) AlertDialog(
@@ -450,13 +453,33 @@ fun YourTurnFlash(myTurn: Boolean, modifier: Modifier = Modifier) {
 }
 
 /** Was jedes Spiel braucht. */
-class GameCtx(val item: Item<GameData>, val myId: String?, val members: List<MemberDto>, val vm: GamesViewModel) {
+class GameCtx(val item: Item<GameData>, val myId: String?, val members: List<MemberDto>, val vm: GamesViewModel,
+    /** Querformat im Vollbild (0.21.0). */ val wide: Boolean = false) {
     val g get() = item.data
     val myTurn get() = if (g.kind == GameKind.SUDOKU) !g.finished && myId in g.players && myId !in g.sudoku?.done.orEmpty()
         else !g.finished && g.current == myId && myId != null
     fun name(id: String?) = if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "Jemand"
     fun member(id: String?) = members.firstOrNull { it.id == id }
     fun move(change: (GameData) -> GameData?) = vm.move(item.id, change)
+}
+
+/**
+ * 0.21.0: Aufteilung eines Spiels. Hochformat: alles untereinander. Querformat: links das Spielfeld in voller Höhe, rechts der Rest.
+ * [main] bekommt im Hochformat die volle Breite vorgegeben; im Querformat passt sich das Feld in den Platz ein.
+ */
+@Composable
+fun GamePanes(ctx: GameCtx, top: @Composable ColumnScope.() -> Unit, main: @Composable (Modifier) -> Unit, bottom: @Composable ColumnScope.() -> Unit) {
+    // Beide Teile ziehen beim Drehen um, statt neu zu entstehen – so bleibt z. B. halb Eingetipptes stehen
+    val mainNow by rememberUpdatedState(main); val bottomNow by rememberUpdatedState(bottom)
+    val field = remember { movableContentOf<Modifier> { m -> mainNow(m) } }
+    val rest = remember { movableContentWithReceiverOf<ColumnScope> { bottomNow() } }
+    if (ctx.wide) Row(Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1.15f).fillMaxHeight(), contentAlignment = Alignment.Center) { field(Modifier) }
+        Column(Modifier.weight(1f).fillMaxHeight().imePadding().verticalScroll(rememberScrollState()).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { top(); rest() }
+    } else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        top(); field(Modifier.fillMaxWidth()); rest()
+        Spacer(Modifier.height(40.dp))
+    }
 }
 
 /** Punktestand mit Krone für die Führung und Markierung, wer dran ist. */

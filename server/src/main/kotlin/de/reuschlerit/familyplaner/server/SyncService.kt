@@ -147,6 +147,12 @@ class SyncService(
         Records.selectAll().where { (Records.id eq id) and (Records.familyId eq familyId) }.singleOrNull()?.get(Records.ownerId)
     }
 
+    /** Ein einzelner, nicht gelöschter Datensatz. */
+    fun <T> record(familyId: String, type: String, id: String, serializer: kotlinx.serialization.KSerializer<T>): T? = db.tx {
+        Records.selectAll().where { (Records.id eq id) and (Records.familyId eq familyId) and (Records.type eq type) and (Records.deleted eq false) }.singleOrNull()
+            ?.recordData()?.let { d -> runCatching { FamilyJson.decodeFromString(serializer, d) }.getOrNull() }
+    }
+
     /** Alle nicht gelöschten Datensätze eines Typs einer Familie (z. B. Zonen). */
     fun <T> recordsOfType(familyId: String, type: String, serializer: kotlinx.serialization.KSerializer<T>): List<Pair<String, T>> = db.tx {
         Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq type) and (Records.deleted eq false) }
