@@ -22,9 +22,13 @@ class InfoClockTest {
 
     @Test
     fun wordsAndStyles() {
-        assertEquals(20, InfoClocks.STYLES.map { it.first }.distinct().size)
+        assertEquals(35, InfoClocks.STYLES.map { it.first }.distinct().size)
         assertTrue(InfoClocks.GRID.all { it.length == 10 })
         for (h in 0..23) for (m in 0..59) assertTrue(InfoClocks.words(h, m).all { it.start >= 0 }, "$h:$m")
+        // Ohne blasse Platzhalter müssen sich die Wörter einer Zeile durch eine Lücke trennen
+        for (h in 0..23) for (m in 0..59) InfoClocks.words(h, m).groupBy { it.row }.values.forEach { r ->
+            r.sortedBy { it.start }.zipWithNext { a, b -> assertTrue(b.start > a.start + a.length, "$h:$m") }
+        }
         assertEquals("Es ist ein Uhr", InfoClocks.phrase(13, 4))
         assertEquals("Es ist Viertel nach sieben", InfoClocks.phrase(7, 15))
         assertEquals("Es ist fünf vor halb eins", InfoClocks.phrase(12, 25))

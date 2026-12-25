@@ -1,3 +1,34 @@
+# Update: Version 0.20.1
+
+Datum: 24. Dezember 2026 · 15 weitere Uhren für den Infoscreen
+
+## Deutsch
+
+### Neu
+- **Vollbild-Uhr:** 15 weitere Stile, jetzt 35: Elegant, Schreibmaschine, Kontur, Gestapelt, Streifen, Farbverlauf, Retro, Pixel, Quadratisch, Punktkreis, Tortenuhr, Einzeiger, Sonne & Mond, Sanduhr, Wasserstand.
+
+### Geändert
+- Leuchtziffern, Punktmatrix, Binär und Buchstabenfeld zeigen keine blassen Platzhalter mehr.
+
+### Hinweis
+- Zuerst den Server aktualisieren. Ein älterer Server speichert die neuen Stile als „Digital“.
+
+### Getestet
+- Alle Tests und der App-Build sind bestanden, alle neuen und geänderten Uhren sind im Emulator geprüft (Android 8.1).
+- **Noch nicht geprüft:** echte Tablets und der Frameo-Rahmen.
+
+## English
+
+Version 0.20.1 (24 December 2026):
+- Full-screen clock: 15 more styles, 35 in total. Segment, dot matrix, binary and word clocks no longer show faint placeholders. Update the server first.
+
+## Français
+
+Version 0.20.1 (24 décembre 2026) :
+- Horloge plein écran : 15 styles de plus, 35 au total. Les horloges à segments, à points, binaire et à lettres n'affichent plus de repères pâles. Mettre d'abord le serveur à jour.
+
+---
+
 # Update: Version 0.20.0
 
 Datum: 24. Dezember 2026 · Infoscreen: Status mit IP, Vollbild-Uhr, Verbinden per QR-Code

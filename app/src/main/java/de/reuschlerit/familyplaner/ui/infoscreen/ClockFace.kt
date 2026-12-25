@@ -13,7 +13,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -93,7 +96,7 @@ private class FacePainter(
     fun text(t: String, x: Float, y: Float, px: Float, maxW: Float = Float.MAX_VALUE, color: Color = fg, weight: FontWeight = FontWeight.Normal,
              family: FontFamily = FontFamily.SansSerif, shadow: Shadow? = null) = with(d) {
         if (px < 1f) return@with
-        if (px > 450f && shadow == null) return@with outline(t, x, y, px, maxW, color, weight)
+        if (px > 450f && shadow == null) return@with d.drawPath(glyphs(t, x, y, px, maxW, weight, family), color)
         fun lay(p: Float) = tm.measure(t, TextStyle(color = color, fontSize = p.toSp(), fontWeight = weight, fontFamily = family, shadow = shadow), softWrap = false, maxLines = 1)
         var l = lay(px)
         if (l.size.width > maxW) l = lay(px * maxW / l.size.width)
@@ -104,9 +107,12 @@ private class FacePainter(
      * Große Ziffern als Umriss: Android bis 8.1 zeichnet Buchstaben ab etwa 550 Pixeln Höhe gar nicht
      * („Font size too large to fit in cache“) – auf Bilderrahmen fehlte dann die Uhrzeit.
      */
-    private fun outline(t: String, x: Float, y: Float, px: Float, maxW: Float, color: Color, weight: FontWeight) {
+    private fun glyphs(t: String, x: Float, y: Float, px: Float, maxW: Float, weight: FontWeight, family: FontFamily = FontFamily.SansSerif): Path {
         val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val bold = if (weight.weight >= 600) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         p.typeface = when {
+            family == FontFamily.Serif -> android.graphics.Typeface.create("serif", bold)
+            family == FontFamily.Monospace -> android.graphics.Typeface.create("monospace", bold)
             weight.weight >= 900 -> android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
             weight.weight >= 600 -> android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
             weight.weight >= 500 -> android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -120,7 +126,7 @@ private class FacePainter(
         val path = android.graphics.Path()
         val fm = p.fontMetrics
         p.getTextPath(t, 0, t.length, x - p.measureText(t) / 2 + shift.x, y - (fm.ascent + fm.descent) / 2 + shift.y, path)
-        d.drawPath(path.asComposePath(), color)
+        return path.asComposePath()
     }
 
     private fun line(a: Offset, b: Offset, width: Float, color: Color, cap: StrokeCap = StrokeCap.Round) = d.drawLine(color, a + shift, b + shift, width, cap)
@@ -157,6 +163,21 @@ private class FacePainter(
         "RINGS" -> rings()
         "BARS" -> bars()
         "ORBIT" -> orbit()
+        "SERIF" -> text(full, cx, cy, ht * 0.62f, w * 0.86f, family = FontFamily.Serif)
+        "MONO" -> text(full, cx, cy, ht * 0.55f, w * 0.88f, weight = FontWeight.Bold, family = FontFamily.Monospace)
+        "CONTOUR" -> d.drawPath(big(), fg, style = Stroke(min(w * 0.006f, ht * 0.012f), join = StrokeJoin.Round))
+        "STACK" -> stack()
+        "STRIPES" -> stripes()
+        "GRADIENT" -> d.drawPath(big(), Brush.linearGradient(listOf(fg, Color(0xFFEC407A), Color(0xFF7E57C2)), Offset(w * 0.1f, cy - ht * 0.2f), Offset(w * 0.9f, cy + ht * 0.2f)))
+        "RETRO" -> { val o = big().getBounds().height * 0.05f; d.drawPath(big(o * 2), Color(0xFF26A69A)); d.drawPath(big(o), Color(0xFFFF7043)); d.drawPath(big(), fg) }
+        "PIXEL" -> pixel()
+        "SQUARE" -> square()
+        "DOTRING" -> dotRing()
+        "SECTOR" -> sector()
+        "ONEHAND" -> oneHand()
+        "SUN" -> sunMoon()
+        "SAND" -> sandglass()
+        "WATER" -> water()
         else -> text(full, cx, cy, ht * 0.6f, w * 0.9f, weight = FontWeight.SemiBold)
     }
 
@@ -188,7 +209,7 @@ private class FacePainter(
             if (c == ':') { for (k in listOf(0.32f, 0.68f)) circle(Offset(x + dw * 0.2f, y + dh * k), t * 0.6f, fg); x += dw * 0.62f }
             else {
                 val on = SEGMENTS[c - '0']; val g = t * 0.62f
-                fun seg(i: Int, a: Offset, b: Offset) = line(a, b, t, if (on[i] == '1') fg else soft(0.07f))
+                fun seg(i: Int, a: Offset, b: Offset) { if (on[i] == '1') line(a, b, t, fg) }
                 val l = x + t / 2; val rr = x + dw - t / 2; val top = y + t / 2; val mid = y + dh / 2; val bot = y + dh - t / 2
                 seg(0, Offset(l + g, top), Offset(rr - g, top)); seg(1, Offset(rr, top + g), Offset(rr, mid - g)); seg(2, Offset(rr, mid + g), Offset(rr, bot - g))
                 seg(3, Offset(l + g, bot), Offset(rr - g, bot)); seg(4, Offset(l, mid + g), Offset(l, bot - g)); seg(5, Offset(l, top + g), Offset(l, mid - g))
@@ -219,7 +240,7 @@ private class FacePainter(
             if (c == ':') { for (row in listOf(2, 4)) circle(Offset(x + cell / 2, y + cell * (row + 0.5f)), cell * 0.4f, fg); x += cell * 2 }
             else {
                 MATRIX[c - '0'].forEachIndexed { row, bits ->
-                    bits.forEachIndexed { col, b -> circle(Offset(x + cell * (col + 0.5f), y + cell * (row + 0.5f)), cell * 0.4f, if (b == '1') fg else soft(0.08f)) }
+                    bits.forEachIndexed { col, b -> if (b == '1') circle(Offset(x + cell * (col + 0.5f), y + cell * (row + 0.5f)), cell * 0.4f, fg) }
                 }
                 x += cell * 6
             }
@@ -227,7 +248,7 @@ private class FacePainter(
     }
 
     private fun neon() {
-        val px = min(ht * 0.55f, 600f) // Leuchten geht nur mit echter Schrift, siehe outline()
+        val px = min(ht * 0.55f, 600f) // Leuchten geht nur mit echter Schrift, siehe glyphs()
         for (blur in listOf(0.12f, 0.05f)) text(full, cx, cy, px, w * 0.82f, soft(0.55f), FontWeight.Light, shadow = Shadow(fg, blurRadius = min(ht, w * 0.4f) * blur))
         text(full, cx, cy, px, w * 0.82f, if (bg.luminance() > 0.45f) fg else androidx.compose.ui.graphics.lerp(fg, Color.White, 0.65f), FontWeight.Light)
     }
@@ -238,19 +259,19 @@ private class FacePainter(
         digits.forEachIndexed { i, v ->
             for (b in 0..3) {
                 val c = Offset(x0 + step * i, y0 + step * b)
-                if (v shr (3 - b) and 1 == 1) circle(c, step * 0.36f, fg) else circle(c, step * 0.34f, soft(0.25f), step * 0.04f)
+                if (v shr (3 - b) and 1 == 1) circle(c, step * 0.36f, fg)
             }
             text("$v", x0 + step * i, y0 + step * 4, step * 0.45f, color = soft(0.7f))
         }
     }
 
     private fun words() {
-        val rows = InfoClocks.GRID.size; val ch = ht * 0.94f / rows; val cw = min(w * 0.92f / 10, ch * 1.5f)
+        val rows = InfoClocks.GRID.size; val ch = ht * 0.94f / rows; val cw = min(w * 0.92f / 10, ch * 1.2f)
         val lit = InfoClocks.words(h, m)
         InfoClocks.GRID.forEachIndexed { row, letters ->
             letters.forEachIndexed { col, c ->
-                val on = lit.any { it.row == row && col in it.start until it.start + it.length }
-                text("$c", cx + cw * (col - 4.5f), ht * 0.03f + ch * (row + 0.5f), min(ch, cw) * 0.72f, color = if (on) fg else soft(0.14f), weight = if (on) FontWeight.Bold else FontWeight.Normal)
+                if (lit.none { it.row == row && col in it.start until it.start + it.length }) return@forEachIndexed
+                text("$c", cx + cw * (col - 4.5f), ht * 0.03f + ch * (row + 0.5f), min(ch, cw) * 0.72f, weight = FontWeight.Bold)
             }
         }
     }
@@ -343,6 +364,118 @@ private class FacePainter(
             text(t, x + label * 0.45f, y + bh * 0.44f, bh * 0.5f, label * 0.8f, weight = FontWeight.Bold)
             text(unit, x + label * 0.45f, y + bh * 0.76f, bh * 0.13f, label * 0.8f, soft(0.6f))
         }
+    }
+
+    // ---- 0.20.1 ----
+
+    /** Uhrzeit groß und fett als Umriss, um [o] verschoben. */
+    private fun big(o: Float = 0f) = glyphs(full, cx + o, cy + o, ht * 0.62f, w * 0.88f, FontWeight.Black)
+
+    private fun stack() {
+        text(hh, cx, ht * 0.28f, ht * 0.55f, w * 0.8f, weight = FontWeight.Black)
+        text(mm, cx, ht * 0.74f, ht * 0.55f, w * 0.8f, weight = FontWeight.Thin)
+        if (sec) { if (w > ht) text(ss, cx + ht * 0.45f, ht * 0.74f, ht * 0.1f) else text(ss, cx, ht * 0.97f, ht * 0.04f) }
+    }
+
+    private fun stripes() {
+        val p = big(); val b = p.getBounds()
+        d.drawPath(p, fg)
+        // Streifen in der Hintergrundfarbe, nach unten breiter
+        val n = 9; val step = b.height / n
+        for (i in 0 until n) d.drawRect(bg, Offset(b.left - 1, b.top + step * (i + 0.6f)), Size(b.width + 2, step * (0.12f + 0.4f * i / n)))
+    }
+
+    private fun pixel() {
+        val cols = full.length * 6 - full.count { it == ':' } * 4 - 1
+        val cell = min(w * 0.92f / cols, ht * 0.75f / 7); var x = cx - cell * cols / 2; val y = cy - cell * 3.5f
+        full.forEach { c ->
+            if (c == ':') { for (row in listOf(2, 4)) rect(x, y + cell * row, cell, cell, 0f, fg); x += cell * 2 }
+            else {
+                // Zusammenhängende Kästchen als ein Rechteck, damit keine Fugen entstehen
+                MATRIX[c - '0'].forEachIndexed { row, bits ->
+                    Regex("1+").findAll(bits).forEach { rect(x + cell * it.range.first, y + cell * row, cell * it.value.length, cell * 1.02f, 0f, fg) }
+                }
+                x += cell * 6
+            }
+        }
+    }
+
+    /** Wie [at], aber auf dem Rand eines Quadrats. */
+    private fun atSquare(turn: Float, half: Float): Offset {
+        val a = turn * 2 * PI - PI / 2; val k = half / maxOf(kotlin.math.abs(cos(a)), kotlin.math.abs(sin(a)))
+        return Offset(cx + (cos(a) * k).toFloat(), cy + (sin(a) * k).toFloat())
+    }
+
+    private fun square() {
+        for (i in 0 until 60) { val b = i % 5 == 0; line(atSquare(i / 60f, r * (if (b) 0.88f else 0.95f)), atSquare(i / 60f, r), r * (if (b) 0.03f else 0.012f), if (b) fg else soft(0.6f), StrokeCap.Butt) }
+        listOf("12" to 0f, "3" to 0.25f, "6" to 0.5f, "9" to 0.75f).forEach { (t, turn) -> val p = at(turn, r * 0.7f); text(t, p.x, p.y, r * 0.26f, weight = FontWeight.Bold) }
+        hands(r * 0.04f)
+    }
+
+    private fun dotRing() {
+        for (i in 0..m) circle(at(i / 60f, r * 0.94f), r * (if (i % 5 == 0) 0.045f else 0.026f), fg)
+        if (sec) circle(at(sTurn, r * 0.8f), r * 0.03f, red)
+        text(hm, cx, cy, r * 0.5f, r * 1.35f, weight = FontWeight.SemiBold)
+    }
+
+    private fun sector() {
+        fun pie(rad: Float, turn: Float, c: Color) = d.drawArc(c, -90f, 360f * turn, true, Offset(cx - rad, cy - rad) + shift, Size(rad * 2, rad * 2))
+        pie(r * 0.74f, mTurn, Color(0xFF42A5F5)); pie(r * 0.46f, hTurn, Color(0xFFFF7043))
+        for (i in 1..12) { val p = at(i / 12f, r * 0.88f); text("$i", p.x, p.y, r * 0.16f, weight = FontWeight.Medium) }
+        if (sec) circle(at(sTurn, r * 0.74f), r * 0.03f, fg)
+    }
+
+    /** Nur ein Zeiger: ein Teilstrich sind 10 Minuten. */
+    private fun oneHand() {
+        for (i in 0 until 72) { val b = i % 6 == 0; line(at(i / 72f, r * (if (b) 0.88f else if (i % 3 == 0) 0.92f else 0.95f)), at(i / 72f, r), r * (if (b) 0.022f else 0.01f), if (b) fg else soft(0.65f), StrokeCap.Butt) }
+        numerals((1..12).map { "$it" })
+        line(at(hTurn + 0.5f, r * 0.15f), at(hTurn, r * 0.96f), r * 0.028f, red); circle(Offset(cx, cy), r * 0.06f, red)
+    }
+
+    /** Sonne von 6 bis 18 Uhr, sonst der Mond auf seinem Weg über den Horizont. */
+    private fun sunMoon() {
+        val rad = min(w * 0.4f, ht * 0.5f); val y0 = ht * 0.62f; val t = h + m / 60f; val day = t >= 6 && t < 18
+        val part = (if (day) t - 6 else (t + 6) % 24) / 12f
+        fun on(p: Float) = Offset(cx - (cos(p * PI) * rad).toFloat(), y0 - (sin(p * PI) * rad).toFloat())
+        for (i in 1..23) circle(on(i / 24f), rad * 0.008f, soft(0.5f))
+        val c = on(part); val size = rad * 0.14f
+        if (day) {
+            circle(c, size, Color(0xFFFFB300))
+            for (i in 0 until 12) { val a = i * PI / 6; val v = Offset(cos(a).toFloat(), sin(a).toFloat()); line(c + v * (size * 1.25f), c + v * (size * 1.6f), size * 0.14f, Color(0xFFFFB300)) }
+        } else { circle(c, size * 1.1f, if (bg.luminance() > 0.45f) Color(0xFF5C6BC0) else Color(0xFFFFF3C4)); circle(c + Offset(size * 0.5f, -size * 0.3f), size * 0.95f, bg) }
+        // Unterhalb des Horizonts verdeckt
+        d.drawRect(bg, Offset(0f, y0) + shift, Size(w, ht * 0.2f))
+        line(Offset(cx - rad * 1.25f, y0), Offset(cx + rad * 1.25f, y0), ht * 0.008f, fg)
+        text(full, cx, ht * 0.82f, ht * 0.3f, w * 0.8f, weight = FontWeight.SemiBold)
+    }
+
+    /** Oben die restlichen, unten die vergangenen Minuten dieser Stunde. */
+    private fun sandglass() {
+        val gh = ht * 0.33f; val gw = min(ht * 0.24f, w * 0.35f); val y0 = ht * 0.38f; val sand = Color(0xFFFFB74D)
+        val done = m / 60f; val up = kotlin.math.sqrt(1 - done); val low = kotlin.math.sqrt(1 - done)
+        fun poly(c: Color, style: androidx.compose.ui.graphics.drawscope.DrawStyle, p: List<Offset>) =
+            d.drawPath(Path().apply { p.forEachIndexed { i, o -> val q = o + shift; if (i == 0) moveTo(q.x, q.y) else lineTo(q.x, q.y) }; close() }, c, style = style)
+        val fill = androidx.compose.ui.graphics.drawscope.Fill
+        poly(sand, fill, listOf(Offset(cx, y0), Offset(cx - gw * up, y0 - gh * up), Offset(cx + gw * up, y0 - gh * up)))
+        if (done > 0f) {
+            poly(sand, fill, listOf(Offset(cx - gw, y0 + gh), Offset(cx + gw, y0 + gh), Offset(cx + gw * low, y0 + gh * low), Offset(cx - gw * low, y0 + gh * low)))
+            line(Offset(cx, y0), Offset(cx, y0 + gh * low), gw * 0.03f, sand)
+        }
+        val st = Stroke(ht * 0.014f, join = StrokeJoin.Round)
+        poly(fg, st, listOf(Offset(cx, y0), Offset(cx - gw, y0 - gh), Offset(cx + gw, y0 - gh))); poly(fg, st, listOf(Offset(cx, y0), Offset(cx - gw, y0 + gh), Offset(cx + gw, y0 + gh)))
+        text(full, cx, ht * 0.87f, ht * 0.22f, w * 0.8f, weight = FontWeight.SemiBold)
+    }
+
+    /** Das Wasser steigt im Lauf der Stunde bis zum oberen Rand. */
+    private fun water() {
+        val full0 = d.size.height; val y = full0 * (1 - (m + if (sec) s / 60f else 0f) / 60f * 0.92f); val amp = ht * 0.015f
+        val p = Path().apply {
+            moveTo(0f, full0); lineTo(0f, y)
+            for (i in 0..60) lineTo(w * i / 60f, y + (sin(i / 60f * 6 * PI + s * 0.7) * amp).toFloat())
+            lineTo(w, full0); close()
+        }
+        d.drawPath(p, if (bg.luminance() > 0.45f) Color(0xFF90CAF9) else Color(0xFF1565C0))
+        text(full, cx, cy, ht * 0.6f, w * 0.86f, weight = FontWeight.Bold)
     }
 
     private fun orbit() {
