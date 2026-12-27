@@ -57,6 +57,20 @@ class GameServerTest {
     private suspend fun Ctx.visible(token: String, type: String): List<RecordDto> =
         pull(token).records.filter { it.type == type && !it.deleted && it.data != null }
 
+    /** 0.22.0: Ein junges Tier geht nicht vorzeitig (z. B. bei verstellter Geräteuhr); auch der Abschied zählt erst, wenn es so weit ist. */
+    @Test
+    fun petFarewellNeedsRealAge() = withFamily { c ->
+        val id = java.util.UUID.randomUUID().toString(); val lena = c.lena
+        val pet = PetWorld.newPet("cat", "Minka", lena.memberId, 1_000L)   // angebliches Alter zählt nicht
+        assertTrue(c.push(lena.accessToken, RecordTypes.PET, PetData.serializer(), pet, id).accepted)
+        val stored = FamilyJson.decodeFromJsonElement(PetData.serializer(), c.visible(lena.accessToken, RecordTypes.PET).single().data!!)
+        assertTrue(c.push(lena.accessToken, RecordTypes.PET, PetData.serializer(), stored.copy(goodbye = listOf(lena.memberId)), id).accepted)
+        assertEquals(emptyList(), FamilyJson.decodeFromJsonElement(PetData.serializer(), c.visible(lena.accessToken, RecordTypes.PET).single().data!!).goodbye)
+        suspend fun remove(token: String) = c.client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.PET, null, true))), token).body<PushResponse>().results.single().accepted
+        assertFalse(remove(lena.accessToken)); assertEquals(1, c.visible(lena.accessToken, RecordTypes.PET).size)
+        assertTrue(remove(c.papa.accessToken))
+    }
+
     @Test
     fun onlyCurrentPlayerMoves() = withFamily { c ->
         val lena = c.lena.memberId; val mama = c.mama.memberId

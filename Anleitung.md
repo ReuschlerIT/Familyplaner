@@ -401,7 +401,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.21.0
+### 4.3 Neu in Version 0.8.0 bis 0.22.0
+
+**Haustier: ein Leben in 6 Monaten, Abschied und neues Tier (0.22.0)**
+
+- **Alter:** Ein Haustier wird jetzt in 6 Monaten groß, vorher dauerte es 10 Jahre. Baby (ab Einzug), Kleinkind (ab 1 Monat), Teenager (ab 2 Monaten), Erwachsen (ab 3 Monaten), Weiser Senior (ab 6 Monaten). Das gilt auch für Tiere, die schon da sind.
+- **Aussehen:** Jede Stufe sieht anders aus. Babys sind klein und hell mit großem Kopf, danach werden die Tiere größer und kräftiger in der Farbe. Erwachsene sind am größten und dunkelsten, Senioren sind weiß.
+- **Abschied:** Eine Woche nach dem 6. Monat ist es Zeit, Tschüss zu sagen. Öffnet die Besitzerin oder der Besitzer **Haustier**, schwebt das Tier als Geist mit einer ruhigen Melodie in den Himmel (etwa 25 Sekunden). Vorher passiert nichts, das Tier wartet als Senior im Garten.
+- **Neues Tier:** Danach öffnet sich gleich die Auswahl für ein neues Tier. Mit **Später** geht es auch ein andermal. Die Fotos bleiben im Album.
+- **Hybrid-Tiere** gehen erst, wenn alle, denen sie gehören, sich verabschiedet haben. Ein Hybrid-Baby ist möglich, solange beide Eltern-Tiere erwachsen sind, also zwischen 3 und 6 Monaten.
+- **Ball spielen:** Dein Tier hüpft jetzt bei jedem Tippen, auch ohne Treffer. Ein viel zu früher Tipp kostet nicht mehr den Versuch, und du hast etwas mehr Zeit. Getippt werden kann überall auf dem Bild. Tippe, wenn der Ring grün wird.
+- **Schwimmen gehen:** In der Karte deines Tiers gibt es **🛟 Schwimmreifen** und **🏊 Schwimmflügel**. Dein Tier läuft zum See, schwimmt etwa 15 Sekunden und bekommt dafür **+25 Spaß**. Das kostet etwas Energie, sehr müde Tiere müssen erst schlafen.
+- **Freie Tiere:** Tierarten, die sich noch niemand ausgesucht hat, laufen jetzt auch im Garten herum. Sie haben das Schild **frei** und brauchen keine Pflege. Sucht jemand das Tier aus, zieht es als Baby ein.
 
 **Zahlen-Rommé: Steine vormerken und live zusehen (0.21.0)**
 
@@ -1526,6 +1537,13 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.22.0)
+
+- Haustier: Wer die Ansicht während des Abschieds verlässt, sieht ihn beim nächsten Öffnen noch einmal von vorn.
+- Die Abschiedsmelodie läuft über die Medienlautstärke. Ist sie auf null, bleibt der Abschied stumm.
+- Haustier: Das Schwimmen siehst nur du auf deinem Gerät, die Spaßpunkte gelten überall. Verlässt du die Ansicht vorher, gibt es keine Punkte.
+- Hybrid-Babys mit den neuen Altersstufen brauchen auch den Server ab 0.22.0. Ältere App-Versionen zeigen weiter das alte Alter an.
 
 ### Bekannte Einschränkungen (Version 0.21.0)
 

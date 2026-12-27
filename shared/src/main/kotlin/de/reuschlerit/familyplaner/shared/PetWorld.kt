@@ -5,7 +5,8 @@ import java.util.UUID
 
 // ============================================================================
 // 0.18.0: 3D-Tierwelt. Jedes Familienmitglied hat ein eigenes Tier (jede Art nur einmal je Familie).
-// Es altert in Echtzeit über 10 Jahre (Baby → Kleinkind → Teenager → Erwachsen → Weiser Senior).
+// Es altert in Echtzeit über 6 Monate (Baby → Kleinkind → Teenager → Erwachsen → Weiser Senior; seit 0.22.0, vorher 10 Jahre).
+// Eine Woche nach dem 6. Monat verabschiedet es sich, sobald die Besitzenden „Haustier“ öffnen; danach ist Platz für ein neues Tier.
 // Pflegen dürfen nur die Besitzenden; alle anderen dürfen besuchen, winken und zum Spielen einladen.
 // Freundschaften (Herzen) gehören zu einem Tier-Paar. Zwei erwachsene, seelenverwandte Tiere (≥ 80 Herzen)
 // können mit Zustimmung beider Besitzenden ein Hybrid-Baby bekommen, um das sich dann beide kümmern.
@@ -36,6 +37,8 @@ data class PetData(
     /** 0.19.7: schläft im Nest von/bis (0 = wach); im Schlaf steigt die Energie, siehe [PetWorld.NAP_PER_MINUTE]. */
     val sleepFrom: Long = 0,
     val sleepUntil: Long = 0,
+    /** 0.22.0: Besitzende, die den Abschied schon gesehen haben (nur bei Hybriden mit mehreren Besitzenden nötig). */
+    val goodbye: List<String> = emptyList(),
 ) {
     fun asleep(now: Long) = sleepUntil > now
     val isHybrid: Boolean get() = hybridOf.isNotEmpty()
@@ -48,10 +51,10 @@ data class PetRelationData(val a: String, val b: String, val hearts: Int = 0)
 data class PetRequestData(val fromPet: String, val toPet: String, val by: String = "")
 
 enum class PetStage(val label: String, val fromMonths: Int) {
-    BABY("Baby", 0), TODDLER("Kleinkind", 3), TEEN("Teenager", 12), ADULT("Erwachsen", 36), SENIOR("Weiser Senior", 96)
+    BABY("Baby", 0), TODDLER("Kleinkind", 1), TEEN("Teenager", 2), ADULT("Erwachsen", 3), SENIOR("Weiser Senior", 6)
 }
 
-enum class PetCare(val label: String) { FEED("Füttern"), WASH("Pflegen"), SLEEP("Schlafen legen"), TREAT("Leckerli geben"), PLAY("Spielen"), WAKE("Aufwecken") }
+enum class PetCare(val label: String) { FEED("Füttern"), WASH("Pflegen"), SLEEP("Schlafen legen"), TREAT("Leckerli geben"), PLAY("Spielen"), WAKE("Aufwecken"), SWIM("Schwimmen") }
 
 object PetWorld {
     val SPECIES = listOf("sheep", "monkey", "cat", "dog", "duck", "meerkat", "bunny", "penguin", "sloth", "turtle", "elephant")
@@ -67,6 +70,24 @@ object PetWorld {
     fun speciesName(id: String) = NAMES[id] ?: id
     fun months(bornAt: Long, now: Long): Int = ((now - bornAt).coerceAtLeast(0) / MONTH_MS).toInt()
     fun stage(bornAt: Long, now: Long): PetStage { val m = months(bornAt, now); return PetStage.entries.last { m >= it.fromMonths } }
+
+    /** 0.22.0: So lange bleibt ein weiser Senior noch, dann ist es Zeit für den Abschied. */
+    const val FAREWELL_DAYS = 7
+    fun farewellAt(bornAt: Long): Long = bornAt + (PetStage.SENIOR.fromMonths * MONTH_MS).toLong() + FAREWELL_DAYS * 24 * 3_600_000L
+    fun farewellDue(p: PetData, now: Long): Boolean = p.bornAt > 0 && now >= farewellAt(p.bornAt)
+
+    /**
+     * [me] hat den Abschied gesehen. Null = alle Besitzenden haben sich verabschiedet, das Tier kann gehen.
+     * Wer nicht mehr zur Familie ([members]) gehört, wird nicht mehr abgewartet.
+     */
+    fun farewell(p: PetData, me: String, members: Set<String>): PetData? {
+        val seen = (p.goodbye + me).distinct()
+        return if (p.owners.all { it in seen || (members.isNotEmpty() && it !in members) }) null else p.copy(goodbye = seen)
+    }
+
+    /** Was der Server speichert: nur die eigene Verabschiedung und erst, wenn es so weit ist. */
+    fun mergeGoodbye(old: PetData, new: PetData, caller: String, now: Long): List<String> =
+        if (caller in new.goodbye && caller in old.owners && farewellDue(old, now)) (old.goodbye + caller).distinct() else old.goodbye
 
     /** Abnahme je Stunde (so hält ein volles Tier etwa anderthalb Tage ohne Pflege). */
     private val RATES = doubleArrayOf(2.5, 1.5, 2.0, 1.5)
@@ -100,6 +121,7 @@ object PetWorld {
             PetCare.WASH -> c.copy(clean = (c.clean + 40).coerceAtMost(100), joy = (c.joy + 5).coerceAtMost(100))
             PetCare.SLEEP -> c.copy(sleepFrom = now, sleepUntil = now + ((100 - c.energy + NAP_PER_MINUTE - 1) / NAP_PER_MINUTE).coerceAtLeast(1) * 60_000L)
             PetCare.PLAY -> c.copy(joy = (c.joy + 20).coerceAtMost(100), energy = (c.energy - 8).coerceAtLeast(0))
+            PetCare.SWIM -> if (c.energy < 8) null else c.copy(joy = (c.joy + 25).coerceAtMost(100), energy = c.energy - 8)
             PetCare.TREAT -> if (treatsLeft <= 0) null else c.copy(joy = (c.joy + 25).coerceAtMost(100), hunger = (c.hunger + 10).coerceAtMost(100), treatsSpent = c.treatsSpent + 1)
         }
     }
@@ -116,7 +138,7 @@ object PetWorld {
     fun hybridProblem(a: PetData, b: PetData, hearts: Int, now: Long): String? = when {
         a.isHybrid || b.isHybrid -> "Hybrid-Tiere bekommen keine eigenen Babys."
         a.owners.intersect(b.owners.toSet()).isNotEmpty() -> "Dafür braucht es zwei Tiere verschiedener Besitzender."
-        stage(a.bornAt, now) != PetStage.ADULT || stage(b.bornAt, now) != PetStage.ADULT -> "Beide Tiere müssen erwachsen sein (3 bis 8 Jahre)."
+        stage(a.bornAt, now) != PetStage.ADULT || stage(b.bornAt, now) != PetStage.ADULT -> "Beide Tiere müssen erwachsen sein (3 bis 6 Monate)."
         hearts < HYBRID_HEARTS -> "Dafür braucht es mindestens $HYBRID_HEARTS Herzen (jetzt: $hearts)."
         else -> null
     }
@@ -240,7 +262,7 @@ object PetQuests {
     fun kindOf(care: PetCare): QuestKind? = when (care) {
         PetCare.FEED, PetCare.TREAT -> QuestKind.FEED
         PetCare.WASH, PetCare.SLEEP -> QuestKind.CARE
-        PetCare.PLAY, PetCare.WAKE -> null
+        PetCare.PLAY, PetCare.WAKE, PetCare.SWIM -> null
     }
 
     /**

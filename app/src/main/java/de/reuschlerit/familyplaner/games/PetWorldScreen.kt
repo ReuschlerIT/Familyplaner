@@ -109,7 +109,8 @@ class PetWorldViewModel @Inject constructor(
             put("treats", treatsLeft(w))
             putJsonArray("members") { members.forEach { m -> addJsonObject { put("id", m.id); put("n", m.name); put("c", m.color) } } }
             putJsonArray("pets") {
-                w.pets.forEach { item ->
+                // Wer sich schon verabschiedet hat, sieht das Tier nicht mehr (Hybride warten noch auf die anderen)
+                w.pets.filter { me?.member?.id !in it.data.goodbye }.forEach { item ->
                     val p = PetWorld.current(item.data, now)
                     addJsonObject {
                         put("id", item.id); put("sp", p.species); put("n", p.name); put("born", p.bornAt)
@@ -118,6 +119,7 @@ class PetWorldViewModel @Inject constructor(
                         if (p.isHybrid) putJsonArray("hy") { p.hybridOf.forEach { add(it) } } else put("hy", JsonNull)
                         putJsonObject("st") { put("h", p.hunger); put("c", p.clean); put("f", p.joy); put("e", p.energy) }
                         put("sl", p.sleepUntil)
+                        put("due", PetWorld.farewellDue(p, now))
                     }
                 }
             }
@@ -183,6 +185,12 @@ class PetWorldViewModel @Inject constructor(
                     val kind = runCatching { PetCare.valueOf(s("kind")!!) }.getOrNull() ?: return@launch
                     if (careMine(s("id") ?: return@launch, kind, o["fav"]?.jsonPrimitive?.booleanOrNull == true)) bumpQuest(PetQuests.kindOf(kind))
                     else if (kind == PetCare.TREAT) Feedback.show("Keine Leckerlis übrig.")
+                }
+                "farewell" -> {
+                    val item = pet(s("id")) ?: return@launch
+                    if (me !in item.data.owners || !PetWorld.farewellDue(item.data, System.currentTimeMillis())) return@launch
+                    val next = PetWorld.farewell(item.data, me, account.members.first().map { it.id }.toSet())
+                    if (next == null) sync.delete(item.id) else savePet(item.id, next)
                 }
                 "photo" -> {
                     val petId = s("pet") ?: return@launch
@@ -285,6 +293,7 @@ fun PetWorldScreen(nav: NavHostController, vm: PetWorldViewModel = hiltViewModel
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setBackgroundColor(android.graphics.Color.parseColor("#9FD3F5"))
                     settings.javaScriptEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = false   // Abschiedsmelodie startet ohne Antippen
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
                     webChromeClient = object : WebChromeClient() {

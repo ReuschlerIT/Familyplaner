@@ -112,6 +112,7 @@ class ExtrasService(
         val readers = notifications.readersOf(familyId, Module.GAMES)
         val today = local.toLocalDate()
         pets.forEach { (id, p) ->
+            if (PetWorld.farewellDue(p, now)) return@forEach   // wartet auf den Abschied, braucht keine Pflege mehr
             val cur = PetWorld.current(p, now)
             if (cur.hunger >= 25 && cur.energy >= 15) return@forEach
             if (!setFlag("pethunger:$id:$today")) return@forEach

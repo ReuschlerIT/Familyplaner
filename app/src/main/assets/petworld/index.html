@@ -33,6 +33,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-
 .tag i{font-style:normal;font-weight:600;color:#5b6478}
 .tag.me{background:var(--coral);color:#fff}.tag.me i{color:#ffe3dc}
 .tag.hy{background:#fde68a}
+.tag.wild{background:rgba(255,255,255,.7);font-size:11px;padding:1px 8px}
 #hud{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,33,61,.88);color:#fff;border-radius:16px;padding:8px 18px;font-weight:800;display:none;text-align:center;white-space:nowrap}
 #hudX{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:none;min-height:46px;border:0;border-radius:23px;padding:0 20px;background:rgba(255,255,255,.92);color:#14213d;font:800 15px system-ui,Roboto,sans-serif;z-index:3}
 .foods{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
@@ -41,6 +42,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-
 .food.fav{border-color:var(--coral)}
 .nap{background:#312e81;color:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:8px;font-weight:600}
 .nap [data-nap]{font-weight:900}
+#hud.wide{white-space:normal;width:min(440px,calc(100% - 136px));line-height:1.35}
 #hud b{font-size:24px;color:#ffd27a}
 #toast{position:absolute;left:50%;bottom:14px;transform:translate(-50%,20px);background:#14213d;color:#fff;border-radius:14px;padding:10px 16px;font-weight:700;opacity:0;transition:.25s;max-width:92%;text-align:center;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -113,7 +115,7 @@ select,input[type=text]{min-height:46px;border-radius:12px;border:1px solid var(
 <div class="modal" id="pickModal" role="dialog" aria-modal="true">
   <div class="sheet">
     <h2>Such dir dein Tier aus</h2>
-    <div class="sub">Jede Tierart gibt es nur einmal in der Familie. Vergebene Tiere sind gesperrt. Dein Tier zieht als Baby ein und wächst in 10 echten Jahren heran.</div>
+    <div class="sub"><b id="pickWhy"></b>Jede Tierart gibt es nur einmal in der Familie. Vergebene Tiere sind gesperrt. Dein Tier zieht als Baby ein und wächst in 6 Monaten heran.</div>
     <input type="text" id="petName" placeholder="Name deines Tiers" maxlength="20">
     <div class="grid" id="spGrid"></div>
     <div class="row"><button class="act" id="pickCancel">Später</button><button class="act main" id="pickOk" disabled>Einziehen lassen</button></div>
@@ -163,23 +165,27 @@ const SP = [
 ];
 const spOf = id => SP.find(s => s.id === id);
 const STAGES = [
-  {n:'Baby', s:.55, head:1.4, fluff:1.45, from:0, speed:.8},
-  {n:'Kleinkind', s:.68, head:1.22, fluff:1.25, from:3, speed:1.3},
-  {n:'Teenager', s:.84, head:1.08, fluff:1.05, from:12, speed:1.5},
-  {n:'Erwachsen', s:1, head:1, fluff:.95, from:36, speed:1.2},
-  {n:'Weiser Senior', s:.98, head:1, fluff:.95, from:96, grey:.3, speed:.6},
+  // 0.22.0: ein Tierleben dauert 6 Monate (wie PetStage). Jede Stufe hat eigene Größe und Fellfarbe:
+  // mix/k = zu dieser Farbe hin mischen, sat/lum = Sättigung und Helligkeit (Faktor)
+  {n:'Baby', s:.5, head:1.42, fluff:1.5, from:0, speed:.8, mix:'#ffeccf', k:.24},
+  {n:'Kleinkind', s:.68, head:1.24, fluff:1.25, from:1, speed:1.3, mix:'#ffeccf', k:.1},
+  {n:'Teenager', s:.88, head:1.08, fluff:1.05, from:2, speed:1.5, sat:1.15, lum:1},
+  {n:'Erwachsen', s:1.12, head:1, fluff:.95, from:3, speed:1.2, sat:1.25, lum:.78},
+  {n:'Weiser Senior', s:.98, head:1, fluff:1.15, from:6, speed:.6, mix:'#fbfaf7', k:.8, glow:.32},
 ];
+const BYE_MONTHS = 6, BYE_DAYS = 7;   // eine Woche nach dem Senioren-Geburtstag: Abschied
 
-// ---------- Datum (lokal)
-const today = new Date();
-const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const addM = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, d.getDate());
-const monthsAgo = n => ymd(addM(today, -n));
-const ageM = s => { const b = parse(s); return (today.getFullYear() - b.getFullYear()) * 12 + today.getMonth() - b.getMonth() - (today.getDate() < b.getDate() ? 1 : 0); };
-const stageOf = s => { const m = ageM(s); let k = 0; STAGES.forEach((st, i) => { if (m >= st.from) k = i; }); return k; };
+// ---------- Datum: p.b ist der Geburtszeitpunkt in Millisekunden, Monate wie PetWorld.months
+const DAY = 864e5, MONTH = 30.4375 * DAY;
+const addM = (b, n) => new Date(b + n * MONTH);
+const ageM = b => Math.floor(Math.max(0, Date.now() - b) / MONTH);
+const stageOf = b => { const m = ageM(b); let k = 0; STAGES.forEach((st, i) => { if (m >= st.from) k = i; }); return k; };
 const de = d => d.toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
-const ageText = s => { const m = ageM(s); if (m < 1) return 'neu geboren'; if (m < 24) return m + (m === 1 ? ' Monat' : ' Monate'); return Math.floor(m / 12) + ' Jahre'; };
+const ageText = b => {
+  const m = ageM(b), t = Math.floor(Math.max(0, Date.now() - b) / DAY), w = Math.floor(t / 7);
+  if (m >= 1) return m + (m === 1 ? ' Monat' : ' Monate') + ' alt';
+  return t < 1 ? 'heute geboren' : t < 7 ? t + (t === 1 ? ' Tag' : ' Tage') + ' alt' : w + (w === 1 ? ' Woche' : ' Wochen') + ' alt';
+};
 
 // ---------- Zustand aus der App (window.fpState)
 let S = {me:null, canWrite:false, members:[], pets:[], rel:{}, requests:[], treats:0, sel:null, partner:'', photos:[], quest:null, questsDone:0, panel:null};
@@ -205,8 +211,8 @@ stage.prepend(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Die 3D-Ansicht wurde vom Gerät angehalten. Bitte Haustier neu öffnen.'); });
 $('backBtn').onclick = () => send({a:'back'});
 // 0.18.4: Ohne Auswahl Vollbild-Garten; Tier antippen = Karte + Kamera folgt; Wiese antippen = schließen; ☰ = Familien-Übersicht
-function select(id) { S.feed = false; S.sel = id; S.panel = id ? 'pet' : null; render(); }
-function showPanel(kind) { S.panel = kind; if (kind !== 'pet') S.sel = null; render(); }
+function select(id) { if (bye) return; S.feed = false; S.sel = id; S.panel = id ? 'pet' : null; render(); }
+function showPanel(kind) { if (bye) return; S.panel = kind; if (kind !== 'pet') S.sel = null; render(); }
 $('panelBtn').onclick = () => showPanel(S.panel === 'family' ? null : 'family');
 
 const scene = new THREE.Scene();
@@ -330,10 +336,16 @@ const FUR_BASE = new THREE.MeshStandardMaterial({vertexColors:true, roughness:1}
 const SKIN_TEX = noiseTex(5, 1);
 const SKIN_V = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.88, bumpMap:SKIN_TEX, bumpScale:.012});
 
-// Farben: Senioren werden leicht grau, Hybride mischen die Farben beider Eltern
-let TINT = null, GREYK = 0;
-const GREYC = new THREE.Color('#d8d4cc');
-function C(h) { const c = new THREE.Color(h); if (TINT) c.lerp(TINT, .35); if (GREYK) c.lerp(GREYC, GREYK); return c; }
+// Farben: Babys sind hell, Erwachsene kräftig und dunkler, Senioren weiß; Hybride mischen die Farben beider Eltern
+let TINT = null, AGE = null;
+const HSL = {}, MIX = new THREE.Color();
+function C(h) {
+  const c = new THREE.Color(h);
+  if (TINT) c.lerp(TINT, .35);
+  if (AGE?.lum) { c.getHSL(HSL); c.setHSL(HSL.h, Math.min(1, HSL.s * AGE.sat), HSL.l * AGE.lum); }
+  if (AGE?.k) c.lerp(MIX.set(AGE.mix), AGE.k);
+  return c;
+}
 const gloss = (c, r = .2) => new THREE.MeshPhysicalMaterial({color:c, roughness:r, clearcoat:1, clearcoatRoughness:.06});
 const skin = c => new THREE.MeshStandardMaterial({color:C(c), roughness:.85, bumpMap:SKIN_TEX, bumpScale:.01});
 
@@ -701,7 +713,7 @@ const ANIMALS = {
   turtle: {R:.08,
     body: () => {
       const g = new THREE.Group(), legs = [];
-      plain(g, new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({map:SHELL_TEX, color:C('#ffffff'), roughness:.55, bumpMap:SHELL_TEX, bumpScale:.02}), 0, .1, 0, .24, .14, .3);
+      plain(g, new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({map:SHELL_TEX, color:C('#ffffff'), emissive:'#ffffff', emissiveIntensity:AGE?.glow || 0, roughness:.55, bumpMap:SHELL_TEX, bumpScale:.02}), 0, .1, 0, .24, .14, .3);
       plain(g, SPH2, skin('#d7c38a'), 0, .1, 0, .235, .035, .295);
       plain(g, lathe([[.24, 0], [.25, -.01], [.235, -.03], [0, -.03]]), skin('#3f5a2c'), 0, .115, 0, 1, 1, 1.25);
       plain(g, CONE2, skin('#7f9a5a'), 0, .09, -.31, .03, .08, .02, -Math.PI / 2 - .3, 0, 0);
@@ -770,12 +782,12 @@ const SHELL_TEX = (() => {
 
 function build(spA, st, spB = spA) {
   const S0 = STAGES[st], f = S0.fluff, A = ANIMALS[spA.id], B = ANIMALS[spB.id], hy = spA !== spB;
-  GREYK = S0.grey || 0;
+  AGE = S0;
   TINT = hy ? new THREE.Color(spA.body) : null;
   const b = B.body(f);
   TINT = hy ? new THREE.Color(spB.body) : null;
   const R = A.R * S0.head, hd = A.head(R, f);
-  TINT = null; GREYK = 0;
+  TINT = null; AGE = null;
   hd.position.set(0, b.anchor[0] + A.R * (S0.head - 1) * .55, b.anchor[1] + A.R * (S0.head - 1) * .3);
   b.g.add(hd);
   const g = new THREE.Group(); g.add(b.g);
@@ -806,6 +818,7 @@ const tagsEl = $('tags');
 function freeSpot() {
   for (let i = 0; i < 40; i++) {
     const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 9; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if ((ball || bye) && Math.abs(x) < 2.6 && z > -2) continue;   // Spielfeld bzw. Abschied frei halten
     if (Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.2 && Math.hypot(x - 4.5, z + 8.5) > 4) return [x, z];
   }
   return [0, 2];
@@ -824,6 +837,22 @@ function spawn(p, opt = {}) {
   RT.set(p.id, r);
   updateTag(p);
   return r;
+}
+/** Tiere, die gerade im Spielfeld stehen, laufen woanders weiter. */
+function makeRoom(...keep) {
+  RT.forEach(o => { if (keep.includes(o) || o.nest || o.still || o.swim || Math.abs(o.g.position.x) > 2.6 || o.g.position.z < -2) return; [o.tx, o.tz] = freeSpot(); o.wait = 1; });
+}
+// 0.22.0: Tierarten, die noch niemand ausgesucht hat, laufen frei im Garten herum (nur Anzeige, nichts wird gespeichert)
+const isWild = id => String(id).startsWith('wild:');
+function syncWild() {
+  SP.forEach(a => {
+    const id = 'wild:' + a.id, taken = S.pets.some(p => p.sp === a.id && !p.hy && !p.preview), r = RT.get(id);
+    if (taken && r) despawn(id);
+    if (taken || r) return;
+    const n = spawn({id, sp:a.id, n:a.n, b:Date.now() - 2.5 * MONTH, o:[]});
+    n.wild = true; n.tag.className = 'tag wild'; n.tag.innerHTML = esc(a.n) + ' <i>frei</i>';
+    let k = 0; n.g.traverse(o => { if (o.isMesh && o.material.alphaTest > 0 && k++ % 2) o.visible = false; });   // halb so viele Fellschichten: schont Handys
+  });
 }
 function updateTag(p) {
   const r = RT.get(p.id); if (!r) return;
@@ -867,7 +896,7 @@ function dropBerry() {
 // ---------- Auswahl per Antippen
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null, fingers = 0, multi = false;
-renderer.domElement.addEventListener('pointerdown', e => { fingers++; if (ball) { ballTap(); return; } if (fingers > 1) multi = true; else { multi = false; down = [e.clientX, e.clientY]; } });
+renderer.domElement.addEventListener('pointerdown', e => { fingers++; if (ball || bye) return; if (fingers > 1) multi = true; else { multi = false; down = [e.clientX, e.clientY]; } });
 renderer.domElement.addEventListener('pointercancel', () => { fingers = Math.max(0, fingers - 1); });
 renderer.domElement.addEventListener('pointerup', e => {
   fingers = Math.max(0, fingers - 1);
@@ -876,7 +905,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const rc = renderer.domElement.getBoundingClientRect();
   ptr.set((e.clientX - rc.left) / rc.width * 2 - 1, -(e.clientY - rc.top) / rc.height * 2 + 1);
   ray.setFromCamera(ptr, camera);
-  if (ball) return;
+  if (ball || bye) return;
   if (game) {
     const hit = ray.intersectObjects(berries.map(b => b.m), true)[0];
     if (hit) { let o = hit.object; while (!o.userData.berry) o = o.parent; catchBerry(o); return; }
@@ -893,7 +922,10 @@ renderer.domElement.addEventListener('pointerup', e => {
       if (v3.z < 1 && d < best) { best = d; id = pid; }
     });
   }
-  if (id && pet(id)) select(id);
+  if (isWild(id)) {
+    const r = RT.get(id), a = spOf(id.slice(5)); r.hop = .8;
+    toast(a.n + ' hat noch niemand ausgesucht.' + (!myPet() && S.canWrite ? ' Tippe auf ☰, um dir ein Tier auszusuchen.' : ''));
+  } else if (id && pet(id)) select(id);
   else if (S.panel === 'pet') select(null);
 });
 
@@ -901,7 +933,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 let game = null;
 const GOAL = 20;
 function startGame() {
-  if (game || ball) return;
+  if (game || ball || bye) return;
   game = {t:20, n:0, next:0};
   controls.autoRotate = false;
   toast('Futter-Regen! Fangt gemeinsam ' + GOAL + ' Beeren – einfach antippen.');
@@ -921,6 +953,7 @@ function care(kind) {
   if (kind === 'WAKE') { if (asleep(p)) { p.sl = 0; send({a:'care', id:p.id, kind}); render(); } return; }
   if (asleep(p)) { toast(p.n + ' schläft gerade. Wecke dein Tier zuerst auf.'); return; }
   if (r.meal) { toast(p.n + ' frisst gerade.'); return; }
+  if (r.swim) { toast(p.n + ' ist gerade schwimmen.'); return; }
   if (kind === 'SLEEP') {
     if (p.st.e >= 95) { toast(p.n + ' ist gar nicht müde.'); return; }
     p.sl = Date.now() + Math.max(1, Math.ceil((100 - p.st.e) / NAP_PER_MIN)) * 60000;
@@ -975,7 +1008,7 @@ function makeNest(r) {
 function removeNest(r) { if (r.nest) { scene.remove(r.nest); r.nest = null; } }
 /** Schlafzustand anwenden; liefert true, solange das Tier schläft (oder ins Nest geht). */
 function updateSleep(r, dt) {
-  const p = pet(r.id), nap = !r.still && asleep(p);
+  const p = pet(r.id), nap = !r.still && !r.bye && asleep(p);
   if (nap && !r.nest) {
     endMeal(r);
     const i = S.pets.filter(q => !q.preview).findIndex(q => q.id === r.id), at = NEST_AT[i] || freeSpot();
@@ -1079,6 +1112,7 @@ function play(withId) {
   if (!mine || !other || mine.id === other.id || game || ball) return;
   const a = RT.get(mine.id), b = RT.get(other.id); if (!a || !b) return;
   if (asleep(mine) || asleep(other)) { toast((asleep(mine) ? mine : other).n + ' schläft gerade und kann nicht mitspielen.'); return; }
+  if (a.swim || b.swim) { toast((a.swim ? mine : other).n + ' ist gerade schwimmen.'); return; }
   if (mine.st.e < 8) { toast(mine.n + ' ist zu müde. Lege dein Tier zuerst schlafen.'); return; }
   endMeal(a); endMeal(b);
   const g = new THREE.Group();
@@ -1088,28 +1122,41 @@ function play(withId) {
   scene.add(g);
   const rA = Math.max(.5, a.size.x * .8);
   ball = {mine, other, a, b, g, sh:blob(), n:0, lives:3, phase:'walk', t:0, T:1, rA, goal:flat(rA, rA + .1, '#ffffff'), beat:flat(rA, rA + .07, '#ffd23f'),
-    z:[5.2, -.2], cam:[camera.position.clone(), controls.target.clone()], msg:'Los geht’s!'};
+    z:[5.2, -.2], cam:[camera.position.clone(), controls.target.clone()], msg:'Tippe, wenn der Ring grün wird!'};
   ball.goal.position.set(0, .07, ball.z[0]); ball.beat.position.set(0, .08, ball.z[0]); scene.add(ball.goal, ball.beat);
   [[a, ball.z[0]], [b, ball.z[1]]].forEach(([r, z]) => { r.play = true; r.rush = true; r.busy = true; r.onArrive = null; r.tx = 0; r.tz = z; });
+  makeRoom(a, b);
   controls.enabled = false; S.sel = null; S.panel = null; S.feed = false; $('hudX').style.display = 'block'; render();
   toast('Tippe, wenn der gelbe Ring auf den weißen trifft.');
 }
-const ballWindow = () => Math.max(.16, .26 - ball.n * .008);
+const ballWindow = () => Math.max(.18, .3 - ball.n * .01);
 function serve(from) {
   const B = ball; B.phase = from; B.t = 0; B.used = false;
   B.T = from === 'in' ? Math.max(.8, 1.75 - B.n * .09) : .95;
   (from === 'in' ? B.b : B.a).hop = .35;
 }
+// 0.22.0: Jeder Tipp lässt das eigene Tier sofort hüpfen – auch ohne Treffer. Ein viel zu früher Tipp verbraucht den Versuch nicht mehr.
+let frameAt = 0, tapAt = 0;
 function ballTap() {
-  const B = ball; if (!B || B.phase !== 'in' || B.used) return;
+  const B = ball; if (!B || B.phase === 'walk' || B.phase === 'end') return;
+  if (B.a.hop <= 0) B.a.hop = .35;
+  if (B.phase !== 'in' || B.used) return;
+  // Zeit seit dem letzten Bild mitzählen: genau auch dann, wenn das Gerät nur wenige Bilder je Sekunde zeigt
+  const off = B.t + Math.min(.1, (performance.now() - frameAt) / 1000) - B.T;
+  if (off < -.55) return;
   B.used = true;
-  const off = B.t - B.T;
   if (Math.abs(off) <= ballWindow()) {
     B.n++; B.msg = Math.abs(off) < .08 ? 'Perfekt!' : 'Getroffen!';
     fx(HEART, '#ff4d8d', 0, B.a.h + .2, B.z[0], 2, {size:.16, glow:'#ff4d8d', life:.8});
     if (B.n >= BALL_GOAL) { B.phase = 'end'; B.t = 0; } else serve('out');
   } else B.msg = off < 0 ? 'Zu früh!' : 'Zu spät!';
 }
+// Tipps gelten auf dem ganzen Bild (nicht nur auf der 3D-Fläche); manche Handys melden nur eine der beiden Ereignisarten
+for (const type of ['pointerdown', 'touchstart']) stage.addEventListener(type, e => {
+  if (!ball || e.target.closest?.('button')) return;
+  const now = performance.now(); if (now - tapAt < 120) return;
+  tapAt = now; ballTap();
+}, {capture:true, passive:true});
 function updateBall(dt) {
   const B = ball; B.t += dt;
   // Kamera schräg hinter dem eigenen Tier
@@ -1163,6 +1210,146 @@ function endBall(finished) {
 }
 $('hudX').onclick = () => endBall(false);
 
+// ---------- 0.22.0: Abschied – eine Woche nach dem 6. Monat schwebt das Tier als Geist in den Himmel.
+// Startet erst, wenn die Besitzenden selbst „Haustier“ öffnen (p.due kommt aus der App). Erst am Ende wird das Tier entfernt.
+const gone = new Set(), BYE_LEN = 25, GHOST_AT = 4;
+let bye = null;
+const GHOST = new THREE.MeshStandardMaterial({color:'#eef7ff', emissive:'#bfe3ff', emissiveIntensity:.45, roughness:.9, transparent:true, opacity:.6});
+const CLOUD = new THREE.MeshBasicMaterial({color:'#ffffff', transparent:true, opacity:.75});
+function startBye() {
+  if (bye || ball || game || !S.canWrite || document.querySelector('.modal.open')) return;
+  const p = S.pets.find(q => q.due && isMine(q)), r = p && RT.get(p.id); if (!r) return;
+  endMeal(r); endSwim(r); removeNest(r);
+  r.bye = r.play = r.rush = r.busy = true; r.onArrive = null; r.tx = 0; r.tz = 4; r.pose = 0; r.drop = false;
+  const clouds = new THREE.Group();
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4, d = 3.2 + (i % 3) * 1.6, c = new THREE.Group();
+    for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(SPH, CLOUD), q = .5 + (k % 2) * .3; m.position.set((k - 1.5) * .6, (k % 2) * .2, 0); m.scale.set(q * 1.2, q * .7, q); c.add(m); }
+    c.position.set(Math.cos(a) * d, 7 + i * .9, 2 - Math.abs(Math.sin(a)) * d); clouds.add(c);
+  }
+  scene.add(clouds);
+  bye = {p, r, t:0, phase:'walk', spark:0, clouds, eyes:[], cam:[camera.position.clone(), controls.target.clone()]};
+  makeRoom(r);
+  controls.enabled = false; S.sel = null; S.panel = null; S.feed = false; $('hud').classList.add('wide'); render();
+}
+/** Senior → durchscheinender Geist: ohne Fell-Schichten, nur die Augen bleiben erkennbar. */
+function ghostify(r) {
+  const p = bye.p, g = p.hy ? build(spOf(p.hy[0]), r.st, spOf(p.hy[1])) : build(spOf(p.sp), r.st);
+  const eyes = new Set(); g.userData.parts.eyes.forEach(e => e.traverse(o => eyes.add(o)));
+  g.traverse(o => {
+    o.castShadow = o.receiveShadow = false; if (!o.isMesh) return;
+    if (eyes.has(o)) { o.material = o.material.clone(); o.material.transparent = true; bye.eyes.push(o.material); }
+    else if (o.material.alphaTest > 0) o.visible = false;
+    else o.material = GHOST;
+  });
+  g.position.copy(r.g.position); g.rotation.copy(r.g.rotation);
+  scene.remove(r.g); r.g = g; scene.add(g);
+  r.tag.style.visibility = 'hidden'; r.shadow.visible = false;
+}
+function updateBye(dt) {
+  const B = bye, r = B.r; B.t += dt;
+  if (B.phase === 'walk') {
+    if (Math.hypot(r.tx - r.g.position.x, r.tz - r.g.position.z) < .15 || B.t > 4) { r.g.position.x = 0; r.g.position.z = 4; r.rush = false; B.phase = 'bye'; B.t = 0; B.music = farewellMusic(); heartsAt(r, 6); r.hop = .7; }
+  } else {
+    const d = -r.g.rotation.y; r.g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 4);
+    if (B.phase === 'bye' && B.t >= GHOST_AT) { ghostify(r); B.phase = 'ghost'; fx(SPHL, ['#ffffff', '#fff3b0', '#cfeaff'], 0, r.h * .5, 4, 24, {size:.07, spread:1.2, vy:.8, life:1.8, glow:'#ffffff'}); }
+    if (B.phase === 'ghost') {
+      const u = Math.min(1, (B.t - GHOST_AT) / (BYE_LEN - GHOST_AT));
+      r.base = 15 * u * u * (1.6 - .6 * u); r.g.position.x = r.tx = Math.sin((B.t - GHOST_AT) * .8) * .45 * Math.min(1, u * 4);
+      const o = Math.min(1, (1 - u) / .25); GHOST.opacity = .6 * o; B.eyes.forEach(m => m.opacity = .8 * o);
+      if ((B.spark -= dt) <= 0) { B.spark = .3; fx(SPHL, ['#ffffff', '#fff3b0', '#cfeaff'], r.g.position.x, r.base + .1, 4, 2, {size:.06, spread:1, vy:-.3, life:1.8, glow:'#ffffff'}); }
+      if (B.t >= BYE_LEN) return endBye();
+    }
+  }
+  const k = Math.min(1, dt * 2.5), up = camera.aspect < 1 ? 1.3 : 1, y = r.base || 0;
+  v3.set(0, y + 1.9, 4 + 5.2 * up); camera.position.lerp(v3, k); v3.set(0, y + .8, 4); controls.target.lerp(v3, k); camera.lookAt(controls.target);
+  const text = B.phase !== 'ghost' ? esc(B.p.n) + ' hatte ein langes, schönes Leben bei euch und sagt jetzt Tschüss.'
+    : B.t < 14 ? 'Mach’s gut, ' + esc(B.p.n) + '!' : 'Danke für die schöne Zeit. Die Fotos bleiben im Album.';
+  if (B.text !== text) { B.text = text; $('hud').style.display = 'block'; $('hud').innerHTML = text; }
+}
+function endBye() {
+  const B = bye, p = B.p; bye = null;
+  scene.remove(B.clouds); B.music?.stop(); GHOST.opacity = .6;
+  gone.add(p.id); despawn(p.id); S.pets = S.pets.filter(q => q.id !== p.id);
+  camera.position.copy(B.cam[0]); controls.target.copy(B.cam[1]); controls.enabled = true;
+  $('hud').style.display = 'none'; $('hud').classList.remove('wide');
+  send({a:'farewell', id:p.id});
+  render(); startBye();
+  if (!bye && !p.hy) openPick(p.n + ' ist jetzt im Tierhimmel. Wenn du magst, darf ein neues Tier bei dir einziehen. ');
+}
+// Eigene, ruhige Abschiedsmelodie (für diese App geschrieben, wird direkt im Gerät erzeugt)
+function farewellMusic() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), out = ac.createGain(), echo = ac.createDelay(1), fb = ac.createGain();
+    out.gain.value = 1; echo.delayTime.value = .36; fb.gain.value = .28;
+    out.connect(ac.destination); out.connect(echo); echo.connect(fb); fb.connect(echo); fb.connect(ac.destination);
+    const beat = .58, t0 = ac.currentTime + .15, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const note = (m, at, len, vol, type) => {
+      const o = ac.createOscillator(), g = ac.createGain(), a = t0 + at * beat, e = a + len * beat;
+      o.type = type; o.frequency.value = hz(m); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(vol, a + .05);
+      g.gain.exponentialRampToValueAtTime(.001, e + .5); o.connect(g); g.connect(out); o.start(a); o.stop(e + .55);
+    };
+    // Dreivierteltakt in G: [Tonhöhe (MIDI), Schläge] und je Takt ein gebrochener Akkord
+    let at = 0;
+    for (const [m, l] of [[74, 2], [76, 1], [71, 3], [72, 1], [76, 1], [79, 1], [78, 2], [74, 1], [83, 2], [81, 1], [79, 1], [78, 1], [74, 1], [76, 2], [79, 1], [81, 3], [79, 2], [76, 1], [74, 2], [71, 1], [72, 1], [74, 1], [76, 1], [74, 3], [71, 1], [74, 1], [79, 1], [83, 3]]) { note(m, at, l, .3, 'triangle'); note(m, at, l, .12, 'sine'); at += l; }
+    [[43, 59, 62], [40, 55, 59], [48, 55, 64], [50, 57, 66], [43, 59, 62], [47, 54, 62], [48, 55, 64], [50, 57, 66], [48, 55, 64], [43, 59, 62], [45, 60, 64], [50, 57, 66], [43, 59, 62], [43, 55, 62]].forEach((c, b) => c.forEach((m, i) => note(m, b * 3 + i, 3 - i, .13, 'sine')));
+    ac.resume();
+    const vis = () => document.hidden ? ac.suspend() : ac.resume();
+    document.addEventListener('visibilitychange', vis);
+    return {stop() { document.removeEventListener('visibilitychange', vis); setTimeout(() => ac.close(), 1500); }};
+  } catch (e) { return null; }
+}
+
+// ---------- 0.22.0: Schwimmen im See – mit Schwimmreifen oder Schwimmflügeln, bringt Spaß
+const SWIM_SECS = 15;
+const RING_ARC = new THREE.TorusGeometry(1, .2, 12, 8, Math.PI / 4);
+function makeFloat(r, kind) {
+  const g = new THREE.Group(), y = r.h * .34, w = r.size.x, l = r.size.z;
+  if (kind === 'ring') {
+    for (let i = 0; i < 8; i++) { const t = new THREE.Group(); t.add(new THREE.Mesh(RING_ARC, mat(i % 2 ? '#ffffff' : '#ef4444'))); t.children[0].rotation.z = i * Math.PI / 4; t.rotation.x = Math.PI / 2; const o = new THREE.Group(); o.add(t); o.scale.set(w * .62, Math.max(.3, w * .55), Math.max(w * .62, l * .42)); g.add(o); }
+    g.position.y = y;
+  } else for (const s of [-1, 1]) {
+    plain(g, SPH2, mat('#ff8c1a'), s * w * .5, y * 1.15, l * .12, w * .17, r.h * .13, w * .2);
+    plain(g, TOR, mat('#ffd23f'), s * w * .5, y * 1.15, l * .12, w * .19, r.h * .05, w * .19, Math.PI / 2, 0, 0);
+  }
+  g.traverse(o => { o.castShadow = o.receiveShadow = false; o.userData.pet = r.id; });
+  g.scale.setScalar(1 / r.g.scale.x); g.position.multiplyScalar(1 / r.g.scale.x);
+  r.g.add(g); return g;
+}
+const splash = (r, n, vy = 1.6) => fx(SPHL, ['#dff3ff', '#9fdcff', '#ffffff'], r.g.position.x, .1, r.g.position.z, n, {size:.08, spread:.9, vy, vx:1.6, gravity:-4, life:.9});
+function swim(kind) {
+  const p = pet(S.sel), r = p && RT.get(p.id); if (!r || !isMine(p) || !S.canWrite || ball || bye || game || r.swim) return;
+  if (asleep(p)) { toast(p.n + ' schläft gerade.'); return; }
+  if (r.meal) { toast(p.n + ' frisst gerade.'); return; }
+  if (p.st.e < 8) { toast(p.n + ' ist zu müde zum Schwimmen. Lege dein Tier zuerst schlafen.'); return; }
+  const a = Math.atan2((r.g.position.z - POND.z) / .75, r.g.position.x - POND.x);
+  r.swim = {kind, a, t:0, phase:'walk', drop:0, side:Math.random() < .5 ? -1 : 1}; r.busy = true; r.onArrive = null; swimShore(r);
+  S.panel = null; S.feed = false; render();   // Karte zu, die Kamera folgt weiter
+  toast(p.n + ' geht mit ' + (kind === 'ring' ? 'Schwimmreifen' : 'Schwimmflügeln') + ' schwimmen!');
+}
+function swimShore(r) { const w = r.swim; r.tx = POND.x + Math.cos(w.a) * (POND.r + .8); r.tz = POND.z + Math.sin(w.a) * (POND.r * .75 + .8); }
+function endSwim(r) { const w = r.swim; if (!w) return; if (w.g) r.g.remove(w.g); r.swim = null; r.base = 0; r.busy = false; r.wait = 1; r.shadow.visible = true; r.tag.style.visibility = ''; }
+function updateSwim(r, dt) {
+  const w = r.swim, p = pet(r.id); if (!w) return;
+  if (!p || asleep(p)) return endSwim(r);
+  w.t += dt;
+  const x = r.g.position.x, z = r.g.position.z, there = Math.hypot(r.tx - x, r.tz - z) < .12;
+  if (w.phase === 'walk') { if (there) { w.g = makeFloat(r, w.kind); r.hop = .7; w.phase = 'swim'; w.t = 0; } return; }
+  const wet = Math.hypot((x - POND.x) / POND.r, (z - POND.z) / (POND.r * .75)) < .9;
+  if (wet !== !!w.wet) { w.wet = wet; splash(r, 14, 2.4); }
+  r.base = (r.base || 0) + ((wet ? -r.h * .3 : 0) - (r.base || 0)) * Math.min(1, dt * 7);
+  r.shadow.visible = !wet; r.tag.style.visibility = wet ? 'hidden' : '';
+  if (w.phase === 'swim') {
+    if (w.t > .7) { w.a += dt * .62 * w.side; const b = w.a + .7 * w.side; r.tx = POND.x + Math.cos(b) * POND.r * .56; r.tz = POND.z + Math.sin(b) * POND.r * .4; }
+    if (wet && (w.drop -= dt) <= 0) { w.drop = .35; splash(r, 2, .9); }
+    if (w.t > SWIM_SECS) { w.phase = 'out'; swimShore(r); }
+  } else if (there) {
+    endSwim(r); r.hop = 1; splash(r, 16, 2); heartsAt(r, 5);
+    toast('Das hat Spaß gemacht! ' + p.n + ' bekommt +25 Spaß.');
+    send({a:'care', id:p.id, kind:'SWIM'});
+  }
+}
+
 // ---------- Panel
 const BARS = [['h', 'Hunger'], ['c', 'Sauberkeit'], ['f', 'Spaß'], ['e', 'Energie']];
 function barHtml(label, v, cls = '', key = '') {
@@ -1199,14 +1386,14 @@ function render() {
     return;
   }
   if (!S.pets.length) {
-    $('panel').innerHTML = closer('Haustiere') + reqHtml + questHtml() + '<div><h2>Euer Tiergarten ist noch leer</h2><div class="sub" style="margin-top:6px">Jede Person sucht sich ein Tier aus. Es zieht als Baby ein und wächst in 10 echten Jahren heran.</div></div>' +
+    $('panel').innerHTML = closer('Haustiere') + reqHtml + questHtml() + '<div><h2>Euer Tiergarten ist noch leer</h2><div class="sub" style="margin-top:6px">Jede Person sucht sich ein Tier aus. Es zieht als Baby ein und wächst in 6 Monaten heran.</div></div>' +
       (S.canWrite ? '<button class="act main" data-act="pick">Tier aussuchen</button>' : '<div class="lock">Du darfst die Haustiere nur ansehen.</div>');
     return;
   }
   const p = pet(S.sel);
   const mine = isMine(p), st = stageOf(p.b);
-  const born = parse(p.b);
-  const steps = STAGES.map((s, i) => '<div class="' + (i === st ? 'on' : i < st ? 'done' : '') + '">' + esc(s.n) + '<br>' + (i === 0 ? '' : esc(de(addM(born, s.from)).slice(3))) + '</div>').join('');
+  const born = new Date(p.b);
+  const steps = STAGES.map((s, i) => '<div class="' + (i === st ? 'on' : i < st ? 'done' : '') + '">' + esc(s.n) + '<br>' + (i === 0 ? '' : esc(de(addM(p.b, s.from)).slice(0, 6))) + '</div>').join('');
   const next = STAGES[st + 1];
   const rels = S.pets.filter(o => o.id !== p.id && !o.preview).map(o => [o, hearts(p.id, o.id)]).sort((a, b) => b[1] - a[1]);
   const others = S.pets.filter(o => own && o.id !== own.id && !o.preview);
@@ -1224,13 +1411,14 @@ function render() {
     '<h2 style="margin-top:8px">' + esc(p.n) + '</h2><div class="sub">' + esc(STAGES[st].n) + ' · ' + esc(ageText(p.b)) + ' · geboren am ' + esc(de(born)) + '</div></div>' +
     napBox +
     (p.preview ? '<div class="lock">So könnte euer Hybrid-Baby aussehen. <button class="act" data-act="unpreview" style="margin-top:8px;width:100%">Vorschau schließen</button></div>' :
-    '<section><h3>Lebensweg in 10 Jahren</h3><div class="steps">' + steps + '</div><div class="note" style="margin-top:6px">' +
-      (next ? 'Nächste Stufe: ' + esc(next.n) + ' ab ' + esc(de(addM(born, next.from))) : 'Wird am ' + esc(de(addM(born, 120))) + ' zur Legende der Familie.') + '</div></section>' +
+    '<section><h3>Lebensweg in 6 Monaten</h3><div class="steps">' + steps + '</div><div class="note" style="margin-top:6px">' +
+      (next ? 'Nächste Stufe: ' + esc(next.n) + ' ab ' + esc(de(addM(p.b, next.from))) : 'Ab ' + esc(de(new Date(+addM(p.b, BYE_MONTHS) + BYE_DAYS * DAY))) + ' verabschiedet sich ' + esc(p.n) + ' in den Tierhimmel.') + '</div></section>' +
     '<section><h3>Wie geht es ' + esc(p.n) + '?</h3><div class="bars">' + BARS.map(([k, l]) => barHtml(l, p.st[k], '', 'data-bar="' + k + '"')).join('') + '</div></section>' +
     (mine && S.canWrite
       ? nap ? ''
       : '<div class="row"><button class="act main" data-act="FEED">Füttern</button><button class="act" data-act="WASH">Pflegen</button></div>' +
         '<div class="row"><button class="act" data-act="SLEEP">Schlafen legen</button>' + (p.hy ? '' : '<button class="act" data-act="TREAT"' + (S.treats > 0 ? '' : ' disabled') + '>Leckerli geben (' + S.treats + ')</button>') + '</div>' +
+        '<section><h3>Schwimmen gehen</h3><div class="row"><button class="act blue" data-act="swimRing">🛟 Schwimmreifen</button><button class="act blue" data-act="swimWings">🏊 Schwimmflügel</button></div><div class="note" style="margin-top:6px">Eine Runde im See bringt +25 Spaß und kostet etwas Energie.</div></section>' +
         (others.length && own && own.id === p.id ? '<section><h3>Miteinander spielen</h3><div class="row"><select id="partner" aria-label="Mit wem spielen">' + others.map(o => '<option value="' + esc(o.id) + '"' + (o.id === S.partner ? ' selected' : '') + '>' + esc(o.n) + ' (' + esc(owners(o)) + ')' + (asleep(o) ? ' 💤' : '') + '</option>').join('') + '</select><button class="act blue" data-act="play">Ball spielen</button></div><div class="note" style="margin-top:6px">Tippe im richtigen Moment, damit dein Tier den Ball zurückspielt. Je mehr Treffer, desto mehr Herzen.</div></section>' : '')
       : mine ? '' : '<div class="lock">Nur ' + esc(owners(p)) + ' darf ' + esc(p.n) + ' füttern und pflegen. Du kannst vorbeischauen, winken oder zum Spielen einladen.</div>' +
         (own && S.canWrite ? '<div class="row"><button class="act" data-act="wave">Winken</button><button class="act blue" data-act="invite">Zum Spielen einladen</button></div>' : '')) +
@@ -1248,6 +1436,8 @@ $('panel').addEventListener('click', e => {
   if (a === 'FEED') openFeed();
   if (a === 'food') { S.feed = false; feed(S.sel, b.dataset.food); render(); }
   if (a === 'nofeed') { S.feed = false; render(); }
+  if (a === 'swimRing') swim('ring');
+  if (a === 'swimWings') swim('wings');
   if (a === 'play') play($('partner').value);
   if (a === 'invite') play(S.sel);
   if (a === 'wave') wave();
@@ -1268,8 +1458,8 @@ $('panel').addEventListener('change', e => { if (e.target.id === 'partner') S.pa
 
 // ---------- Eigenes Tier aussuchen
 let pick = null;
-function openPick() {
-  pick = null;
+function openPick(why) {
+  pick = null; $('petName').value = ''; $('pickWhy').textContent = typeof why === 'string' ? why : '';
   $('spGrid').innerHTML = SP.map(s => {
     const taken = S.pets.find(p => p.sp === s.id && !p.hy && !p.preview);
     return '<button class="sp" data-sp="' + s.id + '"' + (taken ? ' disabled' : '') + ' aria-pressed="false"><span class="dot" style="background:' + s.body + '"></span>' + esc(s.n) +
@@ -1330,7 +1520,7 @@ $('hyPreview').onclick = () => {
   const a = pet($('hyA').value), b = pet($('hyB').value); if (a === b) return;
   clearPreview();
   const sa = spOf(a.sp), sb = spOf(b.sp);
-  const h = {id:'preview', preview:true, sp:b.sp, hy:[a.sp, b.sp], n:hybridName(sa, sb), o:[...new Set([...a.o, ...b.o])], b:ymd(today), st:{h:90, c:90, f:90, e:90}};
+  const h = {id:'preview', preview:true, sp:b.sp, hy:[a.sp, b.sp], n:hybridName(sa, sb), o:[...new Set([...a.o, ...b.o])], b:Date.now(), st:{h:90, c:90, f:90, e:90}};
   S.pets.push(h);
   pedestal = mesh(CYL, mat('#fde68a'), 0, .12, 5.5, 1.1, .24, 1.1); scene.add(pedestal); renderer.shadowMap.needsUpdate = true;
   const r = spawn(h, {at:[0, 5.5], still:true}); r.g.position.y = .24; r.base = .24;
@@ -1367,7 +1557,7 @@ function snap(id, cap, auto) {
 const snapped = new Set();
 function autoSnaps() {
   S.pets.forEach(p => {
-    if (p.preview || !isMine(p) || (p.hy && p.o[0] !== S.me) || !S.canWrite) return;
+    if (p.preview || p.due || !isMine(p) || (p.hy && p.o[0] !== S.me) || !S.canWrite) return;
     const cap = p.n + ' · ' + STAGES[stageOf(p.b)].n, key = p.id + cap;
     if (snapped.has(key) || S.photos.some(ph => ph.pet === p.id && ph.auto && ph.cap === cap)) return;
     snapped.add(key);
@@ -1410,7 +1600,7 @@ function renderAlbum() {
       const first = S.photos.filter(ph => ph.pet === p.id).slice(-1)[0];
       const par = (p.parents || []).map(id => pet(id)?.n).filter(Boolean).join(' & ');
       return '<div class="ph">' + (first ? imgOf(first.id) : '<span class="ph0">🐣</span>') + '<div>' + esc(p.n) + '<small>' + esc(spOf(p.hy[0]).n + ' × ' + spOf(p.hy[1]).n) +
-        (par ? ' · Eltern: ' + esc(par) : '') + '<br>geboren am ' + esc(de(parse(p.b))) + ' · ' + esc(owners(p)) + '</small></div></div>';
+        (par ? ' · Eltern: ' + esc(par) : '') + '<br>geboren am ' + esc(de(new Date(p.b))) + ' · ' + esc(owners(p)) + '</small></div></div>';
     }).join('') + '</div>' : '<div class="lock">Noch keine Hybrid-Babys. Zwei erwachsene Tiere mit mindestens 80 Herzen können eins bekommen.</div>';
   }
 }
@@ -1424,9 +1614,9 @@ window.fpState = d => {
   const old = new Map(S.pets.map(p => [p.id, p]));
   S.me = d.me; S.canWrite = d.canWrite; S.members = d.members; S.rel = d.rel; S.requests = d.requests; S.treats = d.treats;
   S.photos = d.photos || []; S.quest = d.quest || null; S.questsDone = d.questsDone || 0;
-  S.pets = d.pets.map(p => ({...p, sl:p.sl || 0, b:ymd(new Date(p.born))})).concat(preview);
+  S.pets = d.pets.filter(p => !gone.has(p.id)).map(p => ({...p, sl:p.sl || 0, b:p.born})).concat(preview);
   // Garten abgleichen: neue Tiere einziehen lassen, entfernte ausziehen, gewachsene neu bauen
-  RT.forEach((r, id) => { if (!pet(id)) despawn(id); });
+  RT.forEach((r, id) => { if (!pet(id) && !isWild(id)) despawn(id); });
   S.pets.forEach(p => {
     const r = RT.get(p.id), o = old.get(p.id);
     if (r && (r.st !== stageOf(p.b) || o?.sp !== p.sp)) { const at = [r.g.position.x, r.g.position.z]; despawn(p.id); spawn(p, {at}); }
@@ -1440,6 +1630,7 @@ window.fpState = d => {
       }
     } else updateTag(p);
   });
+  syncWild();
   if (S.sel && !pet(S.sel)) { S.sel = null; if (S.panel === 'pet') S.panel = null; }
   if (!booted && S.requests.some(q => pet(q.to) && isMine(pet(q.to)))) setTimeout(() => toast('Neue Hybrid-Anfrage – tippe oben rechts auf ☰.'), 800);
   if (!booted && !myPet() && S.canWrite) setTimeout(openPick, 600);
@@ -1448,6 +1639,7 @@ window.fpState = d => {
   render();
   renderAlbum();
   autoSnaps();
+  startBye();
 };
 
 // ---------- Größe
@@ -1494,7 +1686,7 @@ function loop() {
   requestAnimationFrame(loop);
   if (PHONE && (frameSkip = !frameSkip)) return;
   if (firstFrame) { firstFrame = false; $('loading')?.remove(); }
-  const dt = Math.min(clock.getDelta(), .1);
+  const raw = clock.getDelta(), dt = Math.min(raw, .1); frameAt = performance.now();
   controls.update();
   RT.forEach(r => {
     r.t += dt;
@@ -1502,13 +1694,14 @@ function loop() {
     let walking = false;
     const nap = updateSleep(r, dt);
     updateMeal(r, dt);
+    updateSwim(r, dt);
     if (r.drop) {
       r.vy -= 18 * dt; r.g.position.y += r.vy * dt;
       if (r.g.position.y <= 0) { r.g.position.y = 0; if (Math.abs(r.vy) > 3) r.vy = -r.vy * .35; else { r.drop = false; r.vy = 0; r.onLand?.(); r.onLand = null; } }
     } else if (!r.still) {
       const dx = r.tx - r.g.position.x, dz = r.tz - r.g.position.z, d = Math.hypot(dx, dz);
       if (d > .08) {
-        const sp = (r.rush ? 7 : r.busy || game || r.nest ? 2.4 : r.speed) * dt;
+        const sp = (r.rush ? 7 : r.swim && r.swim.phase !== 'walk' ? 1.3 : r.busy || game || r.nest ? 2.4 : r.speed) * dt;
         r.g.position.x += dx / d * Math.min(sp, d); r.g.position.z += dz / d * Math.min(sp, d);
         const ang = Math.atan2(dx, dz); let diff = ang - r.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         r.g.rotation.y += diff * Math.min(1, dt * 8);
@@ -1516,14 +1709,14 @@ function loop() {
       } else {
         if (r.onArrive) { r.onArrive(); r.onArrive = null; }
         r.wait -= dt;
-        if (r.wait <= 0 && !nap && !r.meal && !r.play) {
+        if (r.wait <= 0 && !nap && !r.meal && !r.play && !r.swim) {
           r.busy = false;
-          if (game && berries.length) { const b = berries[Math.floor(Math.random() * berries.length)].m.position; r.tx = b.x; r.tz = b.z; r.wait = .3; }
+          if (game && berries.length && !r.wild) { const b = berries[Math.floor(Math.random() * berries.length)].m.position; r.tx = b.x; r.tz = b.z; r.wait = .3; }
           else { const [x, z] = freeSpot(); r.tx = x; r.tz = z; r.wait = 2 + Math.random() * 4 / r.speed; }
         }
       }
       let y = 0;
-      if (r.hop > 0) { r.hop -= dt; y = Math.abs(Math.sin(r.hop * 9)) * .45 * STAGES[r.st].s; }
+      if (r.hop > 0) { r.hop -= dt; y = Math.abs(Math.sin(r.hop * 9)) * (r.play ? .75 : .45) * STAGES[r.st].s; }
       else if (walking) y = Math.abs(Math.sin(r.t * 10 * r.speed)) * .06;
       r.g.position.y = y + (r.base || 0);
     } else { r.g.rotation.y += dt * .6; }
@@ -1557,15 +1750,16 @@ function loop() {
     else { r.tag.style.display = ''; r.tag.style.transform = 'translate(' + ((v3.x + 1) / 2 * stage.clientWidth) + 'px,' + ((1 - v3.y) / 2 * stage.clientHeight) + 'px) translate(-50%,-100%)'; }
   });
   const sel = S && RT.get(S.sel);
-  ring.visible = !!sel;
+  ring.visible = !!sel && !sel.swim;
   // 0.18.4: Kamera folgt dem ausgewählten Tier (sanft, Drehen und Zoomen bleiben möglich)
   if (ball) updateBall(dt);
+  if (bye) updateBye(Math.min(raw, .5));   // passend zur Musik, auch auf langsamen Geräten
   if (sel && !game && !ball) {
     const k = Math.min(1, dt * 3);
     v3.set(sel.g.position.x - controls.target.x, 0, sel.g.position.z - controls.target.z).multiplyScalar(k);
     controls.target.add(v3); camera.position.add(v3);
   }
-  if (sel && !game && !ball && sel.meal) { const d = camera.position.distanceTo(controls.target); if (d > 6.5) camera.position.sub(controls.target).multiplyScalar(1 - Math.min(.05, dt * 1.6)).add(controls.target); }
+  if (sel && !game && !ball && (sel.meal || sel.swim?.g)) { const d = camera.position.distanceTo(controls.target); if (d > 6.5) camera.position.sub(controls.target).multiplyScalar(1 - Math.min(.05, dt * 1.6)).add(controls.target); }
   if (sel) { ring.position.set(sel.g.position.x, .03 + (sel.base || 0), sel.g.position.z); ring.scale.setScalar(STAGES[sel.st].s * 1.25 * (1 + Math.sin(clock.elapsedTime * 4) * .05)); }
   // Effekte
   for (let i = FX.length - 1; i >= 0; i--) {
@@ -1582,7 +1776,7 @@ function loop() {
     berries.forEach(b => { if (b.m.position.y > .22) { b.vy -= 9 * dt; b.m.position.y = Math.max(.22, b.m.position.y + b.vy * dt); } else { b.ground += dt; } });
     for (let i = berries.length - 1; i >= 0; i--) if (berries[i].ground > 3.5) { scene.remove(berries[i].m); berries.splice(i, 1); }
     // Tiere schnappen Beeren am Boden
-    RT.forEach(r => { for (let i = berries.length - 1; i >= 0; i--) { const b = berries[i]; if (b.ground > 0 && Math.hypot(b.m.position.x - r.g.position.x, b.m.position.z - r.g.position.z) < .5) catchBerry(b.m); } });
+    RT.forEach(r => { if (r.wild) return; for (let i = berries.length - 1; i >= 0; i--) { const b = berries[i]; if (b.ground > 0 && Math.hypot(b.m.position.x - r.g.position.x, b.m.position.z - r.g.position.z) < .5) catchBerry(b.m); } });
     $('hud').style.display = 'block';
     $('hud').innerHTML = 'Futter-Regen · <b>' + game.n + '</b> / ' + GOAL + ' Beeren · noch ' + Math.ceil(Math.max(0, game.t)) + ' s';
     if (game.t <= 0) endGame();

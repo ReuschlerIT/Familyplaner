@@ -907,6 +907,8 @@ class SyncService(
                 val old = decodeStored<PetData>(existing)
                 if (data == null) {
                     if (old != null && caller.memberId !in old.owners && !caller.isParent) throw forbidden("Nur die Besitzenden oder Eltern können ein Tier entfernen.")
+                    // 0.22.0: Abschied erst nach echter Zeit – eine verstellte Geräteuhr entfernt kein Tier
+                    if (old != null && !caller.isParent && !PetWorld.farewellDue(old, System.currentTimeMillis())) throw forbidden("Für den Abschied ist es noch zu früh.")
                     return null
                 }
                 val new = FamilyJson.decodeFromJsonElement<PetData>(data)
@@ -932,7 +934,7 @@ class SyncService(
                             .any { it.second.fromPet == pa && it.second.toPet == pb }
                         PetWorld.checkHybrid(new, caller.memberId, a, b, hearts, requested, nowMs)?.let { throw badRequest(it, "Hybrid-Baby ist so nicht möglich.") }
                     }
-                    return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20), bornAt = nowMs, careAt = nowMs, treatsSpent = 0,
+                    return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20), bornAt = nowMs, careAt = nowMs, treatsSpent = 0, goodbye = emptyList(),
                         hunger = 90, clean = 95, joy = 85, energy = 90))
                 }
                 val tasksDone = familyRecords(caller.familyId, RecordTypes.TASK, TaskData.serializer()).count { it.second.doneBy == caller.memberId && it.second.doneAt != null }
@@ -940,7 +942,7 @@ class SyncService(
                 PetWorld.checkUpdate(old, new, caller.memberId, PetWorld.treatsEarned(tasksDone, questsDone), 0, nowMs)?.let { code ->
                     throw if (code == "not_owner") forbidden("Nur die Besitzenden dürfen ihr Tier pflegen.") else badRequest(code, "Ungültige Änderung am Tier.")
                 }
-                return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20)))
+                return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(20), goodbye = PetWorld.mergeGoodbye(old, new, caller.memberId, nowMs)))
             }
 
             RecordTypes.PET_RELATION -> {

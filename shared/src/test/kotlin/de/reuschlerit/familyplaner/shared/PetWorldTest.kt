@@ -7,13 +7,31 @@ class PetWorldTest {
     private val now = 2_000_000_000_000L
 
     @Test
-    fun stagesOverTenYears() {
+    fun stagesOverSixMonths() {
         assertEquals(PetStage.BABY, PetWorld.stage(now - 30 * day, now))
-        assertEquals(PetStage.TODDLER, PetWorld.stage(now - 120 * day, now))
-        assertEquals(PetStage.TEEN, PetWorld.stage(now - 400 * day, now))
-        assertEquals(PetStage.ADULT, PetWorld.stage(now - 4 * 365 * day, now))
-        assertEquals(PetStage.SENIOR, PetWorld.stage(now - 9 * 365 * day, now))
-        assertEquals(PetStage.SENIOR, PetWorld.stage(now - 12 * 365 * day, now))
+        assertEquals(PetStage.TODDLER, PetWorld.stage(now - 40 * day, now))
+        assertEquals(PetStage.TEEN, PetWorld.stage(now - 70 * day, now))
+        assertEquals(PetStage.ADULT, PetWorld.stage(now - 120 * day, now))
+        assertEquals(PetStage.ADULT, PetWorld.stage(now - 182 * day, now))
+        assertEquals(PetStage.SENIOR, PetWorld.stage(now - 183 * day, now))
+    }
+
+    @Test
+    fun farewellOneWeekAfterSixMonths() {
+        fun pet(days: Int) = PetWorld.newPet("cat", "Minka", "a", now - days * day)
+        assertFalse(PetWorld.farewellDue(pet(189), now)); assertTrue(PetWorld.farewellDue(pet(190), now))
+        assertFalse(PetWorld.farewellDue(pet(190).copy(bornAt = 0), now))
+        assertNull(PetWorld.farewell(pet(190), "a", setOf("a", "b")))
+        // Hybrid: bleibt, bis beide sich verabschiedet haben; Ausgezogene werden nicht abgewartet
+        val hy = pet(190).copy(owners = listOf("a", "b"), hybridOf = listOf("cat", "dog"))
+        val one = PetWorld.farewell(hy, "a", setOf("a", "b"))!!
+        assertEquals(listOf("a"), one.goodbye)
+        assertNull(PetWorld.farewell(one, "b", setOf("a", "b"))); assertNull(PetWorld.farewell(hy, "a", setOf("a", "c")))
+        assertEquals(listOf("a"), PetWorld.farewell(hy, "a", emptySet())!!.goodbye)
+        // Server: nur die eigene Verabschiedung, nicht zu früh, ältere Apps löschen nichts
+        assertEquals(listOf("a"), PetWorld.mergeGoodbye(hy, hy.copy(goodbye = listOf("a", "b")), "a", now))
+        assertEquals(emptyList(), PetWorld.mergeGoodbye(pet(100), pet(100).copy(goodbye = listOf("a")), "a", now))
+        assertEquals(listOf("a"), PetWorld.mergeGoodbye(one, hy, "b", now))
     }
 
     @Test
@@ -24,6 +42,9 @@ class PetWorldTest {
         assertTrue(PetWorld.current(p, now + 100 * day).let { it.hunger == 0 && it.energy == 0 })
         val fed = PetWorld.care(later, PetCare.FEED, now + 10 * 3600_000L)!!
         assertEquals(100, fed.hunger)
+        val swum = PetWorld.care(p.copy(joy = 50), PetCare.SWIM, now)!!
+        assertEquals(75, swum.joy); assertEquals(p.energy - 8, swum.energy)
+        assertNull(PetWorld.checkUpdate(p, swum, "a", 0, 0, now)); assertNull(PetWorld.care(p.copy(energy = 5), PetCare.SWIM, now))
         assertNull(PetWorld.care(p, PetCare.TREAT, now, treatsLeft = 0))
         assertEquals(1, PetWorld.care(p, PetCare.TREAT, now, treatsLeft = 2)!!.treatsSpent)
     }
@@ -73,8 +94,8 @@ class PetWorldTest {
 
     @Test
     fun heartsAndHybrids() {
-        val a = PetWorld.newPet("cat", "Minka", "m1", now - 4 * 365 * day)
-        val b = PetWorld.newPet("dog", "Bruno", "m2", now - 5 * 365 * day)
+        val a = PetWorld.newPet("cat", "Minka", "m1", now - 120 * day)
+        val b = PetWorld.newPet("dog", "Bruno", "m2", now - 150 * day)
         val id = PetWorld.relId("p1", "p2")
         assertEquals(id, PetWorld.relId("p2", "p1"))
         val r = PetWorld.relation("p2", "p1", 5)

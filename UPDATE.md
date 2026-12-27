@@ -1,3 +1,38 @@
+# Update: Version 0.22.0
+
+Datum: 27. Dezember 2026 · Haustiere werden in 6 Monaten groß, sehen in jedem Alter anders aus und verabschieden sich, Schwimmen im See, freie Tiere im Garten, Ballspiel verbessert
+
+## Deutsch
+
+### Neu
+- **Haustier, Abschied:** Eine Woche nach dem 6. Monat schwebt das Tier mit einer ruhigen Melodie als Geist in den Himmel, sobald du „Haustier“ öffnest. Danach darfst du dir ein neues Tier aussuchen. Die Fotos bleiben im Album.
+- **Haustier, Aussehen:** Jede Altersstufe hat eine eigene Größe und Fellfarbe, vom hellen Baby bis zum weißen Senior.
+- **Haustier, Schwimmen:** Dein Tier kann mit Schwimmreifen oder Schwimmflügeln im See schwimmen und bekommt dafür Spaßpunkte.
+- **Haustier, freie Tiere:** Tiere, die sich noch niemand ausgesucht hat, laufen jetzt auch im Garten herum.
+
+### Geändert
+- **Haustier, Alter:** Ein Tier ist jetzt mit 6 Monaten ein weiser Senior, vorher dauerte es 10 Jahre. Das gilt auch für vorhandene Tiere.
+- **Ball spielen:** Dein Tier hüpft bei jedem Tippen, auch ohne Treffer. Ein viel zu früher Tipp kostet nicht mehr den Versuch, und das Zeitfenster ist etwas größer.
+
+### Hinweis
+- Bitte Server und Geräte aktualisieren, damit überall dasselbe Alter gilt und Hybrid-Babys ab 3 Monaten möglich sind.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: Altersstufen, Abschied, neues Tier, Schwimmen, freie Tiere und Ballspiel.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.22.0 (27 December 2026):
+- Pets now grow up in 6 months instead of 10 years, and every stage has its own size and fur colour. One week after turning 6 months, a pet floats up to the sky as a ghost with a calm melody when its owner opens "Haustier"; then a new pet can be chosen. Pets can go swimming in the pond with a swim ring or armbands for fun points, and animals nobody has chosen yet roam the garden. Ball game: your pet jumps on every tap and the timing is more forgiving. Update the server and all devices.
+
+## Français
+
+Version 0.22.0 (27 décembre 2026) :
+- Les animaux grandissent désormais en 6 mois au lieu de 10 ans, et chaque étape a sa taille et sa couleur. Une semaine après ses 6 mois, l'animal s'envole vers le ciel en fantôme, avec une mélodie douce, quand la personne à qui il appartient ouvre « Haustier » ; un nouvel animal peut ensuite être choisi. Les animaux peuvent nager dans l'étang avec une bouée ou des brassards pour gagner des points de plaisir, et ceux que personne n'a choisis se promènent dans le jardin. Jeu de balle : l'animal saute à chaque toucher et le délai est plus souple. Mettre à jour le serveur et tous les appareils.
+
+---
+
 # Update: Version 0.21.0
 
 Datum: 25. Dezember 2026 · Rommé live und mit Vormerken, alle Familienspiele im Querformat, Mühle verbessert
