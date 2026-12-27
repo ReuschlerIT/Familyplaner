@@ -401,7 +401,26 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.22.0
+### 4.3 Neu in Version 0.8.0 bis 0.23.0
+
+**Kinder-Startseite: „Bitte aufladen!“ bei leerem Akku (0.23.0)**
+
+- Hat das Kinderhandy nur noch **15 % Akku oder weniger** und steckt kein Ladegerät, erscheint bei jedem Einschalten des Displays groß die Meldung **Akku fast leer!** mit einem Stecker mit Blitz und dem Akkustand.
+- Mit **Okay, mache ich** lässt sie sich wegdrücken. Beim nächsten Einschalten ist sie wieder da, bis ein Ladegerät angeschlossen wird. Dann verschwindet sie von selbst.
+- Sie erscheint auch über dem Sperrbildschirm und über anderen Apps. Anrufe und klingelnde Wecker haben Vorrang.
+- Eingeschaltet ist sie automatisch auf allen Geräten mit Kinder-Startseite (Familyplaner-Launcher).
+
+**Eigenen Standort zeitweise vor Kindern verbergen (0.23.0)**
+
+Unter **Mehr → Standort teilen** gibt es für Eltern die Karte **Zeitweise vor Kindern verbergen**. Sie erscheint, wenn **Kinder dürfen meinen Standort sehen** eingeschaltet ist. Jedes Elternteil legt die Regeln für sich selbst fest.
+
+- **+ Nach Ort:** Sicherheitszone auswählen und festlegen, wann dein Standort verborgen ist: sobald das Kind die Zone **betritt** (bis es sie verlässt) oder sobald es sie **verlässt** (bis es zurück ist).
+- **+ Nach Rhythmus:** Anfang und Ende des ersten Zeitraums wählen und alle wie viele Wochen er sich wiederholt. Beispiel: Freitag 15:00 Uhr bis Montag 08:00 Uhr, alle 2 Wochen. Die nächsten drei Zeiträume stehen zur Kontrolle darunter.
+- **Gilt für:** alle Kinder oder nur bestimmte.
+- Mehrere Regeln sind möglich. Es genügt, wenn eine zutrifft.
+- Oben in der Karte steht, für welche Kinder du **gerade verborgen** bist. Regel antippen zum Ändern, mit ✕ löschen.
+- Verborgen bist du überall, wo Kinder deinen Standort sehen könnten: auf der Karte, bei „Wo ist …?“ und bei „Wer ist wo“. Andere Eltern sehen dich weiterhin und du siehst dein Kind weiterhin.
+- Kinder bekommen keinen Hinweis auf die Regeln. Ein von Hand gesetzter Status („ist auf dem Heimweg“) bleibt für alle sichtbar.
 
 **Haustier: ein Leben in 6 Monaten, Abschied und neues Tier (0.22.0)**
 
@@ -1422,7 +1441,7 @@ Unter **Mehr → Standort teilen**:
 2. Die Standort-Berechtigung auf **„Immer erlauben“** stellen, damit es auch im Hintergrund funktioniert.
 3. Die Akku-Optimierung ausschalten (siehe 2.3).
 
-Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf wird nach 90 Tagen gelöscht, sofern nichts anderes eingestellt ist.
+Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte sehen, und kann ihn zeitweise verbergen: je nachdem, wo das Kind ist, oder in einem festen Rhythmus (siehe 4.3). Der Verlauf wird nach 90 Tagen gelöscht, sofern nichts anderes eingestellt ist.
 
 ---
 
@@ -1537,6 +1556,14 @@ Jedes Elternteil legt fest, ob die Kinder ihn auf der Karte sehen. Der Verlauf w
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.23.0)
+
+- Die Akku-Meldung kommt beim Einschalten des Displays. Sinkt der Akku während der Benutzung auf 15 %, erscheint sie erst beim nächsten Einschalten.
+- Regeln nach Ort brauchen den Standort des Kindes. Der Wechsel wirkt erst, wenn sich das Kinderhandy meldet, das kann einige Minuten dauern. Ohne neue Meldung gilt der letzte bekannte Stand.
+- Ist noch gar kein Standort des Kindes bekannt, zählt es als „nicht in der Zone“.
+- Infoscreens richten sich nicht nach diesen Regeln. Soll dein Standort auch dort fehlen, schalte **Auf Infoscreens zeigen** aus.
+- Hat ein Kind die Karte gerade offen, verschwindet der Standort mit der nächsten Aktualisierung. Ist das Handy offline, bleibt die zuletzt geladene Position bis dahin stehen.
 
 ### Bekannte Einschränkungen (Version 0.22.0)
 

@@ -294,6 +294,10 @@ data class LiveStateUpdate(val state: LiveState, val message: String? = null)
 // ---------------- Regeln auswerten ----------------
 
 object Guard {
+    /** 0.23.0: Ab diesem Akkustand erscheint auf Geräten mit Kinder-Startseite „Bitte aufladen!“. */
+    const val BATTERY_WARN_PERCENT = 15
+    fun batteryWarning(percent: Int?, plugged: Boolean): Boolean = percent != null && percent <= BATTERY_WARN_PERCENT && !plugged
+
     /** 0.15.1: Rechte des Kontos durch die Grenzen eines Geräts einschränken (nie mehr als das Konto). */
     fun capped(levels: Map<Module, PermissionLevel>, caps: Map<Module, PermissionLevel>): Map<Module, PermissionLevel> =
         if (caps.isEmpty()) levels else levels.mapValues { (m, l) -> caps[m]?.takeIf { it.ordinal < l.ordinal } ?: l }

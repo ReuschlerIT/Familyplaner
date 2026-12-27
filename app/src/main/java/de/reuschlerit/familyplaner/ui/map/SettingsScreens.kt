@@ -65,7 +65,9 @@ fun LocationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, mapVm: M
     var tick by remember { mutableIntStateOf(0) } // nach Rückkehr aus den Systemeinstellungen neu prüfen
     var explain by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { mapVm.loadSettings() }
+    val zones by mapVm.zones.collectAsStateWithLifecycle()
+    // jede Minute neu laden: „gerade verborgen“ ändert sich mit Zeit und Ort
+    LaunchedEffect(Unit) { while (true) { mapVm.loadSettings(); kotlinx.coroutines.delay(60_000) } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++; mapVm.restartSharing() }
 
     val fine = remember(tick) { mapVm.sharing.hasForegroundPermission() }
@@ -137,6 +139,13 @@ fun LocationSettingsScreen(vm: FamilyViewModel, nav: NavHostController, mapVm: M
                         }, label = { Text("bis morgen") })
                         if ((mine.pausedUntil ?: 0) > System.currentTimeMillis()) AssistChip(onClick = { mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(clearPause = true)) }, label = { Text("Fortsetzen") })
                     }
+                }
+            }
+            // 0.23.0: nur sinnvoll, wenn Kinder den Standort überhaupt sehen dürfen
+            if (vm.isParent && mine != null && mine.visibleToChildren) item {
+                LocationHideCard(mine, zones, members.filter { it.role != Role.PARENT && it.role != Role.DEVICE }, { nav.navigate("zones") }) { h ->
+                    message = null
+                    mapVm.updateSettings(vm.myId!!, UpdateLocationSettings(hide = h)) { e -> message = e }
                 }
             }
             if (vm.isParent) {

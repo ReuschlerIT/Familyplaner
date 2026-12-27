@@ -1,3 +1,37 @@
+# Update: Version 0.23.0
+
+Datum: 27. Dezember 2026 · Eltern können ihren Standort zeitweise vor Kindern verbergen, nach Ort des Kindes oder nach festem Rhythmus; große Akku-Warnung auf der Kinder-Startseite
+
+## Deutsch
+
+### Neu
+- **Standort verbergen nach Ort:** Dein Standort ist für ein Kind verborgen, sobald es eine Sicherheitszone betritt oder sobald es sie verlässt.
+- **Standort verbergen nach Rhythmus:** Zum Beispiel alle zwei Wochen von Freitagnachmittag bis Montag früh.
+- Regeln gelten für alle oder einzelne Kinder. Jedes Elternteil stellt sie für sich ein, unter **Mehr → Standort teilen**. Dort steht auch, für wen du gerade verborgen bist.
+- **Kinder-Startseite, Akku-Warnung:** Bei 15 % oder weniger erscheint bei jedem Einschalten des Displays groß „Akku fast leer!“, bis ein Ladegerät angeschlossen ist. Wegdrücken geht, beim nächsten Einschalten kommt die Meldung wieder.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren. Ohne den neuen Server werden die Regeln nicht gespeichert.
+- Infoscreens haben weiterhin ihren eigenen Schalter.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: Verberge-Regeln und Akku-Warnung.
+- **Noch nicht geprüft:** echte Handys.
+
+## English
+
+Version 0.23.0 (27 December 2026):
+- Parents can hide their location from children at times: while a child is inside a chosen safe zone, while it is outside of it, or on a fixed schedule, for example every two weeks from Friday to Monday morning. Each parent sets this for themselves under "Standort teilen", for all or selected children. Update the server first.
+- Child home screen: at 15 % battery or less, a large "please charge" message appears every time the display is turned on until a charger is connected. It can be dismissed.
+
+## Français
+
+Version 0.23.0 (27 décembre 2026) :
+- Les parents peuvent masquer temporairement leur position aux enfants : tant qu'un enfant est dans une zone de sécurité choisie, tant qu'il n'y est pas, ou selon un rythme fixe, par exemple toutes les deux semaines du vendredi au lundi matin. Chaque parent le règle pour soi sous « Standort teilen », pour tous les enfants ou certains. Mettre à jour le serveur d'abord.
+- Écran d'accueil enfant : à 15 % de batterie ou moins, un grand message demandant de recharger apparaît à chaque allumage de l'écran jusqu'au branchement d'un chargeur. Il peut être fermé.
+
+---
+
 # Update: Version 0.22.0
 
 Datum: 27. Dezember 2026 · Haustiere werden in 6 Monaten groß, sehen in jedem Alter anders aus und verabschieden sich, Schwimmen im See, freie Tiere im Garten, Ballspiel verbessert

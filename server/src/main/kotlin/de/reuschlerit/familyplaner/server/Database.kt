@@ -123,6 +123,7 @@ object LocationSettingsTable : Table("location_settings") {
     val visibleToChildren = bool("visible_to_children")
     val visibleOnInfoscreen = bool("visible_on_infoscreen").default(true)
     val pausedUntil = long("paused_until").nullable()
+    val hideRules = text("hide_rules").nullable()
     override val primaryKey = PrimaryKey(memberId)
 }
 

@@ -5,6 +5,12 @@ import java.time.LocalDateTime
 import kotlin.test.*
 
 class GuardTest {
+    @Test
+    fun batteryWarningOnlyWhenLowAndUnplugged() {
+        assertTrue(Guard.batteryWarning(15, false)); assertTrue(Guard.batteryWarning(1, false))
+        assertFalse(Guard.batteryWarning(16, false)); assertFalse(Guard.batteryWarning(5, true)); assertFalse(Guard.batteryWarning(null, false))
+    }
+
     private val mon = LocalDateTime.of(2027, 3, 1, 15, 0) // Montag
     private val ms = 1_000_000L
 

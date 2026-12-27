@@ -306,6 +306,15 @@
             android:excludeFromRecents="true"
             android:taskAffinity="de.reuschlerit.familyplaner.guard"
             android:theme="@style/Theme.Familyplaner" />
+        <!-- 0.23.0: „Bitte aufladen!“ beim Einschalten des Displays, auch über dem Sperrbildschirm -->
+        <activity
+            android:name=".guard.BatteryWarnActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:taskAffinity="de.reuschlerit.familyplaner.battery"
+            android:theme="@style/Theme.Familyplaner" />
         <activity
             android:name=".guard.GuardLiveActivity"
             android:exported="false"

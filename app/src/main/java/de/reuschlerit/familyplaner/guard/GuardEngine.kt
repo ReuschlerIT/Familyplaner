@@ -268,7 +268,11 @@ object GuardEngine {
 
     /** Bildschirm an bzw. entsperrt: Sperren sofort prüfen (wichtig für „Bildschirm sperren“). */
     private val screenReceiver = object : android.content.BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) { if (_rules.value?.let { it.enabled || it.screenLocked } == true) evaluate() }
+        override fun onReceive(c: Context, i: Intent) {
+            if (_rules.value?.let { it.enabled || it.screenLocked } == true) evaluate()
+            // 0.23.0: Kinder-Startseite aktiv und Akku fast leer → „Bitte aufladen!“ groß über allem
+            if (prefs().getBoolean("launcher", false)) BatteryWarnActivity.onScreen(app, i.action)
+        }
     }
 
     private fun check(pkg: String) {

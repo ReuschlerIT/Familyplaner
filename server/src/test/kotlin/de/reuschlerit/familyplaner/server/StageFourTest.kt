@@ -91,6 +91,41 @@ class StageFourTest {
         assertTrue(hidden.none { it.memberId == c.lena.memberId })
     }
 
+    /** 0.23.0: Elternstandort verbergen, solange das Kind in einer Zone ist, oder nach festem Rhythmus. */
+    @Test
+    fun parentHidesLocationByZoneAndSchedule() = withFamily { c ->
+        val url = "$base/location/settings/${c.parent.memberId}"; val zone = UUID.randomUUID().toString(); val t0 = c.services.clock.now()
+        suspend fun sees(token: String) = c.client.get("$base/location/latest") { bearerAuth(token) }.body<List<MemberLocation>>().any { it.memberId == c.parent.memberId }
+        suspend fun hide(h: LocationHide) = c.client.putJson(url, UpdateLocationSettings(visibleToChildren = true, hide = h), c.parent.accessToken)
+        c.push(c.parent.accessToken, RecordTypes.ZONE, ZoneData.serializer(), ZoneData("Schule", schoolLat, schoolLon, 200), zone)
+        c.report(c.parent.accessToken, awayLat, awayLon)
+        c.report(c.lena.accessToken, awayLat, awayLon, at = t0 - 60_000); c.report(c.max.accessToken, awayLat, awayLon, at = t0 - 60_000)
+
+        assertEquals(HttpStatusCode.OK, hide(LocationHide(zones = listOf(HideZoneRule(zone)))).status)
+        assertTrue(sees(c.lena.accessToken))
+        c.report(c.lena.accessToken, schoolLat, schoolLon, at = t0 - 30_000)   // Lena betritt die Zone
+        assertFalse(sees(c.lena.accessToken)); assertTrue(sees(c.max.accessToken)); assertTrue(sees(c.parent.accessToken))
+        val mine = c.client.get("$base/location/settings") { bearerAuth(c.parent.accessToken) }.body<List<LocationSettingsDto>>().first { it.memberId == c.parent.memberId }
+        assertEquals(listOf(c.lena.memberId), mine.hiddenFor); assertEquals(zone, mine.hide.zones.single().zoneId)
+        c.report(c.lena.accessToken, awayLat, awayLon, at = t0)                 // und verlässt sie wieder
+        assertTrue(sees(c.lena.accessToken))
+
+        // außerhalb der Zone verbergen, nur für Max
+        hide(LocationHide(zones = listOf(HideZoneRule(zone, whenInside = false, children = listOf(c.max.memberId)))))
+        assertTrue(sees(c.lena.accessToken)); assertFalse(sees(c.max.accessToken))
+
+        // Rhythmus: läuft gerade / erst nächste Woche; andere Änderungen lassen die Regeln stehen
+        val today = java.time.Instant.ofEpochMilli(t0).atZone(java.time.ZoneId.of("Europe/Berlin")).toLocalDate()
+        hide(LocationHide(schedules = listOf(HideSchedule(today.minusDays(1).toString(), 0, 3, 0, 2))))
+        assertFalse(sees(c.lena.accessToken))
+        c.client.putJson(url, UpdateLocationSettings(visibleOnInfoscreen = false), c.parent.accessToken)
+        assertFalse(sees(c.lena.accessToken))
+        hide(LocationHide(schedules = listOf(HideSchedule(today.plusDays(7).toString(), 0, 3, 0, 2))))
+        assertTrue(sees(c.lena.accessToken))
+        assertEquals(HttpStatusCode.BadRequest, hide(LocationHide(schedules = listOf(HideSchedule("x", 0, 3, 0, 2)))).status)
+        assertEquals(HttpStatusCode.Forbidden, c.client.putJson(url, UpdateLocationSettings(hide = LocationHide()), c.lena.accessToken).status)
+    }
+
     @Test
     fun childrenSeeOnlyTheirOwnHistory() = withFamily { c ->
         val now = c.services.clock.now()

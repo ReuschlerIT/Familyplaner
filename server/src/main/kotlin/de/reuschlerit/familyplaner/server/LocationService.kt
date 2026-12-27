@@ -18,6 +18,7 @@ import java.util.UUID
  * Sichtbarkeit:
  * - Eltern sehen alle Mitglieder, die ihren Standort teilen.
  * - Kinder (mit Recht auf das Modul Karte) sehen sich selbst, ihre Geschwister und Eltern, die das erlauben.
+ *   Eltern können sich zeitweise verbergen: nach Zone des Kindes oder nach festem Rhythmus ([LocationHide], 0.23.0).
  * - Verlauf: Eltern von allen, Kinder nur den eigenen.
  */
 class LocationService(
@@ -39,7 +40,8 @@ class LocationService(
     private fun settingsRow(memberId: String): LocationSettingsDto = db.tx {
         LocationSettingsTable.selectAll().where { LocationSettingsTable.memberId eq memberId }.singleOrNull()?.let {
             LocationSettingsDto(memberId, it[LocationSettingsTable.sharing], it[LocationSettingsTable.visibleToChildren], it[LocationSettingsTable.pausedUntil],
-                it[LocationSettingsTable.visibleOnInfoscreen])
+                it[LocationSettingsTable.visibleOnInfoscreen],
+                it[LocationSettingsTable.hideRules]?.let { json -> runCatching { FamilyJson.decodeFromString(LocationHide.serializer(), json) }.getOrNull() } ?: LocationHide())
         } ?: LocationSettingsDto(memberId, sharing = true, visibleToChildren = false)
     }
 
@@ -49,7 +51,29 @@ class LocationService(
     fun settings(caller: Caller): List<LocationSettingsDto> =
         family.activeMembers(caller.familyId)
             .filter { (id, role) -> (caller.isParent || id == caller.memberId) && role != Role.DEVICE }
-            .map { settingsRow(it.first) }
+            .map { own(caller, settingsRow(it.first)) }
+
+    /** Verberge-Regeln gehen nur an das Elternteil selbst, nicht an das andere und nicht an Kinder. */
+    private fun own(caller: Caller, s: LocationSettingsDto): LocationSettingsDto = when {
+        s.memberId != caller.memberId || !caller.isParent -> s.copy(hide = LocationHide())
+        s.hide.isEmpty -> s
+        else -> s.copy(hiddenFor = family.activeMembers(caller.familyId).filter { it.second != Role.PARENT && it.second != Role.DEVICE }
+            .map { it.first }.filter { hiddenFrom(caller.familyId, it, s.hide) })
+    }
+
+    private fun hiddenFrom(familyId: String, childId: String, hide: LocationHide): Boolean {
+        if (hide.isEmpty) return false
+        val known = if (hide.zones.isEmpty()) emptyMap() else sync.recordsOfType(familyId, RecordTypes.ZONE, ZoneData.serializer()).toMap()
+        val now = Instant.ofEpochMilli(clock.now()).atZone(zoneId(familyId)).toLocalDateTime()
+        return hide.hiddenFor(childId, now, known.keys) { zone ->
+            db.tx {
+                ZoneState.selectAll().where { (ZoneState.zoneId eq zone) and (ZoneState.memberId eq childId) }.singleOrNull()?.get(ZoneState.inside)
+                    // neue Zone, seitdem noch keine Meldung: letzter bekannter Standort zählt
+                    ?: Locations.selectAll().where { Locations.memberId eq childId }.orderBy(Locations.recordedAt, SortOrder.DESC).limit(1).singleOrNull()
+                        ?.let { known.getValue(zone).contains(it[Locations.lat], it[Locations.lon]) }
+            }
+        }
+    }
 
     fun updateSettings(caller: Caller, memberId: String, req: UpdateLocationSettings): LocationSettingsDto {
         val target = family.activeMembers(caller.familyId).firstOrNull { it.first == memberId } ?: throw notFound()
@@ -60,26 +84,29 @@ class LocationService(
             // Eltern: nur die eigenen Einstellungen.
             !self -> throw forbidden("Jedes Elternteil entscheidet selbst über seinen Standort.")
         }
-        if ((req.visibleToChildren != null || req.visibleOnInfoscreen != null) && target.second != Role.PARENT) throw badRequest("bad_request", "Nur für Eltern.")
+        if ((req.visibleToChildren != null || req.visibleOnInfoscreen != null || req.hide != null) && target.second != Role.PARENT) throw badRequest("bad_request", "Nur für Eltern.")
+        if (req.hide?.valid() == false) throw badRequest("bad_hide", "Ungültige Regel zum Verbergen.")
         val old = settingsRow(memberId)
         val new = old.copy(
             sharing = req.sharing ?: old.sharing,
             visibleToChildren = req.visibleToChildren ?: old.visibleToChildren,
             pausedUntil = if (req.clearPause) null else req.pausedUntil ?: old.pausedUntil,
             visibleOnInfoscreen = req.visibleOnInfoscreen ?: old.visibleOnInfoscreen,
+            hide = req.hide ?: old.hide,
         )
+        val hideJson = new.hide.takeIf { !it.isEmpty }?.let { FamilyJson.encodeToString(LocationHide.serializer(), it) }
         db.tx {
             val n = LocationSettingsTable.update({ LocationSettingsTable.memberId eq memberId }) {
                 it[sharing] = new.sharing; it[visibleToChildren] = new.visibleToChildren; it[pausedUntil] = new.pausedUntil
-                it[visibleOnInfoscreen] = new.visibleOnInfoscreen
+                it[visibleOnInfoscreen] = new.visibleOnInfoscreen; it[hideRules] = hideJson
             }
             if (n == 0) LocationSettingsTable.insert {
                 it[LocationSettingsTable.memberId] = memberId; it[sharing] = new.sharing
                 it[visibleToChildren] = new.visibleToChildren; it[pausedUntil] = new.pausedUntil
-                it[visibleOnInfoscreen] = new.visibleOnInfoscreen
+                it[visibleOnInfoscreen] = new.visibleOnInfoscreen; it[hideRules] = hideJson
             }
         }
-        return new
+        return own(caller, new)
     }
 
     // ---------------- Meldungen ----------------
@@ -205,7 +232,8 @@ class LocationService(
         if ((family.permissionsOf(caller.memberId, caller.role)[Module.MAP] ?: PermissionLevel.NONE) == PermissionLevel.NONE) return false
         if (role != Role.PARENT) return true
         // Infoscreen: eigener Schalter des Elternteils (Standard an), sonst wie bei Kindern
-        return if (caller.role == Role.DEVICE) settingsRow(memberId).visibleOnInfoscreen else settingsRow(memberId).visibleToChildren
+        val s = settingsRow(memberId)
+        return if (caller.role == Role.DEVICE) s.visibleOnInfoscreen else s.visibleToChildren && !hiddenFrom(caller.familyId, caller.memberId, s.hide)
     }
 
     private fun requireMapAccess(caller: Caller) {

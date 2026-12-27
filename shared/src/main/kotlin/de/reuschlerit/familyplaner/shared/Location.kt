@@ -52,6 +52,10 @@ data class LocationSettingsDto(
     val pausedUntil: Long? = null,
     /** Nur für Eltern: Standort auf Infoscreens (Tablets der Familie) zeigen? */
     val visibleOnInfoscreen: Boolean = true,
+    /** 0.23.0: Wann der eigene Standort vor Kindern verborgen ist (sieht nur das Elternteil selbst). */
+    val hide: LocationHide = LocationHide(),
+    /** 0.23.0: Kinder, für die der eigene Standort durch [hide] gerade verborgen ist. */
+    val hiddenFor: List<String> = emptyList(),
 )
 
 @Serializable
@@ -61,6 +65,7 @@ data class UpdateLocationSettings(
     val pausedUntil: Long? = null,
     val clearPause: Boolean = false,
     val visibleOnInfoscreen: Boolean? = null,
+    val hide: LocationHide? = null,
 )
 
 enum class ZoneEventKind { ENTER, EXIT, NOT_ARRIVED, SILENT, BATTERY_LOW, SOS }
