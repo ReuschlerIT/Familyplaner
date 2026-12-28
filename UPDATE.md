@@ -1,3 +1,36 @@
+# Update: Version 0.25.0
+
+Datum: 28. Dezember 2026 · Drei neue Familienspiele mit XP: Malen & Raten, Schatzsuche auf See und Familien-Paare
+
+## Deutsch
+
+### Neu
+- **🎨 Malen & Raten** (2 bis 8 Personen): Eine Person malt ein geheimes Wort, die anderen raten. Sie sehen das Bild live entstehen oder später als Film.
+- **🚢 Schatzsuche auf See** (zu zweit oder gegen den Computer): Schiffe und Schatztruhen verstecken und beim anderen suchen. Truhen geben ein Fernrohr oder eine Salve.
+- **🎴 Familien-Paare** (1 bis 6 Personen): Gleiche Karten finden, wahlweise mit **Standardmotiven** oder **Fotos aus der Galerie**. Jüngere können einen zweiten Versuch bekommen.
+- Alle drei bringen XP, dazu Bonus-XP für erratene Bilder, Truhen und Paare.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps aller Mitspielenden. Ältere Apps zeigen die neuen Spiele nicht an.
+- Malen & Raten braucht eine Verbindung zum Server.
+- Bei Familien-Paaren mit Fotos stehen nur Alben zur Auswahl, die alle Mitspielenden sehen dürfen.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: alle drei Spiele, hoch und quer.
+- **Noch nicht geprüft:** echte Handys und Tablets, Schatzsuche zwischen zwei Geräten.
+
+## English
+
+Version 0.25.0 (28 December 2026):
+- Three new family games with XP. "Malen & Raten": one person draws a secret word, the others guess live or later. "Schatzsuche auf See": hide ships and treasure chests and search the other sea, for two or against the computer. "Familien-Paare": find matching cards with standard motifs or photos from your gallery. Update the server first, then all apps.
+
+## Français
+
+Version 0.25.0 (28 décembre 2026) :
+- Trois nouveaux jeux familiaux avec XP. « Malen & Raten » : une personne dessine un mot secret, les autres devinent en direct ou plus tard. « Schatzsuche auf See » : cacher des navires et des coffres et fouiller la mer adverse, à deux ou contre l'ordinateur. « Familien-Paare » : retrouver les paires avec des motifs standard ou des photos de la galerie. Mettre à jour le serveur d'abord, puis toutes les apps.
+
+---
+
 # Update: Version 0.24.0
 
 Datum: 28. Dezember 2026 · Würfelglück mit übersichtlichem Punkteblock als Tabelle und schwarzen Augen; Kindergerät: Ausschalten und Lautstärketasten nur mit Eltern-PIN

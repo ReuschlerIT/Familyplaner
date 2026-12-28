@@ -1,5 +1,6 @@
 package de.reuschlerit.familyplaner.server
 
+import de.reuschlerit.familyplaner.shared.DrawLive
 import de.reuschlerit.familyplaner.shared.FamilyJson
 import de.reuschlerit.familyplaner.shared.RummyLive
 import de.reuschlerit.familyplaner.shared.WsEvent
@@ -21,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Offene WebSocket-Verbindungen pro Familie. Es werden nur Hinweise („es gibt Neues“) verschickt, keine Inhalte –
- * einzige Ausnahme ist der Zwischenstand beim Zahlen-Rommé (0.21.0), nur an die Mitspielenden.
+ * Ausnahmen sind der Zwischenstand beim Zahlen-Rommé (0.21.0) und das entstehende Bild bei Malen & Raten (0.25.0), nur an die Mitspielenden.
  */
 class WsHub {
     private class Conn(val deviceId: String, val memberId: String, /** Wer hier spielt (auch am Spiele-Tablet gesetzt). */ val player: String, val session: DefaultWebSocketSession)
@@ -46,8 +47,12 @@ class WsHub {
     }
 
     /** 0.21.0: Zwischenstand beim Auslegen an die anderen Mitspielenden. */
-    fun sendRummy(familyId: String, players: List<String>, live: RummyLive, exceptDevice: String) {
-        val text = FamilyJson.encodeToString(WsEvent.serializer(), WsEvent("rummy", rummy = live))
+    fun sendRummy(familyId: String, players: List<String>, live: RummyLive, exceptDevice: String) = sendToPlayers(familyId, players, WsEvent("rummy", rummy = live), exceptDevice)
+
+    fun sendDraw(familyId: String, players: List<String>, live: DrawLive, exceptDevice: String) = sendToPlayers(familyId, players, WsEvent("draw", draw = live), exceptDevice)
+
+    private fun sendToPlayers(familyId: String, players: List<String>, event: WsEvent, exceptDevice: String) {
+        val text = FamilyJson.encodeToString(WsEvent.serializer(), event)
         byFamily[familyId]?.filter { it.player in players && it.deviceId != exceptDevice }?.forEach { conn ->
             scope.launch { runCatching { conn.session.send(Frame.Text(text)) } }
         }

@@ -40,6 +40,8 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val ws = WsHub()
     /** 0.21.0: Zahlen-Rommé live auslegen. */
     val rummyLive = RummyLiveService(sync, ws)
+    /** 0.25.0: Malen & Raten. */
+    val draw = DrawService(sync, family, ws)
     /** 0.19.0: Schlangen-Party (Live-Spielfeld je Familie). */
     val snake = SnakeHub()
     val push = PushSender(config.pushRewrite)
@@ -564,6 +566,22 @@ fun Application.familyplanerModule(services: Services) {
                 }
                 get("/games/{id}/live") {
                     val live = services.rummyLive.current(call.caller(), call.parameters["id"]!!)
+                    if (live == null) call.respond(HttpStatusCode.NoContent) else call.respond(live)
+                }
+                // ---------- Malen & Raten (0.25.0) ----------
+                post("/games/{id}/draw") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("draw:" + caller.memberId, 120)
+                    call.respond(services.draw.act(caller, call.parameters["id"]!!, call.receive()))
+                }
+                post("/games/{id}/sketch") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("sketch:" + caller.memberId, 400)
+                    services.draw.live(caller, call.parameters["id"]!!, call.receive())
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                get("/games/{id}/sketch") {
+                    val live = services.draw.current(call.caller(), call.parameters["id"]!!)
                     if (live == null) call.respond(HttpStatusCode.NoContent) else call.respond(live)
                 }
                 // ---------- App-Anrufe (WebRTC-Vermittlung) ----------

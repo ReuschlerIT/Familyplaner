@@ -401,7 +401,36 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.24.0
+### 4.3 Neu in Version 0.8.0 bis 0.25.0
+
+**Neue Familienspiele: Malen & Raten, Schatzsuche auf See, Familien-Paare (0.25.0)**
+
+Alle drei stehen unter **Familienspiele**, bringen XP und laufen auch im Querformat.
+
+**🎨 Malen & Raten** (2 bis 8 Personen)
+
+- Wer dran ist, sucht eins von drei Wörtern aus und malt es mit dem Finger. Es gibt neun Farben, einen Radiergummi, drei Strichstärken, Zurücknehmen und Löschen. Mit **Fertig** wird das Bild abgegeben.
+- Die anderen sehen das Bild **live** entstehen und können sofort raten. Wer später dazukommt, sieht es als Film.
+- Erraten bringt 10 Punkte und bis zu 5 extra für Schnelligkeit. Wer gemalt hat, bekommt 5 Punkte je Person, die das Bild errät. Groß- und Kleinschreibung, Umlaute und Artikel sind egal; bei einem falschen Buchstaben steht „fast richtig!“ da.
+- Haben alle geraten oder aufgegeben, malt die nächste Person. Wer gemalt hat, kann mit **Auflösen und weiter** auch früher weitermachen.
+- Stufen: **Leicht** einfache Wörter, **Mittel** gemischt, **Schwer** knifflige Wörter wie „Heimweh“ oder „Stau“.
+
+**🚢 Schatzsuche auf See** (zu zweit oder gegen den Computer)
+
+- Zuerst verstecken: Schiff oder Truhe antippen und dann das neue Feld antippen; ein ausgewähltes Schiff noch einmal antippen dreht es. **Neu mischen** verteilt alles zufällig. Schiffe dürfen sich nicht berühren.
+- Danach sucht ihr abwechselnd. Bei einem Treffer oder einer Truhe bist du noch einmal dran, bei Wasser ist die andere Seite an der Reihe.
+- Truhen bringen 2 Punkte und ein Extra: **🔭 Fernrohr** zeigt 3 × 3 Felder, **💥 Salve** untersucht ein Feld und seine vier Nachbarn. Zum Benutzen erst das Extra, dann das Feld antippen.
+- Stufen: 6 × 6, 8 × 8 oder 10 × 10 Felder. Der Computer spielt je nach Stufe stärker.
+
+**🎴 Familien-Paare** (1 bis 6 Personen)
+
+- Zwei Karten aufdecken. Gleiche Karten gehören dir und du bist noch einmal dran. Züge der anderen werden dir vorgespielt, auch wenn du erst später öffnest.
+- Beim Start wählst du die **Motive**: **Standardmotive** (Gemischt, Tiere, Essen, Fahrzeuge, Natur, Dinge) oder **Fotos aus der Galerie** (alle oder einzelne Alben, die Fotos werden zufällig gezogen).
+- Zur Auswahl stehen nur Alben, die alle Mitspielenden sehen dürfen. Gebraucht werden 6, 10 oder 15 Fotos, je nach Stufe.
+- **Zweiter Versuch für Jüngere:** Wer dort ausgewählt ist, darf nach einem Fehlversuch noch einmal aufdecken.
+- Stufen: 12, 20 oder 30 Karten.
+
+**XP:** wie bei den anderen Familienspielen für Sieg und Mitspielen. Dazu Bonus-XP (höchstens 25 je Spiel): 2 je erratenem Bild und je Person, die dein Bild errät, 3 je Truhe, 1 je Paar und 2 für jedes Paar direkt nach einem anderen.
 
 **Kindergerät: Ausschalten und Lautstärketasten nur mit Eltern-PIN (0.24.0)**
 
@@ -605,7 +634,7 @@ Unter **Mehr → Standort teilen** gibt es für Eltern die Karte **Zeitweise vor
   - **Deckkraft:** weniger lässt den Hintergrund durchscheinen (30–100 %).
   - Werden Kacheln sehr hell, schaltet die Schrift automatisch auf dunkel. „Kachelfarben zurücksetzen“ stellt die Standardwerte wieder her.
 - **Haustier:** Die 3D-Tierwelt heißt jetzt **Haustier** und steht als Kachel bei den Familienspielen.
-- **XP-Zeichen:** Spiele, die Erfahrungspunkte (XP) bringen, haben oben rechts in der Kachel ein kleines **XP**. Das sind alle Familienspiele (Quiz, Brettspiele, Rommé, Sudoku, Würfelglück …). Arcade-Spiele und Haustier bringen keine XP.
+- **XP-Zeichen:** Spiele, die Erfahrungspunkte (XP) bringen, haben oben rechts in der Kachel ein kleines **XP**. Das sind alle Familienspiele (Quiz, Brettspiele, Rommé, Sudoku, Würfelglück, Malen & Raten …). Arcade-Spiele und Haustier bringen keine XP.
 - **Design:** Die Knöpfe unter „Erscheinungsbild“ stehen in zwei Zeilen. „Wetter-Blau“ wird nicht mehr umgebrochen.
 
 **Flipper: Kugel hängt nicht mehr im Loch fest (0.19.2)**
@@ -1578,6 +1607,14 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.25.0)
+
+- Ältere Apps zeigen die drei neuen Spiele nicht an, und ein älterer Server nimmt sie nicht an. Erst den Server, dann alle Apps aktualisieren.
+- Malen & Raten geht nur mit Verbindung zum Server. Ein angefangenes Bild übersteht das Drehen und Verlassen des Spiels, aber keinen Neustart von App und Server zugleich.
+- Bei Schatzsuche und Familien-Paaren geht es erst weiter, wenn der letzte Zug übertragen ist („Zug wird übertragen …“).
+- Am Spiele-Tablet lassen sich Familien-Paare mit Fotos nicht starten, nur mitspielen. Es zeigt dann die Fotos dieses Spiels.
+- Wird ein Foto während des Spiels gelöscht, steht auf der Karte eine Nummer.
 
 ### Bekannte Einschränkungen (Version 0.24.0)
 

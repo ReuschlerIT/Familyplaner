@@ -13,6 +13,7 @@ import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlin.test.*
 import org.jetbrains.exposed.sql.selectAll
@@ -100,6 +101,66 @@ class GameServerTest {
         suspend fun delete(token: String) = c.client.postJson("$base/sync/push", PushRequest(listOf(PushChange(id, RecordTypes.GAME, deleted = true))), token).body<PushResponse>().results.single()
         assertFalse(delete(c.lena.accessToken).accepted)
         assertTrue(delete(c.mama.accessToken).accepted)
+    }
+
+    /** 0.25.0: Malen & Raten – Aktionen rechnet der Server aus, auch wenn mehrere gleichzeitig raten. */
+    @Test
+    fun drawAndGuess() = withFamily { c ->
+        val lena = c.lena; val mama = c.mama; val papa = c.papa
+        val id = java.util.UUID.randomUUID().toString()
+        val g = Games.new(GameKind.DRAW, listOf(lena.memberId, mama.memberId, papa.memberId), GameLevel.EASY, 1, lena.memberId)
+        assertTrue(c.push(lena.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
+        val key = Draw.turnKey(g); val word = g.draw!!.offer[0]; val pic = listOf(DrawStroke(1, 12, listOf(0, 0, 400, 400)))
+        suspend fun act(t: TokenResponse, a: DrawAction) = c.client.postJson("$base/games/$id/draw", a, t.accessToken)
+        suspend fun state() = FamilyJson.decodeFromJsonElement(GameData.serializer(), c.visible(papa.accessToken, RecordTypes.GAME).single().data!!)
+        assertEquals(400, act(mama, DrawAction(DrawActionKind.CHOOSE, key, word)).status.value)
+        assertEquals(200, act(lena, DrawAction(DrawActionKind.CHOOSE, key, word)).status.value)
+        // Zwischenstand: nur von der malenden Person
+        val url = "$base/games/$id/sketch"
+        c.client.postJson(url, DrawLive(id, key, pic), mama.accessToken)
+        assertEquals(204, c.client.get(url) { bearerAuth(mama.accessToken) }.status.value)
+        c.client.postJson(url, DrawLive(id, key, pic), lena.accessToken)
+        assertEquals(pic, c.client.get(url) { bearerAuth(mama.accessToken) }.body<DrawLive>().strokes)
+        assertEquals(200, act(lena, DrawAction(DrawActionKind.FINISH, key, strokes = pic)).status.value)
+        val n = c.client.get("$base/notifications") { bearerAuth(mama.accessToken) }.body<NotificationList>()
+        assertTrue(n.items.any { it.kind == NotificationKind.GAME_TURN && "was ist das" in it.text })
+        // Zehn falsche Versuche gleichzeitig: keiner geht verloren
+        kotlinx.coroutines.coroutineScope { repeat(5) { i -> listOf(mama, papa).forEach { p -> launch { assertEquals(200, act(p, DrawAction(DrawActionKind.GUESS, key, "falsch $i")).status.value) } } } }
+        assertEquals(10, state().draw!!.guesses.size)
+        // Direkt gespeicherte Punkte werden abgelehnt
+        assertFalse(c.push(mama.accessToken, RecordTypes.GAME, GameData.serializer(), state().let { it.copy(moves = it.moves + 1, scores = mapOf(mama.memberId to 99)) }, id).accepted)
+        assertEquals(200, act(mama, DrawAction(DrawActionKind.GUESS, key, word)).status.value)
+        assertEquals(200, act(papa, DrawAction(DrawActionKind.GIVE_UP, key)).status.value)
+        val after = state()
+        assertEquals(mama.memberId, after.current); assertEquals(word, after.draw!!.last!!.word); assertEquals(15, after.score(mama.memberId)); assertEquals(5, after.score(lena.memberId))
+        assertEquals(400, act(papa, DrawAction(DrawActionKind.GUESS, key, word)).status.value)
+        val tablet = Caller(mama.memberId, "f", "d", Role.PARENT, gamesOnly = true)
+        assertTrue(tablet.mayCall("POST", "$base/games/$id/draw") && tablet.mayCall("GET", url)); assertFalse(tablet.mayCall("GET", "$base/games/$id/draw"))
+    }
+
+    /** 0.25.0: Familien-Paare mit Fotos nur aus Alben, die alle Mitspielenden sehen dürfen. */
+    @Test
+    fun pairsUseOnlySharedPhotos() = withFamily { c ->
+        fun uid() = java.util.UUID.randomUUID().toString()
+        val png = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(java.awt.image.BufferedImage(20, 20, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
+        suspend fun photos(album: String) = List(6) {
+            val m = c.client.post("$base/media") { bearerAuth(c.papa.accessToken); contentType(ContentType.Image.PNG); setBody(png) }.body<MediaDto>().id
+            assertTrue(c.push(c.papa.accessToken, RecordTypes.PHOTO, PhotoData.serializer(), PhotoData(album, m), uid()).accepted); m
+        }
+        val open = uid(); val secret = uid()
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.ALBUM, AlbumData.serializer(), AlbumData("Urlaub"), open).accepted)
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.ALBUM, AlbumData.serializer(), AlbumData("Geschenke", visibleTo = listOf(c.mama.memberId)), secret).accepted)
+        val shared = photos(open); val hidden = photos(secret)
+        suspend fun start(motifs: List<String>, with: TokenResponse): Pair<String, PushResult> { val id = uid()
+            return id to c.push(c.papa.accessToken, RecordTypes.GAME, GameData.serializer(), Games.new(GameKind.PAIRS, listOf(c.papa.memberId, with.memberId), GameLevel.EASY, 1, c.papa.memberId, pairs = PairsSetup(motifs, true)), id) }
+        assertTrue(start(shared, c.lena).second.accepted)
+        assertEquals("bad_photos", start(hidden, c.lena).second.error)
+        assertTrue(start(hidden, c.mama).second.accepted)
+        assertEquals("bad_photos", start(List(6) { uid() }, c.mama).second.error)
+        // Spiele-Tablet: nur Motive aus eigenen Spielen
+        val tablet = Caller(c.lena.memberId, c.client.get("$base/family") { bearerAuth(c.papa.accessToken) }.body<FamilyDto>().id, "d", Role.CHILD, gamesOnly = true)
+        assertNotNull(c.services.media.file(tablet, shared[0], true))
+        assertFailsWith<ApiException> { c.services.media.file(tablet, hidden[0], true) }
     }
 
     /** 0.21.0: Zahlen-Rommé live – Zwischenstand nur für Mitspielende, nur von der Person am Zug. */

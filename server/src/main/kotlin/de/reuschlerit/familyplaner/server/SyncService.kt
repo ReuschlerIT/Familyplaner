@@ -30,10 +30,11 @@ class SyncService(
     /** Nach jeder angenommenen Änderung (für Benachrichtigungen und Zonen). Alte/neue Daten als JSON. */
     var onRecordChanged: (caller: Caller, type: String, id: String, old: String?, new: String?, deleted: Boolean) -> Unit = { _, _, _, _, _, _ -> }
 
-    fun push(caller: Caller, req: PushRequest): PushResponse {
+    /** [trusted]: Spielstand, den der Server selbst ausgerechnet hat (Malen & Raten, 0.25.0). */
+    fun push(caller: Caller, req: PushRequest, trusted: Boolean = false): PushResponse {
         if (req.changes.size > 500) throw badRequest("too_many", "Höchstens 500 Änderungen pro Anfrage.")
         val perms = family.permissionsFor(caller)
-        val results = req.changes.map { change -> runCatching { applyChange(caller, perms, change) }.onSuccess { r ->
+        val results = req.changes.map { change -> runCatching { applyChange(caller, perms, change, trusted) }.onSuccess { r ->
             r.second?.let { (old, new) -> runCatching { onRecordChanged(caller, change.type, change.id, old, new, change.deleted) } }
         }.map { it.first }.getOrElse { e ->
             PushResult(change.id, accepted = false, error = (e as? ApiException)?.code ?: "invalid")
@@ -43,7 +44,7 @@ class SyncService(
         return PushResponse(results, latest)
     }
 
-    private fun applyChange(caller: Caller, perms: Map<Module, PermissionLevel>, change: PushChange): Pair<PushResult, Pair<String?, String?>?> {
+    private fun applyChange(caller: Caller, perms: Map<Module, PermissionLevel>, change: PushChange, trusted: Boolean = false): Pair<PushResult, Pair<String?, String?>?> {
         if (!change.id.matches(Regex("[0-9a-fA-F-]{36}"))) throw badRequest("bad_id", "Ungültige ID")
         val spec = RecordTypes.all[change.type] ?: throw badRequest("unknown_type", "Unbekannter Typ")
         if (caller.gamesOnly && spec.module != Module.GAMES) throw forbidden()
@@ -62,7 +63,7 @@ class SyncService(
                 val parsed = FamilyJson.decodeFromJsonElement(ser, data)
                 data = FamilyJson.encodeToJsonElement(ser, parsed)
             }
-            data = authorize(caller, level, spec.type, change.id, existing, data, change.deleted)
+            data = authorize(caller, level, spec.type, change.id, existing, data, change.deleted, trusted)
 
             // Wiederkehrende Aufgabe erledigt → der Server legt die nächste an (auch wenn ein Kind nur abhaken darf).
             var spawn: TaskData? = null
@@ -259,7 +260,7 @@ class SyncService(
 
     private fun Transaction.authorize(
         caller: Caller, level: PermissionLevel, type: String, id: String,
-        existing: ResultRow?, data: JsonElement?, deleting: Boolean,
+        existing: ResultRow?, data: JsonElement?, deleting: Boolean, trusted: Boolean = false,
     ): JsonElement? {
         requireLevel(level, PermissionLevel.READ)
         if (caller.role == Role.DEVICE) return authorizeDevice(caller, level, type, existing, data, deleting)
@@ -889,7 +890,8 @@ class SyncService(
                     val active = Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.status eq MemberStatus.ACTIVE.name) }.map { it[Members.id] }.toSet()
                     if (new.players.any { it !in active && it != Board.CPU }) throw badRequest("bad_players", "Mitspieler gehören nicht zur Familie.")
                 }
-                Games.validate(old, new, caller.memberId, admin)?.let { code ->
+                val problem = if (trusted && old != null) (if (new.moves != old.moves + 1) "stale" else null) else Games.validate(old, new, caller.memberId, admin)
+                problem?.let { code ->
                     throw when (code) {
                         "stale" -> badRequest("game_stale", "Das Spiel wurde inzwischen weitergespielt. Bitte neu laden.")
                         "not_your_turn" -> forbidden("Du bist gerade nicht an der Reihe.")
@@ -897,6 +899,7 @@ class SyncService(
                         else -> badRequest(code, "Ungültiger Spielstand.")
                     }
                 }
+                if (old == null && new.pairs?.gallery == true) requireSharedPhotos(caller, new.pairs!!.motifs, new.players)
                 val createdBy = old?.createdBy ?: caller.memberId
                 return FamilyJson.encodeToJsonElement(new.copy(createdBy = createdBy, title = new.title.trim().take(60)))
             }
@@ -1187,6 +1190,18 @@ class SyncService(
         if (ownerId == memberId) return true
         val s = shares[ownerId] ?: return false
         return memberId in s.sharedWith && (type != RecordTypes.CYCLE_DAY || s.shareDetails)
+    }
+
+    /** 0.25.0: Familien-Paare mit eigenen Fotos: nur Bilder aus Alben, die alle Mitspielenden sehen dürfen. */
+    private fun Transaction.requireSharedPhotos(caller: Caller, mediaIds: List<String>, players: List<String>) {
+        requireLevel(family.permissionsFor(caller)[Module.GALLERY] ?: PermissionLevel.NONE, PermissionLevel.READ)
+        val roles = Members.selectAll().where { Members.familyId eq caller.familyId }.associate { it[Members.id] to it[Members.role] }
+        val shared = Records.selectAll().where { (Records.familyId eq caller.familyId) and (Records.type eq RecordTypes.ALBUM) and (Records.deleted eq false) }.filter { row ->
+            val a = row.recordData()?.let { d -> runCatching { FamilyJson.decodeFromString<AlbumData>(d) }.getOrNull() }
+            a != null && players.all { Albums.visibleTo(a, row[Records.ownerId], it, roles[it] == Role.PARENT.name) }
+        }.map { it[Records.id] }.toSet()
+        val ok = familyRecords(caller.familyId, RecordTypes.PHOTO, PhotoData.serializer()).filter { (_, p) -> p.kind == PhotoKind.IMAGE && p.albumId in shared }.map { it.second.mediaId }.toSet()
+        if (!ok.containsAll(mediaIds)) throw badRequest("bad_photos", "Diese Fotos dürfen nicht alle Mitspielenden sehen.")
     }
 
     /** Album sichtbar für den Aufrufer? (Eltern sehen alle Alben.) */

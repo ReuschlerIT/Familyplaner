@@ -156,6 +156,13 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         val res = rawAuthed(HttpMethod.Get, "/games/$gameId/live", null)
         return if (res.status == HttpStatusCode.NoContent) null else parse(res)
     }
+    /** 0.25.0: Malen & Raten – entstehendes Bild senden bzw. abholen; Aktionen rechnet der Server aus. */
+    suspend fun sendSketch(live: DrawLive): Unit = authedBody(HttpMethod.Post, "/games/${live.gameId}/sketch", live)
+    suspend fun sketch(gameId: String): DrawLive? {
+        val res = rawAuthed(HttpMethod.Get, "/games/$gameId/sketch", null)
+        return if (res.status == HttpStatusCode.NoContent) null else parse(res)
+    }
+    suspend fun drawAct(gameId: String, action: DrawAction): GameData = authedBody(HttpMethod.Post, "/games/$gameId/draw", action)
     suspend fun findPhone(memberId: String): FindPhoneResponse = authed(HttpMethod.Post, "/find-phone/$memberId")
     /** 0.16.2: Infoscreen fernsteuern ([DeviceCommands]). */
     /** 0.20.0: Status der Infoscreens (nur Eltern) bzw. eigene Adresse melden (nur Infoscreen). */

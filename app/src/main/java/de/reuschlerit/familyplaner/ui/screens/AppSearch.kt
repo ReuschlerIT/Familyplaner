@@ -125,6 +125,9 @@ object AppSearch {
                 add(SearchEntry("Würfelglück", "Familienspiele", Icons.Default.Apps, 0xFFD97706, "games", "würfel kniffel yahtzee würfelspiel pasch full house"))
                 add(SearchEntry("Haustier", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "petworld", "tierwelt tiere haustier tamagotchi tierbaby garten füttern"))
                 add(SearchEntry("Zahlen-Rommé", "Familienspiele", Icons.Default.Apps, 0xFF0EA5E9, "games", "rommé romme rummy zahlensteine legespiel joker"))
+                add(SearchEntry("Malen & Raten", "Familienspiele", Icons.Default.Draw, 0xFFDB2777, "games", "malen zeichnen raten montagsmaler bild wort"))
+                add(SearchEntry("Schatzsuche auf See", "Familienspiele", Icons.Default.Apps, 0xFF1D4ED8, "games", "schiffe versenken schatz truhe meer fernrohr"))
+                add(SearchEntry("Familien-Paare", "Familienspiele", Icons.Default.Apps, 0xFF6366F1, "games", "paare memory karten gedächtnis fotos galerie"))
                 add(SearchEntry("Dame", "Familienspiele", Icons.Default.Circle, 0xFF0EA5E9, "games", "dame checkers brettspiel springen"))
             }
             if (vm.canSee(Module.MEALS)) add(SearchEntry("Essenswünsche", "Was die Kinder gern essen möchten", Icons.Default.Restaurant, 0xFFC2410C, "meals/wishes", "wunsch essen kinder lieblingsessen"))

@@ -27,6 +27,10 @@ enum class GameKind(val title: String, val emoji: String, val description: Strin
     TRUTH("Wahrheit oder Pflicht", "🎭", "Reihum: eine Frage ehrlich beantworten oder eine lustige Aufgabe erfüllen."),
     /** 0.19.0 */
     DICE("Würfelglück", "🎲", "Fünf Würfel, drei Würfe, 13 Felder: Pasch, Full House und Straßen sammeln."),
+    /** 0.25.0 */
+    DRAW("Malen & Raten", "🎨", "Eine Person malt ein geheimes Wort, alle anderen raten – live oder später."),
+    SEA("Schatzsuche auf See", "🚢", "Schiffe und Schatztruhen verstecken und die des anderen finden. Zu zweit oder gegen den Computer."),
+    PAIRS("Familien-Paare", "🎴", "Karten aufdecken und Paare finden – mit Standardmotiven oder euren eigenen Fotos."),
     ;
 
     /** Lässt sich neu starten (die Familieninsel nicht mehr). */
@@ -66,6 +70,10 @@ data class GameData(
     val truth: TruthState? = null,
     /** 0.19.0: Würfelglück. */
     val dice: DiceState? = null,
+    /** 0.25.0: Malen & Raten, Schatzsuche auf See, Familien-Paare. */
+    val draw: DrawState? = null,
+    val sea: SeaState? = null,
+    val pairs: PairsState? = null,
 ) {
     val current: String? get() = players.getOrNull(turn)
     fun score(member: String) = scores[member] ?: 0
@@ -74,12 +82,12 @@ data class GameData(
 object Games {
     const val MAX_PLAYERS = 8
 
-    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt()): GameData {
-        val p = players.distinct().take(if (Board.isBoard(kind)) 2 else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else MAX_PLAYERS)
+    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null): GameData {
+        val p = players.distinct().take(if (Board.isBoard(kind) || kind == GameKind.SEA) 2 else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else MAX_PLAYERS)
             .let { l -> if (kind == GameKind.RUMMY) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
             kind = kind, title = kind.title, level = level, players = p,
-            rounds = if (kind == GameKind.ISLAND) 0 else if (kind == GameKind.SUDOKU) 1 else if (kind == GameKind.DICE) Dice.FIELDS else rounds.coerceIn(1, 20),
+            rounds = if (kind == GameKind.ISLAND) 0 else if (kind == GameKind.SUDOKU || kind == GameKind.SEA || kind == GameKind.PAIRS) 1 else if (kind == GameKind.DICE) Dice.FIELDS else rounds.coerceIn(1, 20),
             board = if (Board.isBoard(kind)) Board.create(kind) else null,
             scores = p.associateWith { 0 }, createdBy = createdBy,
             quiz = if (kind == GameKind.QUIZ) QuizState() else null,
@@ -88,6 +96,9 @@ object Games {
             sudoku = if (kind == GameKind.SUDOKU) Sudoku.create(level, p, seed) else null,
             truth = if (kind == GameKind.TRUTH) TruthState() else null,
             dice = if (kind == GameKind.DICE) Dice.create(p) else null,
+            draw = if (kind == GameKind.DRAW) Draw.create(level, seed) else null,
+            sea = if (kind == GameKind.SEA) Sea.create(level, p, seed) else null,
+            pairs = if (kind == GameKind.PAIRS) Pairs.create(level, p, pairs, seed) else null,
         )
     }
 
@@ -146,7 +157,10 @@ object Games {
             if (new.board == null) return "bad_board"
         } else if (new.kind == GameKind.RUMMY) {
             if (new.players.size !in Rummy.MIN_PLAYERS..Rummy.MAX_PLAYERS || new.rummy == null) return "bad_players"
+        } else if (new.kind == GameKind.SEA) {
+            if (new.players.size != 2) return "bad_players"
         } else if (Board.CPU in new.players) return "bad_players"
+        if (new.kind == GameKind.PAIRS && new.players.size > Pairs.MAX_PLAYERS) return "bad_players"
         if (old == null) {
             if (caller !in new.players && !admin) return "not_player"
             if (new.moves != 0 || new.finished) return "bad_start"
@@ -155,6 +169,9 @@ object Games {
             if (new.kind == GameKind.RUMMY && !Rummy.validStart(new)) return "bad_start"
             if (new.kind == GameKind.SUDOKU && !Sudoku.validStart(new)) return "bad_start"
             if (new.kind == GameKind.DICE && (new.dice != Dice.create(new.players) || new.rounds != Dice.FIELDS)) return "bad_start"
+            if (new.kind == GameKind.DRAW && !Draw.validStart(new)) return "bad_start"
+            if (new.kind == GameKind.SEA && !Sea.validStart(new)) return "bad_start"
+            if (new.kind == GameKind.PAIRS && !Pairs.validStart(new)) return "bad_start"
             return null
         }
         if (old.kind != new.kind) return "bad_kind"
@@ -163,10 +180,13 @@ object Games {
         if (old.players != new.players && !admin) return "not_admin"
         // 0.17.0: Sudoku spielen alle gleichzeitig – jede Person ändert nur den eigenen Stand
         if (new.kind == GameKind.SUDOKU) return Sudoku.check(old, new, caller, admin)
+        if (new.kind == GameKind.DRAW) return Draw.check(old, new, admin)
         if (caller != old.current && !admin) return "not_your_turn"
         if (Board.isBoard(new.kind)) return Board.check(old, new, caller, admin)
         if (new.kind == GameKind.RUMMY) return Rummy.check(old, new, caller, admin)
         if (new.kind == GameKind.DICE) return Dice.check(old, new, caller, admin)
+        if (new.kind == GameKind.SEA) return Sea.check(old, new, caller, admin)
+        if (new.kind == GameKind.PAIRS) return Pairs.check(old, new, caller, admin)
         return null
     }
 }

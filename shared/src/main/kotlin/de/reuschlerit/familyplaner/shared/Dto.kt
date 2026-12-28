@@ -306,7 +306,9 @@ data class PullResponse(val records: List<RecordDto>, val latestSeq: Long, val h
 @Serializable
 data class WsEvent(val type: String, val seq: Long = 0,
     /** 0.21.0: bei type = "rummy" der Zwischenstand beim Auslegen. */
-    val rummy: RummyLive? = null)
+    val rummy: RummyLive? = null,
+    /** 0.25.0: bei type = "draw" das entstehende Bild (Malen & Raten). */
+    val draw: DrawLive? = null)
 
 // ---------- Etappe 5a: Rezept-Import, Bildsuche, Wetter für Orte ----------
 

@@ -116,9 +116,9 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel(), ta
         )
     }
     newKind?.let { k ->
-        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, onDismiss = { newKind = null }) { players, level, rounds ->
+        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, vm, onDismiss = { newKind = null }) { players, level, rounds, pairs ->
             newKind = null
-            vm.create(k, players, level, rounds) { id -> nav.navigate("game/$id") }
+            vm.create(k, players, level, rounds, pairs) { id -> nav.navigate("game/$id") }
         }
     }
 }
@@ -168,6 +168,9 @@ private fun kindColors(k: GameKind) = when (k) {
     GameKind.SUDOKU -> listOf(Color(0xFF2DD4BF), Color(0xFF0F766E))
     GameKind.TRUTH -> listOf(Color(0xFFEC4899), Color(0xFFBE185D))
     GameKind.DICE -> listOf(Color(0xFFFBBF24), Color(0xFFEA580C))
+    GameKind.DRAW -> listOf(Color(0xFFFB7185), Color(0xFF7C3AED))
+    GameKind.SEA -> listOf(Color(0xFF22D3EE), Color(0xFF1D4ED8))
+    GameKind.PAIRS -> listOf(Color(0xFF818CF8), Color(0xFFDB2777))
 }
 
 /** Spiel-Kachel: Farbverlauf, Symbol auf leuchtendem Kreis, Name ohne Trennung mitten im Wort. */
@@ -230,7 +233,7 @@ private fun FitTitle(text: String, color: Color = Color.White) {
 @Composable
 private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto>, onClick: () -> Unit) {
     val g = item.data
-    val myTurn = if (g.kind == GameKind.SUDOKU) !g.finished && myId in g.players && myId !in g.sudoku?.done.orEmpty() else !g.finished && g.current == myId
+    val myTurn = if (g.kind == GameKind.SUDOKU) !g.finished && myId in g.players && myId !in g.sudoku?.done.orEmpty() else if (g.kind == GameKind.DRAW) Draw.canAct(g, myId) else !g.finished && g.current == myId
     val pulse = rememberInfiniteTransition(label = "turn").animateFloat(1f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "p")
     FpCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,10 +243,12 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
                 val status = when {
                     g.finished -> winnerText(g) { id -> if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "?" }
                     g.kind == GameKind.SUDOKU -> "Alle lösen gleichzeitig · ${g.sudoku?.done?.size ?: 0}/${g.players.size} fertig"
+                    g.kind == GameKind.DRAW && g.current != myId && g.draw?.word != null -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} " + (if (g.draw?.done == true) "hat gemalt" else "malt gerade") + if (myTurn) " – rate mit!" else ""
+                    g.kind == GameKind.DRAW && g.current == myId && g.draw?.done == true -> "Die anderen raten dein Bild"
                     myTurn -> "Du bist am Zug!"
                     else -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} ist am Zug"
                 }
-                Text(status + " · " + g.level.label + " · Runde ${g.round}/${g.rounds}",
+                Text(status + " · " + g.level.label + when (g.kind) { GameKind.SEA -> ""; GameKind.PAIRS -> " · noch ${g.pairs?.left ?: 0} Paare"; else -> " · Runde ${g.round}/${g.rounds}" },
                     style = MaterialTheme.typography.bodySmall, color = if (myTurn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (myTurn) FontWeight.Bold else null)
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
@@ -260,12 +265,14 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int) -> Unit) {
+private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, vm: GamesViewModel, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int, PairsSetup?) -> Unit) {
     var players by remember { mutableStateOf(listOfNotNull(myId)) }
     var level by remember { mutableStateOf(GameLevel.EASY) }
-    var rounds by remember { mutableIntStateOf(if (kind == GameKind.QUIZ) 4 else 3) }
-    val board = Board.isBoard(kind)
+    var rounds by remember { mutableIntStateOf(if (kind == GameKind.QUIZ) 4 else if (kind == GameKind.DRAW) 2 else 3) }
+    /** Zu zweit: ein Gegenüber oder der Computer. */
+    val board = Board.isBoard(kind) || kind == GameKind.SEA
     val rummy = kind == GameKind.RUMMY
+    val pairs = remember { PairsChoice() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("${kind.emoji} ${kind.title}") },
@@ -285,7 +292,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     }
                 } else Text("Wer spielt mit? (Reihenfolge = Antippen)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 if (!board) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val max = if (rummy) Rummy.MAX_PLAYERS else Games.MAX_PLAYERS
+                    val max = if (rummy) Rummy.MAX_PLAYERS else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else Games.MAX_PLAYERS
                     members.forEach { m ->
                         val idx = players.indexOf(m.id)
                         FilterChip(idx >= 0, onClick = {
@@ -299,6 +306,8 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                 }
                 if (rummy) Text("2 bis 4 Mitspielende. Jede Person sieht nur die eigenen Steine.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                if (kind == GameKind.DRAW) Text("2 bis ${Games.MAX_PLAYERS} Mitspielende. In jeder Runde malt jede Person einmal.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                 if (kind != GameKind.DICE) {
                     Text("Schwierigkeit", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -307,20 +316,25 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     Text(levelHint(kind, level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else Text("${Dice.FIELDS} Runden – alle füllen ihren Block. Allein spielen geht auch.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                if (kind != GameKind.ISLAND && kind != GameKind.SUDOKU && kind != GameKind.DICE) {
+                if (kind == GameKind.PAIRS) PairsOptions(pairs, vm, players, level, members)
+                if (kind != GameKind.ISLAND && kind != GameKind.SUDOKU && kind != GameKind.DICE && kind != GameKind.SEA && kind != GameKind.PAIRS) {
                     Text("Runden: $rounds", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
                     if (board) Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..9f, steps = 7)
+                    else if (kind == GameKind.DRAW) Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..5f, steps = 3)
                     else Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..10f, steps = 8)
                 }
             }
         },
-        confirmButton = { Button(onClick = { onStart(players, level, rounds) }, enabled = players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
+        confirmButton = { Button(onClick = { onStart(players, level, rounds, if (kind == GameKind.PAIRS) pairs.setup(level, players) else null) }, enabled = (kind != GameKind.DRAW || players.size >= 2) && (kind != GameKind.PAIRS || pairs.enough(level)) && players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
             (!rummy || players.size in Rummy.MIN_PLAYERS..Rummy.MAX_PLAYERS) && players.firstOrNull() != Board.CPU) { Text("Los geht's") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }
 
 private fun rulesOf(k: GameKind) = when (k) {
+    GameKind.DRAW -> "Wer dran ist, sucht sich eins von drei Wörtern aus und malt es mit dem Finger. Die anderen sehen das Bild live entstehen oder später als Film und tippen ein, was es ist. Fürs Erraten gibt es 10 Punkte und bis zu 5 extra für Schnelligkeit. Wer malt, bekommt 5 Punkte für jede Person, die das Bild errät. Bitte keine Buchstaben oder Zahlen malen."
+    GameKind.SEA -> "Beide verstecken Schiffe und Schatztruhen im eigenen Meer. Dann sucht ihr abwechselnd beim anderen. Bei einem Treffer oder einer Truhe bist du noch einmal dran, bei Wasser wechselt ihr. Truhen bringen 2 Punkte und ein Extra: 🔭 Fernrohr (zeigt 9 Felder auf einmal) oder 💥 Salve (untersucht 5 Felder auf einmal). Wer zuerst alle Schiffe gefunden hat, gewinnt. Schiffe berühren sich nie."
+    GameKind.PAIRS -> "Decke zwei Karten auf. Sind sie gleich, gehört dir das Paar und du bist noch einmal dran. Sonst drehen sie sich wieder um. Ein Paar bringt 10 Punkte, mehrere hintereinander immer 5 mehr. Allein spielen geht auch."
     GameKind.QUIZ -> "Wer eine Runde beginnt, wählt eine von drei Kategorien. Alle beantworten dieselben 3 Fragen. Richtige Antworten bringen Punkte, schnelle Antworten Bonuspunkte."
     GameKind.WORDS -> "Reihum einen Buchstaben oder das ganze Wort raten. Jeder Fehler malt ein Stück vom Strichmännchen. Ihr könnt ein Zufallswort nehmen oder euch selbst eins ausdenken."
     GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
@@ -334,6 +348,55 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.CONNECT4 -> "Abwechselnd einen Stein in eine Spalte fallen lassen. Wer zuerst vier in einer Reihe hat (waagrecht, senkrecht oder schräg), gewinnt die Runde."
 }
 
+/** 0.25.0: Auswahl für die Familien-Paare: Standardmotive oder Fotos aus der Galerie. */
+private class PairsChoice {
+    var gallery by mutableStateOf(false)
+    var theme by mutableStateOf(Pairs.MIXED)
+    /** Ausgewählte Alben; leer = alle. */
+    var albums by mutableStateOf(emptySet<String>())
+    var helped by mutableStateOf(emptySet<String>())
+    var photos by mutableStateOf(emptyList<String>())
+
+    fun enough(level: GameLevel) = !gallery || photos.size >= Pairs.pairs(level)
+    fun setup(level: GameLevel, players: List<String>) = PairsSetup(
+        if (gallery) photos.shuffled().take(Pairs.pairs(level)) else Pairs.motifs(theme, level), gallery, helped.filter { it in players })
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PairsOptions(c: PairsChoice, vm: GamesViewModel, players: List<String>, level: GameLevel, members: List<MemberDto>) {
+    val albums by vm.albums.collectAsStateWithLifecycle()
+    val photos by vm.photos.collectAsStateWithLifecycle()
+    val shared = remember(albums, photos, players) { vm.sharedAlbums(albums, photos, players) }
+    LaunchedEffect(shared, c.albums) { c.photos = shared.filter { c.albums.isEmpty() || it.first in c.albums }.flatMap { it.third }.distinct() }
+    Text("Motive", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(!c.gallery, onClick = { c.gallery = false }, label = { Text("Standardmotive") }, leadingIcon = { Text("🐶") })
+        FilterChip(c.gallery, onClick = { c.gallery = true }, enabled = shared.isNotEmpty(), label = { Text("Fotos aus der Galerie") }, leadingIcon = { Text("📷") })
+    }
+    if (!c.gallery) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (listOf(Pairs.MIXED) + Pairs.THEMES.keys).forEach { t -> FilterChip(c.theme == t, onClick = { c.theme = t }, label = { Text(t) }) }
+    } else {
+        Text("Aus welchen Alben?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(c.albums.isEmpty(), onClick = { c.albums = emptySet() }, label = { Text("Alle") })
+            shared.forEach { (id, title, ids) -> FilterChip(id in c.albums, onClick = { c.albums = if (id in c.albums) c.albums - id else c.albums + id }, label = { Text("$title (${ids.size})", maxLines = 1) }) }
+        }
+        val need = Pairs.pairs(level)
+        Text(if (c.photos.size >= need) "$need zufällige Fotos aus ${c.photos.size}. Alle Mitspielenden sehen sie." else "Das sind nur ${c.photos.size} Fotos, gebraucht werden $need. Bitte mehr Alben oder eine leichtere Stufe wählen.",
+            style = MaterialTheme.typography.bodySmall, color = if (c.photos.size >= need) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
+    }
+    if (shared.isEmpty()) Text(if (vm.gamesOnly) "Fotospiele lassen sich am Spiele-Tablet nicht starten, nur mitspielen." else "Für Fotos braucht ihr ein Album, das alle Mitspielenden sehen dürfen.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (players.isNotEmpty()) {
+        Text("Zweiter Versuch für Jüngere", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            members.filter { it.id in players }.forEach { m -> FilterChip(m.id in c.helped, onClick = { c.helped = if (m.id in c.helped) c.helped - m.id else c.helped + m.id }, label = { Text(m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) }) }
+        }
+        Text("Wer ausgewählt ist, darf nach einem Fehlversuch noch einmal aufdecken.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** „🏆 Lena (2 Punkte)“ oder „Unentschieden“. */
 fun winnerText(g: GameData, name: (String) -> String): String {
     val r = Games.ranking(g)
@@ -343,6 +406,9 @@ fun winnerText(g: GameData, name: (String) -> String): String {
 }
 
 private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
+    GameKind.DRAW -> when (l) { GameLevel.EASY -> "Einfache Wörter, auch für Kinder"; GameLevel.MEDIUM -> "Einfache und mittlere Wörter"; GameLevel.HARD -> "Knifflige Wörter wie Heimweh oder Stau" }
+    GameKind.SEA -> "Meer mit ${Sea.size(l)} × ${Sea.size(l)} Feldern, ${Sea.fleet(l).size} Schiffe, ${Sea.chests(l)} Truhen. Der Computer spielt " + when (l) { GameLevel.EASY -> "locker."; GameLevel.MEDIUM -> "ordentlich."; GameLevel.HARD -> "stark." }
+    GameKind.PAIRS -> "${2 * Pairs.pairs(l)} Karten"
     GameKind.QUIZ -> when (l) { GameLevel.EASY -> "Kinderfragen, ${Quiz.seconds(l)} s Zeit"; GameLevel.MEDIUM -> "Gemischt, ${Quiz.seconds(l)} s Zeit"; GameLevel.HARD -> "Knifflig, ${Quiz.seconds(l)} s Zeit" }
     GameKind.WORDS -> "Kurze bis lange Wörter, ${Words.maxWrong(l)} Fehlversuche"
     GameKind.SUDOKU -> "${Sudoku.givens(l)} Zahlen vorgegeben"
@@ -374,7 +440,7 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
         if (it != null && vm.isAdmin(it)) Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr", tint = tint) }
             DropdownMenu(menu, { menu = false }) {
-                if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind) && it.data.kind != GameKind.RUMMY && it.data.kind != GameKind.SUDOKU) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
+                if (!it.data.finished && it.data.current != me?.member?.id && !Board.isBoard(it.data.kind) && it.data.kind != GameKind.RUMMY && it.data.kind != GameKind.SUDOKU && it.data.kind != GameKind.SEA) DropdownMenuItem({ Text("${vm.name(it.data.current)} überspringen") }, { menu = false; vm.skip(id) }, leadingIcon = { Icon(Icons.Default.SkipNext, null) })
                 if (!it.data.finished) DropdownMenuItem({ Text("Spiel beenden") }, { menu = false; vm.finish(id) }, leadingIcon = { Icon(Icons.Default.Flag, null) })
                 DropdownMenuItem({ Text("Spiel löschen") }, { menu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Default.Delete, null) })
             }
@@ -406,9 +472,13 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
                 GameKind.SUDOKU -> SudokuGame(ctx)
                 GameKind.TRUTH -> TruthGame(ctx)
                 GameKind.DICE -> DiceGame(ctx)
+                GameKind.DRAW -> DrawGame(ctx)
+                GameKind.SEA -> SeaGame(ctx)
+                GameKind.PAIRS -> PairsGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
-            YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())
+            // Familien-Paare und Schatzsuche zeigen erst den Zug der anderen und melden sich danach selbst
+            if (it.data.kind != GameKind.PAIRS && it.data.kind != GameKind.SEA) YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())
         }
         }
     }
@@ -457,7 +527,7 @@ class GameCtx(val item: Item<GameData>, val myId: String?, val members: List<Mem
     /** Querformat im Vollbild (0.21.0). */ val wide: Boolean = false) {
     val g get() = item.data
     val myTurn get() = if (g.kind == GameKind.SUDOKU) !g.finished && myId in g.players && myId !in g.sudoku?.done.orEmpty()
-        else !g.finished && g.current == myId && myId != null
+        else if (g.kind == GameKind.DRAW) Draw.canAct(g, myId) else !g.finished && g.current == myId && myId != null
     fun name(id: String?) = if (id == Board.CPU) "Computer" else members.firstOrNull { it.id == id }?.name ?: "Jemand"
     fun member(id: String?) = members.firstOrNull { it.id == id }
     fun move(change: (GameData) -> GameData?) = vm.move(item.id, change)
@@ -515,6 +585,8 @@ fun TurnBanner(ctx: GameCtx) {
                         fin -> if (g.kind == GameKind.ISLAND) "🏝️ Spiel beendet – danke fürs gemeinsame Bauen!" else Games.ranking(g).let { r ->
                             if (r.size > 1 && r[0].second == r[1].second) "🤝 Unentschieden!" else "🏆 ${ctx.name(r[0].first)} gewinnt mit ${r[0].second} ${if (!Board.isBoard(g.kind)) "Punkten" else if (r[0].second == 1) "Sieg" else "Siegen"}!"
                         }
+                        g.kind == GameKind.DRAW && !mine && g.draw?.word == null -> "🎨 ${ctx.name(cur)} malt als Nächstes"
+                        g.kind == GameKind.DRAW -> "🎨 Du malst!"
                         mine -> "🎲 Du bist am Zug!"
                         else -> "⏳ ${ctx.name(cur)} ist am Zug"
                     }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,

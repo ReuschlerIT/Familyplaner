@@ -46,13 +46,28 @@ object Xp {
 
     /**
      * XP für ein beendetes Spiel je Mitglied (Betrag, Grund, Art).
+     * 0.25.0: Truhen, Paare und erratene Bilder bringen Zusatzpunkte ([extra]).
      * Damit niemand mit „starten und sofort beenden“ Punkte sammelt, muss jede Person mindestens einmal gezogen haben.
      */
-    fun forFinishedGame(g: GameData): Map<String, Triple<Int, String, XpKind>> {
+    fun forFinishedGame(g: GameData): Map<String, Triple<Int, String, XpKind>> =
+        baseForGame(g).mapValues { (m, t) -> extra(g, m).let { x -> if (x > 0) t.copy(first = t.first + x, second = "${t.second} (+$x Bonus)") else t } }
+
+    /** Schatzsuche: 3 je Truhe. Familien-Paare: 1 je Paar, 2 je Serienpaar. Malen & Raten: 2 je erratenes Bild und je Person, die das eigene Bild errät. */
+    fun extra(g: GameData, m: String): Int = when (g.kind) {
+        GameKind.SEA -> if (Sea.winner(g) == null) 0 else 3 * Sea.chestsFound(g.sea!!, g.players.indexOf(m))
+        GameKind.PAIRS -> if (!Pairs.complete(g)) 0 else Pairs.found(g, m) + 2 * (g.pairs?.combos?.get(m) ?: 0)
+        GameKind.DRAW -> 2 * ((g.draw?.hits?.get(m) ?: 0) + (g.draw?.painted?.get(m) ?: 0))
+        else -> 0
+    }.coerceIn(0, 25)
+
+    private fun baseForGame(g: GameData): Map<String, Triple<Int, String, XpKind>> {
         if (!g.finished || g.kind == GameKind.ISLAND) return emptyMap()
         val humans = g.players.filter { it != Board.CPU }
         if (humans.isEmpty() || g.moves < g.players.size) return emptyMap()
         val title = g.kind.title
+        // Vorzeitig beendet: kein Sieg nach Zwischenstand
+        if ((g.kind == GameKind.SEA && Sea.winner(g) == null) || (g.kind == GameKind.PAIRS && !Pairs.complete(g)))
+            return humans.associateWith { Triple(3, "$title gespielt, nicht beendet", XpKind.GAME) }
         if (Board.hasCpu(g) && humans.size == 1) {
             val h = humans.first()
             val mine = g.score(h); val cpu = g.score(Board.CPU)
@@ -66,7 +81,7 @@ object Xp {
         if (g.kind == GameKind.SUDOKU && humans.size == 1) return mapOf(humans[0] to
             if (solved(humans[0])) Triple(sudokuSolved(g.level), "$title gelöst (${g.level.label})", XpKind.GAME_WIN)
             else Triple(3, "$title gespielt, nicht gelöst", XpKind.GAME))
-        if (humans.size == 1) return mapOf(humans[0] to Triple(10, "$title gespielt", XpKind.GAME))
+        if (humans.size == 1) return mapOf(humans[0] to Triple(if (g.kind == GameKind.PAIRS) 5 else 10, "$title gespielt", XpKind.GAME))
         val best = humans.maxOf { g.score(it) }
         val top = humans.filter { g.score(it) == best }
         val bonus = 5 * g.level.ordinal

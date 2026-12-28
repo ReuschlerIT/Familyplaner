@@ -37,9 +37,9 @@ class GamesViewModel @Inject constructor(
     /** Darf eingreifen (überspringen, beenden, löschen): wer das Spiel gestartet hat, und Eltern. */
     fun isAdmin(item: Item<GameData>): Boolean = isParent || item.ownerId == myId || item.data.createdBy == myId
 
-    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, onCreated: (String) -> Unit) {
+    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, onCreated: (String) -> Unit) {
         val me = myId ?: return
-        val g = Games.new(kind, players, level, rounds, me)
+        val g = Games.new(kind, players, level, rounds, me, pairs = pairs)
         viewModelScope.launch { onCreated(sync.save(RecordTypes.GAME, GameData.serializer(), g)) }
     }
 
@@ -51,9 +51,14 @@ class GamesViewModel @Inject constructor(
         viewModelScope.launch { sync.save(RecordTypes.GAME, GameData.serializer(), next, id) }
     }
 
-    fun skip(id: String) = move(id) { g ->
+    fun skip(id: String) {
+        val g = games.value.firstOrNull { it.id == id }?.data ?: return
+        if (g.kind == GameKind.DRAW) draw(id, DrawAction(DrawActionKind.NEXT, Draw.turnKey(g))) else skipTurn(id)
+    }
+
+    private fun skipTurn(id: String) = move(id) { g ->
         val base = g.copy(moves = g.moves + 1, lastBy = myId, lastMove = "${name(g.current)} wurde übersprungen")
-        Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
+        if (g.kind == GameKind.PAIRS) Pairs.skip(base) else Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
             // 0.19.0: Würfelglück – die nächste Person beginnt mit frischen Würfeln
             .let { if (it.kind == GameKind.DICE) it.copy(dice = it.dice?.copy(dice = List(5) { 0 }, held = List(5) { false }, rolls = 0)) else it }
     }
@@ -71,6 +76,37 @@ class GamesViewModel @Inject constructor(
     }
 
     fun refresh() = sync.syncSoon()
+
+    // ---------- Malen & Raten (0.25.0) ----------
+    val drawLive = sync.drawLive
+    fun sendDrawLive(live: DrawLive) = sync.sendDrawLive(live)
+    suspend fun fetchDrawLive(id: String) = sync.fetchDrawLive(id)
+
+    /** Läuft gerade eine Aktion? Dann keine zweite losschicken. */
+    val drawBusy = MutableStateFlow(false)
+    fun draw(id: String, action: DrawAction, onDone: () -> Unit = {}) {
+        if (drawBusy.value) return
+        drawBusy.value = true
+        viewModelScope.launch {
+            try { sync.drawAct(id, action); onDone() }
+            catch (e: de.reuschlerit.familyplaner.data.ApiError) {
+                de.reuschlerit.familyplaner.ui.components.Feedback.show(if (e.code == "offline") "Keine Verbindung zum Server – bitte gleich noch einmal versuchen." else e.message)
+                sync.syncSoon()
+            } finally { drawBusy.value = false }
+        }
+    }
+
+    // ---------- Familien-Paare (0.25.0): Fotos aus der Galerie ----------
+    val albums = sync.observe(RecordTypes.ALBUM, AlbumData.serializer()).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val photos = sync.observe(RecordTypes.PHOTO, PhotoData.serializer())
+        .map { l -> l.filter { it.data.kind == PhotoKind.IMAGE } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Alben mit Fotos, die alle [players] sehen dürfen → Bild-IDs. */
+    fun sharedAlbums(albums: List<Item<AlbumData>>, photos: List<Item<PhotoData>>, players: List<String>): List<Triple<String, String, List<String>>> {
+        val byAlbum = photos.groupBy({ it.data.albumId }, { it.data.mediaId })
+        return albums.filter { a -> players.all { p -> Albums.visibleTo(a.data, a.ownerId, p, member(p)?.role == Role.PARENT) } }
+            .mapNotNull { a -> byAlbum[a.id]?.distinct()?.let { Triple(a.id, a.data.title, it) } }.sortedBy { it.second.lowercase() }
+    }
 
     val rummyLive = sync.rummyLive
     fun sendRummyLive(live: RummyLive) = sync.sendRummyLive(live)

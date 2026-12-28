@@ -508,6 +508,17 @@ class SyncRepository @Inject constructor(
     fun sendRummyLive(live: RummyLive) { rummySender; rummyOut.trySend(live) }
     suspend fun fetchRummyLive(gameId: String) { runCatching { api.rummyLive(gameId) }.getOrNull()?.let { _rummyLive.value = it } }
 
+    /** 0.25.0: Malen & Raten – das entstehende Bild (zuletzt empfangen). Gesendet wird höchstens etwa dreimal je Sekunde. */
+    private val _drawLive = MutableStateFlow<DrawLive?>(null)
+    val drawLive: StateFlow<DrawLive?> = _drawLive.asStateFlow()
+    private val drawOut = kotlinx.coroutines.channels.Channel<DrawLive>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val drawSender by lazy { scope.launch { for (l in drawOut) { runCatching { api.sendSketch(l) }; delay(300) } } }
+    fun sendDrawLive(live: DrawLive) { drawSender; drawOut.trySend(live) }
+    suspend fun fetchDrawLive(gameId: String): DrawLive? = runCatching { api.sketch(gameId) }.getOrNull()?.also { _drawLive.value = it }
+
+    /** Aktion beim Malen & Raten: Der Server rechnet, danach den neuen Stand holen. */
+    suspend fun drawAct(gameId: String, action: DrawAction) { api.drawAct(gameId, action); sync() }
+
     private fun ensureLive() {
         if (liveJob?.isActive == true) return
         liveJob = scope.launch {
@@ -529,6 +540,7 @@ class SyncRepository @Inject constructor(
                                 } else if (ev?.type == "notify") {
                                     fetchNotifications()
                                 } else if (ev?.type == "rummy") _rummyLive.value = ev.rummy
+                                else if (ev?.type == "draw") _drawLive.value = ev.draw
                             }
                         }
                     }
