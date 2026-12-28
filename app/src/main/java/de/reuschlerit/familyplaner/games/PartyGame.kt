@@ -17,6 +17,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -56,6 +57,8 @@ import kotlinx.coroutines.withContext
 private class PartyDraft {
     var start by mutableLongStateOf(0L)
     var started by mutableStateOf(false)
+    /** „Los!“ wurde hier getippt: Dann zählt die Uhr dieses Geräts, nicht die des Servers. */
+    var here = false
     val answers = mutableStateMapOf<Int, String>()
     val words: SnapshotStateList<String> = mutableStateListOf()
     val picks: SnapshotStateList<String> = mutableStateListOf()
@@ -85,7 +88,7 @@ fun PartyGame(ctx: GameCtx) {
     val busy by ctx.vm.drawBusy.collectAsState()
     val draft = PartyMemory.drafts.getOrPut("$id-$key-${s.now.seed}") { PartyDraft() }
     // Nach einem Neustart der App läuft die Zeit seit dem Start weiter
-    LaunchedEffect(draft, s.now.started[me]) { val t = s.now.started[me]; if (t != null && !draft.started) { draft.start = minOf(t, System.currentTimeMillis()); draft.started = true } }
+    LaunchedEffect(draft, s.now.started[me]) { val t = s.now.started[me]; if (t != null && !draft.started) { draft.start = System.currentTimeMillis().let { if (draft.here) it else minOf(t, it) }; draft.started = true } }
     val playing = me != null && me in g.players
     val last = s.last
     val unseen = last != null && PartyMemory.seen[id] != last.seed
@@ -104,7 +107,8 @@ fun PartyGame(ctx: GameCtx) {
                 Button(onClick = { submit(draft.ready!!) }) { Text("Noch einmal senden") }
             }
         }
-        !draft.started && g.kind != GameKind.ESTIMATE -> Intro(ctx, busy) {
+        !draft.started -> Intro(ctx, busy) {
+            draft.here = true
             if (g.kind == GameKind.EITHER) { draft.start = System.currentTimeMillis(); draft.started = true }
             else ctx.vm.party(id, PartyAction(PartyActionKind.START, key)) { if (!draft.started) { draft.start = System.currentTimeMillis(); draft.started = true } }
         }
@@ -149,12 +153,14 @@ private fun Intro(ctx: GameCtx, busy: Boolean, onStart: () -> Unit) {
         Text(when (g.kind) {
             GameKind.EITHER -> if (focusMe) "Jetzt geht es um dich!" else "Wie entscheidet sich ${ctx.name(s.now.focus)}?"
             GameKind.MAZE -> "Finde den Weg nach unten rechts!"
+            GameKind.ESTIMATE -> "Wie gut kannst du schätzen?"
             GameKind.WORDGRID -> "Finde so viele Wörter wie möglich!"
             else -> "Bereit für den Buchstaben?"
         }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(when (g.kind) {
             GameKind.EITHER -> if (focusMe) "Tippe bei ${Either.PER_TURN} Fragen an, was dir lieber ist. Die anderen raten, was du gewählt hast." else "${Either.PER_TURN} schnelle Fragen mit je ${Either.SECONDS} Sekunden. Jeder richtige Tipp bringt ${Either.HIT} Punkte."
             GameKind.MAZE -> "Zieh die Kugel mit dem Finger durch die Gänge. Die Zeit läuft ab „Los!“."
+            GameKind.ESTIMATE -> "Nach „Los!“ siehst du die Frage und hast ${Party.seconds(g)} Sekunden für deine Schätzung."
             GameKind.WORDGRID -> "Verbinde Nachbarbuchstaben mit dem Finger, auch schräg. Mindestens ${WordGrid.minLength(g.level)} Buchstaben, lange Wörter zählen mehr. Du hast ${clock(Party.seconds(g) * 1000L)} Minuten."
             else -> "${s.cats.size} Kategorien, ${clock(Party.seconds(g) * 1000L)} Minuten Zeit: " + s.cats.joinToString(", ")
         }, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -421,18 +427,23 @@ private fun EstimatePlay(ctx: GameCtx, d: PartyDraft, submit: (List<String>) -> 
     val q = ctx.g.party!!.now.questions.firstOrNull() ?: return
     val v = d.number.replace(".", "").replace(',', '.').toDoubleOrNull()
     fun send() { if (v != null) submit(listOf(v.toString())) }
-    LaunchedEffect(q.id) { if (d.start == 0L) d.start = System.currentTimeMillis() }
+    val total = Party.seconds(ctx.g)
+    // Zeit um: Was schon dasteht, zählt
+    val left = rememberLeft(d.start, total) { submit(listOf(v?.toString().orEmpty())) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(q.id) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("📏 ${roundTitle(ctx)}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TimerBar(left, total)
         Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
             Text(q.q, Modifier.padding(20.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
-        OutlinedTextField(d.number, { t -> d.number = t.filter { it.isDigit() || it == ',' }.take(16) }, Modifier.widthIn(max = 420.dp).fillMaxWidth(), singleLine = true, label = { Text("Deine Schätzung") },
+        OutlinedTextField(d.number, { t -> d.number = t.filter { it.isDigit() || it == ',' }.take(16) }, Modifier.widthIn(max = 420.dp).fillMaxWidth().focusRequester(focus), singleLine = true, label = { Text("Deine Schätzung") },
             suffix = if (q.unit.isNotBlank()) { { Text(q.unit) } } else null, textStyle = MaterialTheme.typography.headlineSmall,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { send() }))
         Text(if (v != null && v >= 1000 && !isYear(q)) "= ${num(v)} ${q.unit}" else " ", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = ::send, enabled = v != null, modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().height(52.dp)) { Text("Schätzung abgeben", fontWeight = FontWeight.Bold) }
-        Text("Wer am nächsten dran liegt, bekommt 10 Punkte. Genau getroffen: 5 extra.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text("Ist die Zeit um, zählt, was gerade im Feld steht. Genau getroffen: 5 Punkte extra.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 

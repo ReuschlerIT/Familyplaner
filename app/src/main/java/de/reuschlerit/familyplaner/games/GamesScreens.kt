@@ -154,7 +154,7 @@ private fun arcadeColors(a: ArcadeGame) = when (a) {
     ArcadeGame.SNAKE -> listOf(Color(0xFF22C55E), Color(0xFF0EA5E9))
     ArcadeGame.BLOCKS -> listOf(Color(0xFFF97316), Color(0xFFDB2777))
     ArcadeGame.PINBALL -> listOf(Color(0xFF8B5CF6), Color(0xFF2563EB))
-    ArcadeGame.STACK -> listOf(Color(0xFF0EA5E9), Color(0xFFF97316))
+    ArcadeGame.STACK -> listOf(Color(0xFFFF5C7A), Color(0xFF312E81))
 }
 
 private fun kindColors(k: GameKind) = when (k) {
@@ -356,7 +356,7 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.WORDGRID -> "Zieh mit dem Finger von Buchstabe zu Buchstabe, auch schräg. Jedes Feld darf in einem Wort nur einmal vorkommen. Längere Wörter bringen mehr Punkte (3 Buchstaben 1, 4: 2, 5: 4, 6: 6, 7: 9, ab 8: 12). Wörter, die nur du gefunden hast, zählen doppelt. Unbekannte Wörter kannst du trotzdem nehmen, dann entscheiden die anderen."
     GameKind.LUDO -> "Mit einer 6 kommt eine Figur aufs Startfeld. Danach läuft sie einmal ums Feld ins eigene Ziel. Landest du auf einer fremden Figur, muss sie zurück ins Haus. Bei einer 6 würfelst du noch einmal. Geht ohne eine 6 gar nichts, hast du drei Versuche. Mit einer 6 muss zuerst eine Figur heraus, und das Startfeld muss danach wieder frei werden. Im Ziel wird nicht übersprungen. Wer zuerst alle Figuren im Ziel hat, gewinnt."
     GameKind.MAZE -> "Alle bekommen in jeder Runde denselben zufälligen Irrgarten. Zieh die Kugel von oben links zur Fahne unten rechts. Die Zeit läuft ab „Los!“. Wer am schnellsten ist, bekommt 10 Punkte, danach 7, 5, 4 und 3."
-    GameKind.ESTIMATE -> "In jeder Runde schätzen alle dieselbe Zahl. Wer am nächsten dran liegt, bekommt 10 Punkte, danach 5 und 3, alle anderen 1. Genau getroffen bringt 5 extra."
+    GameKind.ESTIMATE -> "In jeder Runde schätzen alle dieselbe Zahl. Wer am nächsten dran liegt, bekommt 10 Punkte, danach 5 und 3, alle anderen 1. Genau getroffen bringt 5 extra. Die Zeit läuft ab „Los!“: Ist sie um, zählt, was gerade im Feld steht."
     GameKind.EITHER -> "Reihum geht es um eine Person: Sie wählt bei 5 Fragen, was ihr lieber ist. Die anderen tippen, wie sie sich entscheidet, und haben je Frage 10 Sekunden. Jeder richtige Tipp bringt 5 Punkte."
     GameKind.DRAW -> "Wer dran ist, sucht sich eins von drei Wörtern aus und malt es mit dem Finger. Die anderen sehen das Bild live entstehen oder später als Film und tippen ein, was es ist. Fürs Erraten gibt es 10 Punkte und bis zu 5 extra für Schnelligkeit. Wer malt, bekommt 5 Punkte für jede Person, die das Bild errät. Bitte keine Buchstaben oder Zahlen malen."
     GameKind.SEA -> "Beide verstecken Schiffe und Schatztruhen im eigenen Meer. Dann sucht ihr abwechselnd beim anderen. Bei einem Treffer oder einer Truhe bist du noch einmal dran, bei Wasser wechselt ihr. Truhen bringen 2 Punkte und ein Extra: 🔭 Fernrohr (zeigt 9 Felder auf einmal) oder 💥 Salve (untersucht 5 Felder auf einmal). Wer zuerst alle Schiffe gefunden hat, gewinnt. Schiffe berühren sich nie."
@@ -436,7 +436,7 @@ private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
     GameKind.WORDGRID -> "${WordGrid.size(l)} × ${WordGrid.size(l)} Buchstaben, ${WordGrid.seconds(l)} Sekunden, Wörter ab ${WordGrid.minLength(l)} Buchstaben"
     GameKind.LUDO -> when (l) { GameLevel.EASY -> "Kurzes Spiel mit 2 Figuren, der Computer spielt locker"; GameLevel.MEDIUM -> "4 Figuren"; GameLevel.HARD -> "4 Figuren, wer rauswerfen kann, muss es tun. Der Computer spielt vorsichtig." }
     GameKind.MAZE -> Maze.size(l).let { (w, h) -> "Irrgarten mit $w × $h Feldern" }
-    GameKind.ESTIMATE -> when (l) { GameLevel.EASY -> "Kleine Zahlen aus dem Alltag"; GameLevel.MEDIUM -> "Gemischt, auch Bauwerke und Jahre"; GameLevel.HARD -> "Auch riesige Zahlen und kniffliges" }
+    GameKind.ESTIMATE -> when (l) { GameLevel.EASY -> "Kleine Zahlen aus dem Alltag"; GameLevel.MEDIUM -> "Gemischt, auch Bauwerke und Jahre"; GameLevel.HARD -> "Auch riesige Zahlen und Kniffliges" } + ", ${Party.estimateSeconds(l)} Sekunden je Frage"
     GameKind.EITHER -> when (l) { GameLevel.EASY -> "Fragen für alle"; GameLevel.MEDIUM -> "Dazu Alltag und Familie"; GameLevel.HARD -> "Auch Fragen zum Nachdenken" }
     GameKind.DRAW -> when (l) { GameLevel.EASY -> "Einfache Wörter, auch für Kinder"; GameLevel.MEDIUM -> "Einfache und mittlere Wörter"; GameLevel.HARD -> "Knifflige Wörter wie Heimweh oder Stau" }
     GameKind.SEA -> "Meer mit ${Sea.size(l)} × ${Sea.size(l)} Feldern, ${Sea.fleet(l).size} Schiffe, ${Sea.chests(l)} Truhen. Der Computer spielt " + when (l) { GameLevel.EASY -> "locker."; GameLevel.MEDIUM -> "ordentlich."; GameLevel.HARD -> "stark." }

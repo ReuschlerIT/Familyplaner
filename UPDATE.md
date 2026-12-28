@@ -1,3 +1,32 @@
+# Update: Version 0.26.1
+
+Datum: 28. Dezember 2026 · Schätz-Duell mit Zeitablauf, Turmbau in neuen Farben
+
+## Deutsch
+
+### Geändert
+- **📏 Schätz-Duell:** Für jede Frage läuft jetzt die Zeit: 40, 30 oder 20 Sekunden, je nach Stufe. Ist sie um, zählt, was gerade im Feld steht.
+- **🏗️ Turmbau:** Neue Farben. Jedes Stockwerk ist anders bunt, vor einem Abendhimmel, der sich mit der Höhe verändert.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps aller Mitspielenden.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden, beide Spiele im Emulator angesehen.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.26.1 (28 December 2026):
+- "Schätz-Duell" now has a time limit per question (40, 30 or 20 seconds). "Turmbau" has a new colour design. Update the server first, then all apps.
+
+## Français
+
+Version 0.26.1 (28 décembre 2026) :
+- « Schätz-Duell » a désormais un temps limité par question (40, 30 ou 20 secondes). « Turmbau » a de nouvelles couleurs. Mettre à jour le serveur d'abord, puis toutes les apps.
+
+---
+
 # Update: Version 0.26.0
 
 Datum: 28. Dezember 2026 · Sieben neue Spiele: Stadt, Land, Fluss, Wortsuche, Raus mit dir!, Labyrinth-Rennen, Schätz-Duell, Entweder – Oder und Turmbau

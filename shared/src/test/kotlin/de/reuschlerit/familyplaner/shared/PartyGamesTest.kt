@@ -85,6 +85,11 @@ class PartyGamesTest {
         val x = g.submit("a", "$v").submit("b", "${v + 2}").submit("c", "${v + 2}")
         assertEquals(mapOf("a" to 15, "b" to 5, "c" to 5), x.scores); assertEquals(2, x.round)
         assertNotEquals(g.party!!.now.questions, x.party!!.now.questions); assertNull(Party.apply(x, "a", PartyAction(PartyActionKind.SUBMIT, Party.key(g), listOf("1")), false, 0, n))
+        // Zeit abgelaufen ohne Schätzung: keine Punkte, die Runde geht trotzdem weiter
+        assertEquals(listOf(40, 30, 20), GameLevel.entries.map { Party.seconds(game(GameKind.ESTIMATE).copy(level = it)) })
+        val late = g.submit("a", "").submit("b", "${v + 50}").submit("c"); assertEquals(2, late.round)
+        assertEquals(listOf(0, 10, 0), listOf("a", "b", "c").map { late.score(it) })
+        val none = g.submit("a", "").submit("b", "").submit("c", ""); assertEquals(2, none.round); assertEquals(0, none.scores.values.sum())
         // Abgebrochen: nur Trost-XP. Abschließen nur durch Admins
         assertNull(x.act("b", PartyActionKind.NEXT)); assertTrue(x.act("a", PartyActionKind.NEXT, admin = true)!!.finished)
         val stop = x.copy(finished = true, moves = x.moves + 1); assertNull(Games.validate(x, stop, "a", true)); assertEquals(3, Xp.forFinishedGame(stop)["a"]!!.first)

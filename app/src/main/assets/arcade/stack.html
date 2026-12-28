@@ -6,7 +6,7 @@
 <title>Turmbau</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;background:#1e1b4b}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;background:#141a46}
 #cv{position:fixed;inset:0;touch-action:none}
 #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));pointer-events:none}
 #hud{flex:1;text-align:center;line-height:1.05;text-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -14,26 +14,26 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-syst
 #sub{font-size:14px;font-weight:600;opacity:.95;min-height:18px}
 .tb{pointer-events:auto;width:42px;height:42px;border:0;border-radius:14px;background:rgba(255,255,255,.22);color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
 #back{font-size:32px;padding-bottom:4px}
-#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,10,50,.42);z-index:5}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,8,30,.5);z-index:5}
 #ov.show{display:flex}
-.card{width:88vw;max-width:350px;max-height:92vh;overflow:auto;background:rgba(255,255,255,.95);color:#312e81;border-radius:26px;padding:20px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(30,0,60,.35);animation:pop .25s ease-out}
+.card{width:88vw;max-width:350px;max-height:92vh;overflow:auto;background:linear-gradient(170deg,rgba(48,40,112,.97),rgba(22,24,68,.97));border:1px solid rgba(255,255,255,.16);color:#f5f3ff;border-radius:26px;padding:20px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(30,0,60,.35);animation:pop .25s ease-out}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
-.ttl{font-size:34px;font-weight:900;margin:2px 0 6px;background:linear-gradient(90deg,#0ea5e9,#8b5cf6,#f97316);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ttl{font-size:34px;font-weight:900;margin:2px 0 6px;background:linear-gradient(90deg,#ff6b86,#ffb03b,#4ade9f,#5bb8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hi{font-size:16px;margin-bottom:8px}
-.how{font-size:14px;line-height:1.4;text-align:left;background:#eef2ff;border-radius:14px;padding:10px 12px;margin:8px 0}
+.how{font-size:14px;line-height:1.4;text-align:left;background:rgba(255,255,255,.09);border-radius:14px;padding:10px 12px;margin:8px 0}
 .how div{margin:3px 0}
 .stats{display:flex;justify-content:space-around;margin:10px 0}
 .stats div{font-size:12px;opacity:.8}
 .stats b{display:block;font-size:24px;opacity:1}
 .best{font-size:15px;margin:8px 0}
-.nb{color:#db2777;font-weight:800;font-size:17px;animation:pop .4s ease-out}
-.top{background:#f0f9ff;border-radius:14px;padding:8px 12px;margin:8px 0;font-size:14px}
+.nb{color:#ffd24a;font-weight:800;font-size:17px;animation:pop .4s ease-out}
+.top{background:rgba(255,255,255,.09);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:14px}
 .tt{font-weight:700;margin-bottom:4px}
 .row{display:flex;align-items:center;gap:8px;margin:3px 0}
 .row .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
-.go{display:block;width:100%;border:0;border-radius:999px;padding:14px;margin-top:10px;font-size:19px;font-weight:800;color:#fff;background:linear-gradient(90deg,#0ea5e9,#8b5cf6);box-shadow:0 6px 16px rgba(139,92,246,.35);font-family:inherit}
-.go.alt{background:#e0e7ff;color:#4338ca;box-shadow:none;font-size:16px;padding:11px}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px;margin-top:10px;font-size:19px;font-weight:800;color:#fff;background:linear-gradient(90deg,#f43f6b,#f97316);box-shadow:0 6px 18px rgba(244,63,107,.4);font-family:inherit}
+.go.alt{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;font-size:16px;padding:11px}
 </style>
 </head>
 <body>
@@ -69,7 +69,13 @@ var $=function(id){return document.getElementById(id);};
 var cv=$("cv"),ctx=cv.getContext("2d"),ov=$("ov"),W=0,HH=0,DPR=1;
 var prof={name:"Du",color:"#8b5cf6",best:0,top:[]};
 var G={st:"start",tower:[],n:0,combo:0,maxCombo:0},fx=[],falls=[],cam=0,msg="",msgT=0,shake=0,stars=[];
-var pal=Math.random()*360;
+// Jedes Stockwerk hat eine eigene kräftige Farbe [Ton, Sättigung, Helligkeit]; Nachbarn sind klar zu unterscheiden.
+var COLS=[[349,92,64],[24,96,60],[46,96,57],[92,62,54],[156,64,47],[187,80,49],[211,92,61],[248,84,69],[284,72,63],[325,84,64]],FOOT=[236,28,38];
+var pal=Math.floor(Math.random()*COLS.length);
+// Himmel oben/unten: wechselt alle 25 Stockwerke weich, zuletzt der Weltraum
+var SKY=[[[20,26,70],[104,70,176]],[[14,32,82],[18,128,146]],[[36,14,74],[190,62,116]],[[4,6,18],[34,36,92]]];
+function mix(a,b,t){return"rgb("+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*t);}).join(",")+")";}
+function hsl(c,d){return"hsl("+c[0]+","+c[1]+"%,"+Math.max(0,Math.min(96,c[2]+d))+"%)";}
 
 function bridge(fn,arg){try{var A=window.Android;if(A&&typeof A[fn]==="function"){if(arg===undefined)A[fn]();else A[fn](arg);return;}}catch(e){}console.log("[Android-Stub] "+fn,arg===undefined?"":arg);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";";});}
@@ -82,14 +88,14 @@ window.fpInit=function(d){
  if(G.st==="start")showStart();
 };
 
-function hue(i){return(pal+i*7)%360;}
+function hue(i){return i===0?FOOT:COLS[(pal+i)%COLS.length];}
 function newBlock(){
  var t=G.tower[G.tower.length-1],axis=G.n%2?"z":"x",side=(G.n%4<2)?-1:1;
  G.cur={x:t.x,z:t.z,w:t.w,d:t.d};G.axis=axis;G.dir=-side;
  if(axis==="x")G.cur.x=t.x+side*RANGE;else G.cur.z=t.z+side*RANGE;
 }
 function start(){
- pal=Math.random()*360;
+ pal=Math.floor(Math.random()*COLS.length);
  G={st:"play",tower:[{x:0,z:0,w:BASE,d:BASE}],n:0,combo:0,maxCombo:0};falls=[];fx=[];cam=0;msg="";
  newBlock();hideOv();hud();
 }
@@ -126,18 +132,21 @@ function quad(a,b,c,d,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(a[0],a[1
 function box(b,y,h,hu,al){
  var x0=b.x-b.w/2,x1=b.x+b.w/2,z0=b.z-b.d/2,z1=b.z+b.d/2,t=y+h;
  ctx.globalAlpha=al===undefined?1:al;
- quad(P(x0,t,z1),P(x1,t,z1),P(x1,y,z1),P(x0,y,z1),"hsl("+hu+",68%,48%)");
- quad(P(x1,t,z0),P(x1,t,z1),P(x1,y,z1),P(x1,y,z0),"hsl("+hu+",68%,38%)");
- quad(P(x0,t,z0),P(x1,t,z0),P(x1,t,z1),P(x0,t,z1),"hsl("+hu+",78%,66%)");
+ quad(P(x0,t,z1),P(x1,t,z1),P(x1,y,z1),P(x0,y,z1),hsl(hu,-9));
+ quad(P(x1,t,z0),P(x1,t,z1),P(x1,y,z1),P(x1,y,z0),hsl(hu,-22));
+ quad(P(x0,t,z0),P(x1,t,z0),P(x1,t,z1),P(x0,t,z1),hsl(hu,8));
+ // Helle Kante vorn, damit sich die Stockwerke abheben
+ var e0=P(x0,t,z1),e1=P(x1,t,z1),e2=P(x1,t,z0);ctx.strokeStyle=hsl(hu,24);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(e0[0],e0[1]);ctx.lineTo(e1[0],e1[1]);ctx.lineTo(e2[0],e2[1]);ctx.stroke();
  ctx.globalAlpha=1;
 }
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);
- // Je höher, desto dunkler: vom Tageshimmel in den Weltraum
- var k=Math.min(1,cam/(H*70)),h=(pal+190)%360,g=ctx.createLinearGradient(0,0,0,HH);
- g.addColorStop(0,"hsl("+h+",60%,"+(52-40*k)+"%)");g.addColorStop(1,"hsl("+((h+40)%360)+",70%,"+(78-52*k)+"%)");
+ var f=Math.min(SKY.length-1.001,cam/(H*25)),i0=Math.floor(f),A=SKY[i0],B=SKY[i0+1],g=ctx.createLinearGradient(0,0,0,HH);
+ g.addColorStop(0,mix(A[0],B[0],f-i0));g.addColorStop(1,mix(A[1],B[1],f-i0));
  ctx.fillStyle=g;ctx.fillRect(0,0,W,HH);
- if(k>.35){ctx.fillStyle="#fff";ctx.globalAlpha=(k-.35)*1.3;stars.forEach(function(s){ctx.fillRect(s[0]*W,(s[1]*HH+cam*.15)%HH,s[2],s[2]);});ctx.globalAlpha=1;}
+ ctx.fillStyle="#fff";ctx.globalAlpha=.35+f*.2;stars.forEach(function(s){ctx.fillRect(s[0]*W,(s[1]*HH+cam*.15)%HH,s[2],s[2]);});ctx.globalAlpha=1;
+ // Sanfter Schein hinter dem Turm
+ var R=Math.min(W,HH)*.62,o=ctx.createRadialGradient(W/2,HH*.5,0,W/2,HH*.5,R);o.addColorStop(0,"rgba(255,226,190,.26)");o.addColorStop(1,"rgba(255,226,190,0)");ctx.fillStyle=o;ctx.fillRect(0,0,W,HH);
  if(shake>0)ctx.translate((Math.random()-.5)*12*shake,(Math.random()-.5)*12*shake);
  var first=Math.max(0,G.tower.length-26);
  for(var i=first;i<G.tower.length;i++){
@@ -178,7 +187,7 @@ function showOv(h){ov.innerHTML='<div class="card">'+h+'</div>';ov.classList.add
 function hideOv(){ov.classList.remove("show");ov.innerHTML="";}
 function bind(id,fn){var e=$(id);if(e)e.addEventListener("click",fn);}
 function showStart(){
- showOv('<div class="ttl">Turmbau</div><div class="hi">Hallo, <b style="color:'+safeCol(prof.color)+'">'+esc(prof.name)+'</b>!</div>'+
+ showOv('<div class="ttl">Turmbau</div><div class="hi">Hallo, <span class="dot" style="display:inline-block;background:'+safeCol(prof.color)+'"></span> <b>'+esc(prof.name)+'</b>!</div>'+
  '<div class="how"><div>👆 Tippe, sobald der Block genau über dem Turm ist.</div><div>✂️ Was übersteht, fällt ab – der Turm wird schmaler.</div><div>✨ Drei perfekte Treffer hintereinander machen ihn wieder breiter.</div><div>🚀 Mit jedem Stockwerk werden die Blöcke schneller.</div></div>'+
  topHtml()+'<button class="go" id="bgo">Los geht\'s</button>');bind("bgo",start);
 }

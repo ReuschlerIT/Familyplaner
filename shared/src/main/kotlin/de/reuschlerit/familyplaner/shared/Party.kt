@@ -96,15 +96,20 @@ object Party {
     fun seconds(g: GameData): Int = when (g.kind) {
         GameKind.CITY -> (g.party?.cats?.size ?: 5) * when (g.level) { GameLevel.EASY -> 30; GameLevel.MEDIUM -> 20; GameLevel.HARD -> 12 }
         GameKind.WORDGRID -> WordGrid.seconds(g.level)
+        // 0.26.1: Schätzen auf Zeit
+        GameKind.ESTIMATE -> estimateSeconds(g.level)
         else -> 0
     }
+
+    fun estimateSeconds(l: GameLevel) = when (l) { GameLevel.EASY -> 40; GameLevel.MEDIUM -> 30; GameLevel.HARD -> 20 }
 
     private fun clean(g: GameData, items: List<String>): List<String>? = when (g.kind) {
         GameKind.CITY -> List(g.party!!.cats.size) { items.getOrNull(it).orEmpty().trim().take(40) }
         GameKind.WORDGRID -> items.asSequence().take(200).map { WordGrid.normalize(it.take(30)) }.distinct()
             .filter { it.length >= WordGrid.minLength(g.level) && WordGrid.contains(g.party!!.now.text, it) }.toList()
         GameKind.MAZE -> Maze.of(g).let { m -> val p = items.firstOrNull().orEmpty(); if (p.isEmpty() || (p.length <= m.w * m.h && m.solves(p))) listOf(p) else null }
-        GameKind.ESTIMATE -> items.firstOrNull()?.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it < 1e15 }?.let { listOf(it.toString()) }
+        // Leer = Zeit abgelaufen, ohne Schätzung
+        GameKind.ESTIMATE -> if (items.firstOrNull().orEmpty().isBlank()) listOf("") else items.first().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it < 1e15 }?.let { listOf(it.toString()) }
         GameKind.EITHER -> List(g.party!!.now.questions.size) { i -> items.getOrNull(i)?.takeIf { it == "0" || it == "1" }.orEmpty() }
         else -> null
     }
