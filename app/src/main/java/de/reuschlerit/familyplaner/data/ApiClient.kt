@@ -162,6 +162,8 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         val res = rawAuthed(HttpMethod.Get, "/games/$gameId/sketch", null)
         return if (res.status == HttpStatusCode.NoContent) null else parse(res)
     }
+    /** 0.26.0: Rundenspiele – auch hier rechnet der Server. */
+    suspend fun partyAct(gameId: String, action: PartyAction): GameData = authedBody(HttpMethod.Post, "/games/$gameId/party", action)
     suspend fun drawAct(gameId: String, action: DrawAction): GameData = authedBody(HttpMethod.Post, "/games/$gameId/draw", action)
     suspend fun findPhone(memberId: String): FindPhoneResponse = authed(HttpMethod.Post, "/find-phone/$memberId")
     /** 0.16.2: Infoscreen fernsteuern ([DeviceCommands]). */

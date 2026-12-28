@@ -37,10 +37,13 @@ class GamesViewModel @Inject constructor(
     /** Darf eingreifen (überspringen, beenden, löschen): wer das Spiel gestartet hat, und Eltern. */
     fun isAdmin(item: Item<GameData>): Boolean = isParent || item.ownerId == myId || item.data.createdBy == myId
 
-    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, onCreated: (String) -> Unit) {
+    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, cats: List<String>? = null, onCreated: (String) -> Unit) {
         val me = myId ?: return
-        val g = Games.new(kind, players, level, rounds, me, pairs = pairs)
-        viewModelScope.launch { onCreated(sync.save(RecordTypes.GAME, GameData.serializer(), g)) }
+        viewModelScope.launch {
+            // Buchstabenfeld und Sudoku brauchen etwas Rechenzeit
+            val g = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Games.new(kind, players, level, rounds, me, pairs = pairs, cats = cats) }
+            onCreated(sync.save(RecordTypes.GAME, GameData.serializer(), g))
+        }
     }
 
     /** Einen Zug speichern: [change] bekommt den aktuellen Stand und liefert den neuen (oder null = nichts tun). */
@@ -53,12 +56,13 @@ class GamesViewModel @Inject constructor(
 
     fun skip(id: String) {
         val g = games.value.firstOrNull { it.id == id }?.data ?: return
-        if (g.kind == GameKind.DRAW) draw(id, DrawAction(DrawActionKind.NEXT, Draw.turnKey(g))) else skipTurn(id)
+        if (g.kind == GameKind.DRAW) draw(id, DrawAction(DrawActionKind.NEXT, Draw.turnKey(g)))
+        else if (Party.isParty(g.kind)) party(id, PartyAction(PartyActionKind.NEXT, Party.key(g))) else skipTurn(id)
     }
 
     private fun skipTurn(id: String) = move(id) { g ->
         val base = g.copy(moves = g.moves + 1, lastBy = myId, lastMove = "${name(g.current)} wurde übersprungen")
-        if (g.kind == GameKind.PAIRS) Pairs.skip(base) else Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
+        if (g.kind == GameKind.PAIRS) Pairs.skip(base) else if (g.kind == GameKind.LUDO) Ludo.skip(base) else Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
             // 0.19.0: Würfelglück – die nächste Person beginnt mit frischen Würfeln
             .let { if (it.kind == GameKind.DICE) it.copy(dice = it.dice?.copy(dice = List(5) { 0 }, held = List(5) { false }, rolls = 0)) else it }
     }
@@ -84,11 +88,14 @@ class GamesViewModel @Inject constructor(
 
     /** Läuft gerade eine Aktion? Dann keine zweite losschicken. */
     val drawBusy = MutableStateFlow(false)
-    fun draw(id: String, action: DrawAction, onDone: () -> Unit = {}) {
+    fun draw(id: String, action: DrawAction, onDone: () -> Unit = {}) = act(onDone) { sync.drawAct(id, action) }
+    /** 0.26.0: Rundenspiele für alle gleichzeitig. */
+    fun party(id: String, action: PartyAction, onDone: () -> Unit = {}) = act(onDone) { sync.partyAct(id, action) }
+    private fun act(onDone: () -> Unit, call: suspend () -> Unit) {
         if (drawBusy.value) return
         drawBusy.value = true
         viewModelScope.launch {
-            try { sync.drawAct(id, action); onDone() }
+            try { call(); onDone() }
             catch (e: de.reuschlerit.familyplaner.data.ApiError) {
                 de.reuschlerit.familyplaner.ui.components.Feedback.show(if (e.code == "offline") "Keine Verbindung zum Server – bitte gleich noch einmal versuchen." else e.message)
                 sync.syncSoon()

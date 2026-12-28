@@ -57,7 +57,9 @@ object Xp {
         GameKind.SEA -> if (Sea.winner(g) == null) 0 else 3 * Sea.chestsFound(g.sea!!, g.players.indexOf(m))
         GameKind.PAIRS -> if (!Pairs.complete(g)) 0 else Pairs.found(g, m) + 2 * (g.pairs?.combos?.get(m) ?: 0)
         GameKind.DRAW -> 2 * ((g.draw?.hits?.get(m) ?: 0) + (g.draw?.painted?.get(m) ?: 0))
-        else -> 0
+        // 0.26.0: eigene Antworten, Wörter, gelöste Irrgärten, beste Schätzungen und richtige Tipps; 2 je Rauswurf
+        GameKind.LUDO -> if (g.ludo?.let { Ludo.winner(it) } == null) 0 else 2 * (g.ludo!!.kicks.getOrNull(g.players.indexOf(m)) ?: 0)
+        else -> g.party?.takeIf { it.over }?.bonus?.get(m) ?: 0
     }.coerceIn(0, 25)
 
     private fun baseForGame(g: GameData): Map<String, Triple<Int, String, XpKind>> {
@@ -66,7 +68,8 @@ object Xp {
         if (humans.isEmpty() || g.moves < g.players.size) return emptyMap()
         val title = g.kind.title
         // Vorzeitig beendet: kein Sieg nach Zwischenstand
-        if ((g.kind == GameKind.SEA && Sea.winner(g) == null) || (g.kind == GameKind.PAIRS && !Pairs.complete(g)))
+        if ((g.kind == GameKind.SEA && Sea.winner(g) == null) || (g.kind == GameKind.PAIRS && !Pairs.complete(g)) ||
+            (g.kind == GameKind.LUDO && g.ludo?.let { Ludo.winner(it) } == null) || (Party.isParty(g.kind) && g.party?.over != true))
             return humans.associateWith { Triple(3, "$title gespielt, nicht beendet", XpKind.GAME) }
         if (Board.hasCpu(g) && humans.size == 1) {
             val h = humans.first()
@@ -81,7 +84,7 @@ object Xp {
         if (g.kind == GameKind.SUDOKU && humans.size == 1) return mapOf(humans[0] to
             if (solved(humans[0])) Triple(sudokuSolved(g.level), "$title gelöst (${g.level.label})", XpKind.GAME_WIN)
             else Triple(3, "$title gespielt, nicht gelöst", XpKind.GAME))
-        if (humans.size == 1) return mapOf(humans[0] to Triple(if (g.kind == GameKind.PAIRS) 5 else 10, "$title gespielt", XpKind.GAME))
+        if (humans.size == 1) return mapOf(humans[0] to Triple(if (g.kind == GameKind.PAIRS || Party.isParty(g.kind)) 5 else 10, "$title gespielt", XpKind.GAME))
         val best = humans.maxOf { g.score(it) }
         val top = humans.filter { g.score(it) == best }
         val bonus = 5 * g.level.ordinal

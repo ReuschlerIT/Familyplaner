@@ -33,7 +33,7 @@ data class Caller(
 
     private companion object {
         val GAME_LIVE = Regex("/games/[0-9a-f-]{36}/(live|sketch)")
-        val GAME_DRAW = Regex("/games/[0-9a-f-]{36}/draw")
+        val GAME_DRAW = Regex("/games/[0-9a-f-]{36}/(draw|party)")
     }
 }
 

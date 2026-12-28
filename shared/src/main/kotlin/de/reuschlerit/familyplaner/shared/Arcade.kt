@@ -12,7 +12,9 @@ import java.util.UUID
 enum class ArcadeGame(val key: String, val title: String, val emoji: String, val description: String, val unit: String) {
     SNAKE("snake", "Schlangen-Party", "🐍", "Alle gleichzeitig live: Leuchtperlen fressen, wachsen und anderen den Weg abschneiden.", "Länge"),
     BLOCKS("blocks", "Blocksturz", "🧱", "Fallende Steine drehen und Reihen füllen – je mehr Reihen auf einmal, desto mehr Punkte.", "Punkte"),
-    PINBALL("pinball", "Flipper", "🪩", "Neon-Flipper mit Bumpern, Rampe und Bonus-Lichtern. Drei Kugeln – wie weit kommst du?", "Punkte");
+    PINBALL("pinball", "Flipper", "🪩", "Neon-Flipper mit Bumpern, Rampe und Bonus-Lichtern. Drei Kugeln – wie weit kommst du?", "Punkte"),
+    /** 0.26.0 */
+    STACK("stack", "Turmbau", "🏗️", "Blöcke im richtigen Moment fallen lassen: Je höher der Turm, desto kniffliger.", "Stockwerke");
 
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } }
 }

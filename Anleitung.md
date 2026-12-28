@@ -401,7 +401,57 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.25.0
+### 4.3 Neu in Version 0.8.0 bis 0.26.0
+
+**Sieben neue Spiele (0.26.0)**
+
+Alle stehen unter **Familienspiele** und laufen auch im Querformat. Bis auf Turmbau bringen alle XP.
+
+**So laufen die fünf Rundenspiele** (Stadt, Land, Fluss · Wortsuche · Labyrinth-Rennen · Schätz-Duell · Entweder – Oder)
+
+- Alle bekommen dieselbe Aufgabe. Ihr könnt gleichzeitig spielen oder nacheinander, jede Person dann, wenn es passt. Bei Spielen auf Zeit läuft die Uhr erst ab **Los!**.
+- Sind alle fertig, erscheint die Auflösung mit den Punkten, und die nächste Runde beginnt.
+- Fehlt jemand länger, können Eltern oder wer das Spiel gestartet hat mit **Nicht warten – Runde auswerten** weitermachen.
+
+**🌍 Stadt, Land, Fluss** (2 bis 8 Personen)
+
+- Beim Start wählst du bis zu acht aus 16 Kategorien. Dann füllen alle zum selben Buchstaben die Felder aus. Ä, Ö und Ü zählen als A, O und U.
+- Danach schaut ihr die Antworten gemeinsam an. Wer eine Antwort falsch findet, tippt sie an. Sie zählt nicht, wenn mehr als die Hälfte der anderen dagegen ist.
+- 20 Punkte, wenn nur du etwas gefunden hast, 10 für eine eigene Antwort, 5 für eine doppelte.
+- Zeit je Kategorie: 30, 20 oder 12 Sekunden. Auf **Schwer** kommen auch C, J und V vor.
+
+**🔤 Wortsuche** (1 bis 8 Personen)
+
+- Mit dem Finger Nachbarbuchstaben zu Wörtern verbinden, auch schräg. Jedes Feld zählt je Wort nur einmal.
+- Punkte nach Länge: 3 Buchstaben 1, 4: 2, 5: 4, 6: 6, 7: 9, ab 8: 12. Hat nur eine Person das Wort gefunden, zählt es doppelt.
+- Kennt das eingebaute Wörterbuch ein Wort nicht, kannst du es **trotzdem nehmen**. Dann entscheiden die anderen, ob es gilt.
+- Stufen: 4 × 4 Felder und 3 Minuten, 5 × 5 und 2:30 Minuten oder 5 × 5 und 1:30 Minuten (Wörter ab 4 Buchstaben).
+
+**🎯 Raus mit dir!** (2 bis 4 Personen, auch gegen den Computer)
+
+- Das bekannte Laufspiel: Mit einer 6 kommt eine Figur ins Spiel, läuft einmal ums Feld und ins Ziel. Wer auf einer fremden Figur landet, schickt sie nach Hause.
+- Nach einer 6 noch einmal würfeln. Geht ohne eine 6 gar nichts, hast du drei Versuche.
+- Züge der anderen werden Feld für Feld vorgespielt.
+- Stufen: **Leicht** mit 2 Figuren (kurzes Spiel), **Mittel** mit 4 Figuren, **Schwer** mit 4 Figuren und Rauswurfpflicht. Der Computer spielt je nach Stufe besser.
+
+**🌀 Labyrinth-Rennen** (1 bis 8 Personen)
+
+- In jeder Runde gibt es einen neuen, zufälligen Irrgarten, für alle denselben. Kugel mit dem Finger zur Fahne ziehen. Die schnellste Person bekommt 10 Punkte, danach 7, 5, 4 und 3.
+- Stufen: 8 × 10, 12 × 15 oder 17 × 22 Felder.
+
+**📏 Schätz-Duell** (2 bis 8 Personen)
+
+- Alle schätzen dieselbe Zahl. Wer am nächsten dran liegt, bekommt 10 Punkte, danach 5 und 3, alle anderen 1. Genau getroffen bringt 5 extra.
+
+**⚖️ Entweder – Oder** (2 bis 8 Personen)
+
+- In jeder Runde kommt jede Person einmal dran: Sie wählt bei fünf Fragen, was ihr lieber ist. Die anderen tippen, wie sie sich entscheidet, und haben je Frage 10 Sekunden. Jeder richtige Tipp bringt 5 Punkte.
+
+**🏗️ Turmbau** (allein, mit Familien-Bestenliste)
+
+- Tippen, sobald der Block genau über dem Turm steht. Was übersteht, fällt ab. Drei perfekte Treffer hintereinander machen den Turm wieder breiter. Mit jedem Stockwerk werden die Blöcke schneller.
+
+**XP:** wie bei den anderen Familienspielen für Sieg und Mitspielen, dazu Bonus-XP (höchstens 25 je Spiel), zum Beispiel für eigene Antworten, gefundene Wörter, gelöste Irrgärten, richtige Tipps und Rauswürfe. Vorzeitig beendete Spiele bringen nur 3 XP. Turmbau ist ein Arcade-Spiel und bringt keine XP.
 
 **Neue Familienspiele: Malen & Raten, Schatzsuche auf See, Familien-Paare (0.25.0)**
 
@@ -634,7 +684,7 @@ Unter **Mehr → Standort teilen** gibt es für Eltern die Karte **Zeitweise vor
   - **Deckkraft:** weniger lässt den Hintergrund durchscheinen (30–100 %).
   - Werden Kacheln sehr hell, schaltet die Schrift automatisch auf dunkel. „Kachelfarben zurücksetzen“ stellt die Standardwerte wieder her.
 - **Haustier:** Die 3D-Tierwelt heißt jetzt **Haustier** und steht als Kachel bei den Familienspielen.
-- **XP-Zeichen:** Spiele, die Erfahrungspunkte (XP) bringen, haben oben rechts in der Kachel ein kleines **XP**. Das sind alle Familienspiele (Quiz, Brettspiele, Rommé, Sudoku, Würfelglück, Malen & Raten …). Arcade-Spiele und Haustier bringen keine XP.
+- **XP-Zeichen:** Spiele, die Erfahrungspunkte (XP) bringen, haben oben rechts in der Kachel ein kleines **XP**. Das sind alle Familienspiele (Quiz, Brettspiele, Rommé, Sudoku, Würfelglück, Malen & Raten, Stadt, Land, Fluss …). Arcade-Spiele und Haustier bringen keine XP.
 - **Design:** Die Knöpfe unter „Erscheinungsbild“ stehen in zwei Zeilen. „Wetter-Blau“ wird nicht mehr umgebrochen.
 
 **Flipper: Kugel hängt nicht mehr im Loch fest (0.19.2)**
@@ -1607,6 +1657,14 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.26.0)
+
+- Ältere Apps zeigen die neuen Spiele nicht an, und ein älterer Server nimmt sie nicht an. Erst den Server, dann alle Apps aktualisieren.
+- Die fünf Rundenspiele brauchen eine Verbindung zum Server. Bricht sie bei der Abgabe ab, lassen sich die Antworten noch einmal senden.
+- Eingaben einer laufenden Runde überstehen das Drehen und kurzes Verlassen, aber keinen Neustart der App. Die Zeit läuft dabei weiter.
+- Das Wörterbuch der Wortsuche enthält rund 18.400 Wörter und kennt nicht jedes richtige Wort. Allein gespielt zählen nur Wörter aus dem Wörterbuch.
+- Bei Stadt, Land, Fluss prüft die App nur den Anfangsbuchstaben. Ob eine Antwort stimmt, entscheidet die Familie.
 
 ### Bekannte Einschränkungen (Version 0.25.0)
 

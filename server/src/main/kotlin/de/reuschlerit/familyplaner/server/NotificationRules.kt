@@ -161,6 +161,18 @@ class NotificationRules(
                 "${name(fam, g.current ?: "")} hat ein Bild gemalt – was ist das?", link, caller.memberId, groupKey = "game-$id")
             return
         }
+        // 0.26.0: Rundenspiele – beim Start, bei jeder neuen Runde und zum Anschauen der Antworten alle einladen, die noch etwas tun können
+        val p = g.party
+        if (p != null) {
+            val text = when {
+                old == null -> "${name(fam, caller.memberId)} hat ein Spiel gestartet – alle spielen gleichzeitig!"
+                Party.key(old) != Party.key(g) -> listOfNotNull(g.lastMove, if (g.kind == GameKind.EITHER) "Jetzt geht es um ${name(fam, p.now.focus ?: "")}." else "Runde ${g.round} kann losgehen.").joinToString(" · ")
+                p.review && old.party?.review == false -> "Alle sind fertig – schau dir die Antworten an."
+                else -> return
+            }
+            notifications.emit(fam, readers.filter { it.memberId != caller.memberId && Party.canAct(g, it.memberId) }, NotificationKind.GAME_TURN, title, text, link, caller.memberId, groupKey = "game-$id")
+            return
+        }
         val current = g.current ?: return
         if (current == caller.memberId || (old != null && old.current == current && !old.finished)) return
         val text = (g.lastMove?.let { "$it · " } ?: if (old == null) "${name(fam, caller.memberId)} hat ein neues Spiel gestartet · " else "") + "Du bist am Zug!"

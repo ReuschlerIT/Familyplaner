@@ -1,3 +1,40 @@
+# Update: Version 0.26.0
+
+Datum: 28. Dezember 2026 · Sieben neue Spiele: Stadt, Land, Fluss, Wortsuche, Raus mit dir!, Labyrinth-Rennen, Schätz-Duell, Entweder – Oder und Turmbau
+
+## Deutsch
+
+### Neu
+- **🌍 Stadt, Land, Fluss** (2 bis 8 Personen): Kategorien selbst wählen, Antworten gemeinsam prüfen.
+- **🔤 Wortsuche** (1 bis 8): Buchstaben im Raster mit dem Finger verbinden, gegen die Zeit.
+- **🎯 Raus mit dir!** (2 bis 4, auch gegen den Computer): Würfeln, ums Feld laufen und andere rauswerfen.
+- **🌀 Labyrinth-Rennen** (1 bis 8): Wer findet am schnellsten aus dem zufälligen Irrgarten?
+- **📏 Schätz-Duell** (2 bis 8): Wer am nächsten dran liegt, bekommt die meisten Punkte.
+- **⚖️ Entweder – Oder** (2 bis 8): Tippen, wie sich das andere Familienmitglied entscheidet.
+- **🏗️ Turmbau**: Blöcke im richtigen Moment fallen lassen, mit Familien-Bestenliste.
+- Alle außer Turmbau bringen XP und Bonus-XP.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps aller Mitspielenden. Ältere Apps zeigen die neuen Spiele nicht an.
+- Die Rundenspiele brauchen eine Verbindung zum Server. Alle spielen dieselbe Runde, jede Person dann, wenn es passt.
+- Kennt die Wortsuche ein Wort nicht, entscheiden die anderen, ob es gilt.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: alle sieben Spiele hochkant, Wortsuche, Raus mit dir! und Labyrinth-Rennen auch quer.
+- **Noch nicht geprüft:** echte Handys und Tablets, mehrere Geräte gleichzeitig.
+
+## English
+
+Version 0.26.0 (28 December 2026):
+- Seven new games: categories by letter ("Stadt, Land, Fluss"), word search in a letter grid ("Wortsuche"), a dice race game ("Raus mit dir!", also against the computer), a maze race, an estimation duel, "Entweder – Oder" (guess what the other person prefers) and the arcade game "Turmbau" (stack blocks). All except "Turmbau" give XP. Update the server first, then all apps.
+
+## Français
+
+Version 0.26.0 (28 décembre 2026) :
+- Sept nouveaux jeux : le jeu des catégories par lettre (« Stadt, Land, Fluss »), la recherche de mots dans une grille (« Wortsuche »), un jeu de parcours aux dés (« Raus mit dir! », aussi contre l'ordinateur), une course de labyrinthe, un duel d'estimation, « Entweder – Oder » (deviner la préférence de l'autre) et le jeu d'arcade « Turmbau » (empiler des blocs). Tous sauf « Turmbau » donnent des XP. Mettre à jour le serveur d'abord, puis toutes les apps.
+
+---
+
 # Update: Version 0.25.0
 
 Datum: 28. Dezember 2026 · Drei neue Familienspiele mit XP: Malen & Raten, Schatzsuche auf See und Familien-Paare

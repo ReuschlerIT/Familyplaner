@@ -138,6 +138,30 @@ class GameServerTest {
         assertTrue(tablet.mayCall("POST", "$base/games/$id/draw") && tablet.mayCall("GET", url)); assertFalse(tablet.mayCall("GET", "$base/games/$id/draw"))
     }
 
+    /** 0.26.0: Rundenspiele – alle geben gleichzeitig ab, nichts geht verloren; Einsprüche, Benachrichtigung und XP. */
+    @Test
+    fun partyRounds() = withFamily { c ->
+        val lena = c.lena; val mama = c.mama; val papa = c.papa; val all = listOf(lena, mama, papa)
+        suspend fun act(id: String, t: TokenResponse, a: PartyAction) = c.client.postJson("$base/games/$id/party", a, t.accessToken).status.value
+        suspend fun state(id: String) = FamilyJson.decodeFromJsonElement(GameData.serializer(), c.visible(papa.accessToken, RecordTypes.GAME).single { it.id == id }.data!!)
+        val id = java.util.UUID.randomUUID().toString()
+        val g = Games.new(GameKind.ESTIMATE, all.map { it.memberId }, GameLevel.EASY, 2, lena.memberId)
+        assertTrue(c.push(lena.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
+        val v = g.party!!.now.questions.single().value
+        assertEquals(400, act(id, mama, PartyAction(PartyActionKind.SUBMIT, "9-0", listOf("1"))))
+        kotlinx.coroutines.coroutineScope { all.forEachIndexed { i, p -> launch { assertEquals(200, act(id, p, PartyAction(PartyActionKind.SUBMIT, Party.key(g), listOf((v + i).toString())))) } } }
+        val s = state(id)
+        assertEquals(2, s.round); assertEquals(3, s.party!!.last!!.entries.size); assertEquals(listOf(15, 5, 3), all.map { s.score(it.memberId) })
+        // Direkt gespeicherte Punkte werden abgelehnt, abschließen darf nur, wer gestartet hat, oder Eltern
+        assertFalse(c.push(mama.accessToken, RecordTypes.GAME, GameData.serializer(), s.copy(moves = s.moves + 1, scores = mapOf(mama.memberId to 99)), id).accepted)
+        assertEquals(200, act(id, lena, PartyAction(PartyActionKind.SUBMIT, Party.key(s), listOf("5"))))
+        assertEquals(200, act(id, papa, PartyAction(PartyActionKind.NEXT, Party.key(s))))
+        assertTrue(state(id).finished && state(id).party!!.over)
+        val n = c.client.get("$base/notifications") { bearerAuth(lena.accessToken) }.body<NotificationList>()
+        assertTrue(n.items.any { it.kind == NotificationKind.GAME_TURN || it.kind == NotificationKind.GAME_OVER })
+        assertTrue(Caller(mama.memberId, "f", "d", Role.PARENT, gamesOnly = true).mayCall("POST", "$base/games/$id/party"))
+    }
+
     /** 0.25.0: Familien-Paare mit Fotos nur aus Alben, die alle Mitspielenden sehen dürfen. */
     @Test
     fun pairsUseOnlySharedPhotos() = withFamily { c ->

@@ -518,6 +518,7 @@ class SyncRepository @Inject constructor(
 
     /** Aktion beim Malen & Raten: Der Server rechnet, danach den neuen Stand holen. */
     suspend fun drawAct(gameId: String, action: DrawAction) { api.drawAct(gameId, action); sync() }
+    suspend fun partyAct(gameId: String, action: PartyAction) { api.partyAct(gameId, action); sync() }
 
     private fun ensureLive() {
         if (liveJob?.isActive == true) return

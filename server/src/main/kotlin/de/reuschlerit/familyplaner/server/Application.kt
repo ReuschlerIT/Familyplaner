@@ -42,6 +42,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val rummyLive = RummyLiveService(sync, ws)
     /** 0.25.0: Malen & Raten. */
     val draw = DrawService(sync, family, ws)
+    val party = PartyService(sync, family, clock)
     /** 0.19.0: Schlangen-Party (Live-Spielfeld je Familie). */
     val snake = SnakeHub()
     val push = PushSender(config.pushRewrite)
@@ -569,6 +570,12 @@ fun Application.familyplanerModule(services: Services) {
                     if (live == null) call.respond(HttpStatusCode.NoContent) else call.respond(live)
                 }
                 // ---------- Malen & Raten (0.25.0) ----------
+                // 0.26.0: Rundenspiele für alle gleichzeitig (Stadt, Land, Fluss usw.)
+                post("/games/{id}/party") {
+                    val caller = call.caller()
+                    services.rateLimiter.check("party:" + caller.memberId, 120)
+                    call.respond(services.party.act(caller, call.parameters["id"]!!, call.receive()))
+                }
                 post("/games/{id}/draw") {
                     val caller = call.caller()
                     services.rateLimiter.check("draw:" + caller.memberId, 120)
