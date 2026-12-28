@@ -24,15 +24,38 @@ data class LudoState(
     val kicks: List<Int>,
     /** Schritte des letzten Zugs (auch die des Computers), zum Nachspielen. */
     val log: List<LudoStep> = emptyList(),
-)
+    /** 0.27.0: selbst gewählte Farbe je Person (Index in [Ludo.COLORS]); leer = Farbe des Platzes. */
+    val colors: List<Int> = emptyList(),
+) {
+    fun color(by: Int) = colors.getOrNull(by) ?: seats[by]
+}
 
 object Ludo {
     const val TRACK = 40
     const val MAX_PLAYERS = 4
     fun count(level: GameLevel) = if (level == GameLevel.EASY) 2 else 4
 
-    fun create(level: GameLevel, players: Int): LudoState = LudoState(
-        seats = if (players == 2) listOf(0, 2) else List(players) { it },
+    /** 0.27.0: Farben zur Auswahl; die ersten vier gehören ohne Auswahl zu den Plätzen. */
+    val COLORS = listOf("Rot", "Blau", "Gelb", "Grün", "Lila", "Orange", "Schwarz")
+
+    /** Plätze reihum; zu zweit sitzt man sich gegenüber. */
+    fun seats(players: Int) = if (players == 2) listOf(0, 2) else List(players) { it }
+    fun validColors(c: List<Int>, players: Int) = c.isEmpty() || (c.size == players && c.distinct().size == c.size && c.all { it in COLORS.indices })
+
+    /** 0.27.0: Farbe wechseln – nur die eigene, nur eine freie, und nur solange alle eigenen Figuren im Haus stehen. */
+    fun recolor(g: GameData, member: String, color: Int, names: (String) -> String = { it }): GameData? {
+        val s = g.ludo ?: return null; val by = g.players.indexOf(member)
+        if (g.finished || by < 0 || color !in COLORS.indices || s.tokens[by].any { it >= 0 } || s.tokens.indices.any { s.color(it) == color }) return null
+        return g.copy(ludo = s.copy(colors = s.tokens.indices.map { if (it == by) color else s.color(it) }, log = emptyList()), moves = g.moves + 1, lastBy = member, lastMove = "${names(member)} spielt jetzt mit ${COLORS[color]}")
+    }
+    /** Ist [new] genau ein Farbwechsel von [caller]? Geht auch, wenn andere am Zug sind. */
+    fun isRecolor(old: GameData, new: GameData, caller: String): Boolean {
+        val c = new.ludo?.colors?.getOrNull(old.players.indexOf(caller)) ?: return false
+        return recolor(old, caller, c)?.copy(lastBy = new.lastBy, lastMove = new.lastMove) == new
+    }
+
+    fun create(level: GameLevel, players: Int, colors: List<Int>? = null): LudoState = LudoState(
+        seats = seats(players), colors = colors?.takeIf { it != seats(players) && validColors(it, players) }.orEmpty(),
         tokens = List(players) { List(count(level)) { -1 } }, kicks = List(players) { 0 })
 
     /** Feld auf dem gemeinsamen Weg (0–39) oder null. */
@@ -131,7 +154,7 @@ object Ludo {
             }
             s = ns; turn = nt
         }
-        return out.entries.joinToString(" · ") { (by, l) -> "${names(g.players[by])} ${l.takeLast(3).joinToString(", ")}" }
+        return out.entries.joinToString(" · ") { (by, l) -> "${names(g.players[by])} ${l.takeLast(3).joinToString(", ").ifEmpty { "zieht" }}" }
     }
 
     /** Figur des Computers: rauswerfen, ins Ziel, aus der Gefahr, sonst die vorderste. */
@@ -167,5 +190,5 @@ object Ludo {
     /** Lange nicht gezogen: weiter zur nächsten Person (der Computer setzt dabei aus). */
     fun skip(g: GameData): GameData? = nextHuman(g).let { t -> if (t == g.turn) null else g.copy(ludo = skipState(g.ludo!!), turn = t) }
 
-    fun validStart(g: GameData) = g.players.size in 2..MAX_PLAYERS && g.players[0] != Board.CPU && g.turn == 0 && g.ludo == create(g.level, g.players.size)
+    fun validStart(g: GameData) = g.players.size in 2..MAX_PLAYERS && g.players[0] != Board.CPU && g.turn == 0 && g.ludo.let { it != null && validColors(it.colors, g.players.size) && it.copy(colors = emptyList()) == create(g.level, g.players.size) }
 }

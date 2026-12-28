@@ -1,3 +1,36 @@
+# Update: Version 0.27.0
+
+Datum: 28. Dezember 2026 · Raus mit dir! in 3D mit Farbwahl, Rommé-Computer baut um
+
+## Deutsch
+
+### Neu
+- **🎯 Raus mit dir! – Farbe wählen:** Sieben Farben zur Auswahl, beim Start des Spiels und danach, solange alle eigenen Figuren im Haus stehen.
+- **🎯 Raus mit dir! in 3D:** Räumliches Brett, hüpfende Figuren und ein rollender Würfel. Wer rausgeworfen wird, fliegt im hohen Bogen zurück ins Haus.
+
+### Geändert
+- **🔢 Zahlen-Rommé, Computer auf Schwer:** Er nimmt jetzt Steine und Joker aus Reihen auf dem Tisch und bildet daraus neue. Leicht und Mittel bleiben wie bisher.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps aller Mitspielenden. Mit selbst gewählten Farben können ältere Apps bei Raus mit dir! nicht mitspielen.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden, Raus mit dir! im Emulator angesehen.
+- 40 Rommé-Runden „Schwer“ gegen „Mittel“ am PC durchgespielt: jeder Zug gültig, alle Runden gewonnen.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.27.0 (28 December 2026):
+- "Raus mit dir!": choose your colour, 3D board with jumping pieces, a rolling die and knocked-out pieces flying back home. Number rummy: on "Schwer" the computer now rearranges the table and takes jokers. Update the server first, then all apps.
+
+## Français
+
+Version 0.27.0 (28 décembre 2026) :
+- « Raus mit dir! » : choix de la couleur, plateau en 3D, pions qui sautent, dé qui roule et pions éjectés qui volent jusqu'à leur maison. Rummy des chiffres : au niveau « Schwer », l'ordinateur réorganise la table et récupère les jokers. Mettre à jour le serveur d'abord, puis toutes les apps.
+
+---
+
 # Update: Version 0.26.1
 
 Datum: 28. Dezember 2026 · Schätz-Duell mit Zeitablauf, Turmbau in neuen Farben

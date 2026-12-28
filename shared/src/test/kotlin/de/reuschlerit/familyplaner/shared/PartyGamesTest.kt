@@ -128,6 +128,24 @@ class PartyGamesTest {
         assertNull(Ludo.skip(Games.new(GameKind.LUDO, listOf("a", Board.CPU), GameLevel.EASY, 1, "a")))
     }
 
+    /** 0.27.0: Farbe selbst wählen. */
+    @Test
+    fun ludoColors() {
+        val p = listOf("a", "b", Board.CPU)
+        fun new(c: List<Int>?) = Games.new(GameKind.LUDO, p, GameLevel.EASY, 1, "a", colors = c)
+        assertEquals(emptyList(), new(listOf(0, 1, 2)).ludo!!.colors, "wie ohne Auswahl")
+        assertEquals(emptyList(), new(listOf(4, 4, 2)).ludo!!.colors)
+        val g = new(listOf(4, 6, 2)); assertNull(Games.validate(null, g, "a", false)); assertEquals(4, g.ludo!!.color(0)); assertEquals(1, new(null).ludo!!.color(1))
+        for (bad in listOf(listOf(4, 4, 2), listOf(4, 9, 2), listOf(4))) assertNotNull(Games.validate(null, g.copy(ludo = g.ludo!!.copy(colors = bad)), "a", false))
+        // b wechselt, obwohl a dran ist; nur auf eine freie Farbe und nur die eigene
+        val x = Ludo.recolor(g, "b", 3, n)!!; assertNull(Games.validate(g, x, "b", false)); assertEquals(listOf(4, 3, 2), x.ludo!!.colors); assertEquals(0, x.turn)
+        assertNotNull(Games.validate(g, x, "c", false)); assertNotNull(Games.validate(g, x.copy(turn = 1), "b", false)); assertNotNull(Games.validate(g, x.copy(scores = mapOf("b" to 5)), "b", false))
+        assertNull(Ludo.recolor(g, "b", 4, n)); assertNull(Ludo.recolor(g, "c", 5, n))
+        // Farben bleiben beim Ziehen erhalten; mit einer Figur im Spiel ist die Wahl vorbei
+        var y = Ludo.act(x, LudoStep(0, 6))!!; assertNull(Games.validate(x, y, "a", false)); y = Ludo.act(y, LudoStep(0, 6, 0))!!
+        assertEquals(listOf(4, 3, 2), y.ludo!!.colors); assertNull(Ludo.recolor(y, "a", 0, n)); assertNotNull(Ludo.recolor(y, "b", 0, n))
+    }
+
     @Test
     fun oldDataStaysReadable() {
         val old = """{"kind":"DICE","players":["a"],"moves":3}"""

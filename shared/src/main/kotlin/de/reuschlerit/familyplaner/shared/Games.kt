@@ -92,7 +92,7 @@ data class GameData(
 object Games {
     const val MAX_PLAYERS = 8
 
-    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null, cats: List<String>? = null): GameData {
+    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null): GameData {
         val p = players.distinct().take(if (Board.isBoard(kind) || kind == GameKind.SEA) 2 else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else if (kind == GameKind.LUDO) Ludo.MAX_PLAYERS else MAX_PLAYERS)
             .let { l -> if (kind == GameKind.RUMMY || kind == GameKind.LUDO) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
@@ -110,7 +110,7 @@ object Games {
             sea = if (kind == GameKind.SEA) Sea.create(level, p, seed) else null,
             pairs = if (kind == GameKind.PAIRS) Pairs.create(level, p, pairs, seed) else null,
             party = if (Party.isParty(kind)) Party.create(kind, level, p, cats, seed) else null,
-            ludo = if (kind == GameKind.LUDO) Ludo.create(level, p.size) else null,
+            ludo = if (kind == GameKind.LUDO) Ludo.create(level, p.size, colors) else null,
         )
     }
 
@@ -198,6 +198,7 @@ object Games {
         if (new.kind == GameKind.SUDOKU) return Sudoku.check(old, new, caller, admin)
         if (new.kind == GameKind.DRAW) return Draw.check(old, new, admin)
         if (Party.isParty(new.kind)) return Party.check(old, new, admin)
+        if (new.kind == GameKind.LUDO && Ludo.isRecolor(old, new, caller)) return null
         if (caller != old.current && !admin) return "not_your_turn"
         if (Board.isBoard(new.kind)) return Board.check(old, new, caller, admin)
         if (new.kind == GameKind.RUMMY) return Rummy.check(old, new, caller, admin)

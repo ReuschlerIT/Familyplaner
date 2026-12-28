@@ -401,7 +401,13 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.26.1
+### 4.3 Neu in Version 0.8.0 bis 0.27.0
+
+**Raus mit dir! in 3D mit Farbwahl, stärkerer Rommé-Computer (0.27.0)**
+
+- **Raus mit dir! – Farbe wählen:** Zur Wahl stehen Rot, Blau, Gelb, Grün, Lila, Orange und Schwarz. Wer das Spiel startet, legt die Farben im Startfenster fest. Tippst du dort auf eine vergebene Farbe, wird getauscht. Danach kann jede Person ihre Farbe unter **Deine Farbe** noch selbst auf eine freie wechseln, solange alle eigenen Figuren im Haus stehen, auch wenn gerade jemand anderes dran ist.
+- **Raus mit dir! – 3D:** Das Brett ist räumlich, die Figuren hüpfen von Feld zu Feld und der Würfel rollt. Beim Rauswerfen kracht es, und die Figur fliegt im hohen Bogen zurück in ihr Haus. Im Ziel gibt es Sterne.
+- **Zahlen-Rommé – Computer auf Schwer:** Er legt nicht mehr nur an, sondern baut den Tisch um. Er löst Steine aus anderen Reihen, tauscht Joker gegen den passenden Stein aus und bildet daraus neue Reihen. Einen Joker auf der Hand hebt er auf, bis er sich lohnt oder jemand fast fertig ist. Unten steht dann „… und baut den Tisch um“. **Leicht** und **Mittel** spielen wie bisher.
 
 **Schätz-Duell auf Zeit und neue Farben für Turmbau (0.26.1)**
 
@@ -1662,6 +1668,11 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.27.0)
+
+- Raus mit dir!: Mit selbst gewählten Farben müssen alle Mitspielenden (und der Server) auf 0.27.0 sein. Ältere Apps zeigen die alten Farben, und ihre Züge werden abgelehnt.
+- Der stärkere Rommé-Computer spielt nur, wenn die App der Person, die vor ihm dran ist, auf 0.27.0 ist.
 
 ### Bekannte Einschränkungen (Version 0.26.1)
 

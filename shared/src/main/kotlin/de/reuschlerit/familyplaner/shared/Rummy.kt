@@ -279,7 +279,7 @@ object Rummy {
             val who = g.turn
             val m = cpuTurn(s, who, g.level, r)
             val (ns, t) = if (m == null) applyDraw(s, who, names(Board.CPU))
-            else applyPlay(s, who, m.first, m.second) to "${names(Board.CPU)} legt ${s.racks[who].size - m.second.size} Steine"
+            else applyPlay(s, who, m.first, m.second) to "${names(Board.CPU)} legt ${s.racks[who].size - m.second.size} ${if (s.racks[who].size - m.second.size == 1) "Stein" else "Steine"}${if (rebuilt(s.table, m.first)) " und baut den Tisch um" else ""}"
             text = "$text · $t"
             g = g.copy(rummy = ns)
             if (ns.over) return endRound(g, text, names)
@@ -397,11 +397,31 @@ object Rummy {
         return best
     }
 
+    /**
+     * 0.27.0: „Schwer“ baut den ganzen Tisch um: nimmt Steine und Joker aus fremden Reihen und bildet daraus neue.
+     * Beim ersten Auslegen zuerst die 30 Punkte aus eigenen Steinen, danach darf auch hier umgebaut werden (0.19.7).
+     */
+    private fun hardTurn(s: RummyState, who: Int, opened: Boolean): Pair<List<List<Int>>, List<Int>>? {
+        val rack = s.racks[who]
+        val own = if (opened) emptyList() else bestSet(rack, 0, byPoints = true)
+        if (!opened && openingPoints(own) < OPEN) return null
+        val left = rack - own.flatten().toSet()
+        // Ein Joker auf der Hand wird aufgespart, solange niemand fast fertig ist
+        val hurry = s.pool.isEmpty() || s.racks.withIndex().any { (i, l) -> i != who && l.size <= 4 }
+        val b = RummySolver.best(s.table + own, left, jokerCost = if (hurry) -100 else 150)
+        fun turn(table: List<List<Int>>, rest: List<Int>) = (table to sortRack(rest, false)).takeIf { checkTurn(s, who, table, rest) == null }
+        return b?.let { turn(it.table, left - it.used) } ?: if (own.isEmpty()) null else turn(s.table + own, left)
+    }
+
+    /** Hat [table] Steine aus früheren Reihen herausgenommen? */
+    fun rebuilt(old: List<List<Int>>, table: List<List<Int>>) = old.any { m -> table.none { it.containsAll(m) } }
+
     /** Zug des Computers: neuer Tisch und Hand, oder null = ziehen. */
     fun cpuTurn(s: RummyState, who: Int, level: GameLevel, r: Random = Random.Default): Pair<List<List<Int>>, List<Int>>? {
         val rack = s.racks[who]
         if (level == GameLevel.EASY && r.nextInt(100) < 25) return null
         val opened = s.opened.getOrElse(who) { false }
+        if (level == GameLevel.HARD) hardTurn(s, who, opened)?.let { return it }
         val jokers = if (level == GameLevel.EASY || !opened) 0 else 2   // Erstauslage ohne Joker (0.16.7)
         var melds = if (level == GameLevel.EASY) bestSet(rack, 0, byPoints = !opened, limit = 60) else bestSet(rack, jokers, byPoints = !opened)
         if (!opened && melds.sumOf { meldValue(it)!! } < OPEN) return null

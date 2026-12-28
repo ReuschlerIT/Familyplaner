@@ -51,7 +51,7 @@ class RummyTest {
             opened = listOf(true, false)))
         assertEquals("bad_move", Games.validate(g, forged, "a", false))
         // Computer legt zur Erstauslage keinen Joker
-        val cpu = Rummy.cpuTurn(RummyState(racks = listOf(listOf(r(10), r(11), J, b(9), o(9), k(9), r(12)), emptyList()), opened = listOf(false, false)), 0, GameLevel.HARD, Random(1))
+        val cpu = Rummy.cpuTurn(RummyState(pool = listOf(k(1)), racks = listOf(listOf(r(10), r(11), J, b(9), o(9), k(9), r(12), b(1)), List(9) { o(1) }), opened = listOf(false, false)), 0, GameLevel.HARD, Random(1))
         assertNotNull(cpu); assertTrue(cpu.first.flatten().none { Rummy.isJoker(it) })
     }
 
@@ -218,6 +218,52 @@ class RummyTest {
             }
             assertTrue(g.finished, "Spiel endet ($level/$seed)")
         }
+    }
+
+    /** 0.27.0: „Schwer“ nimmt Steine und Joker vom Tisch und baut um. */
+    @Test
+    fun hardComputerRebuilds() {
+        fun turn(rack: List<Int>, vararg table: List<Int>, other: Int = 10) = Rummy.cpuTurn(RummyState(pool = listOf(k(13)), racks = listOf(rack, List(other) { 200 + it }), table = table.toList(),
+            opened = listOf(true, true)), 0, GameLevel.HARD, Random(1))?.also { (t, l) -> assertTrue(t.all(Rummy::valid)); assertEquals((rack + table.toList().flatten()).toSet(), (t.flatten() + l).toSet()) }
+        // Joker holen: die 6 ersetzt ihn, mit dem Joker werden 12 und 13 gelegt
+        val a = turn(listOf(r(6), b(12), b(13), k(1)), listOf(r(5), J, r(7)))!!
+        assertEquals(listOf(k(1)), a.second)
+        // Steine aus zwei Vierergruppen und einer langen Folge ergeben eine neue Folge
+        val c = turn(listOf(r(5), k(1)), listOf(r(4), b(4), o(4), k(4)), listOf(r(6), r(7), r(8), r(9)))!!
+        assertEquals(listOf(k(1)), c.second)
+        val d = turn(listOf(r(4) + 13, k(1)), listOf(r(1), r(2), r(3), r(4), r(5), r(6)))!!
+        assertEquals(listOf(k(1)), d.second); assertEquals(2, d.first.size)
+        val e = turn(listOf(b(7), k(1)), listOf(r(7), r(8), r(9), r(10)), listOf(o(4), o(5), o(6), o(7)), listOf(k(7), k(8), k(9), k(10)))
+        assertEquals(listOf(k(1)), e!!.second)
+        // Unbeteiligte Reihen bleiben unverändert
+        val still = listOf(o(1), o(2), o(3))
+        assertTrue(still in turn(listOf(r(6), b(12), b(13)), still, listOf(r(5), J, r(7)))!!.first)
+        // Ein Joker auf der Hand wird nicht einfach angelegt – außer es wird eng oder es ist der letzte Stein
+        assertNull(turn(listOf(J, k(1)), still))
+        assertEquals(listOf(k(1)), turn(listOf(J, k(1)), still, other = 2)!!.second)
+        assertEquals(emptyList(), turn(listOf(J), still)!!.second)
+        assertTrue(Rummy.rebuilt(listOf(still), listOf(still.drop(1)))); assertFalse(Rummy.rebuilt(listOf(still), listOf(still + o(4))))
+    }
+
+    @Test
+    fun hardComputerIsStrongAndQuick() {
+        var hard = 0; var medium = 0; var rebuilt = 0; var worst = 0L; var total = 0L; var turns = 0
+        for (seed in 1..40) {
+            var s = Rummy.deal(2, 0, seed); var who = seed % 2; val rnd = Random(seed)
+            // Sitz 0 = Schwer, Sitz 1 = Mittel; als Spiel zweier Personen, damit jeder Zug einzeln geprüft wird
+            var g = GameData(GameKind.RUMMY, "x", players = listOf("h", "m"), level = GameLevel.HARD, rounds = 1, scores = mapOf("h" to 0, "m" to 0), rummy = s, turn = who)
+            while (!g.finished) {
+                s = g.rummy!!; who = g.turn
+                val t0 = System.nanoTime()
+                val m = Rummy.cpuTurn(s, who, if (who == 0) GameLevel.HARD else GameLevel.MEDIUM, rnd)
+                if (who == 0) { val ms = (System.nanoTime() - t0) / 1_000_000; worst = maxOf(worst, ms); total += ms; turns++; if (m != null && Rummy.rebuilt(s.table, m.first)) rebuilt++ }
+                val n = if (m == null) Rummy.draw(g, r = rnd)!! else assertNotNull(Rummy.play(g, m.first, m.second, r = rnd))
+                assertNull(Games.validate(g, n, g.current!!, false)); g = n
+            }
+            when (g.rummy!!.winner) { 0 -> hard++; 1 -> medium++ }
+        }
+        println("Schwer $hard : $medium Mittel, $rebuilt Umbauten, je Zug ${total / turns} ms, höchstens $worst ms")
+        assertTrue(hard > medium * 2, "$hard : $medium"); assertTrue(rebuilt > 40)
     }
 
     /** 0.21.0: Zwischenstand beim Auslegen. */

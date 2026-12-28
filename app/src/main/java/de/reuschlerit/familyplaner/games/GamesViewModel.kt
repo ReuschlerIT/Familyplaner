@@ -37,11 +37,11 @@ class GamesViewModel @Inject constructor(
     /** Darf eingreifen (überspringen, beenden, löschen): wer das Spiel gestartet hat, und Eltern. */
     fun isAdmin(item: Item<GameData>): Boolean = isParent || item.ownerId == myId || item.data.createdBy == myId
 
-    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, cats: List<String>? = null, onCreated: (String) -> Unit) {
+    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null, onCreated: (String) -> Unit) {
         val me = myId ?: return
         viewModelScope.launch {
             // Buchstabenfeld und Sudoku brauchen etwas Rechenzeit
-            val g = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Games.new(kind, players, level, rounds, me, pairs = pairs, cats = cats) }
+            val g = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Games.new(kind, players, level, rounds, me, pairs = pairs, cats = cats, colors = colors) }
             onCreated(sync.save(RecordTypes.GAME, GameData.serializer(), g))
         }
     }
