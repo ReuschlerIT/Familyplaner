@@ -1,3 +1,45 @@
+# Update: Version 0.24.0
+
+Datum: 28. Dezember 2026 · Würfelglück mit übersichtlichem Punkteblock als Tabelle und schwarzen Augen; Kindergerät: Ausschalten und Lautstärketasten nur mit Eltern-PIN
+
+## Deutsch
+
+### Neu
+- **Ausschalten nur mit PIN:** Auf Kindergeräten lässt sich das Ausschaltmenü nur noch mit der Eltern-PIN öffnen.
+- **Laut-/Leise-Tasten nur mit PIN:** Die Lautstärketasten sind gesperrt, bis die Eltern-PIN eingegeben wird. Beim Telefonieren bleiben sie frei.
+- Einschalten unter **Kindergeräte → Kind → Mehr → Tasten nur mit Eltern-PIN**. Beide Schalter sind zunächst aus.
+
+### Geändert
+- **Würfelglück:** Der Punkteblock ist eine Tabelle wie auf Papier und passt mit den Würfeln auf einen Bildschirm. Alle Würfel haben schwarze Augen.
+
+### Behoben
+- **Bildschirmsperre und Sperrzeiten:** Der Sperrbildschirm konnte sich sofort wieder schließen, wenn gerade die Kinder-Startseite offen war.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps der Eltern und Kinder.
+- Mit „Ausschalten nur mit PIN“ blendet Android am Kindgerät (als Geräteeigentümer mit Kinder-Startseite) auch Schnelleinstellungen und App-Übersicht aus.
+- Der erzwungene Neustart durch sehr langes Drücken der Ein/Aus-Taste lässt sich nicht verhindern.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator: Tastensperren mit und ohne Geräteeigentümer-Fixierung, PIN-Freigabe, Bildschirmsperre, Punkteblock hoch und quer.
+- **Noch nicht geprüft:** echte Handys.
+
+## English
+
+Version 0.24.0 (28 December 2026):
+- Child devices: powering off and the volume keys can be restricted to the parent PIN (two switches, off by default). Volume keys stay available during calls. A forced restart by holding the power key very long cannot be prevented. Update the server first.
+- Fixed: the lock screen could close itself when the child home screen was open.
+- Dice game: the score sheet is now a table like on paper and fits on one screen together with the dice; all pips are black.
+
+## Français
+
+Version 0.24.0 (28 décembre 2026) :
+- Appareils des enfants : l'extinction et les touches de volume peuvent être réservées au code PIN des parents (deux réglages, désactivés par défaut). Les touches de volume restent libres pendant un appel. Un redémarrage forcé par appui très long ne peut pas être empêché. Mettre à jour le serveur d'abord.
+- Corrigé : l'écran de verrouillage pouvait se refermer seul lorsque l'accueil enfant était ouvert.
+- Jeu de dés : la feuille de score est un tableau comme sur papier et tient sur un écran avec les dés ; tous les points sont noirs.
+
+---
+
 # Update: Version 0.23.0
 
 Datum: 27. Dezember 2026 · Eltern können ihren Standort zeitweise vor Kindern verbergen, nach Ort des Kindes oder nach festem Rhythmus; große Akku-Warnung auf der Kinder-Startseite

@@ -141,7 +141,7 @@ class GuardService(
             return GuardUnlockResult(true, message = "Entsperrt ✓")
         }
         notifications.emit(f, parents(f), NotificationKind.GUARD_REQUEST, "🔑 Mit Eltern-PIN freigegeben",
-            "Handy von ${name(f, caller.memberId)}: ${Guard.minutesText(minutes)} ${if (pkg != null) "für eine App" else "alles"} frei.",
+            "Handy von ${name(f, caller.memberId)}: ${Guard.minutesText(minutes)} ${when (pkg) { null -> "alles"; Guard.KEY_POWER -> "Ausschalten"; Guard.KEY_VOLUME -> "Lautstärke"; else -> "eine App" }} frei.",
             "familyplaner://open/guard/${caller.memberId}", actorId = caller.memberId)
         return GuardUnlockResult(true, until = now + minutes * 60_000L)
     }

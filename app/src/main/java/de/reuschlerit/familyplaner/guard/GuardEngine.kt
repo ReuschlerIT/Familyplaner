@@ -103,7 +103,7 @@ object GuardEngine {
                 memberId = mid
                 deviceId = did
                 _rules.value = null
-                if (mid == null) { clearOwnerPolicies(); return@collectLatest }
+                if (mid == null) { clearOwnerPolicies(); KeyLock.applyVolume(); return@collectLatest }
                 launch {
                     // Eigene Geräte-Regeln (0.15.1) haben Vorrang vor denen des Kontos
                     val own = if (did == null) kotlinx.coroutines.flow.flowOf(null)
@@ -121,6 +121,7 @@ object GuardEngine {
                         if (wasOwn != deviceRules) lastStatus = null
                         _rules.value?.takeIf { it != prev }?.let { android.util.Log.i("FPGuard", "Regeln erhalten: aktiv ${it.enabled}, gesperrt ${it.locked}, Bildschirm ${it.screenLocked}, Apps ${it.apps.size}") }
                         applyOwnerPolicies()
+                        KeyLock.applyVolume()
                         evaluate()
                         if (item != null && lastStatus == null) reportStatus(force = true)
                     }
@@ -134,6 +135,7 @@ object GuardEngine {
                 launch {
                     while (true) {
                         delay(30_000)
+                        KeyLock.applyVolume()
                         if (_rules.value?.enabled == true) { applyOwnerPolicies(); evaluate(); warnSoon() }
                         else if (_rules.value?.screenLocked == true) evaluate()
                         if (_rules.value != null && System.currentTimeMillis() - lastStatusAt > 10 * 60_000L) reportStatus()
@@ -234,6 +236,28 @@ object GuardEngine {
             effective?.let { ((usage[it] ?: 0) / 60_000L).toInt() } ?: 0)
     }
 
+    /** 0.24.0: Pakete, die im Alltag laufen dürfen, während nur das Ausschalten gesperrt ist – alles, was es gibt (Sperren regeln die App-Regeln). */
+    fun allPackages(): List<String> {
+        val pm = app.packageManager
+        val known = listOf("android", "com.android.systemui", "com.android.phone", "com.android.server.telecom", "com.android.incallui", "com.samsung.android.incallui",
+            "com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer", "com.android.emergency", "com.android.settings",
+            "com.android.permissioncontroller", "com.google.android.permissioncontroller", "com.android.packageinstaller", "com.google.android.packageinstaller",
+            "com.android.documentsui", "com.google.android.documentsui", "com.android.providers.media.module", "com.google.android.providers.media.module", "com.android.providers.media",
+            "com.google.android.photopicker", "com.android.photopicker", "com.android.intentresolver", "com.google.android.gms", "com.android.vending", "com.google.android.gsf",
+            "com.android.cellbroadcastreceiver", "com.google.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver.module", "com.google.android.cellbroadcastreceiver.module",
+            "com.android.certinstaller", "com.android.credentialmanager", "com.android.captiveportallogin", "com.google.android.captiveportallogin", "com.android.bluetooth",
+            "com.google.android.bluetooth", "com.android.nfc", "com.android.stk", "com.android.mms", "com.android.deskclock", "com.google.android.deskclock",
+            "com.sec.android.app.clockpackage", "com.android.camera", "com.android.camera2", "com.google.android.tts", "com.android.vpndialogs", "com.android.printspooler")
+        @Suppress("DEPRECATION")
+        val installed = runCatching { pm.getInstalledPackages(0).map { it.packageName } }.getOrDefault(emptyList())
+        return ((listOfNotNull(app.packageName, dialer()) + known + installed + launchable().map { it.pkg } +
+            runCatching { app.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName } }.getOrDefault(emptyList()))
+            // Der Hersteller-Launcher nur bei Gestensteuerung (navigation_mode 2): er führt dort das Wischen zur Startseite aus.
+            // Sonst weglassen, damit sich seine App-Übersicht nicht über die offene App legen kann.
+            .filter { it == app.packageName || it !in homes } +
+            (if (Settings.Secure.getInt(app.contentResolver, "navigation_mode", 0) == 2) homes else emptySet())).distinct().sorted()
+    }
+
     /** Von der Bedienungshilfe: neue App im Vordergrund. */
     fun onForeground(pkg: String) {
         // Bildschirmsperre ohne Geräteeigentümer (Variante 1): Benachrichtigungsleiste/Schnelleinstellungen sofort
@@ -245,6 +269,7 @@ object GuardEngine {
         }
         if (pkg == app.packageName && GuardBlockActivity.visible) return
         foreground = pkg
+        if (pkg != app.packageName && isLauncher(pkg)) KeyLock.onOtherLauncher(app, pkg)
         check(pkg)
     }
 
@@ -264,6 +289,12 @@ object GuardEngine {
             return
         }
         fg?.let { check(it) }
+    }
+
+    /** Kinder-Startseite vorn, obwohl das Gerät gesperrt ist (z. B. echte Home-Taste): Sperrbildschirm zurückholen (0.24.0). */
+    fun recheckLock() {
+        val r = _rules.value ?: return
+        if ((r.enabled || r.screenLocked) && !GuardBlockActivity.visible && decide(null).let { !it.allowed && Guard.hardLock(it.reason) }) evaluate()
     }
 
     /** Bildschirm an bzw. entsperrt: Sperren sofort prüfen (wichtig für „Bildschirm sperren“). */
@@ -364,6 +395,7 @@ object GuardEngine {
         restrict(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, r.blockInstall && !selfUpdate)
         runCatching { d.setCameraDisabled(a, r.cameraDisabled) }
         applyLauncher(r.launcher)
+        KeyLock.applyPower(app)
     }
 
     // ---------------- Kinder-Startseite (0.14.7) ----------------
@@ -408,6 +440,7 @@ object GuardEngine {
         runCatching { d.setUninstallBlocked(a, app.packageName, false) }
         ownerRestrictions.forEach { runCatching { d.clearUserRestriction(a, it) } }
         runCatching { d.setCameraDisabled(a, false) }
+        KeyLock.applyPower(app)
         applyLauncher(false)
         prefs().edit().remove("suspended").putBoolean("ownerApplied", false).apply()
     }

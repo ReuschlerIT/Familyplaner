@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import de.reuschlerit.familyplaner.MainActivity
 import de.reuschlerit.familyplaner.shared.Guard
@@ -227,6 +229,13 @@ class KidLauncherActivity : ComponentActivity() {
         }
 
         val dev = remember(rules, tick, now) { GuardEngine.decide(null) }
+        // 0.24.0: „Ausschalten nur mit PIN“ – Gerät fixieren, solange die Startseite vorn ist (gilt dann auch in allen Apps)
+        LaunchedEffect(rules, tick, resumed) {
+            // Wiederholen: direkt nach dem Einschalten lehnt Android das Fixieren kurz ab
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) { KeyLock.enterFrom(this@KidLauncherActivity); GuardEngine.recheckLock(); delay(2_000) }
+            }
+        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E3A8A), Color(0xFF0F172A)))).onGloballyPositioned { rootPos = it.positionInRoot() }) {
             background?.let { bg ->
                 Image(bg, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
@@ -279,6 +288,15 @@ class KidLauncherActivity : ComponentActivity() {
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))) { Text(text, maxLines = 1, softWrap = false) }
                         }
                     }
+                }
+                // 0.24.0: Ausschalten und Lautstärke mit Eltern-PIN
+                val nowMs = remember(rules, tick, now) { System.currentTimeMillis() }
+                val keys = listOfNotNull(
+                    (Guard.KEY_POWER to if (Guard.powerLocked(rules, nowMs)) "🔒 Ausschalten" else "🔓 Ausschalten").takeIf { rules?.enabled == true && rules?.powerPin == true },
+                    (Guard.KEY_VOLUME to if (Guard.volumeLocked(rules, nowMs)) "🔒 Lautstärke" else "🔓 Lautstärke").takeIf { rules?.enabled == true && rules?.volumePin == true },
+                )
+                if (keys.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    keys.forEach { (k, text) -> TextButton(onClick = { KeyPinActivity.open(this@KidLauncherActivity, k) }) { Text(text, color = Color.White.copy(alpha = .75f), fontSize = 13.sp, maxLines = 1) } }
                 }
                 // Favoritenleiste: bis zu 5 Apps, gleichmäßig verteilt, Kacheln behalten ihre Größe
                 val tileW = with(density) { tileSize.width.toDp() }.takeIf { it > 0.dp } ?: 76.dp

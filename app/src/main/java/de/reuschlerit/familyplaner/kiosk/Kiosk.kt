@@ -160,7 +160,8 @@ object Kiosk {
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (ScreenPower.stop(a)) showWhenLocked(a, false)
         val owner = isDeviceOwner(a) && kioskPrefs(a).getBoolean(KEY_KIOSK_OWNER, false)
-        if (!pinned(a) && !isInfoscreen(a) && !owner) return
+        // 0.24.0: auf Kindergeräten hält der Kinderschutz die Fixierung („Ausschalten nur mit PIN“) – nicht lösen
+        if (!isInfoscreen(a) && !owner && (!pinned(a) || de.reuschlerit.familyplaner.guard.KeyLock.powerActive(a))) return
         KioskUnlock.set(false)
         homeKey(a, false)
         kioskPrefs(a).edit().remove(KEY_INFOSCREEN).apply()

@@ -110,6 +110,10 @@ data class DeviceRulesData(
     val launcherEmergency: Boolean = true,
     /** 0.14.8: SOS-Knopf auf der Kinder-Startseite. */
     val launcherSos: Boolean = false,
+    /** 0.24.0: Ausschalten und Neustart nur mit Eltern-PIN. */
+    val powerPin: Boolean = false,
+    /** 0.24.0: Laut-/Leise-Tasten nur mit Eltern-PIN. */
+    val volumePin: Boolean = false,
     /** Uhrzeit der letzten Änderung durch Eltern (für Anzeige). */
     val changedAt: Long = 0,
     /**
@@ -297,6 +301,17 @@ object Guard {
     /** 0.23.0: Ab diesem Akkustand erscheint auf Geräten mit Kinder-Startseite „Bitte aufladen!“. */
     const val BATTERY_WARN_PERCENT = 15
     fun batteryWarning(percent: Int?, plugged: Boolean): Boolean = percent != null && percent <= BATTERY_WARN_PERCENT && !plugged
+
+    /** 0.24.0: Freigaben für Tasten laufen als [GrantKind.APP_UNTIL] mit diesen Kennungen (auch ältere Server nehmen sie an). */
+    const val KEY_POWER = "familyplaner.power"
+    const val KEY_VOLUME = "familyplaner.volume"
+    /** So lange lässt sich das Gerät nach Eingabe der PIN ausschalten. */
+    const val POWER_MINUTES = 5
+
+    private fun keyLocked(r: DeviceRulesData, key: String, nowMs: Long) =
+        r.enabled && unlockedUntil(r, nowMs) == null && appUnlockedUntil(r, key, nowMs) == null
+    fun powerLocked(r: DeviceRulesData?, nowMs: Long): Boolean = r != null && r.powerPin && keyLocked(r, KEY_POWER, nowMs)
+    fun volumeLocked(r: DeviceRulesData?, nowMs: Long): Boolean = r != null && r.volumePin && keyLocked(r, KEY_VOLUME, nowMs)
 
     /** 0.15.1: Rechte des Kontos durch die Grenzen eines Geräts einschränken (nie mehr als das Konto). */
     fun capped(levels: Map<Module, PermissionLevel>, caps: Map<Module, PermissionLevel>): Map<Module, PermissionLevel> =

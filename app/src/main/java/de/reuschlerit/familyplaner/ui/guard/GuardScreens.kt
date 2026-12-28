@@ -458,7 +458,7 @@ private fun OverviewTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatus
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             ) {
                 Icon(Icons.Default.Lock, null); Spacer(Modifier.width(6.dp))
-                Text(if (unlocked != null) "Kinderschutz wieder aktivieren (Freigabe beenden)" else "App-Freigaben beenden ($appUnlocks)")
+                Text(if (unlocked != null) "Kinderschutz wieder aktivieren (Freigabe beenden)" else "PIN-Freigaben beenden ($appUnlocks)")
             }
         }
         val pending = requests.filter { it.data.status == GuardRequestStatus.PENDING }.sortedByDescending { it.data.createdAt }
@@ -789,6 +789,23 @@ private fun MoreTab(vm: GuardViewModel, r: DeviceRulesData, st: DeviceStatusData
                 Text("Sperrhinweis", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(lockMsg, { lockMsg = it.take(200) }, label = { Text("Text bei „Gesperrt“ (optional)") }, modifier = Modifier.fillMaxWidth())
                 TextButton(enabled = lockMsg != (r.lockMessage ?: ""), onClick = { vm.saveRules(r.copy(lockMessage = lockMsg.ifBlank { null }), "Gespeichert ✓") }) { Text("Speichern") }
+            }
+        }
+        // 0.24.0
+        item {
+            FpCard {
+                Text("Tasten nur mit Eltern-PIN", style = MaterialTheme.typography.titleMedium)
+                val p = st?.protection
+                SwitchRow("Ausschalten nur mit PIN", r.powerPin) { vm.saveRules(r.copy(powerPin = it), if (it) "Ausschalten nur mit PIN 🔒" else "Ausschalten wieder frei") }
+                Text(when {
+                    p?.deviceOwner == true && r.launcher -> "Das Ausschaltmenü öffnet sich nicht mehr. Android blendet dabei auch Schnelleinstellungen und App-Übersicht aus; Startseite und Benachrichtigungen bleiben."
+                    p?.accessibility == true -> "Das Ausschaltmenü wird sofort wieder geschlossen. Ganz sicher ist es erst als Geräteeigentümer mit Familyplaner-Launcher."
+                    else -> "Braucht am Kindgerät die Bedienungshilfe oder Geräteeigentümer mit Familyplaner-Launcher."
+                }, style = MaterialTheme.typography.bodySmall)
+                SwitchRow("Laut-/Leise-Tasten nur mit PIN", r.volumePin) { vm.saveRules(r.copy(volumePin = it), if (it) "Lautstärketasten gesperrt 🔒" else "Lautstärketasten wieder frei") }
+                Text((if (p != null && !p.accessibility) "⚠️ Braucht am Kindgerät die Bedienungshilfe. " else "") +
+                    "Beim Telefonieren bleiben die Tasten frei. Du kannst die Lautstärke unter „Gerät“ jederzeit einstellen.", style = MaterialTheme.typography.bodySmall)
+                Text("PIN am Kindgerät: gesperrte Lautstärketaste gedrückt halten oder unten auf der Kinder-Startseite antippen.", style = MaterialTheme.typography.bodySmall)
             }
         }
         item {

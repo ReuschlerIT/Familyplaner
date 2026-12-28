@@ -48,6 +48,8 @@ class GuardBlockActivity : ComponentActivity() {
         private const val EXTRA_FROM = "from"
         private const val ID_MESSAGE = 4904
         @Volatile var visible = false
+        /** Harte Sperre hat die Fixierung gerade für sich (siehe [KeyLock]). */
+        @Volatile var hardActive = false
 
         fun show(context: Context, pkg: String?, label: String?, reason: Guard.Reason) {
             val i = Intent(context, GuardBlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -106,26 +108,34 @@ class GuardBlockActivity : ComponentActivity() {
             val a = android.content.ComponentName(this, de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver::class.java)
             // Telefon/Notruf und die von den Eltern als „Immer erlaubt“ markierten Apps (bei jedem Anzeigen neu, 0.14.6)
             val allowed = GuardEngine.lockTaskAllowed().filter { p -> p == packageName || runCatching { packageManager.getPackageInfo(p, 0) }.isSuccess }
-            d.setLockTaskPackages(a, allowed.toTypedArray())
+            // 0.24.0: Läuft schon die Ausschaltsperre, nur verschärfen. Würde die Paketliste kleiner, beendete Android auch
+            // diesen Sperrbildschirm; gesperrte Apps sind ohnehin angehalten, und ohne Home/Übersicht führt kein Weg hinaus.
+            val running = KeyLock.pinnedByPower(this)
+            if (!running) d.setLockTaskPackages(a, allowed.toTypedArray())
             if (hardLock) return@runCatching
+            hardActive = true
             if (android.os.Build.VERSION.SDK_INT >= 28) d.setLockTaskFeatures(a, android.app.admin.DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
             d.setStatusBarDisabled(a, true)
-            startLockTask()
+            if (!running) startLockTask()
             hardLock = true
-        }
+        }.onFailure { hardActive = hardLock }   // beim nächsten Anzeigen neu versuchen
     }
 
     private fun leaveHardLock() {
         if (!hardLock) return
         hardLock = false
+        hardActive = false
+        // Immer lösen: nach einem App-Neustart während der Sperre gehört die Fixierung dieser Seite, und Android ließe sie sonst nicht schließen.
+        // Die Ausschaltsperre beginnt danach neu (KeyLock.restore).
         runCatching { stopLockTask() }
         runCatching {
             val d = getSystemService(android.app.admin.DevicePolicyManager::class.java)
             val a = android.content.ComponentName(this, de.reuschlerit.familyplaner.kiosk.KioskAdminReceiver::class.java)
             d.setStatusBarDisabled(a, false)
             // Infoscreen-Kiosk nicht stören: nur zurücksetzen, wenn kein Kiosk die Geräteverwaltung nutzt
-            if (!getSharedPreferences("kiosk", MODE_PRIVATE).getBoolean("kioskOwner", false)) d.setLockTaskPackages(a, emptyArray())
+            if (!getSharedPreferences("kiosk", MODE_PRIVATE).getBoolean("kioskOwner", false) && !KeyLock.powerActive(this)) d.setLockTaskPackages(a, emptyArray())
         }
+        KeyLock.restore(this)
     }
 
     override fun finish() { leaveHardLock(); super.finish() }
@@ -159,7 +169,8 @@ class GuardBlockActivity : ComponentActivity() {
                 if (msg != null) { MessageScreen(from ?: "Mama oder Papa", msg) { message = null; finish() }; return@FamilyplanerTheme }
                 // Nicht mehr gesperrt (Freigabe kam an)? Dann zurück zur App bzw. schließen.
                 LaunchedEffect(tick, rules) {
-                    val d = GuardEngine.decide(pkg ?: GuardEngine.foreground?.takeIf { GuardEngine.isLauncher(it) })
+                    // 0.24.0: nicht die eigene Kinder-Startseite – der Familyplaner ist immer erlaubt, die Sperre schloss sich dann selbst
+                    val d = GuardEngine.decide(pkg ?: GuardEngine.foreground?.takeIf { it != packageName && GuardEngine.isLauncher(it) })
                     if (d.allowed) {
                         pkg?.let { p -> packageManager.getLaunchIntentForPackage(p)?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
                         finish()

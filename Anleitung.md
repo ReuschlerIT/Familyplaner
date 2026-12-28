@@ -401,7 +401,29 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.23.0
+### 4.3 Neu in Version 0.8.0 bis 0.24.0
+
+**Kindergerät: Ausschalten und Lautstärketasten nur mit Eltern-PIN (0.24.0)**
+
+Unter *Kindergeräte → Kind → Mehr* gibt es die Karte **Tasten nur mit Eltern-PIN**. Beide Schalter sind zunächst aus.
+
+- **Ausschalten nur mit PIN:** Das Ausschaltmenü (Ausschalten, Neustart) lässt sich nicht mehr öffnen.
+  - Am sichersten ist das als Geräteeigentümer mit eingeschaltetem *Familyplaner-Launcher als Startseite*. Android blendet dann auch die Schnelleinstellungen (WLAN, Taschenlampe …) und die Übersicht der zuletzt geöffneten Apps aus. Startseite, Benachrichtigungen und Sperrbildschirm bleiben.
+  - Ohne Geräteeigentümer schließt die Bedienungshilfe das Menü sofort wieder und fragt nach der PIN.
+- **Laut-/Leise-Tasten nur mit PIN:** Die Tasten wirken nicht mehr, ein kurzer Hinweis erscheint. Dafür muss am Kindgerät die Bedienungshilfe eingeschaltet sein. Während eines Telefonats bleiben die Tasten frei.
+- **PIN eingeben:** Unten auf der Kinder-Startseite stehen **🔒 Ausschalten** und **🔒 Lautstärke**. Alternativ eine gesperrte Lautstärketaste etwa eine Sekunde gedrückt halten. Ausschalten ist danach 5 Minuten frei, die Lautstärke wahlweise 1, 5, 15 oder 60 Minuten.
+- Eine allgemeine Freigabe mit der Eltern-PIN („alles frei“) gilt auch für die Tasten. Eltern können die Lautstärke weiterhin aus der Ferne unter *Gerät* einstellen.
+
+**Behoben: Sperrbildschirm auf der Kinder-Startseite (0.24.0)**
+
+War beim Sperren („Jetzt sperren“, Sperrzeit) gerade die Kinder-Startseite offen, konnte sich der Sperrbildschirm sofort wieder schließen. Jetzt bleibt er stehen.
+
+**Würfelglück: Punkteblock als Tabelle (0.24.0)**
+
+- Der Block ist aufgebaut wie auf Papier: oben Einser bis Sechser mit Gesamt, Bonus und Summe, unten die Figuren mit Summe unten, Summe oben und Gesamt. Jede Person hat eine Spalte, daneben steht, was ein Feld zählt.
+- Würfel und Block passen zusammen auf den Bildschirm. Im Querformat stehen die beiden Hälften nebeneinander (ab fünf Personen untereinander).
+- Mögliche Punkte sind gelb hinterlegt. Zum Eintragen genügt ein Tipp irgendwo in die Zeile.
+- Alle Würfel haben schwarze Augen.
 
 **Kinder-Startseite: „Bitte aufladen!“ bei leerem Akku (0.23.0)**
 
@@ -1556,6 +1578,16 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.24.0)
+
+- Hält man die Ein/Aus-Taste sehr lange (etwa 10 Sekunden oder mehr, je nach Handy auch mit einer Lautstärketaste), startet die Hardware neu. Das kann keine App verhindern. Auch ein leerer Akku schaltet das Gerät aus.
+- Die Eltern-PIN prüft der Server. Ohne Internet am Kindgerät lassen sich Ausschalten und Lautstärke nicht freigeben.
+- Die Lautstärke lässt sich weiterhin über Regler in Apps oder in den Einstellungen ändern. Bei ausgeschaltetem Display (z. B. laufende Musik) können die Tasten je nach Gerät wirken.
+- Ohne Geräteeigentümer erscheint das Ausschaltmenü kurz. Bei manchen Herstellern wird es nicht erkannt.
+- Bei Gestensteuerung kann Android nach dem Einschalten einmal zur Startseite springen, wenn sich hell/dunkel umstellt. Die offene App bleibt erhalten.
+- Direkt nach dem Einschalten greift die Fixierung erst, wenn die Kinder-Startseite kurz zu sehen war.
+- Erst Server und Eltern-Apps aktualisieren: Ältere Versionen löschen die beiden neuen Schalter beim Speichern der Regeln.
 
 ### Bekannte Einschränkungen (Version 0.23.0)
 

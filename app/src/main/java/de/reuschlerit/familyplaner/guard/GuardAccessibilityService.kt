@@ -18,21 +18,27 @@ import de.reuschlerit.familyplaner.R
 
 /**
  * Bedienungshilfe „Familyplaner Kinderschutz“: meldet nur, welche App gerade im Vordergrund ist
- * (keine Bildschirminhalte, keine Eingaben). Damit greifen Sperren und Bildschirmzeit sofort.
+ * (keine Bildschirminhalte, keine Texteingaben). Auf Wunsch der Eltern sperrt sie die Lautstärketasten (0.24.0). Damit greifen Sperren und Bildschirmzeit sofort.
  */
 class GuardAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         GuardEngine.service = this
+        KeyLock.applyVolume()
         GuardEngine.refreshProtection()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // 0.24.0: Ausschaltmenü geöffnet (Geräte ohne Fixierung) – schließen und nach der Eltern-PIN fragen
+        if (KeyLock.onWindow(this, pkg, event.className?.toString(), event.text?.joinToString(" "))) return
         // Nur ganze Fenster (Apps), keine Einblendungen wie Toasts
         if (event.className?.toString()?.startsWith("android.widget.") == true) return
         runCatching { GuardEngine.onForeground(pkg) }
     }
+
+    /** 0.24.0: nur eingeschaltet, solange „Lautstärketasten nur mit PIN“ gilt; andere Tasten gehen unverändert weiter. */
+    override fun onKeyEvent(event: android.view.KeyEvent): Boolean = KeyLock.onKey(this, event)
 
     override fun onInterrupt() {}
 

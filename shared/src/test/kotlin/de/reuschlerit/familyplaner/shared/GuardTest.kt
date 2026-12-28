@@ -6,6 +6,23 @@ import kotlin.test.*
 
 class GuardTest {
     @Test
+    fun powerAndVolumeKeysOnlyWithPin() {
+        val now = 1_800_000_000_000L; val today = LocalDate.of(2027, 1, 15)
+        val r = DeviceRulesData("kid", powerPin = true, volumePin = true)
+        assertTrue(Guard.powerLocked(r, now)); assertTrue(Guard.volumeLocked(r, now))
+        assertFalse(Guard.powerLocked(null, now)); assertFalse(Guard.powerLocked(DeviceRulesData("kid"), now))
+        assertFalse(Guard.volumeLocked(r.copy(enabled = false), now))
+        // PIN für eine Taste gibt nur diese frei, und nur für die gewählte Zeit
+        val p = Guard.pinUnlock(r, Guard.KEY_POWER, Guard.POWER_MINUTES, today, now)
+        assertFalse(Guard.powerLocked(p, now)); assertTrue(Guard.volumeLocked(p, now))
+        assertTrue(Guard.powerLocked(p, now + Guard.POWER_MINUTES * 60_000L))
+        assertTrue(Guard.powerLocked(Guard.endUnlocks(p), now))
+        // „Alles frei“ gilt auch für die Tasten
+        val all = Guard.pinUnlock(r, null, 10, today, now)
+        assertFalse(Guard.powerLocked(all, now)); assertFalse(Guard.volumeLocked(all, now))
+    }
+
+    @Test
     fun batteryWarningOnlyWhenLowAndUnplugged() {
         assertTrue(Guard.batteryWarning(15, false)); assertTrue(Guard.batteryWarning(1, false))
         assertFalse(Guard.batteryWarning(16, false)); assertFalse(Guard.batteryWarning(5, true)); assertFalse(Guard.batteryWarning(null, false))
