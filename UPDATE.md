@@ -1,3 +1,31 @@
+# Update: Version 0.27.1
+
+Datum: 28. Dezember 2026 · Zahlen-Rommé: Regel fürs erste Auslegen wählbar
+
+## Deutsch
+
+### Neu
+- **🔢 Zahlen-Rommé:** Beim Start wählst du, wie die 30 Punkte fürs erste Auslegen zählen: **Summe aller Reihen** (wie bisher) oder **Eine Reihe mit 30**. Der Computer hält sich auch daran.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps aller Mitspielenden. Laufende Spiele behalten die Summe.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden, Auswahl und Spieltisch im Emulator angesehen.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.27.1 (28 December 2026):
+- Number rummy: when starting a game you choose how the 30 points for the first meld count: the sum of all rows (as before) or one single row with 30. Update the server first, then all apps.
+
+## Français
+
+Version 0.27.1 (28 décembre 2026) :
+- Rummy des chiffres : au début de la partie, on choisit comment comptent les 30 points de la première pose : somme de toutes les suites (comme avant) ou une seule suite de 30. Mettre à jour le serveur d'abord, puis toutes les apps.
+
+---
+
 # Update: Version 0.27.0
 
 Datum: 28. Dezember 2026 · Raus mit dir! in 3D mit Farbwahl, Rommé-Computer baut um

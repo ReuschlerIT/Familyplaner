@@ -116,9 +116,9 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel(), ta
         )
     }
     newKind?.let { k ->
-        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, vm, onDismiss = { newKind = null }) { players, level, rounds, pairs, cats, colors ->
+        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, vm, onDismiss = { newKind = null }) { players, level, rounds, pairs, cats, colors, oneRow ->
             newKind = null
-            vm.create(k, players, level, rounds, pairs, cats, colors) { id -> nav.navigate("game/$id") }
+            vm.create(k, players, level, rounds, pairs, cats, colors, oneRow) { id -> nav.navigate("game/$id") }
         }
     }
 }
@@ -273,7 +273,7 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, vm: GamesViewModel, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int, PairsSetup?, List<String>?, List<Int>?) -> Unit) {
+private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, vm: GamesViewModel, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int, PairsSetup?, List<String>?, List<Int>?, Boolean) -> Unit) {
     var players by remember { mutableStateOf(listOfNotNull(myId)) }
     var level by remember { mutableStateOf(GameLevel.EASY) }
     var rounds by remember { mutableIntStateOf(if (kind == GameKind.QUIZ) 4 else if (kind == GameKind.DRAW || kind == GameKind.EITHER) 2 else if (kind == GameKind.ESTIMATE) 5 else 3) }
@@ -284,6 +284,8 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
     val minPlayers = if (kind == GameKind.DRAW || ludo) 2 else if (Party.isParty(kind)) Party.minPlayers(kind) else 1
     var cats by remember { mutableStateOf(City.DEFAULT) }
     val pairs = remember { PairsChoice() }
+    /** 0.27.1: Zahlen-Rommé – 30 Punkte in einer einzelnen Reihe statt als Summe. */
+    var oneRow by remember { mutableStateOf(false) }
     /** 0.27.0: „Raus mit dir!“ – gewünschte Farbe je Person. */
     var wish by remember { mutableStateOf(mapOf<String, Int>()) }
     val colors = if (ludo) ludoColors(players, wish) else emptyList()
@@ -320,6 +322,15 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                 }
                 if (rummy) Text("2 bis 4 Mitspielende. Jede Person sieht nur die eigenen Steine.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                if (rummy) {
+                    Text("Erstes Auslegen mit 30 Punkten", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(!oneRow, onClick = { oneRow = false }, label = { Text("Summe aller Reihen") })
+                        FilterChip(oneRow, onClick = { oneRow = true }, label = { Text("Eine Reihe mit 30") })
+                    }
+                    Text(if (oneRow) "Eine einzelne Reihe muss mindestens 30 Punkte haben, z. B. 10 10 10 oder 9 10 11." else "Alle eigenen Reihen zählen zusammen, z. B. 5 5 5 und 9 9 9 = 42 Punkte.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (ludo) Text("2 bis 4 Mitspielende, auf Wunsch mit dem Computer.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                 if (ludo) players.forEachIndexed { i, p ->
                     Text(if (p == myId) "Deine Farbe" else "Farbe für ${if (p == Board.CPU) "den Computer" else vm.name(p)}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
@@ -353,7 +364,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                 }
             }
         },
-        confirmButton = { Button(onClick = { onStart(players, level, rounds, if (kind == GameKind.PAIRS) pairs.setup(level, players) else null, if (kind == GameKind.CITY) City.CATEGORIES.filter { it in cats } else null, colors.ifEmpty { null }) }, enabled = players.size >= minPlayers && (kind != GameKind.CITY || cats.isNotEmpty()) && (kind != GameKind.PAIRS || pairs.enough(level)) && players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
+        confirmButton = { Button(onClick = { onStart(players, level, rounds, if (kind == GameKind.PAIRS) pairs.setup(level, players) else null, if (kind == GameKind.CITY) City.CATEGORIES.filter { it in cats } else null, colors.ifEmpty { null }, rummy && oneRow) }, enabled = players.size >= minPlayers && (kind != GameKind.CITY || cats.isNotEmpty()) && (kind != GameKind.PAIRS || pairs.enough(level)) && players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
             (!rummy || players.size in Rummy.MIN_PLAYERS..Rummy.MAX_PLAYERS) && players.firstOrNull() != Board.CPU) { Text("Los geht's") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
@@ -374,7 +385,7 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.ISLAND -> "Die Familieninsel gibt es nicht mehr."
     GameKind.MILL -> "Erst setzt jede Person abwechselnd 9 Steine, dann wird gezogen. Drei in einer Reihe sind eine Mühle: Dein Stein liegt dann schon, und du tippst einen rot markierten gegnerischen Stein an, um ihn wegzunehmen – aber nie einen, der selbst in einer Mühle steht. Wer nur noch 3 Steine hat, darf springen. Mit 2 Steinen oder ohne Zug hat man verloren."
     GameKind.CHECKERS -> "Steine ziehen schräg nach vorn. Steht ein gegnerischer Stein schräg vor dir und dahinter ist frei, musst du ihn überspringen – auch mehrmals hintereinander und auch rückwärts. Wer die letzte Reihe erreicht, wird Dame und zieht beliebig weit. Wer keine Steine oder keinen Zug mehr hat, verliert."
-    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Sobald deine 30 Punkte liegen, darfst du die Reihen auf dem Tisch benutzen und umbauen – auch noch im selben Zug. Kannst oder willst du nichts legen, ziehst du einen Stein. Während die anderen dran sind, kannst du eigene Steine antippen und mit 📌 für deinen nächsten Zug vormerken. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
+    GameKind.RUMMY -> "Jede Person bekommt 14 Zahlensteine (1–13 in Rot, Blau, Grün und Schwarz, dazu zwei Joker ★). Lege Folgen (mindestens 3 aufeinanderfolgende Zahlen einer Farbe, z. B. 7 8 9) oder Gruppen (3–4 gleiche Zahlen in verschiedenen Farben) aus. Beim ersten Auslegen brauchst du mindestens 30 Punkte aus eigenen Reihen ohne Joker – je nach Wahl unten zusammen oder in einer einzelnen Reihe; im selben Zug darfst du zusätzlich Reihen mit Joker legen (sie zählen nicht zu den 30). Steine legst du, indem du sie mit dem Finger auf den Tisch ziehst – auf eine Reihe (linke Hälfte = vorne) oder auf eine freie Stelle für eine neue Reihe. Sobald deine 30 Punkte liegen, darfst du die Reihen auf dem Tisch benutzen und umbauen – auch noch im selben Zug. Kannst oder willst du nichts legen, ziehst du einen Stein. Während die anderen dran sind, kannst du eigene Steine antippen und mit 📌 für deinen nächsten Zug vormerken. Wer zuerst alle Steine los ist, gewinnt die Runde und bekommt die Punkte der anderen."
     GameKind.SUDOKU -> "Alle bekommen dasselbe Rätsel und lösen es gleichzeitig. In jede Zeile, jede Spalte und jeden 3×3-Block gehören die Zahlen 1 bis 9 genau einmal. Feld antippen, dann Zahl antippen. Falsche Zahlen werden rot angezeigt und zählen als Fehler. Punkte: je nach Stufe, minus Fehler, plus Bonus für Schnelligkeit und Platz."
     GameKind.TRUTH -> "Wer dran ist, wählt Wahrheit (eine Frage ehrlich beantworten) oder Pflicht (eine kleine Aufgabe erfüllen). Geschafft: Wahrheit 1 Punkt, Pflicht 2 Punkte. Passen ist erlaubt (0 Punkte). Am besten spielt ihr zusammen im selben Raum."
     GameKind.DICE -> "Wer dran ist, würfelt bis zu dreimal mit fünf Würfeln. Würfel antippen hält sie fest, die anderen werden neu geworfen. Danach trägst du genau ein freies Feld ein – passt nichts, trägst du 0 ein (Streichen). Oben zählen gleiche Augen (Einser bis Sechser); ab 63 Punkten oben gibt es 35 Bonuspunkte. Unten: Dreier- und Viererpasch (Summe aller Würfel), Full House 25, kleine Straße 30, große Straße 40, Fünferpasch 50 und Chance (Summe). Nach 13 Runden gewinnt die höchste Summe."

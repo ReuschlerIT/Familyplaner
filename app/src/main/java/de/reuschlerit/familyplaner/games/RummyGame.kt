@@ -86,7 +86,7 @@ fun RummyGame(ctx: GameCtx, /** Zurück und Menü im Querformat. */ rail: (@Comp
     val canPlan = me >= 0 && !s.over && !g.finished && !busy
     val opened = s.opened.getOrElse(me) { false }
     /** 0.19.7: Liegen eigene Reihen mit 30 Punkten, sind die Reihen auf dem Tisch schon in diesem Zug frei. */
-    val laidPoints = remember(table, rack, opened) { if (opened) 0 else Rummy.openingValue(mine.filter { it !in rack }, table) }
+    val laidPoints = remember(table, rack, opened) { if (opened) 0 else Rummy.openingValue(mine.filter { it !in rack }, table, s.oneRow) }
     val unlocked = opened || laidPoints >= Rummy.OPEN
     val changed = table != s.table || rack.toSet() != mine.toSet()
     val names: (String) -> String = { ctx.name(it) }
@@ -166,7 +166,7 @@ fun RummyGame(ctx: GameCtx, /** Zurück und Menü im Querformat. */ rail: (@Comp
         val i = table.indexOfFirst { t in it }
         val sameRow = i >= 0 && table[i].containsAll(sel)
         if (sel.isNotEmpty() && t !in sel && i >= 0 && !sameRow) { moveTo(sel.toList(), i, front = table[i].indexOf(t) < table[i].size / 2.0); return }
-        if (!movable(t)) { error = "Lege zuerst eigene Reihen mit ${Rummy.OPEN} Punkten (ohne Joker) – dann darfst du die Reihen auf dem Tisch sofort benutzen."; return }
+        if (!movable(t)) { error = "Lege zuerst ${if (s.oneRow) "eine einzelne Reihe" else "eigene Reihen"} mit ${Rummy.OPEN} Punkten (ohne Joker) – dann darfst du die Reihen auf dem Tisch sofort benutzen."; return }
         sel = if (t in sel) sel - t else sel + t
     }
 
@@ -259,7 +259,7 @@ fun RummyGame(ctx: GameCtx, /** Zurück und Menü im Querformat. */ rail: (@Comp
                 if (canPlay && !opened) {
                     val pts = laidPoints
                     Text(if (unlocked) "Erstes Auslegen: $pts Punkte ✓ – du darfst die Reihen auf dem Tisch jetzt umbauen"
-                        else "Erstes Auslegen: $pts / ${Rummy.OPEN} Punkte (ohne Joker)", fontWeight = FontWeight.SemiBold,
+                        else "Erstes Auslegen: $pts / ${Rummy.OPEN} Punkte ${if (s.oneRow) "in einer Reihe " else ""}(ohne Joker)", fontWeight = FontWeight.SemiBold,
                         color = if (pts >= Rummy.OPEN) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                 }
                 error?.let { Text(it, color = Color(0xFFFCA5A5), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) }
@@ -431,7 +431,7 @@ private fun StatusLine(ctx: GameCtx, s: RummyState, canPlay: Boolean, busy: Bool
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(head, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text("Runde ${g.round}/${g.rounds}" + if (Board.hasCpu(g)) " · ${g.level.label}" else "", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+        Text("Runde ${g.round}/${g.rounds}" + (if (Board.hasCpu(g)) " · ${g.level.label}" else "") + if (g.rummy?.oneRow == true) " · eine Reihe mit 30" else "", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
     }
     g.lastMove?.let { Text(it, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall, maxLines = 2) }
 }

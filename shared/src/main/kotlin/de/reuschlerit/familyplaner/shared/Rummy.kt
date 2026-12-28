@@ -9,7 +9,8 @@ import kotlin.random.Random
 // 106 Steine: Zahlen 1–13 in vier Farben, jeder Stein doppelt, dazu 2 Joker. Jede Person bekommt 14 Steine.
 // Wer dran ist, legt Reihen aus oder zieht einen Stein (dann ist der Zug vorbei).
 //   Reihe = Folge (≥ 3 aufeinanderfolgende Zahlen einer Farbe) oder Gruppe (3–4 gleiche Zahlen, alle Farben verschieden).
-//   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte in eigenen neuen Reihen ohne Joker (0.16.7);
+//   Der Joker ersetzt jeden Stein. Erstes Auslegen: mindestens 30 Punkte in eigenen neuen Reihen ohne Joker (0.16.7),
+//   je nach Wahl beim Start als Summe aller Reihen oder in einer einzelnen Reihe (0.27.1);
 //   im selben Zug dürfen zusätzlich weitere eigene Reihen mit Joker gelegt werden – sie zählen nicht zu den 30 (0.18.2);
 //   Sobald diese 30 Punkte liegen, darf man noch im selben Zug an Reihen auf dem Tisch anlegen und sie umbauen (0.19.7).
 //   Danach darf man anlegen und die Reihen auf dem Tisch beliebig umbauen – am Ende des Zugs muss alles gültig sein
@@ -43,6 +44,8 @@ data class RummyState(
     val gain: List<Int> = emptyList(),
     /** 0.16.9: zuletzt gezogener Stein je Spieler (-1 = keiner) – wird auf der Hand hervorgehoben. */
     val drawn: List<Int> = emptyList(),
+    /** 0.27.1: Erstes Auslegen: eine einzelne Reihe muss 30 Punkte haben (sonst zählt die Summe aller eigenen Reihen). */
+    val oneRow: Boolean = false,
 ) {
     val over: Boolean get() = winner != null
 }
@@ -123,12 +126,12 @@ object Rummy {
 
     // ------------------------------------------------------------------ Geben
 
-    fun deal(players: Int, starter: Int, seed: Int): RummyState {
+    fun deal(players: Int, starter: Int, seed: Int, oneRow: Boolean = false): RummyState {
         val tiles = (0 until TILES).shuffled(Random(seed))
         return RummyState(
             pool = tiles.drop(players * HAND),
             racks = List(players) { p -> sortRack(tiles.subList(p * HAND, (p + 1) * HAND), false) },
-            opened = List(players) { false }, starter = starter,
+            opened = List(players) { false }, starter = starter, oneRow = oneRow,
         )
     }
 
@@ -158,8 +161,8 @@ object Rummy {
             // 0.16.7: Die ersten 30 Punkte nur aus eigenen Reihen ohne Joker. 0.19.7: Liegen sie, darf man im selben Zug
             // auch die Reihen auf dem Tisch benutzen und umbauen. Am Ende zählt deshalb, ob aus den gelegten eigenen
             // Steinen 30 Punkte ohne Joker gelegt werden konnten – nicht, ob diese Reihen noch unverändert daliegen.
-            val points = openingValue(played, table)
-            if (points < OPEN) return if (played.any(::isJoker))
+            val points = openingValue(played, table, st.oneRow)
+            if (points < OPEN) return if (st.oneRow) "Fürs erste Auslegen brauchst du eine einzelne Reihe mit $OPEN Punkten ohne Joker (deine beste hat $points)." else if (played.any(::isJoker))
                 "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Reihen ohne Joker (jetzt $points). Reihen mit Joker zählen nicht dazu."
                 else "Fürs erste Auslegen brauchst du $OPEN Punkte aus eigenen Steinen (jetzt $points)."
         }
@@ -181,7 +184,9 @@ object Rummy {
     fun openingPoints(fresh: List<List<Int>>) = fresh.filter { m -> m.none(::isJoker) }.sumOf { meldValue(it) ?: 0 }
 
     /** 0.19.7: Punkte fürs erste Auslegen, die in den gelegten eigenen Steinen [played] stecken (auch nach einem Umbau). */
-    fun openingValue(played: List<Int>, table: List<List<Int>>): Int {
+    fun openingValue(played: List<Int>, table: List<List<Int>>, oneRow: Boolean = false): Int {
+        // 0.27.1: nur die beste einzelne Reihe zählt
+        if (oneRow) return bestRow(played)?.let { meldValue(it) } ?: 0
         val own = played.toSet()
         // Reihen, die noch so daliegen, wie sie gelegt wurden
         val laid = openingPoints(table.filter { m -> m.all { it in own } && valid(m) })
@@ -198,6 +203,16 @@ object Rummy {
             left = left - best.flatten().toSet()
         }
         return maxOf(laid, parts, sum)
+    }
+
+    /** Wertvollste einzelne Reihe ohne Joker aus [tiles]. */
+    private fun bestRow(tiles: List<Int>): List<Int>? = candidates(tiles, 0).maxByOrNull { meldValue(it)!! }
+
+    /** Eigene Reihen fürs erste Auslegen des Computers, oder null, wenn die 30 Punkte nicht reichen. */
+    private fun openingRows(rack: List<Int>, oneRow: Boolean, limit: Int = 4000): List<List<Int>>? {
+        if (!oneRow) return bestSet(rack, 0, byPoints = true, limit = limit).takeIf { openingPoints(it) >= OPEN }
+        val row = bestRow(rack)?.takeIf { meldValue(it)!! >= OPEN } ?: return null
+        return listOf(row) + bestSet(rack - row.toSet(), 0, byPoints = true, limit = limit)
     }
 
     fun label(t: Int) = if (isJoker(t)) "★" else "${COLORS[color(t)].take(2)}${number(t)}"
@@ -232,7 +247,7 @@ object Rummy {
         val s = st(g) ?: return null
         if (g.finished || !s.over) return null
         val starter = (s.starter + 1) % g.players.size
-        val ns = deal(g.players.size, starter, seed)
+        val ns = deal(g.players.size, starter, seed, s.oneRow)
         val base = g.copy(rummy = ns, round = g.round + 1, turn = starter, moves = g.moves + 1, lastBy = g.current)
         return runCpu(base, "Runde ${g.round + 1} beginnt", names, r)
     }
@@ -309,6 +324,7 @@ object Rummy {
         val os = old.rummy ?: return "bad_board"
         val ns = new.rummy ?: return "bad_board"
         if (new.players != old.players) return "bad_players"
+        if (ns.oneRow != os.oneRow) return "bad_move"
         if (ns.racks.size != new.players.size || ns.opened.size != new.players.size) return "bad_board"
         if (os == ns) {
             if (new.scores != old.scores || new.round != old.round) return "bad_move"
@@ -333,7 +349,7 @@ object Rummy {
         if (me >= 0 && !os.opened.getOrElse(me) { false }) {
             // 0.19.7: … und nach diesen 30 Punkten darf der Tisch schon im selben Zug umgebaut werden
             val played = os.racks[me].filter { it !in ns.racks[me].toSet() }
-            if (played.isNotEmpty() && openingValue(played, ns.table) < OPEN) return "bad_move"
+            if (played.isNotEmpty() && openingValue(played, ns.table, os.oneRow) < OPEN) return "bad_move"
         }
         return null
     }
@@ -403,8 +419,7 @@ object Rummy {
      */
     private fun hardTurn(s: RummyState, who: Int, opened: Boolean): Pair<List<List<Int>>, List<Int>>? {
         val rack = s.racks[who]
-        val own = if (opened) emptyList() else bestSet(rack, 0, byPoints = true)
-        if (!opened && openingPoints(own) < OPEN) return null
+        val own = if (opened) emptyList() else openingRows(rack, s.oneRow) ?: return null
         val left = rack - own.flatten().toSet()
         // Ein Joker auf der Hand wird aufgespart, solange niemand fast fertig ist
         val hurry = s.pool.isEmpty() || s.racks.withIndex().any { (i, l) -> i != who && l.size <= 4 }
@@ -423,8 +438,8 @@ object Rummy {
         val opened = s.opened.getOrElse(who) { false }
         if (level == GameLevel.HARD) hardTurn(s, who, opened)?.let { return it }
         val jokers = if (level == GameLevel.EASY || !opened) 0 else 2   // Erstauslage ohne Joker (0.16.7)
-        var melds = if (level == GameLevel.EASY) bestSet(rack, 0, byPoints = !opened, limit = 60) else bestSet(rack, jokers, byPoints = !opened)
-        if (!opened && melds.sumOf { meldValue(it)!! } < OPEN) return null
+        val limit = if (level == GameLevel.EASY) 60 else 4000
+        val melds = if (opened) bestSet(rack, jokers, byPoints = false, limit = limit) else openingRows(rack, s.oneRow, limit) ?: return null
         var table = s.table + melds
         var left = rack.filter { t -> melds.none { t in it } }
         // Anlegen an Reihen auf dem Tisch (nicht auf Leicht; beim ersten Auslegen erst nach den 30 Punkten, 0.16.9)

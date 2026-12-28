@@ -220,6 +220,40 @@ class RummyTest {
         }
     }
 
+    /** 0.27.1: Erstes Auslegen wahlweise mit einer einzelnen Reihe mit 30 Punkten. */
+    @Test
+    fun openingWithOneRow() {
+        val fives = listOf(r(5), b(5), o(5)); val nines = listOf(r(9), b(9), o(9)); val tens = listOf(r(10), b(10), o(10))
+        fun st(rack: List<Int>, one: Boolean) = RummyState(pool = listOf(k(13)), racks = listOf(rack, List(9) { k(1) }), opened = listOf(false, false), oneRow = one)
+        val two = st(fives + nines + k(1), true)
+        assertNull(Rummy.checkTurn(two.copy(oneRow = false), 0, listOf(fives, nines), listOf(k(1))), "Summe: 42")
+        assertTrue("einzelne Reihe" in Rummy.checkTurn(two, 0, listOf(fives, nines), listOf(k(1)))!!)
+        assertEquals(27, Rummy.openingValue(fives + nines, listOf(fives, nines), true))
+        val ok = st(fives + tens + k(1), true); assertNull(Rummy.checkTurn(ok, 0, listOf(fives, tens), listOf(k(1))))
+        for (l in GameLevel.entries) {
+            // Leicht setzt manchmal aus: mehrere Versuche
+            fun cpu(s: RummyState) = (1..20).firstNotNullOfOrNull { Rummy.cpuTurn(s, 0, l, Random(it)) }
+            assertNull(cpu(two), "$l"); assertNotNull(cpu(two.copy(oneRow = false)), "$l")
+            assertEquals(listOf(k(1)), cpu(ok)!!.second, "$l")
+        }
+        // Server: gefälschte Auslage und Regelwechsel mitten im Spiel
+        val g = game(fives + nines + k(1), listOf(o(1), o(2))).let { it.copy(rummy = it.rummy!!.copy(oneRow = true)) }; val s = g.rummy!!
+        val forged = g.copy(moves = g.moves + 1, turn = 1, rummy = s.copy(table = listOf(fives, nines), racks = listOf(listOf(k(1)), s.racks[1]), opened = listOf(true, false)))
+        assertEquals("bad_move", Games.validate(g, forged, "a", false))
+        val drawn = Rummy.draw(g)!!; assertNull(Games.validate(g, drawn, "a", false))
+        assertEquals("bad_move", Games.validate(g, drawn.copy(rummy = drawn.rummy!!.copy(oneRow = false)), "a", false))
+        // Ganze Spiele: die Regel gilt auch in der nächsten Runde
+        for (l in GameLevel.entries) {
+            var x = Games.new(GameKind.RUMMY, listOf("a", Board.CPU), l, 2, "a", seed = 3, oneRow = true); assertNull(Games.validate(null, x, "a", false)); val rnd = Random(3); var n = 0
+            while (!x.finished && n++ < 400) {
+                val c = x.rummy!!
+                val y = if (c.over) Rummy.nextRound(x, 5, r = rnd)!! else Rummy.cpuTurn(c, x.turn, l, rnd)?.let { assertNotNull(Rummy.play(x, it.first, it.second, r = rnd)) } ?: Rummy.draw(x, r = rnd)!!
+                assertNull(Games.validate(x, y, x.current!!, false)); assertTrue(y.rummy!!.oneRow); x = y
+            }
+            assertTrue(x.finished)
+        }
+    }
+
     /** 0.27.0: „Schwer“ nimmt Steine und Joker vom Tisch und baut um. */
     @Test
     fun hardComputerRebuilds() {

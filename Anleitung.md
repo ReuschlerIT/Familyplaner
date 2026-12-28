@@ -401,7 +401,16 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.27.0
+### 4.3 Neu in Version 0.8.0 bis 0.27.1
+
+**Zahlen-Rommé: Regel fürs erste Auslegen wählen (0.27.1)**
+
+Beim Start eines Spiels wählst du unter **Erstes Auslegen mit 30 Punkten**:
+
+- **Summe aller Reihen** (wie bisher, voreingestellt): Alle eigenen Reihen ohne Joker zählen zusammen. 5 5 5 und 9 9 9 ergeben 42 Punkte und reichen.
+- **Eine Reihe mit 30:** Eine einzelne Reihe ohne Joker muss mindestens 30 Punkte haben, zum Beispiel 10 10 10, 9 10 11 oder 4 5 6 7 8. Weitere eigene Reihen darfst du im selben Zug dazulegen.
+
+Die Wahl gilt für das ganze Spiel und für alle, auch für den Computer. Bei **Eine Reihe mit 30** steht sie auch am Spieltisch. Laufende Spiele behalten die Summe.
 
 **Raus mit dir! in 3D mit Farbwahl, stärkerer Rommé-Computer (0.27.0)**
 
@@ -1668,6 +1677,10 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.27.1)
+
+- Zahlen-Rommé mit **Eine Reihe mit 30**: Der Server und alle Mitspielenden brauchen 0.27.1. Züge älterer Apps werden in diesen Spielen abgelehnt.
 
 ### Bekannte Einschränkungen (Version 0.27.0)
 

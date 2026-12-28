@@ -92,7 +92,7 @@ data class GameData(
 object Games {
     const val MAX_PLAYERS = 8
 
-    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null): GameData {
+    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null, oneRow: Boolean = false): GameData {
         val p = players.distinct().take(if (Board.isBoard(kind) || kind == GameKind.SEA) 2 else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else if (kind == GameKind.LUDO) Ludo.MAX_PLAYERS else MAX_PLAYERS)
             .let { l -> if (kind == GameKind.RUMMY || kind == GameKind.LUDO) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
@@ -102,7 +102,7 @@ object Games {
             scores = p.associateWith { 0 }, createdBy = createdBy,
             quiz = if (kind == GameKind.QUIZ) QuizState() else null,
             words = if (kind == GameKind.WORDS) WordsState() else null,
-            rummy = if (kind == GameKind.RUMMY) Rummy.deal(p.size, 0, seed) else null,
+            rummy = if (kind == GameKind.RUMMY) Rummy.deal(p.size, 0, seed, oneRow) else null,
             sudoku = if (kind == GameKind.SUDOKU) Sudoku.create(level, p, seed) else null,
             truth = if (kind == GameKind.TRUTH) TruthState() else null,
             dice = if (kind == GameKind.DICE) Dice.create(p) else null,
