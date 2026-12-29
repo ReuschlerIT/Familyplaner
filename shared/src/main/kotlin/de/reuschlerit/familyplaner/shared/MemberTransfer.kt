@@ -98,7 +98,8 @@ object MemberTransfer {
 
     private val LABELS = mapOf(
         RecordTypes.EVENT to "Termine", RecordTypes.TASK to "Aufgaben", RecordTypes.SHOPPING_ITEM to "Einkaufsliste",
-        RecordTypes.SHOPPING_LIST to "Einkaufslisten (Namen)", RecordTypes.SHOPPING_TERM to "Einkaufs-Vorschläge",
+        RecordTypes.SHOPPING_LIST to "Einkaufslisten (Namen)", RecordTypes.SHOPPING_TERM to "Einkaufs-Vorschläge (0.28.0)",
+        RecordTypes.SHOPPING_SUGGESTION to "Einkaufs-Vorschläge",
         RecordTypes.PIN_POST to "Pinnwand", RecordTypes.CHAT to "Chats (Mitgliedschaft)", RecordTypes.CHAT_MESSAGE to "Chatnachrichten (Absender)",
         RecordTypes.CHAT_READ to "Chat-Lesestand", RecordTypes.EMERGENCY_INFO to "Notfall-Infos", RecordTypes.ZONE to "Orte",
         RecordTypes.RECIPE to "Rezepte", RecordTypes.MEAL to "Essensplan", RecordTypes.MEAL_WISH to "Essenswünsche",

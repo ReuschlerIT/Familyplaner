@@ -55,9 +55,7 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
     val canWrite = vm.canWrite(Module.SHOPPING)
     var creating by rememberSaveable { mutableStateOf(false) }
 
-    SubScaffold("Einkaufslisten", nav, actions = {
-        if (canWrite) IconButton(onClick = { nav.navigate("shopping-terms") }) { Icon(Icons.Default.PlaylistAdd, "Vorschläge verwalten") }
-    }, fab = {
+    SubScaffold("Einkaufslisten", nav, fab = {
         if (canWrite) ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Neue Liste") })
     }) { pad ->
         LazyVerticalGrid(
@@ -65,7 +63,7 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(lists.orEmpty(), key = { it.id }) { l -> ShopListCard(vm, l, canWrite, Modifier.animateItem()) { nav.navigate("shopping/${l.id}") } }
+            items(lists.orEmpty(), key = { it.id }) { l -> ShopListCard(vm, l, canWrite, Modifier.animateItem(), { nav.navigate("shopping-terms/${l.id}") }) { nav.navigate("shopping/${l.id}") } }
         }
     }
     if (creating) ListNameDialog("Neue Einkaufsliste", "", "Anlegen", { creating = false }) { name ->
@@ -74,13 +72,23 @@ fun ShoppingScreen(vm: FamilyViewModel, nav: NavHostController) {
     }
 }
 
-/** Kachel wie ein Notizblatt: Vorschau der Einträge, darunter Name und letzte Änderung. */
+/** Kachel wie ein Notizblatt: oben Name und letzte Änderung, darunter die Vorschau der Einträge. */
 @Composable
-private fun ShopListCard(vm: FamilyViewModel, list: ShopList, canWrite: Boolean, modifier: Modifier, onOpen: () -> Unit) {
+private fun ShopListCard(vm: FamilyViewModel, list: ShopList, canWrite: Boolean, modifier: Modifier, onManage: () -> Unit, onOpen: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val open = remember(list) { list.open.sortedBy { it.data.name.lowercase() } }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(list.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull("${open.size} offen", changed(list.changedAt)).joinToString(" · "), color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+            if (canWrite) Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr zu ${list.name}") }
+                ListMenu(vm, list, menu, onManage) { menu = false }
+            }
+        }
         Surface(
             Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(20.dp)).combinedClickable(onClick = onOpen, onLongClick = { if (canWrite) menu = true }),
             shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -97,16 +105,6 @@ private fun ShopListCard(vm: FamilyViewModel, list: ShopList, canWrite: Boolean,
                 if (open.size > 7) Text("+ ${open.size - 6} weitere", color = muted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(list.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull("${open.size} offen", changed(list.changedAt)).joinToString(" · "), color = muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
-            }
-            if (canWrite) Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr zu ${list.name}") }
-                ListMenu(vm, list, menu) { menu = false }
-            }
-        }
     }
 }
 
@@ -121,35 +119,35 @@ private fun changed(at: Long): String? {
     }
 }
 
-/** „Umbenennen“ und „Löschen“ mit ihren Dialogen; die Hauptliste lässt sich nur leeren. */
+/** Umbenennen, Vorschläge, Leeren und Löschen mit ihren Dialogen; die Hauptliste lässt sich nicht löschen. */
 @Composable
-private fun ListMenu(vm: FamilyViewModel, list: ShopList, open: Boolean, onDeleted: () -> Unit = {}, onClose: () -> Unit) {
+private fun ListMenu(vm: FamilyViewModel, list: ShopList, open: Boolean, onManage: () -> Unit, onDeleted: () -> Unit = {}, onClose: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     DropdownMenu(open, onClose) {
         DropdownMenuItem(text = { Text("Umbenennen") }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { onClose(); renaming = true })
-        DropdownMenuItem(text = { Text(if (list.main) "Liste leeren" else "Liste löschen") }, leadingIcon = { Icon(Icons.Default.Delete, null) },
-            enabled = !list.main || list.items.isNotEmpty(), onClick = { onClose(); deleting = true })
+        DropdownMenuItem(text = { Text("Vorschläge verwalten") }, leadingIcon = { Icon(Icons.Default.Tune, null) }, onClick = { onClose(); onManage() })
+        DropdownMenuItem(text = { Text("Liste leeren") }, leadingIcon = { Icon(Icons.Default.RemoveShoppingCart, null) },
+            enabled = list.items.isNotEmpty(), onClick = { onClose(); clearing = true })
+        if (!list.main) DropdownMenuItem(text = { Text("Liste löschen") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { onClose(); deleting = true })
     }
+    val n = list.items.size
+    val entries = if (n == 1) "1 Eintrag wird" else "$n Einträge werden"
     if (renaming) ListNameDialog("Liste umbenennen", list.name, "Speichern", { renaming = false }) { renaming = false; vm.renameShopList(list.id, it) }
-    if (deleting) AlertDialog(
-        onDismissRequest = { deleting = false },
-        title = { Text(if (list.main) "„${list.name}“ leeren?" else "„${list.name}“ löschen?") },
-        text = {
-            val n = list.items.size
-            val what = if (n == 1) "1 Eintrag wird" else "$n Einträge werden"
-            Text((if (n == 0) "Die Liste ist leer." else "$what für alle in der Familie gelöscht.") +
-                (if (list.main) " Die Liste selbst bleibt, denn hier landet auch, was Vorrat und Infoscreen melden." else "") +
-                " Die Vorschläge bleiben erhalten.")
-        },
-        confirmButton = {
-            TextButton(onClick = { deleting = false; vm.deleteShopList(list); if (!list.main) onDeleted() }) {
-                Text(if (list.main) "Leeren" else "Löschen", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Abbrechen") } },
-    )
+    if (clearing) ConfirmDialog("„${list.name}“ leeren?", "$entries für alle in der Familie entfernt. Die Liste und ihre Vorschläge bleiben.", "Leeren", { clearing = false }) { vm.clearShopList(list) }
+    if (deleting) ConfirmDialog("„${list.name}“ löschen?", (if (n == 0) "Die Liste" else "$entries für alle in der Familie gelöscht. Die Liste") + " und ihre Vorschläge verschwinden.",
+        "Löschen", { deleting = false }) { vm.deleteShopList(list); onDeleted() }
 }
+
+@Composable
+private fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(title) },
+    text = { Text(text) },
+    confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+)
 
 @Composable
 private fun ListNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
@@ -188,6 +186,7 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
     val open = items.filter { !it.data.checked && (storeFilter == null || it.data.store.isNullOrBlank() || it.data.store.equals(storeFilter, true)) }
         .sortedBy { it.data.name.lowercase() }
     val checked = items.filter { it.data.checked }
+    val allBought = items.isNotEmpty() && checked.size == items.size
     // Ansicht je Gerät: nach Kategorien, einfache Liste oder Bilder (kindgerecht; Kinder dort nur abhaken)
     val ctx = LocalContext.current
     val shopPrefs = remember { ctx.getSharedPreferences("shopping", Context.MODE_PRIVATE) }
@@ -214,14 +213,17 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
         }
         if (canEdit) Box {
             IconButton(onClick = { listMenu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
-            ListMenu(vm, list, listMenu, onDeleted = { nav.popBackStack() }) { listMenu = false }
+            ListMenu(vm, list, listMenu, { nav.navigate("shopping-terms/${list.id}") }, onDeleted = { nav.popBackStack() }) { listMenu = false }
         }
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            if (canEdit) ShoppingInput(vm, list, storeFilter) { nav.navigate("shopping-terms") }
+            if (canEdit) ShoppingInput(vm, list, storeFilter) { nav.navigate("shopping-terms/${list.id}") }
             if (stores.isNotEmpty() && !pictures) FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilterChip(storeFilter == null, { storeFilter = null }, label = { Text("Alle Läden") })
                 stores.forEach { s -> FilterChip(storeFilter.equals(s, true), { storeFilter = s }, label = { Text("🛒 $s") }) }
+            }
+            if (canEdit && allBought) FilledTonalButton(onClick = { vm.clearShopList(list) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Icon(Icons.Default.RemoveShoppingCart, null); Spacer(Modifier.width(8.dp)); Text("Alles eingekauft: Liste leeren")
             }
             if (pictures) {
                 ShoppingPictureGrid(vm, open, checked, canCheck = canWrite || !vm.isParent)
@@ -246,7 +248,7 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
                     item(key = "c-done") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SectionTitle("Im Wagen", Modifier.weight(1f))
-                            if (canEdit) TextButton(onClick = { vm.clearCheckedShopping(list) }) { Text("Erledigte löschen") }
+                            if (canEdit && !allBought) TextButton(onClick = { vm.clearCheckedShopping(list) }) { Text("Erledigte löschen") }
                         }
                     }
                     items(checked, key = { it.id }) { row(it, true) }
@@ -259,7 +261,8 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
 /** Eingabefeld mit aufklappbaren Vorschlägen: oft eingegebene und eigene Artikel. */
 @Composable
 private fun ShoppingInput(vm: FamilyViewModel, list: ShopList, store: String?, onManage: () -> Unit) {
-    val terms by vm.shopTerms.collectAsStateWithLifecycle()
+    val allTerms by vm.shopTerms.collectAsStateWithLifecycle()
+    val terms = remember(allTerms, list.id) { allTerms.filter { it.listId == list.id } }
     var text by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     val hits = remember(terms, text, list) { ShoppingTerms.suggest(terms, text, list.open.map { it.data.name }) }
@@ -275,7 +278,7 @@ private fun ShoppingInput(vm: FamilyViewModel, list: ShopList, store: String?, o
             )
             // Beim Tippen ohne Treffer bleibt das Menü zu
             if (hits.isNotEmpty() || text.isBlank()) ExposedDropdownMenu(expanded, { expanded = false }, Modifier.heightIn(max = 340.dp)) {
-                if (hits.isEmpty()) Text("Noch keine Vorschläge. Was ihr mindestens zweimal eingebt, steht künftig hier.",
+                if (hits.isEmpty()) Text("Noch keine Vorschläge. Was ihr auf dieser Liste eingebt, steht künftig hier.",
                     Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 hits.forEach { t ->
                     // Bleibt nach dem Antippen offen, damit sich mehrere Artikel nacheinander wählen lassen
@@ -391,17 +394,20 @@ private fun ShoppingRow(vm: FamilyViewModel, item: Item<ShoppingItemData>, canWr
 // ====================== Vorschläge verwalten ======================
 
 @Composable
-fun ShoppingTermsScreen(vm: FamilyViewModel, nav: NavHostController) {
-    val terms by vm.shopTerms.collectAsStateWithLifecycle()
+fun ShoppingTermsScreen(vm: FamilyViewModel, nav: NavHostController, listId: String) {
+    val lists by vm.shopLists.collectAsStateWithLifecycle()
+    val listName = lists?.firstOrNull { it.id == listId }?.name ?: "Einkaufsliste"
+    val allTerms by vm.shopTerms.collectAsStateWithLifecycle()
+    val terms = remember(allTerms, listId) { allTerms.filter { it.listId == listId } }
     val canWrite = vm.canWrite(Module.SHOPPING)
     var text by rememberSaveable { mutableStateOf("") }
     val shown = remember(terms) { terms.filter { ShoppingTerms.suggested(it) }.sortedWith(ShoppingTerms.order) }
     val hidden = remember(terms) { terms.filter { it.hidden }.sortedBy { it.name.lowercase() } }
-    fun add() { if (text.isNotBlank()) { vm.addShopTerm(text); text = "" } }
-    SubScaffold("Vorschläge", nav) { pad ->
+    fun add() { if (text.isNotBlank()) { vm.addShopTerm(listId, text); text = "" } }
+    SubScaffold("Vorschläge: $listName", nav) { pad ->
         LazyColumn(Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 8.dp, bottom = 32.dp)) {
             item(key = "intro") {
-                Text("Diese Artikel stehen beim Hinzufügen im Aufklappmenü. Was ihr mindestens zweimal eingebt, kommt von selbst dazu, auch von gelöschten Listen.",
+                Text("Diese Artikel stehen auf „$listName“ im Aufklappmenü, die häufigsten zuerst. Was ihr auf dieser Liste eingebt, kommt von selbst dazu.",
                     Modifier.padding(top = 4.dp, end = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (canWrite) Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(text, { text = it.take(ShoppingTerms.MAX_NAME) }, singleLine = true, placeholder = { Text("Eigenen Artikel aufnehmen …", maxLines = 1) },
@@ -412,14 +418,14 @@ fun ShoppingTermsScreen(vm: FamilyViewModel, nav: NavHostController) {
             if (shown.isEmpty()) item(key = "empty") { EmptyHint("Noch keine Vorschläge") }
             items(shown, key = { "s-" + ShoppingTerms.key(it.name) }) { t ->
                 TermRow(t, Modifier.animateItem(), listOfNotNull("selbst hinzugefügt".takeIf { t.own }, "${t.count}× eingegeben".takeIf { t.count > 0 }).joinToString(" · ")) {
-                    if (canWrite) IconButton(onClick = { vm.removeShopTerm(t.name) }) { Icon(Icons.Default.Close, "${t.name} entfernen") }
+                    if (canWrite) IconButton(onClick = { vm.removeShopTerm(listId, t.name) }) { Icon(Icons.Default.Close, "${t.name} entfernen") }
                 }
             }
             if (hidden.isNotEmpty()) {
                 item(key = "h") { SectionTitle("Entfernt") }
                 items(hidden, key = { "h-" + ShoppingTerms.key(it.name) }) { t ->
                     TermRow(t, Modifier.animateItem().alpha(0.7f), "wird nicht vorgeschlagen") {
-                        if (canWrite) IconButton(onClick = { vm.addShopTerm(t.name) }) { Icon(Icons.Default.Undo, "${t.name} wieder aufnehmen") }
+                        if (canWrite) IconButton(onClick = { vm.addShopTerm(listId, t.name) }) { Icon(Icons.Default.Undo, "${t.name} wieder aufnehmen") }
                     }
                 }
             }

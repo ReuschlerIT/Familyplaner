@@ -298,12 +298,16 @@ class SyncService(
                 return FamilyJson.encodeToJsonElement(l.copy(name = l.name.trim().take(ShoppingListData.MAX_NAME)))
             }
 
-            RecordTypes.SHOPPING_TERM -> {
+            // Gemeinsame Vorschläge aus 0.28.0 nimmt der Server nicht mehr an
+            RecordTypes.SHOPPING_TERM -> throw badRequest("outdated", "Bitte die App aktualisieren.")
+
+            RecordTypes.SHOPPING_SUGGESTION -> {
                 requireLevel(level, PermissionLevel.WRITE)
                 val t = data?.let { FamilyJson.decodeFromJsonElement<ShoppingTermData>(it) } ?: return null
                 val name = ShoppingTerms.clean(t.name)
                 if (name.isEmpty()) throw badRequest("bad_name", "Wie heißt der Artikel?")
-                if (id != ShoppingTermData.idFor(caller.familyId, name)) throw badRequest("bad_id", "Ungültige ID für den Vorschlag.")
+                if (t.listId.isBlank() || t.listId.length > 36) throw badRequest("bad_list", "Für welche Liste gilt der Vorschlag?")
+                if (id != ShoppingTermData.idFor(caller.familyId, t.listId, name)) throw badRequest("bad_id", "Ungültige ID für den Vorschlag.")
                 // Gezählt wird nur hier auf dem Server
                 val old = existing?.takeIf { !it[Records.deleted] }?.let { decodeStored<ShoppingTermData>(it) }
                 return FamilyJson.encodeToJsonElement(t.copy(name = name, count = old?.count ?: 0, own = t.own && !t.hidden))

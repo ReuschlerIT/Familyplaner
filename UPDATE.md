@@ -1,3 +1,35 @@
+# Update: Version 0.28.1
+
+Datum: 29. Dezember 2026 · Einkaufslisten: eigene Vorschläge je Liste, Liste leeren
+
+## Deutsch
+
+### Neu
+- **🛒 Liste leeren:** Ist alles abgehakt, erscheint „Alles eingekauft: Liste leeren“. Sonst geht es über ⋮. Liste und Vorschläge bleiben erhalten.
+
+### Geändert
+- **🛒 Vorschläge gelten nur noch für ihre Liste.** Ein Artikel erscheint schon ab der ersten Eingabe, die häufigsten stehen oben. Wird eine Liste gelöscht, verschwinden auch ihre Vorschläge.
+- **🛒 Übersicht:** Der Name steht über der Kachel.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps. Der Server teilt die bisherigen Einträge einmal auf die Vorschläge ihrer Listen auf. Eigene Vorschläge aus 0.28.0 kommen auf die Hauptliste, entfernte bleiben entfernt.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Übernahme aus 0.28.0, Vorschläge und Leeren im Emulator geprüft.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.28.1 (29 December 2026):
+- Shopping lists: every list now has its own suggestions, items appear after the first entry. A list can be emptied once everything is bought; the list and its suggestions stay. The name is shown above the tile. Update the server first, then the apps.
+
+## Français
+
+Version 0.28.1 (29 décembre 2026) :
+- Listes de courses : chaque liste a maintenant ses propres suggestions, dès la première saisie. Une liste peut être vidée quand tout est acheté ; la liste et ses suggestions restent. Le nom s'affiche au-dessus de la tuile. Mettre à jour le serveur d'abord, puis les apps.
+
+---
+
 # Update: Version 0.28.0
 
 Datum: 29. Dezember 2026 · Mehrere benannte Einkaufslisten mit Vorschlägen

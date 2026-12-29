@@ -12,9 +12,12 @@ object RecordTypes {
     const val EVENT = "event"
     const val TASK = "task"
     const val SHOPPING_ITEM = "shopping_item"
-    // 0.28.0: benannte Einkaufslisten und Vorschläge (oft eingegebene Artikel)
+    // 0.28.0: benannte Einkaufslisten
     const val SHOPPING_LIST = "shopping_list"
+    /** Nur Version 0.28.0: Vorschläge für alle Listen gemeinsam. Der Server übernimmt sie einmal nach [SHOPPING_SUGGESTION]. */
     const val SHOPPING_TERM = "shopping_term"
+    /** 0.28.1: Vorschläge je Einkaufsliste. */
+    const val SHOPPING_SUGGESTION = "shopping_suggestion"
     const val PIN_POST = "pin_post"
     const val CHAT = "chat"
     const val CHAT_MESSAGE = "chat_message"
@@ -107,6 +110,7 @@ object RecordTypes {
         Spec(SHOPPING_ITEM, Module.SHOPPING, ShoppingItemData.serializer()),
         Spec(SHOPPING_LIST, Module.SHOPPING, ShoppingListData.serializer()),
         Spec(SHOPPING_TERM, Module.SHOPPING, ShoppingTermData.serializer()),
+        Spec(SHOPPING_SUGGESTION, Module.SHOPPING, ShoppingTermData.serializer()),
         Spec(PIN_POST, Module.PINBOARD, PinPostData.serializer()),
         Spec(CHAT, Module.CHAT, ChatData.serializer()),
         Spec(CHAT_MESSAGE, Module.CHAT, ChatMessageData.serializer()),

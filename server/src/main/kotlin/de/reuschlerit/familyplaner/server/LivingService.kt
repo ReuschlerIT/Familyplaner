@@ -134,44 +134,63 @@ class LivingService(
         runCatching {
             when (type) {
                 RecordTypes.PANTRY_ITEM -> if (!deleted && new != null) pantryChanged(caller.familyId, id, FamilyJson.decodeFromString(PantryItemData.serializer(), new))
+                RecordTypes.SHOPPING_LIST -> if (deleted) dropTerms(caller.familyId, id)
                 RecordTypes.SHOPPING_ITEM -> {
-                    if (!deleted && old == null && new != null) countTerm(caller.familyId, FamilyJson.decodeFromString(ShoppingItemData.serializer(), new).name)
+                    if (!deleted && old == null && new != null) countTerm(caller.familyId, FamilyJson.decodeFromString(ShoppingItemData.serializer(), new))
                     shoppingChanged(caller.familyId, old, new, deleted)
                 }
             }
         }.onFailure { log.warn("Vorrat", it) }
     }
 
-    // ---------- Vorschläge der Einkaufsliste (0.28.0) ----------
+    // ---------- Vorschläge je Einkaufsliste (0.28.1) ----------
 
-    /** Ein Artikel wurde eingegeben: mitzählen. Der Zähler bleibt, auch wenn Eintrag oder Liste gelöscht werden. */
-    private fun countTerm(familyId: String, name: String) {
+    /** Ein Artikel wurde eingegeben: für seine Liste mitzählen. Der Zähler bleibt, auch wenn der Eintrag gelöscht wird. */
+    private fun countTerm(familyId: String, item: ShoppingItemData) {
         // Beim ersten Mal werden alle bisherigen Einträge gezählt, dieser ist dann schon dabei
         if (seedTerms(familyId)) return
-        addToTerm(familyId, name, 1)
+        changeTerm(familyId, item.listId ?: ShoppingListData.defaultId(familyId), item.name) { it.copy(count = it.count + 1) }
     }
 
-    private fun addToTerm(familyId: String, name: String, n: Int) {
+    private fun changeTerm(familyId: String, listId: String, name: String, change: (ShoppingTermData) -> ShoppingTermData) {
         val clean = ShoppingTerms.clean(name)
         if (clean.isEmpty()) return
-        val id = ShoppingTermData.idFor(familyId, clean)
-        val old = sync.record(familyId, id, ShoppingTermData.serializer())
-        val term = (old ?: ShoppingTermData(clean)).let { it.copy(count = it.count + n) }
-        sync.systemUpsert(familyId, RecordTypes.SHOPPING_TERM, id, "", FamilyJson.encodeToString(ShoppingTermData.serializer(), term), notify = false)
+        val id = ShoppingTermData.idFor(familyId, listId, clean)
+        val term = change(sync.record(familyId, id, ShoppingTermData.serializer()) ?: ShoppingTermData(clean, listId = listId))
+        sync.systemUpsert(familyId, RecordTypes.SHOPPING_SUGGESTION, id, "", FamilyJson.encodeToString(ShoppingTermData.serializer(), term), notify = false)
     }
 
-    /** Einmal je Familie: aus allen bisherigen Einträgen zählen, auch aus schon gelöschten. */
+    /**
+     * Einmal je Familie: aus allen bisherigen Einträgen zählen, auch aus schon gelöschten, jeweils für ihre Liste.
+     * Gemeinsame Vorschläge aus 0.28.0 werden übernommen: eigene für die Hauptliste, entfernte für alle Listen.
+     */
     private fun seedTerms(familyId: String): Boolean {
-        if (!setFlag("shopterms:$familyId")) return false
-        val names = db.tx {
+        if (!setFlag("shopsuggest:$familyId")) return false
+        val main = ShoppingListData.defaultId(familyId)
+        val lists = sync.recordsOfType(familyId, RecordTypes.SHOPPING_LIST, ShoppingListData.serializer()).mapTo(HashSet()) { it.first } + main
+        val shared = sync.recordsOfType(familyId, RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer())
+        val hidden = shared.filter { it.second.hidden }.mapTo(HashSet()) { ShoppingTerms.key(it.second.name) }
+        val items = db.tx {
             Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq RecordTypes.SHOPPING_ITEM) }
                 .mapNotNull { row -> row.recordData()?.let { d -> runCatching { FamilyJson.decodeFromString(ShoppingItemData.serializer(), d) }.getOrNull() } }
-        }.filter { it.pantryId == null }.map { ShoppingTerms.clean(it.name) }.filter { it.isNotEmpty() }
-        names.groupBy { ShoppingTerms.key(it) }.values.forEach { same ->
-            addToTerm(familyId, same.groupingBy { it }.eachCount().maxBy { it.value }.key, same.size)
+        }.filter { it.pantryId == null && ShoppingTerms.clean(it.name).isNotEmpty() }
+        items.groupBy { it.listId ?: main }.filterKeys { it in lists }.forEach { (listId, onList) ->
+            onList.groupBy { ShoppingTerms.key(it.name) }.forEach { (key, same) ->
+                val name = same.groupingBy { ShoppingTerms.clean(it.name) }.eachCount().maxBy { it.value }.key
+                changeTerm(familyId, listId, name) { it.copy(count = it.count + same.size, hidden = it.hidden || key in hidden) }
+            }
         }
-        if (names.isNotEmpty()) sync.onChanged(familyId, sync.latestSeq(), "")
+        shared.filter { it.second.own && !it.second.hidden }.forEach { (_, t) -> changeTerm(familyId, main, t.name) { it.copy(own = true) } }
+        shared.forEach { (id, _) -> sync.systemUpsert(familyId, RecordTypes.SHOPPING_TERM, id, "", null, deleted = true, notify = false) }
+        if (items.isNotEmpty() || shared.isNotEmpty()) sync.onChanged(familyId, sync.latestSeq(), "")
         return true
+    }
+
+    /** Liste gelöscht: ihre Vorschläge braucht niemand mehr. */
+    private fun dropTerms(familyId: String, listId: String) {
+        if (listId == ShoppingListData.defaultId(familyId)) return
+        sync.recordsOfType(familyId, RecordTypes.SHOPPING_SUGGESTION, ShoppingTermData.serializer()).filter { it.second.listId == listId }
+            .forEach { (id, _) -> sync.systemUpsert(familyId, RecordTypes.SHOPPING_SUGGESTION, id, "", null, deleted = true, notify = false) }
     }
 
     private fun pantryChanged(familyId: String, id: String, p: PantryItemData) {

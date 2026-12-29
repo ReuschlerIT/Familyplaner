@@ -175,11 +175,18 @@ class FamilyViewModel @Inject constructor(
         de.reuschlerit.familyplaner.ui.components.Feedback.show("Gespeichert ✓")
     }
 
-    /** Liste samt Einträgen löschen; die Hauptliste wird nur geleert. */
-    fun deleteShopList(list: ShopList) = viewModelScope.launch {
+    /** Alle Einträge entfernen; Liste und Vorschläge bleiben. */
+    fun clearShopList(list: ShopList) = viewModelScope.launch {
         list.items.forEach { sync.delete(it.id) }
-        if (!list.main) sync.delete(list.id)
-        de.reuschlerit.familyplaner.ui.components.Feedback.show(if (list.main) "„${list.name}“ ist jetzt leer" else "„${list.name}“ gelöscht")
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("„${list.name}“ ist jetzt leer")
+    }
+
+    /** Liste samt Einträgen löschen (nicht die Hauptliste); der Server entfernt ihre Vorschläge. */
+    fun deleteShopList(list: ShopList) = viewModelScope.launch {
+        if (list.main) return@launch
+        list.items.forEach { sync.delete(it.id) }
+        sync.delete(list.id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("„${list.name}“ gelöscht")
     }
 
     fun moveShopping(item: Item<ShoppingItemData>, to: ShopList) = viewModelScope.launch {
@@ -187,23 +194,23 @@ class FamilyViewModel @Inject constructor(
         de.reuschlerit.familyplaner.ui.components.Feedback.show("„${item.data.name}“ ist jetzt auf „${to.name}“")
     }
 
-    /** Artikel für die Vorschläge; gezählt wird auf dem Server. */
-    val shopTerms: StateFlow<List<ShoppingTermData>> = sync.observe(RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer())
+    /** Artikel für die Vorschläge aller Listen (siehe listId); gezählt wird auf dem Server. */
+    val shopTerms: StateFlow<List<ShoppingTermData>> = sync.observe(RecordTypes.SHOPPING_SUGGESTION, ShoppingTermData.serializer())
         .map { l -> l.map { it.data } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private fun saveTerm(name: String, change: (ShoppingTermData) -> ShoppingTermData) = viewModelScope.launch {
+    private fun saveTerm(listId: String, name: String, change: (ShoppingTermData) -> ShoppingTermData) = viewModelScope.launch {
         val clean = ShoppingTerms.clean(name)
         val family = sync.familyId
         if (clean.isEmpty() || family == null) return@launch
-        val old = shopTerms.value.firstOrNull { ShoppingTerms.key(it.name) == ShoppingTerms.key(clean) }
-        sync.save(RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer(), change(old ?: ShoppingTermData(clean)), ShoppingTermData.idFor(family, clean))
+        val old = shopTerms.value.firstOrNull { it.listId == listId && ShoppingTerms.key(it.name) == ShoppingTerms.key(clean) }
+        sync.save(RecordTypes.SHOPPING_SUGGESTION, ShoppingTermData.serializer(), change(old ?: ShoppingTermData(clean, listId = listId)), ShoppingTermData.idFor(family, listId, clean))
     }
 
     /** Eigenen Artikel in die Vorschläge aufnehmen (auch einen vorher entfernten). */
-    fun addShopTerm(name: String) = saveTerm(name) { it.copy(own = true, hidden = false) }
+    fun addShopTerm(listId: String, name: String) = saveTerm(listId, name) { it.copy(own = true, hidden = false) }
 
     /** Aus den Vorschlägen nehmen; kommt erst wieder, wenn ihn jemand hinzufügt. */
-    fun removeShopTerm(name: String) = saveTerm(name) { it.copy(own = false, hidden = true) }
+    fun removeShopTerm(listId: String, name: String) = saveTerm(listId, name) { it.copy(own = false, hidden = true) }
 
     fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
         sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(category = category), item.id)

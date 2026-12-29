@@ -20,7 +20,7 @@ object ContentSearch {
         RecordTypes.CHAT_READ, RecordTypes.ALARM_PIN, RecordTypes.CYCLE_PERIOD, RecordTypes.CYCLE_DAY, RecordTypes.CYCLE_SETTINGS,
         RecordTypes.XP_ENTRY, RecordTypes.HOME_LAYOUT, RecordTypes.MEMBER_STATUS, RecordTypes.GAME, RecordTypes.WASTE_SETTINGS,
         RecordTypes.MED_INTAKE, RecordTypes.ALLOWANCE_TX, RecordTypes.TIMETABLE_CHANGE, RecordTypes.WEATHER_PLACE,
-        RecordTypes.STANDING_ORDER, RecordTypes.BUDGET, RecordTypes.ALLOWANCE_ACCOUNT, RecordTypes.SHOPPING_TERM, RecordTypes.SMART_AUTOMATION,
+        RecordTypes.STANDING_ORDER, RecordTypes.BUDGET, RecordTypes.ALLOWANCE_ACCOUNT, RecordTypes.SHOPPING_TERM, RecordTypes.SHOPPING_SUGGESTION, RecordTypes.SMART_AUTOMATION,
         RecordTypes.GUARD_RULES, RecordTypes.GUARD_STATUS, RecordTypes.GUARD_REQUEST, RecordTypes.GUARD_COMMAND, RecordTypes.GUARD_SETTINGS,
     )
 

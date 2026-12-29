@@ -14,7 +14,7 @@ import kotlinx.serialization.KSerializer
 import java.util.UUID
 import kotlin.test.*
 
-/** Version 0.28.0: mehrere benannte Einkaufslisten und Vorschläge aus oft eingegebenen Artikeln. */
+/** Mehrere benannte Einkaufslisten (0.28.0) und Vorschläge je Liste (0.28.1). */
 class ShoppingListTest {
     private val base = ApiInfo.BASE_PATH
 
@@ -55,46 +55,57 @@ class ShoppingListTest {
         client.get("$base/sync/pull?since=0&limit=1000") { bearerAuth(token) }.body<PullResponse>().records
             .filter { it.type == type && !it.deleted && it.data != null }.associate { it.id to FamilyJson.decodeFromJsonElement(ser, it.data!!) }
 
-    private suspend fun Ctx.terms() = all(RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer()).values.toList()
+    private suspend fun Ctx.terms() = all(RecordTypes.SHOPPING_SUGGESTION, ShoppingTermData.serializer()).values.toList()
 
     @Test
-    fun milkOnTwoListsIsSuggestedEvenAfterDeletingAList() = withFamily { c ->
-        val lists = listOf("Wocheneinkauf", " Geburtstag ").map { n ->
+    fun suggestionsBelongToOneListAndSurviveClearing() = withFamily { c ->
+        val (week, party) = listOf("Wocheneinkauf", " Geburtstag ").map { n ->
             UUID.randomUUID().toString().also { assertTrue(c.push(c.parent.accessToken, RecordTypes.SHOPPING_LIST, ShoppingListData.serializer(), ShoppingListData(n), it).accepted) }
         }
         assertEquals(setOf("Wocheneinkauf", "Geburtstag"), c.all(RecordTypes.SHOPPING_LIST, ShoppingListData.serializer()).values.map { it.name }.toSet())
-        val first = c.item("Milch", lists[0]); c.item("2x milch", lists[1]); c.item("Kerzen", lists[1])
-        // Liste mit Eintrag löschen
-        assertTrue(c.change(c.parent.accessToken, PushChange(first, RecordTypes.SHOPPING_ITEM, null, deleted = true)).accepted)
-        assertTrue(c.change(c.parent.accessToken, PushChange(lists[0], RecordTypes.SHOPPING_LIST, null, deleted = true)).accepted)
-        val terms = c.terms()
-        assertEquals(2, terms.single { it.name == "Milch" }.count)
-        assertEquals(listOf("Milch"), ShoppingTerms.suggest(terms, "").map { it.name })
-        // Abhaken und Umsortieren zählt nicht mit
-        val id = c.item("Brot"); c.item("Brot", lists[1], id)
-        assertEquals(1, c.terms().single { it.name == "Brot" }.count)
+        suspend fun hints(list: String) = ShoppingTerms.suggest(c.terms().filter { it.listId == list }, "").map { it.name to it.count }
+        suspend fun remove(type: String, id: String) = assertTrue(c.change(c.parent.accessToken, PushChange(id, type, null, deleted = true)).accepted)
+        val items = listOf(c.item("Brot", week), c.item("Milch", week)); c.item("Kerzen", party); c.item("Sekt")
+        assertEquals(listOf("Brot" to 1, "Milch" to 1), hints(week))
+        // Liste leeren: Vorschläge bleiben, der Zähler läuft beim nächsten Einkauf weiter
+        items.forEach { remove(RecordTypes.SHOPPING_ITEM, it) }
+        val milk = c.item("2x milch", week)
+        assertEquals(listOf("Milch" to 2, "Brot" to 1), hints(week))
+        assertEquals(listOf("Kerzen" to 1), hints(party))
+        assertEquals(listOf("Sekt" to 1), hints(ShoppingListData.defaultId(c.family)))
+        // Verschieben zählt nicht als neue Eingabe
+        c.item("2x milch", party, milk)
+        assertEquals(listOf("Kerzen" to 1), hints(party))
+        // Liste gelöscht: ihre Vorschläge auch, die der anderen bleiben
+        remove(RecordTypes.SHOPPING_LIST, party)
+        assertTrue(hints(party).isEmpty())
+        assertEquals(2, hints(week).size)
     }
 
     @Test
     fun ownTermsCanBeAddedAndRemoved() = withFamily { c ->
         val f = c.family
+        val main = ShoppingListData.defaultId(f)
         val ser = ShoppingTermData.serializer()
-        suspend fun put(t: ShoppingTermData, id: String = ShoppingTermData.idFor(f, t.name), token: String = c.parent.accessToken) = c.push(token, RecordTypes.SHOPPING_TERM, ser, t, id).accepted
+        suspend fun put(t: ShoppingTermData, id: String = ShoppingTermData.idFor(f, t.listId, t.name), token: String = c.parent.accessToken) = c.push(token, RecordTypes.SHOPPING_SUGGESTION, ser, t, id).accepted
         // Zähler lassen sich nicht von außen setzen
-        assertTrue(put(ShoppingTermData("Hafermilch", count = 99, own = true)))
+        assertTrue(put(ShoppingTermData("Hafermilch", count = 99, own = true, listId = main)))
         assertEquals(0, c.terms().single().count)
         assertEquals(listOf("Hafermilch"), ShoppingTerms.suggest(c.terms(), "").map { it.name })
         // Falsche ID, leerer Name und Kinder nur mit Leserecht: abgelehnt
-        assertFalse(put(ShoppingTermData("Butter", own = true), UUID.randomUUID().toString()))
-        assertFalse(put(ShoppingTermData("  ", own = true)))
-        assertFalse(put(ShoppingTermData("Bonbons", own = true), token = c.kid.accessToken))
+        assertFalse(put(ShoppingTermData("Butter", own = true, listId = main), UUID.randomUUID().toString()))
+        assertFalse(put(ShoppingTermData("  ", own = true, listId = main)))
+        assertFalse(put(ShoppingTermData("Bonbons", own = true, listId = main), token = c.kid.accessToken))
         assertFalse(c.push(c.kid.accessToken, RecordTypes.SHOPPING_LIST, ShoppingListData.serializer(), ShoppingListData("Meins")).accepted)
+        // Ohne Liste und im Format von 0.28.0: abgelehnt
+        assertFalse(put(ShoppingTermData("Butter", own = true)))
+        assertFalse(c.push(c.parent.accessToken, RecordTypes.SHOPPING_TERM, ser, ShoppingTermData("Butter", own = true, listId = main)).accepted)
         // Entfernt bleibt entfernt, auch wenn weiter eingekauft wird
-        assertTrue(put(ShoppingTermData("Hafermilch", own = true, hidden = true)))
+        assertTrue(put(ShoppingTermData("Hafermilch", own = true, hidden = true, listId = main)))
         c.item("Hafermilch"); c.item("Hafermilch"); c.item("Hafermilch")
         assertTrue(ShoppingTerms.suggest(c.terms(), "").isEmpty())
         // Wieder hinzugefügt: der Zähler lief weiter
-        assertTrue(put(ShoppingTermData("Hafermilch", own = true)))
+        assertTrue(put(ShoppingTermData("Hafermilch", own = true, listId = main)))
         assertEquals(3, ShoppingTerms.suggest(c.terms(), "").single().count)
     }
 
@@ -124,10 +135,24 @@ class ShoppingListTest {
             UUID.randomUUID().toString().also { c.services.sync.systemUpsert(c.family, RecordTypes.SHOPPING_ITEM, it, "", FamilyJson.encodeToString(ser, ShoppingItemData(n))) }
         }
         c.services.sync.systemUpsert(c.family, RecordTypes.SHOPPING_ITEM, ids[0], "", null, deleted = true)
+        // Gemeinsame Vorschläge aus 0.28.0: eigene kommen auf die Hauptliste, entfernte bleiben entfernt
+        val main = ShoppingListData.defaultId(c.family)
+        val shop = UUID.randomUUID().toString()
+        c.services.sync.systemUpsert(c.family, RecordTypes.SHOPPING_LIST, shop, "", FamilyJson.encodeToString(ShoppingListData.serializer(), ShoppingListData("Baumarkt")))
+        listOf("Farbe", "Eier").forEach { n ->
+            c.services.sync.systemUpsert(c.family, RecordTypes.SHOPPING_ITEM, UUID.randomUUID().toString(), "", FamilyJson.encodeToString(ser, ShoppingItemData(n, listId = shop)))
+        }
+        listOf(ShoppingTermData("Eier", 4), ShoppingTermData("Hefe", own = true), ShoppingTermData("Farbe", 1, hidden = true)).forEach {
+            c.services.sync.systemUpsert(c.family, RecordTypes.SHOPPING_TERM, UUID.randomUUID().toString(), "", FamilyJson.encodeToString(ShoppingTermData.serializer(), it))
+        }
         c.services.living.monitor()
-        assertEquals(ShoppingTermData("Eier", 3), c.terms().single())
+        assertEquals(setOf(ShoppingTermData("Eier", 3, listId = main), ShoppingTermData("Hefe", own = true, listId = main),
+            ShoppingTermData("Eier", 1, listId = shop), ShoppingTermData("Farbe", 1, hidden = true, listId = shop)), c.terms().toSet())
+        assertTrue(c.all(RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer()).isEmpty())
+        // Nur einmal
         c.services.living.monitor()
         c.item("Eier")
-        assertEquals(4, c.terms().single().count)
+        assertEquals(4, c.terms().single { it.name == "Eier" && it.listId == main }.count)
+        assertEquals(4, c.terms().size)
     }
 }

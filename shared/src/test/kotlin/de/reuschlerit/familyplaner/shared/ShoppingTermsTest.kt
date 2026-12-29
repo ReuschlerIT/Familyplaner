@@ -14,14 +14,15 @@ class ShoppingTermsTest {
         // „Glas“ und „Gramm“ nur als eigenes Wort
         assertEquals("Glasreiniger", ShoppingTerms.clean("2 Glasreiniger"))
         assertEquals("Gurken", ShoppingTerms.clean("2 Gurken"))
-        assertEquals(ShoppingTermData.idFor("f", "2x Milch"), ShoppingTermData.idFor("f", "MILCH"))
-        assertNotEquals(ShoppingTermData.idFor("f", "Milch"), ShoppingTermData.idFor("g", "Milch"))
+        assertEquals(ShoppingTermData.idFor("f", "a", "2x Milch"), ShoppingTermData.idFor("f", "a", "MILCH"))
+        assertNotEquals(ShoppingTermData.idFor("f", "a", "Milch"), ShoppingTermData.idFor("f", "b", "Milch"))
+        assertNotEquals(ShoppingTermData.idFor("f", "a", "Milch"), ShoppingTermData.idFor("g", "a", "Milch"))
     }
 
     @Test
     fun suggestsOftenUsedAndOwnTerms() {
         val terms = listOf(
-            ShoppingTermData("Butter", 2), ShoppingTermData("Milch", 5), ShoppingTermData("Buttermilch", 9), ShoppingTermData("Vertippt", 1),
+            ShoppingTermData("Butter", 2), ShoppingTermData("Milch", 5), ShoppingTermData("Buttermilch", 9), ShoppingTermData("Senf", 0),
             ShoppingTermData("Hefe", 0, own = true), ShoppingTermData("Sekt", 8, hidden = true),
         )
         assertEquals(listOf("Buttermilch", "Milch", "Butter", "Hefe"), ShoppingTerms.suggest(terms, "").map { it.name })

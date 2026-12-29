@@ -19,26 +19,26 @@ data class ShoppingListData(val name: String) {
     }
 }
 
-/** Ein Artikel für die Vorschläge (0.28.0), je Familie und Name genau einmal. Gezählt wird nur auf dem Server. */
+/** Ein Artikel für die Vorschläge einer Liste, je Liste und Name genau einmal (0.28.1). Gezählt wird nur auf dem Server. */
 @Serializable
 data class ShoppingTermData(
     val name: String,
-    /** So oft wurde der Artikel eingegeben, auch auf inzwischen gelöschten Listen. */
+    /** So oft wurde der Artikel auf dieser Liste eingegeben; bleibt beim Leeren der Liste erhalten. */
     val count: Int = 0,
     /** Selbst hinzugefügt: wird immer vorgeschlagen. */
     val own: Boolean = false,
     /** Entfernt: wird nicht mehr vorgeschlagen, bis jemand ihn wieder hinzufügt. */
     val hidden: Boolean = false,
+    /** Liste, für die der Vorschlag gilt (leer nur bei Datensätzen aus 0.28.0). */
+    val listId: String = "",
 ) {
     companion object {
-        fun idFor(familyId: String, name: String) = shoppingId("shopping_term:$familyId:" + ShoppingTerms.key(name))
+        fun idFor(familyId: String, listId: String, name: String) = shoppingId("shopping_suggestion:$familyId:$listId:" + ShoppingTerms.key(name))
     }
 }
 
-/** Vorschläge der Einkaufsliste aus den am häufigsten eingegebenen Artikeln. */
+/** Vorschläge einer Einkaufsliste aus den dort am häufigsten eingegebenen Artikeln. */
 object ShoppingTerms {
-    /** Ab so vielen Eingaben gilt ein Artikel als oft gekauft (einmal Vertipptes taucht so nicht auf). */
-    const val MIN_COUNT = 2
     const val MAX_NAME = 60
 
     private val amount = Regex(
@@ -55,7 +55,7 @@ object ShoppingTerms {
     /** Vergleichsschlüssel (Groß- und Kleinschreibung egal). */
     fun key(name: String): String = clean(name).lowercase(java.util.Locale.GERMAN)
 
-    fun suggested(t: ShoppingTermData): Boolean = !t.hidden && (t.own || t.count >= MIN_COUNT)
+    fun suggested(t: ShoppingTermData): Boolean = !t.hidden && (t.own || t.count > 0)
 
     /** Reihenfolge: am häufigsten eingegeben zuerst, bei Gleichstand die eigenen, dann nach Alphabet. */
     val order: Comparator<ShoppingTermData> = compareBy({ -it.count }, { !it.own }, { it.name.lowercase(java.util.Locale.GERMAN) })
