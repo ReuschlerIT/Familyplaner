@@ -186,8 +186,10 @@ class InfoscreenWebService(
                 .map { WebMeal(it.slot.label, it.title, it.emoji, it.imageMediaId) })
         }
 
+        // Alle Listen zusammen; der Name steht nur dabei, wenn der Eintrag nicht auf der Hauptliste ist (0.28.0)
+        val shopLists = typed(RecordTypes.SHOPPING_LIST, ShoppingListData.serializer()).associate { (r, l) -> r.id to l.name } - ShoppingListData.defaultId(caller.familyId)
         val shopping = typed(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer())
-            .filter { !it.second.checked }.sortedBy { it.first.updatedAt }.map { (r, s) -> WebShopping(r.id, s.name, s.quantity) }
+            .filter { !it.second.checked }.sortedBy { it.first.updatedAt }.map { (r, s) -> WebShopping(r.id, s.name, s.quantity, s.listId?.let { shopLists[it] }) }
 
         val pins = typed(RecordTypes.PIN_POST, PinPostData.serializer())
             .filter { it.second.expiresAt == null || it.second.expiresAt!! > now }

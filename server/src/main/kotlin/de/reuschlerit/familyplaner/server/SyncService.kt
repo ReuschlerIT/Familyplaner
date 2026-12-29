@@ -199,14 +199,14 @@ class SyncService(
                 return FamilyJson.encodeToJsonElement(new.copy(doneBy = if (new.doneAt != null) old.assigneeId else null, nextCreated = old.nextCreated))
             }
             RecordTypes.SHOPPING_ITEM -> {
-                val new = FamilyJson.decodeFromJsonElement<ShoppingItemData>(data)
                 val old = decodeStored<ShoppingItemData>(existing)
+                val new = keepList(FamilyJson.decodeFromJsonElement<ShoppingItemData>(data), old)
                 if (old == null) {
                     if (new.name.isBlank()) throw badRequest("bad_name", "Was soll auf die Liste?")
                     return FamilyJson.encodeToJsonElement(new.copy(name = new.name.trim().take(80), quantity = new.quantity?.take(30), checked = false))
                 }
                 if (new.copy(checked = old.checked) != old) throw forbidden()
-                return data
+                return FamilyJson.encodeToJsonElement(new)
             }
             RecordTypes.DAY_PLAN -> {
                 // Infoscreen: nur abhaken (heute/gestern)
@@ -217,6 +217,9 @@ class SyncService(
             else -> throw forbidden()
         }
     }
+
+    /** Ältere Apps kennen die Listen nicht und schicken keine mit: dann bleibt der Eintrag auf seiner Liste. */
+    private fun keepList(new: ShoppingItemData, old: ShoppingItemData?) = new.copy(listId = new.listId?.take(36) ?: old?.listId)
 
     private fun requireLevel(level: PermissionLevel, needed: PermissionLevel) {
         if (level.ordinal < needed.ordinal) throw forbidden()
@@ -280,12 +283,30 @@ class SyncService(
             }
 
             RecordTypes.SHOPPING_ITEM -> {
-                if (level == PermissionLevel.WRITE) return data
-                // READ (z. B. Kinder in der Bilder-Einkaufsliste): nur abhaken, nichts anlegen, ändern oder löschen.
                 val old = decodeStored<ShoppingItemData>(existing)
-                val new = data?.let { FamilyJson.decodeFromJsonElement<ShoppingItemData>(it) }
-                if (old != null && new != null && new.copy(checked = old.checked) == old) return data
+                val new = data?.let { keepList(FamilyJson.decodeFromJsonElement<ShoppingItemData>(it), old) }
+                if (level == PermissionLevel.WRITE) return new?.let { FamilyJson.encodeToJsonElement(it) }
+                // READ (z. B. Kinder in der Bilder-Einkaufsliste): nur abhaken, nichts anlegen, ändern oder löschen.
+                if (old != null && new != null && new.copy(checked = old.checked) == old) return FamilyJson.encodeToJsonElement(new)
                 throw forbidden()
+            }
+
+            RecordTypes.SHOPPING_LIST -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val l = data?.let { FamilyJson.decodeFromJsonElement<ShoppingListData>(it) } ?: return null
+                if (l.name.isBlank()) throw badRequest("bad_name", "Wie soll die Liste heißen?")
+                return FamilyJson.encodeToJsonElement(l.copy(name = l.name.trim().take(ShoppingListData.MAX_NAME)))
+            }
+
+            RecordTypes.SHOPPING_TERM -> {
+                requireLevel(level, PermissionLevel.WRITE)
+                val t = data?.let { FamilyJson.decodeFromJsonElement<ShoppingTermData>(it) } ?: return null
+                val name = ShoppingTerms.clean(t.name)
+                if (name.isEmpty()) throw badRequest("bad_name", "Wie heißt der Artikel?")
+                if (id != ShoppingTermData.idFor(caller.familyId, name)) throw badRequest("bad_id", "Ungültige ID für den Vorschlag.")
+                // Gezählt wird nur hier auf dem Server
+                val old = existing?.takeIf { !it[Records.deleted] }?.let { decodeStored<ShoppingTermData>(it) }
+                return FamilyJson.encodeToJsonElement(t.copy(name = name, count = old?.count ?: 0, own = t.own && !t.hidden))
             }
 
             RecordTypes.TASK -> {

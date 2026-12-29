@@ -16,6 +16,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import java.io.File
@@ -132,9 +134,44 @@ class LivingService(
         runCatching {
             when (type) {
                 RecordTypes.PANTRY_ITEM -> if (!deleted && new != null) pantryChanged(caller.familyId, id, FamilyJson.decodeFromString(PantryItemData.serializer(), new))
-                RecordTypes.SHOPPING_ITEM -> shoppingChanged(caller.familyId, old, new, deleted)
+                RecordTypes.SHOPPING_ITEM -> {
+                    if (!deleted && old == null && new != null) countTerm(caller.familyId, FamilyJson.decodeFromString(ShoppingItemData.serializer(), new).name)
+                    shoppingChanged(caller.familyId, old, new, deleted)
+                }
             }
         }.onFailure { log.warn("Vorrat", it) }
+    }
+
+    // ---------- Vorschläge der Einkaufsliste (0.28.0) ----------
+
+    /** Ein Artikel wurde eingegeben: mitzählen. Der Zähler bleibt, auch wenn Eintrag oder Liste gelöscht werden. */
+    private fun countTerm(familyId: String, name: String) {
+        // Beim ersten Mal werden alle bisherigen Einträge gezählt, dieser ist dann schon dabei
+        if (seedTerms(familyId)) return
+        addToTerm(familyId, name, 1)
+    }
+
+    private fun addToTerm(familyId: String, name: String, n: Int) {
+        val clean = ShoppingTerms.clean(name)
+        if (clean.isEmpty()) return
+        val id = ShoppingTermData.idFor(familyId, clean)
+        val old = sync.record(familyId, id, ShoppingTermData.serializer())
+        val term = (old ?: ShoppingTermData(clean)).let { it.copy(count = it.count + n) }
+        sync.systemUpsert(familyId, RecordTypes.SHOPPING_TERM, id, "", FamilyJson.encodeToString(ShoppingTermData.serializer(), term), notify = false)
+    }
+
+    /** Einmal je Familie: aus allen bisherigen Einträgen zählen, auch aus schon gelöschten. */
+    private fun seedTerms(familyId: String): Boolean {
+        if (!setFlag("shopterms:$familyId")) return false
+        val names = db.tx {
+            Records.selectAll().where { (Records.familyId eq familyId) and (Records.type eq RecordTypes.SHOPPING_ITEM) }
+                .mapNotNull { row -> row.recordData()?.let { d -> runCatching { FamilyJson.decodeFromString(ShoppingItemData.serializer(), d) }.getOrNull() } }
+        }.filter { it.pantryId == null }.map { ShoppingTerms.clean(it.name) }.filter { it.isNotEmpty() }
+        names.groupBy { ShoppingTerms.key(it) }.values.forEach { same ->
+            addToTerm(familyId, same.groupingBy { it }.eachCount().maxBy { it.value }.key, same.size)
+        }
+        if (names.isNotEmpty()) sync.onChanged(familyId, sync.latestSeq(), "")
+        return true
     }
 
     private fun pantryChanged(familyId: String, id: String, p: PantryItemData) {
@@ -168,6 +205,7 @@ class LivingService(
     fun monitor() {
         val now = clock.now()
         db.tx { Families.selectAll().map { it[Families.id] } }.forEach { familyId ->
+            runCatching { seedTerms(familyId) }.onFailure { log.warn("Einkaufs-Vorschläge", it) }
             runCatching { pantryExpiry(familyId, Instant.ofEpochMilli(now).atZone(zone(familyId))) }.onFailure { log.warn("Haltbarkeit", it) }
             runCatching { ticketExpiry(familyId, Instant.ofEpochMilli(now).atZone(zone(familyId))) }.onFailure { log.warn("Tickets", it) }
         }

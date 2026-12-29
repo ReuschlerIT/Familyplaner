@@ -37,10 +37,13 @@ import de.reuschlerit.familyplaner.data.ApiClient
 import de.reuschlerit.familyplaner.data.Item
 import de.reuschlerit.familyplaner.data.SessionStore
 import de.reuschlerit.familyplaner.data.SyncRepository
+import de.reuschlerit.familyplaner.data.namesByItem
+import de.reuschlerit.familyplaner.data.observeShopLists
 import de.reuschlerit.familyplaner.data.db.AppDatabase
 import de.reuschlerit.familyplaner.shared.*
 import de.reuschlerit.familyplaner.ui.screens.onDay
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -146,8 +149,9 @@ private val itemKey = ActionParameters.Key<String>("item")
 
 class ShoppingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val listName = context.deps().sync().observeShopLists().first().namesByItem()
         val items = context.deps().sync().items(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer())
-            .filter { !it.data.checked }.sortedWith(compareBy({ it.data.category ?: "zzz" }, { it.data.name.lowercase() }))
+            .filter { !it.data.checked }.sortedWith(compareBy({ listName[it.id].orEmpty() }, { it.data.category ?: "zzz" }, { it.data.name.lowercase() }))
         provideContent {
             WidgetFrame("🛒 Einkaufsliste (${items.size})", open(context, "shopping")) {
                 if (items.isEmpty()) Hint("Alles eingekauft 🎉")
@@ -158,7 +162,7 @@ class ShoppingWidget : GlanceAppWidget() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text("☐  ", style = TextStyle(color = accent, fontSize = 16.sp))
-                            Text(i.data.name + (i.data.quantity?.let { " · $it" } ?: ""), style = TextStyle(color = ink, fontSize = 14.sp), maxLines = 1)
+                            Text(i.data.name + (i.data.quantity?.let { " · $it" } ?: "") + (listName[i.id]?.let { " ($it)" } ?: ""), style = TextStyle(color = ink, fontSize = 14.sp), maxLines = 1)
                         }
                     }
                 }

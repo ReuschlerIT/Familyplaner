@@ -152,12 +152,58 @@ class FamilyViewModel @Inject constructor(
     fun canToggleTask(item: Item<TaskData>) = canWrite(Module.TASKS) || (canSee(Module.TASKS) && item.data.assigneeId == myId)
 
     // ---------- Einkaufsliste ----------
-    fun addShopping(name: String, store: String? = null) = viewModelScope.launch {
+    /** Alle Listen, zuletzt geänderte zuerst (0.28.0). null = noch nicht geladen. */
+    val shopLists: StateFlow<List<ShopList>?> = sync.observeShopLists().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val mainListId: String get() = ShoppingListData.defaultId(sync.familyId.orEmpty())
+
+    /** Ohne [list] landet der Artikel auf der Hauptliste. */
+    fun addShopping(name: String, store: String? = null, list: ShopList? = null) = viewModelScope.launch {
         if (name.isNotBlank()) {
-            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(name.trim(), category = ShoppingCategories.guess(name), store = store))
-            de.reuschlerit.familyplaner.ui.components.Feedback.show("„${name.trim()}“ steht auf der Einkaufsliste ✓")
+            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(),
+                ShoppingItemData(name.trim(), category = ShoppingCategories.guess(name), store = store, listId = list?.id ?: mainListId))
+            de.reuschlerit.familyplaner.ui.components.Feedback.show("„${name.trim()}“ steht auf der Liste" + (if (list != null) " „${list.name}“" else "") + " ✓")
         }
     }
+
+    fun createShopList(name: String, onReady: (String) -> Unit) = viewModelScope.launch {
+        onReady(sync.save(RecordTypes.SHOPPING_LIST, ShoppingListData.serializer(), ShoppingListData(name.trim().take(ShoppingListData.MAX_NAME))))
+    }
+
+    fun renameShopList(id: String, name: String) = viewModelScope.launch {
+        sync.save(RecordTypes.SHOPPING_LIST, ShoppingListData.serializer(), ShoppingListData(name.trim().take(ShoppingListData.MAX_NAME)), id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("Gespeichert ✓")
+    }
+
+    /** Liste samt Einträgen löschen; die Hauptliste wird nur geleert. */
+    fun deleteShopList(list: ShopList) = viewModelScope.launch {
+        list.items.forEach { sync.delete(it.id) }
+        if (!list.main) sync.delete(list.id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show(if (list.main) "„${list.name}“ ist jetzt leer" else "„${list.name}“ gelöscht")
+    }
+
+    fun moveShopping(item: Item<ShoppingItemData>, to: ShopList) = viewModelScope.launch {
+        sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(listId = to.id), item.id)
+        de.reuschlerit.familyplaner.ui.components.Feedback.show("„${item.data.name}“ ist jetzt auf „${to.name}“")
+    }
+
+    /** Artikel für die Vorschläge; gezählt wird auf dem Server. */
+    val shopTerms: StateFlow<List<ShoppingTermData>> = sync.observe(RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer())
+        .map { l -> l.map { it.data } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private fun saveTerm(name: String, change: (ShoppingTermData) -> ShoppingTermData) = viewModelScope.launch {
+        val clean = ShoppingTerms.clean(name)
+        val family = sync.familyId
+        if (clean.isEmpty() || family == null) return@launch
+        val old = shopTerms.value.firstOrNull { ShoppingTerms.key(it.name) == ShoppingTerms.key(clean) }
+        sync.save(RecordTypes.SHOPPING_TERM, ShoppingTermData.serializer(), change(old ?: ShoppingTermData(clean)), ShoppingTermData.idFor(family, clean))
+    }
+
+    /** Eigenen Artikel in die Vorschläge aufnehmen (auch einen vorher entfernten). */
+    fun addShopTerm(name: String) = saveTerm(name) { it.copy(own = true, hidden = false) }
+
+    /** Aus den Vorschlägen nehmen; kommt erst wieder, wenn ihn jemand hinzufügt. */
+    fun removeShopTerm(name: String) = saveTerm(name) { it.copy(own = false, hidden = true) }
 
     fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
         sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(category = category), item.id)
@@ -178,8 +224,8 @@ class FamilyViewModel @Inject constructor(
         de.reuschlerit.familyplaner.ui.components.Feedback.show(if (!item.data.checked) "Abgehakt ✓ „${item.data.name}“" else "Wieder auf der Liste: „${item.data.name}“")
     }
 
-    fun clearCheckedShopping() = viewModelScope.launch {
-        val done = shopping.value.filter { it.data.checked }
+    fun clearCheckedShopping(list: ShopList) = viewModelScope.launch {
+        val done = list.items.filter { it.data.checked }
         done.forEach { sync.delete(it.id) }
         de.reuschlerit.familyplaner.ui.components.Feedback.show("${done.size} abgehakte Einträge entfernt")
     }
@@ -407,7 +453,7 @@ class FamilyViewModel @Inject constructor(
 
     fun addShoppingItems(names: List<String>) = viewModelScope.launch {
         val list = names.filter { it.isNotBlank() }
-        list.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(it.trim())) }
+        list.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(it.trim(), category = ShoppingCategories.guess(it), listId = mainListId)) }
         if (list.isNotEmpty()) de.reuschlerit.familyplaner.ui.components.Feedback.show("${list.size} Einträge auf die Einkaufsliste gesetzt ✓")
     }
 

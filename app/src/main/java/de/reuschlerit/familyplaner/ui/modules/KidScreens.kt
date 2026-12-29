@@ -191,7 +191,10 @@ fun KidHomeScreen(nav: NavHostController, vm: ModulesViewModel = hiltViewModel()
                     "shopping" -> {
                     if (vm.canSee(Module.SHOPPING)) item {
                         // Kindgerechte Einkaufsliste mit Bildern (Kinder können dort nur abhaken)
-                        BigButton("🛒", "Einkaufsliste", 0xFFE07A2F, Modifier.fillMaxWidth()) { nav.navigate("shopping") }
+                        BigButton("🛒", "Einkaufsliste", 0xFFE07A2F, Modifier.fillMaxWidth()) {
+                            // Gibt es nur eine Liste, gleich diese öffnen
+                            nav.navigate(vm.shopLists.value.singleOrNull()?.let { "shopping/${it.id}" } ?: "shopping")
+                        }
                     }
                     }
                     "calls" -> if (vm.canSee(Module.CALLS)) item {

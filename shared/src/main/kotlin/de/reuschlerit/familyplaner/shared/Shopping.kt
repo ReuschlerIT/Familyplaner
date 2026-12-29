@@ -1,5 +1,75 @@
 package de.reuschlerit.familyplaner.shared
 
+import kotlinx.serialization.Serializable
+
+private fun shoppingId(key: String): String = java.util.UUID.nameUUIDFromBytes(key.toByteArray()).toString()
+
+/** Eine benannte Einkaufsliste (0.28.0). Die Einträge verweisen mit [ShoppingItemData.listId] auf sie. */
+@Serializable
+data class ShoppingListData(val name: String) {
+    companion object {
+        const val DEFAULT_NAME = "Einkaufsliste"
+        const val MAX_NAME = 40
+
+        /**
+         * Hauptliste der Familie: gibt es immer, auch ohne Datensatz (der entsteht erst beim Umbenennen). Hier landet alles
+         * ohne Liste: Einträge aus Vorrat, Infoscreen und Chat, von älteren Apps und von inzwischen gelöschten Listen.
+         */
+        fun defaultId(familyId: String) = shoppingId("shopping_list:$familyId")
+    }
+}
+
+/** Ein Artikel für die Vorschläge (0.28.0), je Familie und Name genau einmal. Gezählt wird nur auf dem Server. */
+@Serializable
+data class ShoppingTermData(
+    val name: String,
+    /** So oft wurde der Artikel eingegeben, auch auf inzwischen gelöschten Listen. */
+    val count: Int = 0,
+    /** Selbst hinzugefügt: wird immer vorgeschlagen. */
+    val own: Boolean = false,
+    /** Entfernt: wird nicht mehr vorgeschlagen, bis jemand ihn wieder hinzufügt. */
+    val hidden: Boolean = false,
+) {
+    companion object {
+        fun idFor(familyId: String, name: String) = shoppingId("shopping_term:$familyId:" + ShoppingTerms.key(name))
+    }
+}
+
+/** Vorschläge der Einkaufsliste aus den am häufigsten eingegebenen Artikeln. */
+object ShoppingTerms {
+    /** Ab so vielen Eingaben gilt ein Artikel als oft gekauft (einmal Vertipptes taucht so nicht auf). */
+    const val MIN_COUNT = 2
+    const val MAX_NAME = 60
+
+    private val amount = Regex(
+        "^\\d+([.,/]\\d+)?\\s*(x|×|kg|g|l|ml|liter|stück|stk\\.?|pck\\.?|pack|packung(en)?|päckchen|dosen?|flaschen?|gläser|glas|becher|tüten?|kisten?|kästen|kasten|bund|beutel)?\\s+(?=\\p{L})",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Artikel ohne Menge davor: „2x Milch“ und „1 l Milch“ zählen beide als „Milch“. */
+    fun clean(name: String): String {
+        val n = name.trim().replace(Regex("\\s+"), " ")
+        return n.replaceFirst(amount, "").ifEmpty { n }.take(MAX_NAME).trim()
+    }
+
+    /** Vergleichsschlüssel (Groß- und Kleinschreibung egal). */
+    fun key(name: String): String = clean(name).lowercase(java.util.Locale.GERMAN)
+
+    fun suggested(t: ShoppingTermData): Boolean = !t.hidden && (t.own || t.count >= MIN_COUNT)
+
+    /** Reihenfolge: am häufigsten eingegeben zuerst, bei Gleichstand die eigenen, dann nach Alphabet. */
+    val order: Comparator<ShoppingTermData> = compareBy({ -it.count }, { !it.own }, { it.name.lowercase(java.util.Locale.GERMAN) })
+
+    /** Vorschläge zu [query] (leer = alle); [onList] = Artikel, die schon offen auf der Liste stehen. */
+    fun suggest(terms: List<ShoppingTermData>, query: String, onList: Collection<String> = emptyList(), limit: Int = 30): List<ShoppingTermData> {
+        val taken = onList.mapTo(HashSet()) { key(it) }
+        val q = key(query)
+        return terms.filter { suggested(it) && key(it.name) !in taken && (q.isEmpty() || q in key(it.name)) }
+            .sortedWith(compareBy<ShoppingTermData> { q.isNotEmpty() && !key(it.name).startsWith(q) }.then(order))
+            .take(limit)
+    }
+}
+
 /** Kategorien der Einkaufsliste mit einfacher automatischer Zuordnung nach Stichworten. */
 object ShoppingCategories {
     val all = listOf(

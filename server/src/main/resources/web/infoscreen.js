@@ -411,7 +411,7 @@
       view.shopping.slice(0, max).forEach((s) => {
         const r = el("div", "row");
         if (edit) r.append(checkbox(() => act("/infoscreen/shopping/" + encodeURIComponent(s.id) + "/check", undefined, "Abgehakt ✓ „" + s.name + "“")));
-        r.append(el("span", "grow", (edit ? "" : "• ") + s.name + (s.quantity ? " (" + s.quantity + ")" : "")));
+        r.append(el("span", "grow", (edit ? "" : "• ") + s.name + (s.quantity ? " (" + s.quantity + ")" : "") + (s.list ? " · " + s.list : "")));
         body.append(r);
       });
       if (view.shopping.length > max) body.append(muted("… und " + (view.shopping.length - max) + " weitere"));

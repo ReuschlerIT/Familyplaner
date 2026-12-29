@@ -12,6 +12,9 @@ object RecordTypes {
     const val EVENT = "event"
     const val TASK = "task"
     const val SHOPPING_ITEM = "shopping_item"
+    // 0.28.0: benannte Einkaufslisten und Vorschläge (oft eingegebene Artikel)
+    const val SHOPPING_LIST = "shopping_list"
+    const val SHOPPING_TERM = "shopping_term"
     const val PIN_POST = "pin_post"
     const val CHAT = "chat"
     const val CHAT_MESSAGE = "chat_message"
@@ -102,6 +105,8 @@ object RecordTypes {
         Spec(EVENT, Module.CALENDAR, EventData.serializer()),
         Spec(TASK, Module.TASKS, TaskData.serializer()),
         Spec(SHOPPING_ITEM, Module.SHOPPING, ShoppingItemData.serializer()),
+        Spec(SHOPPING_LIST, Module.SHOPPING, ShoppingListData.serializer()),
+        Spec(SHOPPING_TERM, Module.SHOPPING, ShoppingTermData.serializer()),
         Spec(PIN_POST, Module.PINBOARD, PinPostData.serializer()),
         Spec(CHAT, Module.CHAT, ChatData.serializer()),
         Spec(CHAT_MESSAGE, Module.CHAT, ChatMessageData.serializer()),
@@ -236,6 +241,8 @@ data class ShoppingItemData(
     val store: String? = null,
     /** Vom Vorrat angelegt (ID des Vorrats-Eintrags). */
     val pantryId: String? = null,
+    /** Liste (0.28.0); null oder unbekannt = Hauptliste. Ältere Apps kennen das Feld nicht, der Server behält es dann bei. */
+    val listId: String? = null,
 )
 
 @Serializable

@@ -94,8 +94,6 @@ class ModulesViewModel @Inject constructor(
     private fun <T> flow(type: String, ser: KSerializer<T>) = sync.observe(type, ser).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val recipes = flow(RecordTypes.RECIPE, RecipeData.serializer())
-    /** Offene Einkaufsliste (für „steht schon drauf“ bei den Rezept-Zutaten). */
-    val shopping = flow(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer())
     val meals = flow(RecordTypes.MEAL, MealData.serializer())
     val mealWishes = flow(RecordTypes.MEAL_WISH, MealWishData.serializer())
     val timetables = flow(RecordTypes.TIMETABLE, TimetableData.serializer())
@@ -161,10 +159,14 @@ class ModulesViewModel @Inject constructor(
         }
     }
 
-    fun addToShopping(ingredients: List<Ingredient>) = viewModelScope.launch {
+    /** Einkaufslisten zur Auswahl bei den Rezept-Zutaten (0.28.0). */
+    val shopLists = sync.observeShopLists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun addToShopping(ingredients: List<Ingredient>, listId: String?) = viewModelScope.launch {
         ingredients.filter { it.name.isNotBlank() }.forEach { i ->
             val qty = listOfNotNull(i.amount?.let { Meals.formatAmount(it) }, i.unit).joinToString(" ").ifBlank { null }
-            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(i.name, ShoppingCategories.guess(i.name), qty))
+            sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(i.name, ShoppingCategories.guess(i.name), qty,
+                listId = listId ?: ShoppingListData.defaultId(sync.familyId.orEmpty())))
         }
     }
 

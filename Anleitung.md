@@ -388,7 +388,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Karte** | Wo ist wer? Standort teilen, Verlauf, **Sicherheitszonen** (z. B. Meldung „Lena ist in der Schule angekommen“; Ort per Adresssuche oder Tippen auf die Karte). Startet in **3D**; unten rechts umschalten zwischen **2D/3D** und **Satellit/Karte**. Zoomen mit zwei Fingern. |
 | **Wo ist …?** | Zeigt, wo die Eltern sind. Haben sie einen Schnell-Status gesetzt (z. B. „ist auf dem Heimweg“), steht dieser dort. |
 | **SOS** | Großer Knopf. **Kurz drücken:** schickt allen Eltern sofort eine Meldung mit Standort. **1 Sekunde halten** (der Kreis um den Knopf füllt sich): Meldung und ein sehr lauter Sirenenton, auch bei lautlosem Handy. Dazu öffnet sich ein Fenster mit großen Bildern der Eltern (und den Notfallkontakten): Antippen ruft direkt an. Das Fenster schließt ein Tipp daneben, die Zurück-Taste oder „Schließen“; „Jemanden anrufen“ öffnet es wieder. Der Ton hört erst auf, wenn man noch einmal kurz auf SOS drückt. Läuft er schon länger als 5 Sekunden, ist dafür die 4-stellige **Alarm-PIN** nötig, die Eltern unter *Mehr → SOS-Alarm-PIN* festlegen. Die App fragt einmal nach der Erlaubnis zum Telefonieren. |
-| **Einkaufsliste** | Gemeinsam, mit Abhaken. Auch als Widget. Oben rechts umschalten: nach Kategorien, einfache Liste oder **mit Bildern (für Kinder)** – große Bildkacheln. Im Kinder-Modus öffnen Kinder die Liste über „Einkaufsliste“ und können dort nur abhaken, nichts hinzufügen oder löschen. Die Ansicht gilt je Gerät. |
+| **Einkaufsliste** | Gemeinsam, mit Abhaken. Mehrere benannte Listen und Vorschläge aus oft gekauften Artikeln (0.28.0). Auch als Widget. Oben rechts umschalten: nach Kategorien, einfache Liste oder **mit Bildern (für Kinder)** – große Bildkacheln. Im Kinder-Modus öffnen Kinder die Liste über „Einkaufsliste“ und können dort nur abhaken, nichts hinzufügen oder löschen. Die Ansicht gilt je Gerät. |
 | **Pinnwand** | Zettel und Fotos für alle. |
 | **Notfall-Infos** | Allergien, Medikamente, Ärzte und Versicherung, auch offline lesbar. |
 | **Essensplan** | Wochenplan, Rezepte (Import per „Teilen“ aus dem Browser), Kochmodus, Essenswünsche der Kinder. Reiter **Entdecken**: Rezeptvorschläge von Gaumenfreundin, Familienkost und Chefkoch mit Suche und Schnellfiltern (Schnell, Kinder, Vegetarisch …); antippen → *Importieren* legt das Rezept unter *Rezepte* ab. |
@@ -401,7 +401,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.27.1
+### 4.3 Neu in Version 0.8.0 bis 0.28.0
+
+**Mehrere Einkaufslisten und Vorschläge (0.28.0)**
+
+- **Übersicht:** *Einkaufsliste* öffnet jetzt alle Listen als Kacheln mit Vorschau, die zuletzt geänderte zuerst. **Neue Liste** fragt nach dem Namen, z. B. „Wocheneinkauf“ oder „Geburtstag“.
+- **Umbenennen und löschen:** über **⋮** an der Kachel oder oben in der Liste. Beim Löschen verschwinden auch die Einträge, und zwar für die ganze Familie.
+- **Hauptliste:** Eure bisherige Liste bleibt mit allen Einträgen erhalten. Auf ihr landet auch, was aus Vorrat, Chat und Infoscreen kommt. Sie lässt sich umbenennen und leeren, aber nicht löschen.
+- **Vorschläge:** Ein Tipp ins Eingabefeld klappt die am häufigsten eingegebenen Artikel auf, beim Tippen nur die passenden. Aufgenommen wird, was mindestens zweimal eingegeben wurde, auch auf inzwischen gelöschten Listen. Mengen davor zählen nicht mit: „2x Milch“ und „Milch“ sind derselbe Artikel. Was schon offen auf der Liste steht, fehlt im Menü.
+- **Eigene Vorschläge:** *Vorschläge verwalten* (unten im Aufklappmenü oder oben rechts in der Übersicht). Dort nimmst du eigene Artikel auf und entfernst andere mit **✕**. Entfernte kommen nicht von selbst wieder; unter „Entfernt“ holst du sie zurück. Die Vorschläge gelten für die ganze Familie.
+- **Einzelner Eintrag:** Lange drücken, um ihn zu löschen oder auf eine andere Liste zu verschieben.
+- **Rezepte:** Bei *Zutaten auf die Einkaufsliste …* wählst du oben die Liste, sobald es mehrere gibt.
+- **Widget und Infoscreen** zeigen die Einträge aller Listen zusammen. Steht einer nicht auf der Hauptliste, steht der Listenname dabei.
 
 **Zahlen-Rommé: Regel fürs erste Auslegen wählen (0.27.1)**
 
@@ -1677,6 +1688,11 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.28.0)
+
+- Ältere Apps zeigen weiterhin alles in einer einzigen Liste. Was dort eingetragen wird, kommt auf die Hauptliste.
+- Gezählt wird auf dem Server. Ohne Verbindung eingegebene Artikel erscheinen deshalb erst nach dem nächsten Abgleich in den Vorschlägen.
 
 ### Bekannte Einschränkungen (Version 0.27.1)
 

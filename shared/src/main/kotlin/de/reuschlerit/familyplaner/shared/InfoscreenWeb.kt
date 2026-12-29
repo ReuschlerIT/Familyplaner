@@ -59,7 +59,7 @@ data class InfoscreenView(
 @Serializable data class WebTask(val id: String, val title: String, val dueAt: Long?, val assigneeId: String?)
 @Serializable data class WebMeal(val slot: String, val title: String, val emoji: String?, val imageMediaId: String?)
 @Serializable data class WebMealDay(val label: String, val meals: List<WebMeal>)
-@Serializable data class WebShopping(val id: String, val name: String, val quantity: String?)
+@Serializable data class WebShopping(val id: String, val name: String, val quantity: String?, val list: String? = null)
 @Serializable data class WebPin(val text: String, val pinned: Boolean, val mediaId: String?)
 @Serializable data class WebWhere(val memberId: String, val emoji: String?, val text: String?)
 @Serializable data class WebLesson(val period: Int, val from: String?, val subject: String, val meta: String, val cancelled: Boolean)

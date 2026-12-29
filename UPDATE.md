@@ -1,3 +1,40 @@
+# Update: Version 0.28.0
+
+Datum: 29. Dezember 2026 · Mehrere benannte Einkaufslisten mit Vorschlägen
+
+## Deutsch
+
+### Neu
+- **🛒 Mehrere Einkaufslisten:** Übersicht mit einer Kachel je Liste. Listen anlegen, benennen, umbenennen und löschen.
+- **🛒 Vorschläge:** Das Eingabefeld klappt eure am häufigsten eingegebenen Artikel auf, auch von gelöschten Listen. Aufgenommen wird, was mindestens zweimal eingegeben wurde.
+- **🛒 Vorschläge verwalten:** Eigene Artikel aufnehmen, andere entfernen und wieder zurückholen.
+- **🛒 Einträge** einzeln löschen oder auf eine andere Liste verschieben: lange drücken.
+- **🍝 Rezepte:** Beim Übernehmen der Zutaten lässt sich die Liste wählen.
+
+### Geändert
+- Die bisherige Liste ist jetzt die Hauptliste, alle Einträge bleiben erhalten. Vorrat, Chat und Infoscreen schreiben weiter auf sie. Sie lässt sich umbenennen und leeren, aber nicht löschen.
+- In der Liste steht jetzt auch die Menge vor dem Artikel, z. B. bei Rezeptzutaten.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps. Der Server zählt beim ersten Start einmal alle bisherigen Einträge für die Vorschläge.
+- Ältere Apps zeigen weiterhin alle Einträge in einer Liste.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden, Übersicht, Listen und Vorschläge im Emulator bedient.
+- **Noch nicht geprüft:** echte Handys und Tablets, Widget, Infoscreen.
+
+## English
+
+Version 0.28.0 (29 December 2026):
+- Shopping: any number of named lists in an overview, suggestions from your most frequently entered items (also from deleted lists), and a page to add or remove suggestions. Move or delete single items by long press; choose the list when adding recipe ingredients. Your existing list stays as the main list. Update the server first, then the apps.
+
+## Français
+
+Version 0.28.0 (29 décembre 2026) :
+- Courses : autant de listes nommées que souhaité, avec un aperçu, des suggestions tirées des articles les plus souvent saisis (même de listes supprimées) et une page pour en ajouter ou en retirer. Appui long pour déplacer ou supprimer un article ; choix de la liste pour les ingrédients d'une recette. La liste actuelle reste la liste principale. Mettre à jour le serveur d'abord, puis les apps.
+
+---
+
 # Update: Version 0.27.1
 
 Datum: 28. Dezember 2026 · Zahlen-Rommé: Regel fürs erste Auslegen wählbar

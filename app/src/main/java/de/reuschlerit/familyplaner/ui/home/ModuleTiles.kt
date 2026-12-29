@@ -61,7 +61,7 @@ object ModuleCatalog {
         AppModule("rides", "Fahrdienst", Icons.Default.DirectionsCar, 0xFF475569, "rides", Module.RIDES, PLAN, "Wer fährt wann?"),
         AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.SCANNER, PLAN, "Brief abfotografieren → Termin"),
 
-        AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, HOME, "Gemeinsam einkaufen, nach Läden"),
+        AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, HOME, "Mehrere Listen, Vorschläge, nach Läden"),
         AppModule("pantry", "Vorrat", Icons.Default.Kitchen, 0xFFB45309, "pantry", Module.PANTRY, HOME, "Was ist da, was läuft ab?"),
         AppModule("meals", "Essensplan", Icons.Default.Restaurant, 0xFFC2410C, "meals", Module.MEALS, HOME, "Wochenplan, Rezepte, Wünsche"),
         AppModule("waste", "Müllabfuhr", Icons.Default.DeleteOutline, 0xFF65A30D, "waste", Module.WASTE, HOME, "Abfuhrtermine, wer stellt raus"),
@@ -116,7 +116,7 @@ object ModuleCatalog {
         "game" to "games", "arcade" to "games", "petworld" to "games",
         "recipe" to "meals", "recipe-edit" to "meals", "cook" to "meals",
         "ride" to "rides", "trip" to "trips", "guard-live" to "guard", "timetable-edit" to "timetable",
-        "stickers" to "level", "history" to "level",
+        "stickers" to "level", "history" to "level", "shopping-terms" to "shopping",
     )
 
     fun visible(canSee: (Module) -> Boolean, isParent: Boolean, includeTabs: Boolean = true) =

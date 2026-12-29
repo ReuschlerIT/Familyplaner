@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.runtime.CompositionLocalProvider
+import de.reuschlerit.familyplaner.data.namesByItem
 import de.reuschlerit.familyplaner.shared.InfoGridPacker
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -265,6 +266,7 @@ private fun InfoGrid(
     val events by vm.events.collectAsStateWithLifecycle()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val shopping by vm.shopping.collectAsStateWithLifecycle()
+    val shopLists by vm.shopLists.collectAsStateWithLifecycle()
     val pins by vm.pins.collectAsStateWithLifecycle()
     val statuses by vm.statuses.collectAsStateWithLifecycle()
     val allMembers by vm.members.collectAsStateWithLifecycle()
@@ -388,11 +390,12 @@ private fun InfoGrid(
                             val canEdit = o.interact && (preview || vm.canWrite(Module.SHOPPING))
                             var adding by remember { mutableStateOf(false) }
                             val open = shopping.filter { !it.data.checked }
+                            val listName = remember(shopLists) { shopLists.orEmpty().namesByItem() }
                             if (open.isEmpty()) Muted("Nichts zu besorgen.")
                             open.take(max).forEach { s ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (canEdit) Checkbox(false, { if (!preview) vm.toggleShopping(s) })
-                                    Text((if (canEdit) "" else "• ") + s.data.name + (s.data.quantity?.let { " ($it)" } ?: ""), fontSize = 19.sp)
+                                    Text((if (canEdit) "" else "• ") + s.data.name + (s.data.quantity?.let { " ($it)" } ?: "") + (listName[s.id]?.let { " · $it" } ?: ""), fontSize = 19.sp)
                                 }
                             }
                             if (open.size > max) Muted("… und ${open.size - max} weitere")

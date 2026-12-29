@@ -185,6 +185,8 @@ class SyncRepository @Inject constructor(
     /** 0.19.7: Spiele-Tablet – keine Benachrichtigungen, kein Standort. */
     val gamesOnly: Boolean get() = store.session.value?.gamesOnly == true
 
+    val familyId: String? get() = store.session.value?.familyId
+
     private val mutex = Mutex()
     private val _status = MutableStateFlow<String?>(null)
     /** null = alles abgeglichen, sonst Hinweis (z. B. offline). */

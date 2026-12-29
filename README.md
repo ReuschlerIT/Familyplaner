@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.27.1**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.28.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -29,7 +29,7 @@ Aktuelle Version: **0.27.1**. Was sich in welcher Version geändert hat, steht i
 
 - **Kalender** (Monat, Woche, Tag, Liste) mit Farben pro Person; Kinder sehen nur, was sie sehen sollen. Tag antippen öffnet ein Fenster mit allen Terminen des Tages und „Neuer Termin“. **Import aus den Handy-Kalendern** (gehört dann allen Eltern, jederzeit wieder entfernbar). **Zettel-Scanner**: Elternbrief oder Arzttermin abfotografieren, Datum und Ort werden offline erkannt.
 - **Aufgaben** mit Sternen als Belohnung, **Routinen** mit Erinnerung, **Tagesablauf für Kinder** mit Bildern zum Abhaken, **Countdowns** („Noch 12 × schlafen“).
-- **Einkaufsliste** nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**, auch **nach Läden** mit Hinweis beim Vorbeigehen. **Vorrat** mit Barcode-Scan und Haltbarkeit; was leer ist, landet auf der Liste.
+- **Einkaufslisten:** beliebig viele mit eigenem Namen, dazu **Vorschläge** aus euren am häufigsten eingegebenen Artikeln. Anzeige nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**, auch **nach Läden** mit Hinweis beim Vorbeigehen. **Vorrat** mit Barcode-Scan und Haltbarkeit; was leer ist, landet auf der Liste.
 - **Essensplan** mit Rezepten, Kochmodus, Familien-Kochbuch („Wer mag's?“), Essenswünschen der Kinder und Rezept-Import per Link. Zutaten **per Häkchen** auf die Einkaufsliste übernehmen; geplante Gerichte öffnen ihr Rezept direkt.
 - **Pinnwand**, **Galerie** (Fotos und Videos), **Familienrat** mit Abstimmungen, **Zeitkapsel & Kindermund**.
 - **Stundenplan**, **Fahrdienst**, **Ferien und Betreuung**, **Urlaub** mit Packlisten, **Geburtstage**, **Taschengeld**, **Wunschzettel**.

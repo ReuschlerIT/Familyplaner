@@ -488,9 +488,9 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
-    if (picking) IngredientPickDialog(vm, ingredients, onDismiss = { picking = false }) { chosen ->
+    if (picking) IngredientPickDialog(vm, ingredients, onDismiss = { picking = false }) { chosen, listId ->
         picking = false
-        vm.addToShopping(chosen); added += chosen.size
+        vm.addToShopping(chosen, listId); added += chosen.size
     }
     if (planning) PlanPicker(onDismiss = { planning = false }) { day, slot ->
         planning = false
@@ -511,16 +511,21 @@ fun RecipeScreen(nav: NavHostController, id: String, vm: ModulesViewModel = hilt
  * Was schon offen auf der Liste steht, ist anfangs nicht angehakt.
  */
 @Composable
-fun IngredientPickDialog(vm: ModulesViewModel, ingredients: List<Ingredient>, onDismiss: () -> Unit, onAdd: (List<Ingredient>) -> Unit) {
-    val shopping by vm.shopping.collectAsStateWithLifecycle()
-    val onList = remember(shopping) { shopping.filter { !it.data.checked }.map { it.data.name.trim().lowercase() }.toSet() }
+fun IngredientPickDialog(vm: ModulesViewModel, ingredients: List<Ingredient>, onDismiss: () -> Unit, onAdd: (List<Ingredient>, String?) -> Unit) {
+    val lists by vm.shopLists.collectAsStateWithLifecycle()
+    var listId by remember { mutableStateOf<String?>(null) }
+    val target = lists.firstOrNull { it.id == listId } ?: lists.firstOrNull { it.main }
+    val onList = remember(target) { target?.open.orEmpty().map { it.data.name.trim().lowercase() }.toSet() }
     val list = remember(ingredients) { ingredients.filter { it.name.isNotBlank() } }
-    var chosen by remember(list) { mutableStateOf(list.indices.filter { list[it].name.trim().lowercase() !in onList }.toSet()) }
+    var chosen by remember(list, target?.id) { mutableStateOf(list.indices.filter { list[it].name.trim().lowercase() !in onList }.toSet()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Was soll auf die Einkaufsliste?") },
         text = {
             Column {
+                if (lists.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(lists, key = { it.id }) { l -> FilterChip(l.id == target?.id, { listId = l.id }, label = { Text(l.name) }) }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { chosen = list.indices.toSet() }) { Text("Alle") }
                     TextButton(onClick = { chosen = emptySet() }) { Text("Keine") }
@@ -545,7 +550,7 @@ fun IngredientPickDialog(vm: ModulesViewModel, ingredients: List<Ingredient>, on
             }
         },
         confirmButton = {
-            TextButton(enabled = chosen.isNotEmpty(), onClick = { onAdd(chosen.sorted().map { list[it] }) }) {
+            TextButton(enabled = chosen.isNotEmpty(), onClick = { onAdd(chosen.sorted().map { list[it] }, target?.id) }) {
                 Text(if (chosen.isEmpty()) "Hinzufügen" else "${chosen.size} hinzufügen")
             }
         },
