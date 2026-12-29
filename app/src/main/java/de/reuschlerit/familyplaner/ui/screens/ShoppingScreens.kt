@@ -11,7 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -234,7 +236,9 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
             val groups = open.groupBy { it.data.category ?: "Sonstiges" }
                 .toSortedMap(compareBy { ShoppingCategories.all.indexOf(it).let { i -> if (i < 0) 99 else i } })
             val row: @Composable (Item<ShoppingItemData>, Boolean) -> Unit = { item, showStore -> ShoppingRow(vm, item, canWrite, stores, lists.orEmpty().filter { it.id != list.id }, showStore) }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
+            val scroll = rememberLazyListState()
+            StayInPlace(checked) { scroll.requestScrollToItem(scroll.firstVisibleItemIndex, scroll.firstVisibleItemScrollOffset) }
+            LazyColumn(Modifier.fillMaxSize(), scroll, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp)) {
                 if (items.isEmpty()) item { EmptyHint("„${list.name}“ ist leer") }
                 if (mode == "grouped") groups.forEach { (category, l) ->
                     item(key = "c-$category") { SectionTitle(category) }
@@ -258,6 +262,17 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
             }
         }
     }
+}
+
+/**
+ * Nach dem Ab- oder Zurückhaken an der Stelle bleiben (0.30.1). Sonst folgt die Liste dem obersten sichtbaren Eintrag nach unten
+ * zu „Im Wagen“, und es sieht aus, als wäre alles abgehakt. [stay] läuft vor dem Neuzeichnen der geänderten Liste.
+ */
+@Composable
+private fun StayInPlace(checked: List<Item<ShoppingItemData>>, stay: () -> Unit) {
+    val ids = checked.mapTo(HashSet()) { it.id }
+    val last = remember { arrayOf<Set<String>>(ids) }
+    SideEffect { if (last[0] != ids) { last[0] = ids; stay() } }
 }
 
 /** Eingabefeld mit aufklappbaren Vorschlägen: oft eingegebene und eigene Artikel. Die Menge darunter gilt für den nächsten Artikel. */
@@ -350,9 +365,12 @@ private val measures = setOf("g", "kg", "ml", "l")
 /** Kindgerechte Einkaufsliste: große Kacheln mit Bildchen; antippen = in den Wagen gelegt (und wieder zurück). */
 @Composable
 private fun ShoppingPictureGrid(vm: FamilyViewModel, open: List<Item<ShoppingItemData>>, checked: List<Item<ShoppingItemData>>, canCheck: Boolean) {
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        androidx.compose.foundation.lazy.grid.GridCells.Adaptive(150.dp),
+    val scroll = rememberLazyGridState()
+    StayInPlace(checked) { scroll.requestScrollToItem(scroll.firstVisibleItemIndex, scroll.firstVisibleItemScrollOffset) }
+    LazyVerticalGrid(
+        GridCells.Adaptive(150.dp),
         Modifier.fillMaxSize(),
+        scroll,
         contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

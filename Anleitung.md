@@ -401,7 +401,11 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.30.0
+### 4.3 Neu in Version 0.8.0 bis 0.30.1
+
+**Einkaufsliste bleibt beim Abhaken stehen (0.30.1)**
+
+- Hakst du den obersten sichtbaren Artikel ab, springt die Liste nicht mehr nach unten zu „Im Wagen“. Der Artikel wandert dorthin, der nächste rückt nach.
 
 **Einkaufsliste mit Mengen, Rezepte als Kacheln (0.30.0)**
 
@@ -1704,6 +1708,10 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.30.1)
+
+- Keine neuen. Die Punkte zu 0.30.0 gelten weiter.
 
 ### Bekannte Einschränkungen (Version 0.30.0)
 

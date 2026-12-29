@@ -1,3 +1,28 @@
+# Update: Version 0.30.1
+
+Datum: 29. Dezember 2026 · Einkaufsliste springt beim Abhaken nicht mehr
+
+## Deutsch
+
+### Behoben
+- **🛒 Einkaufsliste:** Beim Abhaken des obersten sichtbaren Artikels sprang die Liste nach unten zu „Im Wagen“. Dadurch sah es aus, als wäre alles abgehakt. Jetzt bleibt sie an ihrer Stelle, in allen Ansichten.
+
+### Getestet
+- App-Tests und App-Build sind bestanden. Abhaken und Zurückhaken im Emulator geprüft.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.30.1 (29 December 2026):
+- Shopping list: ticking off the topmost visible item no longer makes the list jump down to the items already in the cart, which looked as if everything had been ticked off.
+
+## Français
+
+Version 0.30.1 (29 décembre 2026) :
+- Liste de courses : cocher le premier article visible ne fait plus sauter la liste vers les articles déjà dans le chariot, ce qui donnait l'impression que tout était coché.
+
+---
+
 # Update: Version 0.30.0
 
 Datum: 29. Dezember 2026 · Einkaufsliste mit Mengen, Rezepte als Kacheln, Einkaufsliste 2.0 entfernt
