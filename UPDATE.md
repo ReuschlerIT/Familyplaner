@@ -1,3 +1,36 @@
+# Update: Version 0.30.0
+
+Datum: 29. Dezember 2026 · Einkaufsliste mit Mengen, Rezepte als Kacheln, Einkaufsliste 2.0 entfernt
+
+## Deutsch
+
+### Neu
+- **🛒 Menge in der Einkaufsliste:** Unter dem Eingabefeld stellst du die Menge ein, zum Beispiel „2 Stk. Zitronen“ oder „4x Schnitzel“. Zur Wahl stehen auch g, kg, ml, l, Packung, Flasche und weitere Einheiten.
+- **✏️ Menge nachträglich ändern:** Stift neben dem Artikel antippen.
+- **⌨️ Direkt eintippen:** „500 g Tomaten“ wird als Menge und Artikel erkannt.
+
+### Geändert
+- **🍝 Rezepte:** Die Übersicht unter *Essensplan → Rezepte* zeigt jetzt Kacheln mit großem Bild, Dauer und Zahl der Zutaten.
+
+### Entfernt
+- **Einkaufsliste 2.0** (Testversion aus 0.29.0) samt Angeboten und Produktfotos. Eure Listen und Einträge bleiben vollständig erhalten.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Mengen und Rezeptkacheln im Emulator geprüft.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.30.0 (29 December 2026):
+- Shopping list: amounts such as "2 Stk." (pieces), "4x" or "500 g", set below the input field, typed in front of the item or changed later with the pencil. Recipes are shown as picture tiles. The shopping list 2.0 trial, including offers and product photos, has been removed; all lists and entries are kept.
+
+## Français
+
+Version 0.30.0 (29 décembre 2026) :
+- Liste de courses : quantités comme « 2 Stk. » (pièces), « 4x » ou « 500 g », à régler sous le champ de saisie, à taper devant l'article ou à modifier avec le crayon. Les recettes s'affichent en tuiles avec image. L'essai « liste de courses 2.0 », avec promotions et photos, est supprimé ; toutes les listes sont conservées.
+
+---
+
 # Update: Version 0.29.0
 
 Datum: 29. Dezember 2026 · Einkaufsliste 2.0 zum Testen, mit Produktfotos und Angeboten eurer Märkte

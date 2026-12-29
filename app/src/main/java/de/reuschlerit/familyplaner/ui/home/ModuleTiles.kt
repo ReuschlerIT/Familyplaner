@@ -62,7 +62,6 @@ object ModuleCatalog {
         AppModule("scanner", "Zettel-Scanner", Icons.Default.DocumentScanner, 0xFF4F46E5, "scanner", Module.SCANNER, PLAN, "Brief abfotografieren → Termin"),
 
         AppModule("shopping", "Einkaufsliste", Icons.Default.ShoppingCart, 0xFFE07A2F, "shopping", Module.SHOPPING, HOME, "Mehrere Listen, Vorschläge, nach Läden"),
-        AppModule("shopping2", "Einkaufsliste 2.0", Icons.Default.ShoppingBasket, 0xFF0284C7, "shopping2", Module.SHOPPING, HOME, "Zum Testen: Artikel mit Bild antippen"),
         AppModule("pantry", "Vorrat", Icons.Default.Kitchen, 0xFFB45309, "pantry", Module.PANTRY, HOME, "Was ist da, was läuft ab?"),
         AppModule("meals", "Essensplan", Icons.Default.Restaurant, 0xFFC2410C, "meals", Module.MEALS, HOME, "Wochenplan, Rezepte, Wünsche"),
         AppModule("waste", "Müllabfuhr", Icons.Default.DeleteOutline, 0xFF65A30D, "waste", Module.WASTE, HOME, "Abfuhrtermine, wer stellt raus"),
@@ -172,7 +171,7 @@ private fun tileBorder(m: AppModule): BorderStroke? {
 /** Bunte Symbole je Bereich (moderne Kacheln). */
 val MODULE_EMOJI: Map<String, String> = mapOf(
     "calendar" to "📅", "tasks" to "✅", "routines" to "⏰", "dayplans" to "📋", "timetable" to "🎒", "rides" to "🚗", "scanner" to "📄",
-    "shopping" to "🛒", "shopping2" to "🧺", "pantry" to "🥫", "meals" to "🍝", "waste" to "🗑️", "smarthome" to "💡",
+    "shopping" to "🛒", "pantry" to "🥫", "meals" to "🍝", "waste" to "🗑️", "smarthome" to "💡",
     "chat" to "💬", "calls" to "📞", "map" to "🗺️", "pinboard" to "📌", "polls" to "🗳️", "birthdays" to "🎂", "wishlist" to "🎁", "sizes" to "👕",
     "games" to "🎮", "level" to "🏆", "gallery" to "🖼️", "memories" to "📖", "countdowns" to "⏳",
     "weather" to "☀️", "departures" to "🚌", "holidays" to "🏖️", "trips" to "🧳", "tickets" to "🎫",

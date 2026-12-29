@@ -157,12 +157,14 @@ class FamilyViewModel @Inject constructor(
 
     private val mainListId: String get() = ShoppingListData.defaultId(sync.familyId.orEmpty())
 
-    /** Ohne [list] landet der Artikel auf der Hauptliste. */
-    fun addShopping(name: String, store: String? = null, list: ShopList? = null) = viewModelScope.launch {
+    /** Ohne [list] landet der Artikel auf der Hauptliste. Eine Menge vorn im Text („2 Stk. Zitronen“) geht vor [quantity]. */
+    fun addShopping(name: String, store: String? = null, list: ShopList? = null, quantity: String? = null) = viewModelScope.launch {
         if (name.isNotBlank()) {
+            val (item, typed) = ShoppingAmount.split(name)
+            val amount = typed ?: quantity
             sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(),
-                ShoppingItemData(name.trim(), category = ShoppingCategories.guess(name), store = store, listId = list?.id ?: mainListId))
-            de.reuschlerit.familyplaner.ui.components.Feedback.show("„${name.trim()}“ steht auf der Liste" + (if (list != null) " „${list.name}“" else "") + " ✓")
+                ShoppingItemData(item, category = ShoppingCategories.guess(item), quantity = amount, store = store, listId = list?.id ?: mainListId))
+            de.reuschlerit.familyplaner.ui.components.Feedback.show("„${listOfNotNull(amount, item).joinToString(" ")}“ steht auf der Liste" + (if (list != null) " „${list.name}“" else "") + " ✓")
         }
     }
 
@@ -212,35 +214,10 @@ class FamilyViewModel @Inject constructor(
     /** Aus den Vorschlägen nehmen; kommt erst wieder, wenn ihn jemand hinzufügt. */
     fun removeShopTerm(listId: String, name: String) = saveTerm(listId, name) { it.copy(own = false, hidden = true) }
 
-    /** Herz in der Einkaufsliste 2.0 (0.29.0): eigener Vorschlag; ohne Herz bleibt der Artikel, wenn er schon eingegeben wurde. */
-    fun setShopFavorite(listId: String, name: String, on: Boolean) {
-        if (on) { addShopTerm(listId, name); return }
-        val key = ShoppingCatalog.key(name)
-        shopTerms.value.filter { it.listId == listId && it.own && ShoppingCatalog.key(it.name) == key }.forEach { t -> saveTerm(listId, t.name) { it.copy(own = false) } }
-    }
-
-    /** Angebote der Wunschmärkte (0.29.0), vom eigenen Server gelesen. null = noch nicht geladen; error = Server nicht erreichbar oder älter als 0.29.0. */
-    data class OfferState(val markets: Set<String>, val offers: List<OfferDto>, val failed: List<String>, val error: String?, val at: Long)
-
-    val offers = MutableStateFlow<OfferState?>(null)
-
-    fun loadOffers(markets: Set<String>) = viewModelScope.launch {
-        val wanted = markets.filter { Markets.find(it)?.readable == true }.toSet()
-        if (wanted.isEmpty()) { offers.value = null; return@launch }
-        offers.value?.let { if (it.markets == wanted && it.error == null && System.currentTimeMillis() - it.at < 3_600_000) return@launch }
-        val res = runCatching { api.shoppingOffers(wanted) }
-        res.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
-        val kept = offers.value?.offers.orEmpty().filter { it.market in wanted }
-        offers.value = res.fold({ OfferState(wanted, it.offers, it.failed, null, System.currentTimeMillis()) },
-            { OfferState(wanted, kept, emptyList(), it.message ?: "Angebote nicht erreichbar", System.currentTimeMillis()) })
-    }
-
-    /** Einkaufsliste 2.0: Artikel mit Menge anlegen oder (mit [item]) Name und Menge ändern. */
-    fun saveShopItem(list: ShopList, item: Item<ShoppingItemData>?, name: String, quantity: String?) = viewModelScope.launch {
-        if (name.isBlank()) return@launch
-        val data = item?.data?.copy(name = name.trim(), quantity = quantity)
-            ?: ShoppingItemData(name.trim(), category = ShoppingCatalog.category(name), quantity = quantity, listId = list.id)
-        if (item == null) sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), data) else sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), data, item.id)
+    /** Menge ändern; null = ohne Menge. Eine Menge im Namen („2 Zitronen“) wird dabei ersetzt (0.30.0). */
+    fun setShoppingQuantity(item: Item<ShoppingItemData>, quantity: String?) = viewModelScope.launch {
+        val name = ShoppingAmount.split(item.data.name, item.data.quantity).first
+        sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(name = name, quantity = quantity), item.id)
     }
 
     fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
@@ -491,7 +468,7 @@ class FamilyViewModel @Inject constructor(
 
     fun addShoppingItems(names: List<String>) = viewModelScope.launch {
         val list = names.filter { it.isNotBlank() }
-        list.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingItemData(it.trim(), category = ShoppingCategories.guess(it), listId = mainListId)) }
+        list.forEach { sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), ShoppingAmount.split(it).let { (n, q) -> ShoppingItemData(n, category = ShoppingCategories.guess(n), quantity = q, listId = mainListId) }) }
         if (list.isNotEmpty()) de.reuschlerit.familyplaner.ui.components.Feedback.show("${list.size} Einträge auf die Einkaufsliste gesetzt ✓")
     }
 

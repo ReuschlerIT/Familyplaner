@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -375,27 +376,33 @@ private fun RecipeList(vm: ModulesViewModel, nav: NavHostController) {
     var query by remember { mutableStateOf("") }
     val list = recipes.filter { query.isBlank() || it.data.title.contains(query, true) || it.data.ingredients.any { i -> i.name.contains(query, true) } }
         .sortedWith(compareByDescending<Item<RecipeData>> { it.data.favorite }.thenBy { it.data.title.lowercase() })
-    LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
+    LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 140.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
             OutlinedTextField(query, { query = it }, placeholder = { Text("Rezept oder Zutat suchen") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
-        if (list.isEmpty()) item {
+        if (list.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
             EmptyHint(if (recipes.isEmpty()) "Noch keine Rezepte. Auf einer Rezeptseite „Teilen“ → Familyplaner wählen, oder unten rechts selbst anlegen." else "Nichts gefunden")
         }
-        items(list, key = { it.id }) { r ->
-            FpCard(onClick = { nav.navigate("recipe/${r.id}") }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DishImage(r.data.imageMediaId, r.data.emoji, r.data.title, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)), emojiSize = 30)
-                    Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                        Text(r.data.title, fontWeight = FontWeight.SemiBold, maxLines = 2)
-                        Text(listOfNotNull(r.data.totalMinutes?.let { "⏱ $it Min." }, "${r.data.ingredients.size} Zutaten", r.data.sourceUrl?.let { Uri.parse(it).host?.removePrefix("www.") }).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (r.data.favorite) Icon(Icons.Default.Favorite, "Lieblingsrezept", tint = Color(0xFFE53935))
+        items(list, key = { it.id }) { r -> RecipeTile(r.data) { nav.navigate("recipe/${r.id}") } }
+    }
+}
+
+/** Rezept als Kachel: großes Bild, Name, Dauer und Zahl der Zutaten (0.30.0). */
+@Composable
+private fun RecipeTile(r: RecipeData, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            Box {
+                DishImage(r.imageMediaId, r.emoji, r.title, Modifier.fillMaxWidth().height(100.dp), emojiSize = 44)
+                if (r.favorite) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Favorite, "Lieblingsrezept", Modifier.size(18.dp), tint = Color(0xFFE53935))
                 }
             }
+            Text(r.title, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Text(listOfNotNull(r.totalMinutes?.let { "$it Min." }, "${r.ingredients.size} Zutaten").joinToString(" · "), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
-        item { Spacer(Modifier.height(120.dp)) }
     }
 }
 

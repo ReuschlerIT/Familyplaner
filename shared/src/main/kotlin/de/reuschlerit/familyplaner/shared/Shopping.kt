@@ -42,7 +42,7 @@ object ShoppingTerms {
     const val MAX_NAME = 60
 
     private val amount = Regex(
-        "^\\d+([.,/]\\d+)?\\s*(x|×|kg|g|l|ml|liter|stück|stk\\.?|pck\\.?|pack|packung(en)?|päckchen|dosen?|flaschen?|gläser|glas|becher|tüten?|kisten?|kästen|kasten|bund|beutel)?\\s+(?=\\p{L})",
+        "^\\d+([.,/]\\d+)?\\s*(x|×|kg|kilo|g|gramm|l|ml|liter|stück|stk\\.?|pck\\.?|pack|packung(en)?|päckchen|dosen?|flaschen?|gläser|glas|becher|tüten?|tafeln?|rollen?|netze?|kartons?|kisten?|kästen|kasten|bund|beutel)?\\s+(?=\\p{L})",
         RegexOption.IGNORE_CASE,
     )
 
@@ -81,7 +81,7 @@ object ShoppingCategories {
         "Obst & Gemüse" to listOf("apfel", "äpfel", "banane", "birne", "tomate", "gurke", "salat", "kartoffel", "zwiebel", "möhre", "karotte", "paprika", "zitrone", "orange", "traube", "beere", "obst", "gemüse", "brokkoli", "zucchini", "knoblauch", "pilz", "avocado", "kiwi", "mango"),
         "Brot & Backwaren" to listOf("brot", "brötchen", "toast", "semmel", "croissant", "brezel", "kuchen"),
         "Milch & Käse" to listOf("milch", "käse", "joghurt", "quark", "butter", "sahne", "ei", "eier", "schmand", "frischkäse", "mozzarella"),
-        "Fleisch & Fisch" to listOf("fleisch", "hack", "wurst", "schinken", "salami", "hähnchen", "huhn", "pute", "fisch", "lachs", "thunfisch", "würstchen"),
+        "Fleisch & Fisch" to listOf("fleisch", "hack", "wurst", "schinken", "salami", "hähnchen", "huhn", "pute", "fisch", "lachs", "thunfisch", "würstchen", "schnitzel", "steak"),
         "Vorrat" to listOf("nudel", "spaghetti", "reis", "mehl", "zucker", "salz", "öl", "essig", "konserve", "dose", "müsli", "haferflocken", "honig", "marmelade", "ketchup", "senf", "gewürz", "kaffee", "tee"),
         "Tiefkühl" to listOf("tk", "tiefkühl", "pizza", "eis", "pommes", "fischstäbchen"),
         "Getränke" to listOf("wasser", "saft", "cola", "limo", "bier", "wein", "sprudel", "schorle"),

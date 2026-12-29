@@ -12,9 +12,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -121,7 +123,7 @@ private fun changed(at: Long): String? {
 
 /** Umbenennen, Vorschläge, Leeren und Löschen mit ihren Dialogen; die Hauptliste lässt sich nicht löschen. */
 @Composable
-internal fun ListMenu(vm: FamilyViewModel, list: ShopList, open: Boolean, onManage: () -> Unit, onDeleted: () -> Unit = {}, onClose: () -> Unit) {
+private fun ListMenu(vm: FamilyViewModel, list: ShopList, open: Boolean, onManage: () -> Unit, onDeleted: () -> Unit = {}, onClose: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +152,7 @@ private fun ConfirmDialog(title: String, text: String, confirm: String, onDismis
 )
 
 @Composable
-internal fun ListNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+private fun ListNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -258,7 +260,7 @@ fun ShoppingListScreen(vm: FamilyViewModel, nav: NavHostController, listId: Stri
     }
 }
 
-/** Eingabefeld mit aufklappbaren Vorschlägen: oft eingegebene und eigene Artikel. */
+/** Eingabefeld mit aufklappbaren Vorschlägen: oft eingegebene und eigene Artikel. Die Menge darunter gilt für den nächsten Artikel. */
 @Composable
 private fun ShoppingInput(vm: FamilyViewModel, list: ShopList, store: String?, onManage: () -> Unit) {
     val allTerms by vm.shopTerms.collectAsStateWithLifecycle()
@@ -266,8 +268,10 @@ private fun ShoppingInput(vm: FamilyViewModel, list: ShopList, store: String?, o
     var text by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     val hits = remember(terms, text, list) { ShoppingTerms.suggest(terms, text, list.open.map { it.data.name }) }
-    fun add(name: String) { vm.addShopping(name, store, list); text = "" }
-    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    var quantity by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    fun add(name: String) { if (name.isNotBlank()) { vm.addShopping(name, store, list, quantity); text = ""; quantity = null } }
+    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         ExposedDropdownMenuBox(expanded, { expanded = it }, Modifier.weight(1f)) {
             OutlinedTextField(
                 text, { text = it.take(200); expanded = true }, placeholder = { Text("Artikel hinzufügen …", maxLines = 1) }, singleLine = true,
@@ -297,7 +301,51 @@ private fun ShoppingInput(vm: FamilyViewModel, list: ShopList, store: String?, o
         }
         IconButton(onClick = { add(text); expanded = false }, enabled = text.isNotBlank()) { Icon(Icons.Default.Add, "Hinzufügen") }
     }
+    val amount = ShoppingAmount.parse(quantity)
+    Row(Modifier.padding(start = 16.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Menge", Modifier.padding(end = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        IconButton(onClick = { quantity = amount?.step(false)?.takeIf { it != amount }?.toString() }, enabled = amount != null) { Icon(Icons.Default.Remove, "Weniger") }
+        FilterChip(amount != null, { choosing = true }, label = { Text(quantity ?: "ohne") }, trailingIcon = { Icon(Icons.Default.ArrowDropDown, "Menge und Einheit wählen") })
+        IconButton(onClick = { quantity = (amount?.step(true) ?: ShoppingAmount(1.0)).toString() }) { Icon(Icons.Default.Add, "Mehr") }
+    }
+    if (choosing) AmountSheet(text.ifBlank { "Nächster Artikel" }, quantity, { choosing = false }) { quantity = it; choosing = false }
 }
+
+/** Menge und Einheit wählen; [onDone] bekommt den fertigen Text („2 Stk.“) oder null für „ohne Menge“ (0.30.0). */
+@Composable
+private fun AmountSheet(title: String, quantity: String?, onDismiss: () -> Unit, onDone: (String?) -> Unit) {
+    val start = remember { ShoppingAmount.parse(quantity) ?: ShoppingAmount(1.0) }
+    var unit by rememberSaveable { mutableStateOf(start.unit) }
+    var number by rememberSaveable { mutableStateOf(start.numberText) }
+    val value = ShoppingAmount.number(number)
+    fun set(a: ShoppingAmount) { number = a.numberText; unit = a.unit }
+    fun step(up: Boolean) = set(value?.let { ShoppingAmount(it, unit).step(up) } ?: ShoppingAmount.default(unit))
+    fun done() { value?.let { onDone(ShoppingAmount(it, unit).toString()) } }
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Angaben wie „1/2 Bund“ bleiben, bis hier jemand speichert
+            if (!quantity.isNullOrBlank() && ShoppingAmount.parse(quantity) == null) Text("Bisher: $quantity", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedIconButton({ step(false) }, Modifier.size(52.dp)) { Icon(Icons.Default.Remove, "Weniger") }
+                OutlinedTextField(number, { t -> number = t.filter { it.isDigit() || it == ',' || it == '.' }.take(7) }, Modifier.width(130.dp), singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center), isError = value == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { done() }))
+                OutlinedIconButton({ step(true) }, Modifier.size(52.dp)) { Icon(Icons.Default.Add, "Mehr") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                (ShoppingAmount.units + start.unit).distinct().forEach { u ->
+                    // Zwischen Stk., x, Packung … bleibt die Zahl stehen; bei g, kg, ml und l beginnt sie neu
+                    FilterChip(unit == u, { if (u != unit) { if (value == null || u in measures || unit in measures) set(ShoppingAmount.default(u)) else unit = u } }, label = { Text(u) })
+                }
+            }
+            Button({ done() }, Modifier.fillMaxWidth().padding(top = 16.dp), enabled = value != null) { Text("Übernehmen") }
+            TextButton({ onDone(null) }) { Text("Ohne Menge") }
+        }
+    }
+}
+
+private val measures = setOf("g", "kg", "ml", "l")
 
 /** Kindgerechte Einkaufsliste: große Kacheln mit Bildchen; antippen = in den Wagen gelegt (und wieder zurück). */
 @Composable
@@ -349,6 +397,10 @@ private fun ShoppingPictureTile(vm: FamilyViewModel, item: Item<ShoppingItemData
 @Composable
 private fun ShoppingRow(vm: FamilyViewModel, item: Item<ShoppingItemData>, canWrite: Boolean, stores: List<String>, otherLists: List<ShopList>, showStore: Boolean) {
     var menu by remember { mutableStateOf(false) }
+    var amount by rememberSaveable { mutableStateOf(false) }
+    if (amount) ShoppingAmount.split(item.data.name, item.data.quantity).let { (name, q) ->
+        AmountSheet(name, q, { amount = false }) { vm.setShoppingQuantity(item, it); amount = false }
+    }
     Box {
         Row(
             Modifier.fillMaxWidth()
@@ -357,17 +409,23 @@ private fun ShoppingRow(vm: FamilyViewModel, item: Item<ShoppingItemData>, canWr
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(item.data.checked, { vm.toggleShopping(item) }, enabled = canWrite)
-            Text(
-                listOfNotNull(item.data.quantity?.takeIf { it.isNotBlank() }, item.data.name).joinToString(" "),
-                textDecoration = if (item.data.checked) TextDecoration.LineThrough else null,
-                color = if (item.data.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (showStore) item.data.store?.takeIf { it.isNotBlank() }?.let {
-                Text("  · $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    listOfNotNull(item.data.quantity?.takeIf { it.isNotBlank() }, item.data.name).joinToString(" "),
+                    textDecoration = if (item.data.checked) TextDecoration.LineThrough else null,
+                    color = if (item.data.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (showStore) item.data.store?.takeIf { it.isNotBlank() }?.let {
+                    Text("  · $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (canWrite && !item.data.checked) IconButton(onClick = { amount = true }) {
+                Icon(Icons.Default.Edit, "Menge von ${item.data.name} ändern", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem(text = { Text("Menge ändern") }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { amount = true; menu = false })
             DropdownMenuItem(text = { Text("Löschen") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { vm.delete(item.id); menu = false })
             if (otherLists.isNotEmpty()) {
                 HorizontalDivider()
