@@ -401,7 +401,13 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.31.0
+### 4.3 Neu in Version 0.8.0 bis 0.31.1
+
+**Schiebepuzzle: Alben auswählen und neue Optik (0.31.1)**
+
+- Unter **Foto** ein oder mehrere **Alben** antippen. **Alle** nimmt ein zufälliges Foto aus allen Alben.
+- Die Steine sind jetzt farbig statt aus Holz. Jede Reihe hat ihre eigene Farbe.
+- Bilder, die sich nicht laden lassen, werden übersprungen. Geht keins, steht der Grund dabei: *Fehler 404* heißt, dass die Bilddatei auf dem Server fehlt.
 
 **Fünf neue Spiele (0.31.0)**
 
@@ -436,8 +442,8 @@ Alle stehen unter **Familienspiele** und bringen XP.
 **🖼️ Schiebepuzzle** (allein)
 
 - **Schwierigkeit:** Leicht 3 × 3, Mittel 4 × 4, Schwer 5 × 5.
-- **Motiv:** *Zahlen* auf Holzsteinen oder *Foto*, zufällig aus der Galerie.
-- Einen Stein in derselben Reihe oder Spalte wie die Lücke antippen oder dorthin wischen. Mehrere Steine rutschen gemeinsam. Steine am richtigen Platz zeigen ihre Zahl grün.
+- **Motiv:** *Zahlen* auf farbigen Steinen oder *Foto*, zufällig aus den gewählten Alben.
+- Einen Stein in derselben Reihe oder Spalte wie die Lücke antippen oder dorthin wischen. Mehrere Steine rutschen gemeinsam. Zahlensteine am richtigen Platz bekommen einen weißen Rand.
 - Beim Foto zeigt 👁 das ganze Bild, solange man drückt. **12** blendet die Zahlen auf den Steinen ein oder aus.
 - Jedes Puzzle ist lösbar. Weniger Züge und weniger Zeit bringen mehr Punkte. Gelöst gibt es 3 / 8 / 15 XP.
 

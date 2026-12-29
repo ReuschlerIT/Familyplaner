@@ -156,7 +156,7 @@ private fun arcadeColors(a: ArcadeGame) = when (a) {
     ArcadeGame.PINBALL -> listOf(Color(0xFF8B5CF6), Color(0xFF2563EB))
     ArcadeGame.STACK -> listOf(Color(0xFFFF5C7A), Color(0xFF312E81))
     ArcadeGame.SLIDER -> listOf(Color(0xFF14B8A6), Color(0xFF6D28D9))
-    ArcadeGame.PUZZLE -> listOf(Color(0xFFD9954A), Color(0xFF6B3216))
+    ArcadeGame.PUZZLE -> listOf(Color(0xFF38BDF8), Color(0xFFDB2777))
 }
 
 private fun kindColors(k: GameKind) = when (k) {

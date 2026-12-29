@@ -1,3 +1,38 @@
+# Update: Version 0.31.1
+
+Datum: 29. Dezember 2026 · Schiebepuzzle: neue Optik, Albumauswahl und Fotos aus der Galerie repariert
+
+## Deutsch
+
+### Neu
+- **🖼️ Schiebepuzzle:** Unter *Foto* stehen jetzt eure Alben zur Auswahl. „Alle“ nimmt ein zufälliges Foto aus allen Alben.
+- Neue Optik: farbige Steine statt Holz. Jede Reihe hat ihre eigene Farbe, ein weißer Rand zeigt Steine am richtigen Platz.
+
+### Behoben
+- „Kein Foto“ erschien schon, wenn sich ein einzelnes Bild nicht laden ließ, zum Beispiel ein animiertes GIF. Jetzt klappen auch GIFs, und defekte Bilder werden übersprungen.
+- Lässt sich gar kein Foto laden, nennt das Spiel den Grund und bietet „Nochmal versuchen“ an.
+
+### Hinweis
+- Dafür reicht das App-Update. Der Server braucht weiterhin mindestens 0.31.0.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Im Emulator mit großen Fotos, GIFs und fehlenden Dateien geprüft.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.31.1 (29 December 2026):
+- Sliding puzzle: choose which gallery albums to use, new colourful look instead of wood.
+- Fixed: one photo that could not be loaded (e.g. an animated GIF) no longer stops the game; it now tries others and shows the reason if none can be loaded.
+
+## Français
+
+Version 0.31.1 (29 décembre 2026) :
+- Taquin : choix des albums de la galerie, nouveau style coloré à la place du bois.
+- Corrigé : une photo impossible à charger (par exemple un GIF animé) ne bloque plus le jeu ; il en essaie d'autres et indique la raison si aucune ne convient.
+
+---
+
 # Update: Version 0.31.0
 
 Datum: 29. Dezember 2026 · Fünf neue Spiele: Geheimwort, Kartenstapel, Foto-Rätsel, Zahlenschieber und Schiebepuzzle

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,36 +66,69 @@ class ArcadeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val myId get() = account.me.value?.member?.id
 
-    /** 0.31.0: Schiebepuzzle – Fotos aus den Alben, die man selbst sehen darf (am Spiele-Tablet keine). */
-    private val photos = sync.observe(RecordTypes.PHOTO, PhotoData.serializer()).map { l -> l.filter { it.data.kind == PhotoKind.IMAGE }.map { it.data.mediaId }.distinct() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Album mit Fotos für das Schiebepuzzle. */
+    private data class PuzzleAlbum(val id: String, val title: String, val photos: List<String>)
+
+    /** 0.31.1: Schiebepuzzle – nur Alben, die es noch gibt und die man selbst sehen darf (am Spiele-Tablet keine). */
+    private val puzzleAlbums = combine(sync.observe(RecordTypes.ALBUM, AlbumData.serializer()), sync.observe(RecordTypes.PHOTO, PhotoData.serializer())) { albums, photos ->
+        val by = photos.filter { it.data.kind == PhotoKind.IMAGE }.groupBy({ it.data.albumId }, { it.data.mediaId })
+        albums.mapNotNull { a -> by[a.id]?.distinct()?.let { PuzzleAlbum(a.id, a.data.title, it) } }.sortedBy { it.title.lowercase() }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private var lastPhoto = ""
 
-    /** Bestimmtes ([wanted]) oder zufälliges Foto, quadratisch zugeschnitten, als JSON für window.fpPhoto; „null“, wenn es nicht geht. */
-    suspend fun photo(context: android.content.Context, wanted: String): String {
-        val all = photos.value
-        val id = if (wanted.isNotEmpty()) wanted.takeIf { it in all } else (all - lastPhoto).ifEmpty { all }.randomOrNull()
-        val url = id?.let { api.mediaUrl(it, false) } ?: return "null"
-        val req = coil.request.ImageRequest.Builder(context).data(url).size(1000).scale(coil.size.Scale.FILL).allowHardware(false).build()
-        val bmp = ((context.imageLoader.execute(req) as? coil.request.SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return "null"
-        lastPhoto = id
+    /**
+     * Foto für window.fpPhoto, quadratisch zugeschnitten. [ask]: {"id": gewünschtes Foto oder leer, "albums": [Alben, leer = alle]}.
+     * Lässt sich ein Foto nicht laden, kommen weitere dran; erst wenn keins geht, steht der Grund in „error“.
+     */
+    suspend fun photo(context: android.content.Context, ask: String): String {
+        val o = runCatching { Json.parseToJsonElement(ask).jsonObject }.getOrNull()
+        val wanted = o?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
+        val chosen = (o?.get("albums") as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+        val list = puzzleAlbums.value
+        val all = (list.filter { it.id in chosen }.ifEmpty { list }).flatMap { it.photos }.distinct()
+        if (all.isEmpty()) return buildJsonObject { put("error", "In den Alben sind keine Fotos.") }.toString()
+        val order = (listOf(wanted).filter { w -> list.any { w in it.photos } } + (all - lastPhoto).shuffled() + lastPhoto.takeIf { it in all }).filterNotNull().distinct().take(6)
+        var why = ""
+        for (id in order) {
+            val r = runCatching { square(context, id) }
+            r.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it; why = reason(it); Log.w("Arcade", "Foto $id: $it") }
+            r.getOrNull()?.let { lastPhoto = id; return buildJsonObject { put("id", id); put("data", it) }.toString() }
+        }
+        return buildJsonObject { put("error", why) }.toString()
+    }
+
+    private fun reason(e: Throwable) = when (e) {
+        is coil.network.HttpException -> "Der Server antwortet mit Fehler ${e.response.code}."
+        is java.io.IOException -> "Der Server ist gerade nicht erreichbar."
+        else -> "Die Fotos lassen sich nicht öffnen (${e.javaClass.simpleName})."
+    }
+
+    /** Lädt ein Foto als Standbild (auch GIF) und schneidet die Mitte quadratisch aus. */
+    private suspend fun square(context: android.content.Context, id: String): String {
+        val url = api.mediaUrl(id, false) ?: throw java.io.IOException("nicht angemeldet")
+        val req = coil.request.ImageRequest.Builder(context.applicationContext).data(url).size(1000).scale(coil.size.Scale.FILL).allowHardware(false)
+            .decoderFactory(coil.decode.BitmapFactoryDecoder.Factory()).build()
+        val res = kotlinx.coroutines.withTimeoutOrNull(20_000) { context.imageLoader.execute(req) } ?: throw java.io.IOException("Zeit abgelaufen")
+        val pic = when (res) { is coil.request.SuccessResult -> res.drawable; is coil.request.ErrorResult -> throw res.throwable }
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val bmp = pic.toBitmap()
             val side = minOf(bmp.width, bmp.height)
             val cut = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
             val small = if (side > 1000) android.graphics.Bitmap.createScaledBitmap(cut, 1000, 1000, true) else cut
-            val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out)
-            buildJsonObject { put("id", id); put("data", "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)) }.toString()
+            val out = java.io.ByteArrayOutputStream()
+            check(small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)) { "Bild nicht umwandelbar" }
+            "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
         }
     }
 
     /** JSON für window.fpInit. */
-    fun init(game: ArcadeGame): Flow<String> = combine(scores, account.members, account.me, photos) { list, members, me, pics ->
+    fun init(game: ArcadeGame): Flow<String> = combine(scores, account.members, account.me, puzzleAlbums) { list, members, me, pics ->
         val mine = list.firstOrNull { it.data.game == game.key && it.data.memberId == me?.member?.id }?.data
         buildJsonObject {
             put("name", me?.member?.name ?: "Du")
             put("color", me?.member?.color ?: "#22c55e")
             put("best", mine?.best ?: 0)
-            put("photos", pics.isNotEmpty())
+            if (game == ArcadeGame.PUZZLE) putJsonArray("albums") { pics.forEach { a -> addJsonObject { put("id", a.id); put("title", a.title); put("count", a.photos.size) } } }
             putJsonArray("top") {
                 list.filter { it.data.game == game.key && it.data.best > 0 }.sortedByDescending { it.data.best }.take(3).forEach { s ->
                     val m = members.firstOrNull { it.id == s.data.memberId } ?: return@forEach
@@ -243,9 +277,9 @@ fun ArcadeScreen(nav: NavHostController, key: String, vm: ArcadeViewModel = hilt
                             val s = o["score"]?.jsonPrimitive?.longOrNull ?: return
                             main.post { vm.score(g, s) }
                         }
-                        /** Schiebepuzzle: Foto holen; leer = zufällig. */
-                        @JavascriptInterface fun photo(id: String) { scope.launch {
-                            val json = runCatching { vm.photo(context, id) }.getOrDefault("null")
+                        /** Schiebepuzzle: Foto holen (siehe ArcadeViewModel.photo). */
+                        @JavascriptInterface fun photo(ask: String) { scope.launch {
+                            val json = runCatching { vm.photo(context, ask) }.getOrDefault("null")
                             web?.evaluateJavascript("window.fpPhoto && window.fpPhoto($json)", null)
                         } }
                         @JavascriptInterface fun send(json: String) { vm.sendSnake(json) }
