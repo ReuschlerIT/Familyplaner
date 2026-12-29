@@ -1,3 +1,37 @@
+# Update: Version 0.29.0
+
+Datum: 29. Dezember 2026 · Einkaufsliste 2.0 zum Testen, mit Produktfotos und Angeboten eurer Märkte
+
+## Deutsch
+
+### Neu
+- **🧺 Einkaufsliste 2.0 (Test):** neue Kachel neben der bisherigen Einkaufsliste. Beide zeigen dieselben Listen, ihr könnt also jederzeit wechseln.
+- **🧺 Artikel auswählen:** 157 Artikel als Kacheln, mit Suche, Abteilungen und Favoriten (Herz). Menge und Einheit per Tippen. 102 Artikel haben ein echtes Produktfoto, die übrigen ein gezeichnetes Bild.
+- **🏷️ Angebote:** Wunschmärkte auswählen und sehen, was von der Liste im Angebot ist, mit Preis und Gültigkeit. Das geht bei **Aldi Nord** und **Penny**.
+- **🏷️ Aldi Süd, Lidl, Rewe, Edeka, Kaufland, Netto:** Hier öffnet ein Knopf die Angebotsseite im Browser. Diese Märkte geben ihre Angebote nicht für andere Apps frei.
+- **🍝 Rezepte** aus dem Familien-Kochbuch direkt in der neuen Ansicht.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps.
+- Angebote können je nach Filiale abweichen. „Mögliche Ersparnis“ erscheint nur, wenn der Markt selbst einen Vergleichspreis nennt.
+- Die Fotos sind gemeinfrei (Public Domain oder CC0). Quellen: docs/produktfotos.md.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Liste, Auswahl, Mengen, Angebote, dunkles Design und Kinderansicht im Emulator geprüft.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.29.0 (29 December 2026):
+- Shopping list 2.0 (trial): a second view of the same lists with 157 items to tap, favourites, amounts and 102 public-domain product photos. Choose your favourite markets to see which items on your list are on offer (Aldi Nord and Penny); for the other markets a button opens their offers page. Update the server first, then the apps.
+
+## Français
+
+Version 0.29.0 (29 décembre 2026) :
+- Liste de courses 2.0 (essai) : une deuxième vue des mêmes listes avec 157 articles à toucher, favoris, quantités et 102 photos de produits du domaine public. Choisissez vos magasins préférés pour voir les articles en promotion (Aldi Nord et Penny) ; pour les autres, un bouton ouvre leur page d'offres. Mettre à jour le serveur d'abord, puis les apps.
+
+---
+
 # Update: Version 0.28.1
 
 Datum: 29. Dezember 2026 · Einkaufslisten: eigene Vorschläge je Liste, Liste leeren

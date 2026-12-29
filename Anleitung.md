@@ -388,7 +388,7 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Karte** | Wo ist wer? Standort teilen, Verlauf, **Sicherheitszonen** (z. B. Meldung „Lena ist in der Schule angekommen“; Ort per Adresssuche oder Tippen auf die Karte). Startet in **3D**; unten rechts umschalten zwischen **2D/3D** und **Satellit/Karte**. Zoomen mit zwei Fingern. |
 | **Wo ist …?** | Zeigt, wo die Eltern sind. Haben sie einen Schnell-Status gesetzt (z. B. „ist auf dem Heimweg“), steht dieser dort. |
 | **SOS** | Großer Knopf. **Kurz drücken:** schickt allen Eltern sofort eine Meldung mit Standort. **1 Sekunde halten** (der Kreis um den Knopf füllt sich): Meldung und ein sehr lauter Sirenenton, auch bei lautlosem Handy. Dazu öffnet sich ein Fenster mit großen Bildern der Eltern (und den Notfallkontakten): Antippen ruft direkt an. Das Fenster schließt ein Tipp daneben, die Zurück-Taste oder „Schließen“; „Jemanden anrufen“ öffnet es wieder. Der Ton hört erst auf, wenn man noch einmal kurz auf SOS drückt. Läuft er schon länger als 5 Sekunden, ist dafür die 4-stellige **Alarm-PIN** nötig, die Eltern unter *Mehr → SOS-Alarm-PIN* festlegen. Die App fragt einmal nach der Erlaubnis zum Telefonieren. |
-| **Einkaufsliste** | Gemeinsam, mit Abhaken. Mehrere benannte Listen, jede mit eigenen Vorschlägen aus oft gekauften Artikeln (0.28.1). Auch als Widget. Oben rechts umschalten: nach Kategorien, einfache Liste oder **mit Bildern (für Kinder)** – große Bildkacheln. Im Kinder-Modus öffnen Kinder die Liste über „Einkaufsliste“ und können dort nur abhaken, nichts hinzufügen oder löschen. Die Ansicht gilt je Gerät. |
+| **Einkaufsliste** | Gemeinsam, mit Abhaken. Mehrere benannte Listen, jede mit eigenen Vorschlägen aus oft gekauften Artikeln (0.28.1). Auch als Widget. Oben rechts umschalten: nach Kategorien, einfache Liste oder **mit Bildern (für Kinder)** – große Bildkacheln. Im Kinder-Modus öffnen Kinder die Liste über „Einkaufsliste“ und können dort nur abhaken, nichts hinzufügen oder löschen. Die Ansicht gilt je Gerät. Zum Testen gibt es zusätzlich die **Einkaufsliste 2.0** mit Produktfotos und Angeboten (0.29.0, siehe 4.3). |
 | **Pinnwand** | Zettel und Fotos für alle. |
 | **Notfall-Infos** | Allergien, Medikamente, Ärzte und Versicherung, auch offline lesbar. |
 | **Essensplan** | Wochenplan, Rezepte (Import per „Teilen“ aus dem Browser), Kochmodus, Essenswünsche der Kinder. Reiter **Entdecken**: Rezeptvorschläge von Gaumenfreundin, Familienkost und Chefkoch mit Suche und Schnellfiltern (Schnell, Kinder, Vegetarisch …); antippen → *Importieren* legt das Rezept unter *Rezepte* ab. |
@@ -401,7 +401,20 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.28.1
+### 4.3 Neu in Version 0.8.0 bis 0.29.0
+
+**Einkaufsliste 2.0 zum Testen (0.29.0)**
+
+Die Kachel **Einkaufsliste 2.0** steht neben der bisherigen Einkaufsliste. Beide zeigen dieselben Listen und Einträge.
+
+- **Start:** was noch fehlt, was im Angebot ist und die ersten Artikel der Liste. Über den Namen oben wechselst du die Liste.
+- **Artikel hinzufügen:** Kachel antippen, Menge und Einheit wählen, fertig. Die Suche versteht auch „3 Radieschen“. Eigene Artikel gibst du einfach ein. Blau umrandete Kacheln stehen schon auf der Liste.
+- **Herz:** macht einen Artikel zum Favoriten dieser Liste. Er steht dann ganz vorn und unter dem Herz-Filter.
+- **Liste:** nach Abteilungen sortiert. Kreis antippen = im Wagen, Stift = Name oder Menge ändern oder von der Liste nehmen.
+- **Märkte:** Wunschmärkte gelten je Gerät. Bei **Aldi Nord** und **Penny** siehst du passende Angebote direkt am Artikel und kannst alle Angebote des Marktes durchsuchen. Bei Aldi Süd, Lidl, Rewe, Edeka, Kaufland und Netto öffnet ein Knopf die Angebotsseite im Browser.
+- **Rezepte:** Rezept öffnen und Zutaten auf die Liste setzen.
+- **Kinder** können abhaken, aber nichts hinzufügen oder ändern.
+- **Fotos:** 102 der 157 Artikel haben ein gemeinfreies Produktfoto (Quellen in `docs/produktfotos.md`), die übrigen ein gezeichnetes Bild.
 
 **Einkaufslisten: Vorschläge je Liste, Liste leeren (0.28.1)**
 
@@ -1695,6 +1708,12 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.29.0)
+
+- Angebote gibt es nur von Aldi Nord und Penny. Der Server liest dafür deren öffentliche Angebotsseiten. Ändert ein Markt seine Seite, bleiben die Angebote bis zu einem Update leer.
+- Die Angebote sind bundesweite Angaben und können je nach Filiale abweichen. Die Zuordnung zum Artikel geschieht über den Namen und kann danebenliegen.
+- „Mögliche Ersparnis“ gibt es nur, wenn der Markt einen Vergleichspreis nennt.
 
 ### Bekannte Einschränkungen (Version 0.28.1)
 

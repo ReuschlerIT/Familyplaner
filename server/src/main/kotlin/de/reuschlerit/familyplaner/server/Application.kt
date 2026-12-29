@@ -72,6 +72,7 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
                 .flatMap { h -> generateSequence(java.time.LocalDate.parse(h.start)) { it.plusDays(1) }.takeWhile { it <= java.time.LocalDate.parse(h.end) }.toList() }.toSet() })
     }
     var recipes = RecipeService(media, family, clock)
+    var offers = OfferService(clock)
     var holidays = HolidayService(config.holidaysUrl, config.dataDir, clock)
     val phase3 by lazy { Phase3Service(db, family, sync, notifications, holidays, clock) }
     val rules = NotificationRules(
@@ -668,6 +669,13 @@ fun Application.familyplanerModule(services: Services) {
                     val caller = call.caller()
                     services.rateLimiter.check("suggest:" + caller.memberId, 30)
                     call.respond(services.recipes.suggest(caller, call.request.queryParameters["q"] ?: "", call.request.queryParameters["source"]))
+                }
+                // Angebote der gewählten Märkte für die Einkaufsliste 2.0 (0.29.0)
+                get("/shopping/offers") {
+                    val caller = call.caller()
+                    if ((services.family.permissionsOf(caller.memberId, caller.role)[Module.SHOPPING] ?: PermissionLevel.NONE) == PermissionLevel.NONE) throw forbidden()
+                    services.rateLimiter.check("offers:" + caller.memberId, 30)
+                    call.respond(services.offers.offers(call.request.queryParameters["markets"].orEmpty().split(',').take(20)))
                 }
                 get("/images/search") {
                     val caller = call.caller()

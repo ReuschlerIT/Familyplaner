@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.28.1**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.29.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -29,6 +29,7 @@ Aktuelle Version: **0.28.1**. Was sich in welcher Version geändert hat, steht i
 
 - **Kalender** (Monat, Woche, Tag, Liste) mit Farben pro Person; Kinder sehen nur, was sie sehen sollen. Tag antippen öffnet ein Fenster mit allen Terminen des Tages und „Neuer Termin“. **Import aus den Handy-Kalendern** (gehört dann allen Eltern, jederzeit wieder entfernbar). **Zettel-Scanner**: Elternbrief oder Arzttermin abfotografieren, Datum und Ort werden offline erkannt.
 - **Aufgaben** mit Sternen als Belohnung, **Routinen** mit Erinnerung, **Tagesablauf für Kinder** mit Bildern zum Abhaken, **Countdowns** („Noch 12 × schlafen“).
+- **Einkaufsliste 2.0 (Test):** Artikel mit Produktfotos antippen, Favoriten, Mengen und Angebote eurer Wunschmärkte (Aldi Nord, Penny; andere per Link).
 - **Einkaufslisten:** beliebig viele mit eigenem Namen, dazu je Liste **Vorschläge** aus den dort am häufigsten eingegebenen Artikeln. Anzeige nach Kategorien, als einfache Liste oder **mit Bildern für Kinder**, auch **nach Läden** mit Hinweis beim Vorbeigehen. **Vorrat** mit Barcode-Scan und Haltbarkeit; was leer ist, landet auf der Liste.
 - **Essensplan** mit Rezepten, Kochmodus, Familien-Kochbuch („Wer mag's?“), Essenswünschen der Kinder und Rezept-Import per Link. Zutaten **per Häkchen** auf die Einkaufsliste übernehmen; geplante Gerichte öffnen ihr Rezept direkt.
 - **Pinnwand**, **Galerie** (Fotos und Videos), **Familienrat** mit Abstimmungen, **Zeitkapsel & Kindermund**.
@@ -175,10 +176,11 @@ Im Android-Emulator ist der lokale Server unter `http://10.0.2.2:8080` erreichba
 
 - Keine Werbung, kein Tracking, keine Analyse-Dienste.
 - Der Server spricht nur mit wenigen freien Diensten: Kartenkacheln (OpenFreeMap), Adresssuche (Nominatim/OpenStreetMap), Wetter, Schulferien (OpenHolidays), Bildersuche (Openverse), Rezeptvorschläge und auf Wunsch Satellitenbilder (Esri). Die einfache Infoscreen-Karte lädt Straßenkarten-Bilder von Esri, das Regenradar lädt Radarbilder direkt von RainViewer. Für den Vorrat schlägt der Server Barcodes bei Open Food Facts nach (nur die Nummer, abschaltbar), und der Server-Zustand prüft auf GitHub, ob eine neue Version da ist (abschaltbar). Die Handys laden Karten- und Satellitenkacheln direkt, alles andere läuft über euren Server.
+- Wählt ihr Wunschmärkte, lädt der Server die öffentlichen Angebotsseiten von Aldi Nord und Penny. Eure Einkaufsliste wird dabei nicht übertragen, der Abgleich läuft auf dem Handy.
 - Positionen, Chats und Fotos liegen nur auf eurem Server. Sensible Bereiche (Codes, Haushaltsbuch, Gesundheit) werden mit AES-256-GCM verschlüsselt gespeichert.
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE). Die Produktfotos sind gemeinfrei (Public Domain oder CC0), Quellen in [docs/produktfotos.md](docs/produktfotos.md).
 
 Die 3D-Tierwelt enthält [three.js](https://threejs.org) 0.147 (MIT-Lizenz) in `app/src/main/assets/petworld/`.

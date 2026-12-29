@@ -121,7 +121,7 @@ private fun changed(at: Long): String? {
 
 /** Umbenennen, Vorschläge, Leeren und Löschen mit ihren Dialogen; die Hauptliste lässt sich nicht löschen. */
 @Composable
-private fun ListMenu(vm: FamilyViewModel, list: ShopList, open: Boolean, onManage: () -> Unit, onDeleted: () -> Unit = {}, onClose: () -> Unit) {
+internal fun ListMenu(vm: FamilyViewModel, list: ShopList, open: Boolean, onManage: () -> Unit, onDeleted: () -> Unit = {}, onClose: () -> Unit) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +150,7 @@ private fun ConfirmDialog(title: String, text: String, confirm: String, onDismis
 )
 
 @Composable
-private fun ListNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+internal fun ListNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }

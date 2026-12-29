@@ -289,6 +289,7 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     suspend fun suggestRecipes(query: String, source: String): RecipeSuggestions =
         authed(HttpMethod.Get, "/recipes/suggest?q=" + java.net.URLEncoder.encode(query, "UTF-8") + "&source=" + java.net.URLEncoder.encode(source, "UTF-8"))
     suspend fun searchImages(query: String): List<ImageResult> = authed(HttpMethod.Get, "/images/search?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
+    suspend fun shoppingOffers(markets: Collection<String>): OffersResponse = authed(HttpMethod.Get, "/shopping/offers?markets=" + markets.joinToString(","))
     suspend fun importImage(id: String): ImageImportResponse = authedBody(HttpMethod.Post, "/images/import", ImageImportRequest(id))
     fun imagePreviewUrl(id: String): String? = store.session.value?.let { it.serverUrl + ApiInfo.BASE_PATH + "/images/preview/" + java.net.URLEncoder.encode(id, "UTF-8") }
     suspend fun weatherDetails(lat: Double? = null, lon: Double? = null, name: String? = null): WeatherDetails =
@@ -382,7 +383,7 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
             // Fotos und Videos (bis 100 MB) brauchen länger als normale Anfragen
             if (path.startsWith("/media") || path.startsWith("/app/update/apk")) timeout { requestTimeoutMillis = 30 * 60_000L; socketTimeoutMillis = 120_000L }
             // Bildsuche und Rezept-Import warten auf fremde Seiten (z. B. Openverse) – länger Zeit geben
-            if (path.startsWith("/images") || path.startsWith("/recipes/import") || path.startsWith("/recipes/suggest") || path.contains("/events?")) timeout { requestTimeoutMillis = 75_000L; socketTimeoutMillis = 75_000L }
+            if (path.startsWith("/images") || path.startsWith("/shopping/offers") || path.startsWith("/recipes/import") || path.startsWith("/recipes/suggest") || path.contains("/events?")) timeout { requestTimeoutMillis = 75_000L; socketTimeoutMillis = 75_000L }
             if (body != null) setBody(body)
         }
     } catch (e: io.ktor.client.plugins.HttpRequestTimeoutException) {

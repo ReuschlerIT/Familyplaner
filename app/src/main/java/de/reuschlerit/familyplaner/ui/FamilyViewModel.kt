@@ -212,6 +212,37 @@ class FamilyViewModel @Inject constructor(
     /** Aus den Vorschlägen nehmen; kommt erst wieder, wenn ihn jemand hinzufügt. */
     fun removeShopTerm(listId: String, name: String) = saveTerm(listId, name) { it.copy(own = false, hidden = true) }
 
+    /** Herz in der Einkaufsliste 2.0 (0.29.0): eigener Vorschlag; ohne Herz bleibt der Artikel, wenn er schon eingegeben wurde. */
+    fun setShopFavorite(listId: String, name: String, on: Boolean) {
+        if (on) { addShopTerm(listId, name); return }
+        val key = ShoppingCatalog.key(name)
+        shopTerms.value.filter { it.listId == listId && it.own && ShoppingCatalog.key(it.name) == key }.forEach { t -> saveTerm(listId, t.name) { it.copy(own = false) } }
+    }
+
+    /** Angebote der Wunschmärkte (0.29.0), vom eigenen Server gelesen. null = noch nicht geladen; error = Server nicht erreichbar oder älter als 0.29.0. */
+    data class OfferState(val markets: Set<String>, val offers: List<OfferDto>, val failed: List<String>, val error: String?, val at: Long)
+
+    val offers = MutableStateFlow<OfferState?>(null)
+
+    fun loadOffers(markets: Set<String>) = viewModelScope.launch {
+        val wanted = markets.filter { Markets.find(it)?.readable == true }.toSet()
+        if (wanted.isEmpty()) { offers.value = null; return@launch }
+        offers.value?.let { if (it.markets == wanted && it.error == null && System.currentTimeMillis() - it.at < 3_600_000) return@launch }
+        val res = runCatching { api.shoppingOffers(wanted) }
+        res.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
+        val kept = offers.value?.offers.orEmpty().filter { it.market in wanted }
+        offers.value = res.fold({ OfferState(wanted, it.offers, it.failed, null, System.currentTimeMillis()) },
+            { OfferState(wanted, kept, emptyList(), it.message ?: "Angebote nicht erreichbar", System.currentTimeMillis()) })
+    }
+
+    /** Einkaufsliste 2.0: Artikel mit Menge anlegen oder (mit [item]) Name und Menge ändern. */
+    fun saveShopItem(list: ShopList, item: Item<ShoppingItemData>?, name: String, quantity: String?) = viewModelScope.launch {
+        if (name.isBlank()) return@launch
+        val data = item?.data?.copy(name = name.trim(), quantity = quantity)
+            ?: ShoppingItemData(name.trim(), category = ShoppingCatalog.category(name), quantity = quantity, listId = list.id)
+        if (item == null) sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), data) else sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), data, item.id)
+    }
+
     fun setShoppingCategory(item: Item<ShoppingItemData>, category: String?) = viewModelScope.launch {
         sync.save(RecordTypes.SHOPPING_ITEM, ShoppingItemData.serializer(), item.data.copy(category = category), item.id)
     }

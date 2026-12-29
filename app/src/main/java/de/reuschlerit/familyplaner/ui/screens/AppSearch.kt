@@ -60,6 +60,7 @@ object AppSearch {
         "tasks" to "aufgaben haushalt erledigen sterne punkte todo putzen",
         "routines" to "routine morgen abend zähne erinnerung wecker",
         "dayplans" to "tagesablauf bildplan morgens abends zähne putzen schultasche abhaken kinder",
+        "shopping2" to "einkaufen supermarkt liste kaufen artikel bilder favoriten neu test",
         "shopping" to "einkaufen supermarkt liste kaufen laden vorschläge artikel",
         "pantry" to "vorrat kühlschrank vorratsschrank haltbarkeit mhd barcode scannen lebensmittel",
         "meals" to "essen kochen rezept mittag abendessen frühstück wochenplan kochbuch",
