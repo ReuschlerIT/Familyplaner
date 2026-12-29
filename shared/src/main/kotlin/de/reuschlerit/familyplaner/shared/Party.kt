@@ -7,6 +7,7 @@ import kotlin.random.Random
 // ============================================================================
 // 0.26.0: Rundenspiele, bei denen alle dieselbe Aufgabe bekommen: Stadt, Land, Fluss · Wortsuche · Labyrinth-Rennen ·
 // Schätz-Duell · Entweder – Oder. Jede Person spielt, wann sie Zeit hat; sind alle fertig, wird aufgelöst.
+// 0.31.0: Geheimwort (Hinweise reihum, dann Abstimmung) · Foto-Rätsel.
 // Der Server rechnet jede Aktion auf dem aktuellen Stand aus ([Party.apply]), denn mehrere spielen gleichzeitig.
 // ============================================================================
 
@@ -17,10 +18,10 @@ data class PartyQuestion(val id: Int, val q: String = "", val a: String = "", va
 @Serializable
 data class PartyRound(
     val seed: Int = 0,
-    /** Buchstabe (Stadt, Land, Fluss) oder Buchstabenfeld (Wortsuche). */
+    /** Buchstabe (Stadt, Land, Fluss), Buchstabenfeld (Wortsuche), geheimes Wort oder Bild-ID (Foto-Rätsel). */
     val text: String = "",
     val questions: List<PartyQuestion> = emptyList(),
-    /** Entweder – Oder: um wen es geht. */
+    /** Entweder – Oder: um wen es geht. Geheimwort: wer das Wort nicht kennt. */
     val focus: String? = null,
     val started: Map<String, Long> = emptyMap(),
     val entries: Map<String, List<String>> = emptyMap(),
@@ -30,6 +31,10 @@ data class PartyRound(
     val objections: Map<String, List<String>> = emptyMap(),
     val confirmed: List<String> = emptyList(),
     val points: Map<String, Int> = emptyMap(),
+    /** Foto-Rätsel: Fotos zur Auswahl (leer = selbst eintippen). */
+    val choices: List<String> = emptyList(),
+    /** Geheimwort: Stimme je Person; bei [focus] das vermutete Wort. */
+    val votes: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -44,6 +49,8 @@ data class PartyState(
     val bonus: Map<String, Int> = emptyMap(),
     /** Alle Runden gespielt (nicht vorzeitig beendet). */
     val over: Boolean = false,
+    /** Foto-Rätsel: Bild-IDs, aus denen gezogen wird. */
+    val photos: List<String> = emptyList(),
 )
 
 @Serializable
@@ -54,26 +61,32 @@ enum class PartyActionKind { START, SUBMIT, OBJECT, CONFIRM, NEXT }
 data class PartyAction(val kind: PartyActionKind, val key: String, val items: List<String> = emptyList(), val ms: Long = 0)
 
 object Party {
-    val KINDS = setOf(GameKind.CITY, GameKind.WORDGRID, GameKind.MAZE, GameKind.ESTIMATE, GameKind.EITHER)
+    val KINDS = setOf(GameKind.CITY, GameKind.WORDGRID, GameKind.MAZE, GameKind.ESTIMATE, GameKind.EITHER, GameKind.SECRET, GameKind.PHOTO)
     fun isParty(k: GameKind) = k in KINDS
     /** Schätzen, Erraten und Stadt, Land, Fluss brauchen ein Gegenüber. */
-    fun minPlayers(k: GameKind) = if (k == GameKind.WORDGRID || k == GameKind.MAZE) 1 else 2
+    fun minPlayers(k: GameKind) = if (k == GameKind.WORDGRID || k == GameKind.MAZE) 1 else if (k == GameKind.SECRET) 3 else 2
 
     fun key(g: GameData) = "${g.round}-${g.turn}"
 
     /** Schritte insgesamt: bei „Entweder – Oder“ ist jede Person in jeder Runde einmal dran. */
-    fun create(kind: GameKind, level: GameLevel, players: List<String>, cats: List<String>?, seed: Int): PartyState {
+    fun create(kind: GameKind, level: GameLevel, players: List<String>, cats: List<String>?, seed: Int, photos: List<String>? = null): PartyState {
         val c = if (kind == GameKind.CITY) cats.orEmpty().filter { it in City.CATEGORIES }.distinct().take(City.MAX_CATS).ifEmpty { City.DEFAULT } else emptyList()
-        return PartyState(round(kind, level, players.firstOrNull(), emptyList(), seed), cats = c)
+        val p = if (kind == GameKind.PHOTO) photos.orEmpty().distinct().take(PhotoRiddle.MAX) else emptyList()
+        return PartyState(round(kind, level, players, 0, emptyList(), seed, p), cats = c, photos = p)
     }
 
-    private fun round(kind: GameKind, level: GameLevel, focus: String?, used: List<String>, seed: Int): PartyRound {
+    private fun round(kind: GameKind, level: GameLevel, players: List<String>, turn: Int, used: List<String>, seed: Int, photos: List<String>): PartyRound {
         val r = Random(seed)
         return when (kind) {
             GameKind.CITY -> City.letters(level).let { l -> (l - used.toSet()).ifEmpty { l } }.random(r).let { PartyRound(seed, it) }
             GameKind.WORDGRID -> PartyRound(seed, WordGrid.create(level, seed))
             GameKind.ESTIMATE -> PartyRound(seed, questions = pick(EstimateBank.of(level), used, 1, r))
-            GameKind.EITHER -> PartyRound(seed, questions = pick(EitherBank.of(level), used, Either.PER_TURN, r), focus = focus)
+            GameKind.EITHER -> PartyRound(seed, questions = pick(EitherBank.of(level), used, Either.PER_TURN, r), focus = players.getOrNull(turn))
+            GameKind.SECRET -> pick(Secret.words(level), used, 1, r).let { q -> PartyRound(seed, q.first().q, q, focus = players.random(r)) }
+            GameKind.PHOTO -> {
+                val target = (photos - used.toSet()).ifEmpty { photos }.randomOrNull(r) ?: return PartyRound(seed)
+                PartyRound(seed, target, choices = if (level == GameLevel.HARD) emptyList() else ((photos - target).shuffled(r).take(PhotoRiddle.choices(level) - 1) + target).shuffled(r))
+            }
             else -> PartyRound(seed)
         }
     }
@@ -87,6 +100,7 @@ object Party {
     fun canAct(g: GameData, member: String?): Boolean {
         val s = g.party ?: return false
         if (g.finished || member == null || member !in g.players) return false
+        if (!s.review && g.kind == GameKind.SECRET) return Secret.next(g) == member
         return if (s.review) member !in s.now.confirmed else member !in s.now.entries
     }
 
@@ -98,6 +112,7 @@ object Party {
         GameKind.WORDGRID -> WordGrid.seconds(g.level)
         // 0.26.1: Schätzen auf Zeit
         GameKind.ESTIMATE -> estimateSeconds(g.level)
+        GameKind.PHOTO -> PhotoRiddle.zoomSeconds(g.level) + PhotoRiddle.EXTRA
         else -> 0
     }
 
@@ -111,6 +126,9 @@ object Party {
         // Leer = Zeit abgelaufen, ohne Schätzung
         GameKind.ESTIMATE -> if (items.firstOrNull().orEmpty().isBlank()) listOf("") else items.first().toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it < 1e15 }?.let { listOf(it.toString()) }
         GameKind.EITHER -> List(g.party!!.now.questions.size) { i -> items.getOrNull(i)?.takeIf { it == "0" || it == "1" }.orEmpty() }
+        // Leer = Hinweis laut gesagt
+        GameKind.SECRET -> listOf(items.firstOrNull().orEmpty().trim().replace(Regex("\\s+"), " ").take(40))
+        GameKind.PHOTO -> if (g.level == GameLevel.HARD) listOf(items.firstOrNull().orEmpty().trim().take(60)) else listOf(items.firstOrNull()?.takeIf { it in g.party!!.now.choices }.orEmpty())
         else -> null
     }
 
@@ -125,12 +143,12 @@ object Party {
         return when (a.kind) {
             PartyActionKind.START -> if (s.review || member in n.entries || member in n.started) null else base.copy(party = s.copy(now = n.copy(started = n.started + (member to now))))
             PartyActionKind.SUBMIT -> {
-                if (s.review || member in n.entries) return null
+                if (s.review || member in n.entries || (g.kind == GameKind.SECRET && Secret.next(g) != member)) return null
                 val items = clean(g, a.items) ?: return null
                 val r = n.copy(entries = n.entries + (member to items), ms = n.ms + (member to a.ms.coerceIn(0, 86_400_000)))
-                val next = base.copy(party = s.copy(now = r), lastMove = "${names(member)} ist fertig")
+                val next = base.copy(party = s.copy(now = r), lastMove = if (g.kind == GameKind.SECRET) "${names(member)} hat einen Hinweis gegeben" else "${names(member)} ist fertig")
                 if (g.players.any { it !in r.entries }) next
-                else if (needsReview(next)) next.copy(party = next.party!!.copy(review = true), lastMove = "Alle sind fertig – schaut euch die Antworten an") else settle(next, names, seed)
+                else if (needsReview(next)) next.copy(party = next.party!!.copy(review = true), lastMove = if (g.kind == GameKind.SECRET) "Alle Hinweise sind da – wer blufft?" else "Alle sind fertig – schaut euch die Antworten an") else settle(next, names, seed)
             }
             PartyActionKind.OBJECT -> {
                 val id = a.items.firstOrNull() ?: return null
@@ -140,7 +158,10 @@ object Party {
             }
             PartyActionKind.CONFIRM -> {
                 if (!s.review || member in n.confirmed) return null
-                val next = base.copy(party = s.copy(now = n.copy(confirmed = n.confirmed + member)))
+                val vote = a.items.firstOrNull().orEmpty().trim().take(40)
+                if (g.kind == GameKind.SECRET && member != n.focus && (vote == member || vote !in g.players)) return null
+                val votes = if (g.kind == GameKind.SECRET) n.votes + (member to vote) else n.votes
+                val next = base.copy(party = s.copy(now = n.copy(confirmed = n.confirmed + member, votes = votes)))
                 if (g.players.all { it in next.party!!.now.confirmed }) settle(next, names, seed) else next
             }
             PartyActionKind.NEXT -> null
@@ -152,7 +173,7 @@ object Party {
     private fun objectable(g: GameData, member: String, id: String): Boolean {
         val who = id.substringBeforeLast('|'); val i = id.substringAfterLast('|').toIntOrNull() ?: return false
         val e = g.party!!.now.entries[who]?.getOrNull(i) ?: return false
-        return who != member && e.isNotBlank() && (g.kind == GameKind.CITY || (g.kind == GameKind.WORDGRID && !WordGrid.known(e)))
+        return who != member && e.isNotBlank() && (g.kind == GameKind.CITY || g.kind == GameKind.PHOTO || (g.kind == GameKind.WORDGRID && !WordGrid.known(e)))
     }
 
     /** Mehr als die Hälfte der anderen ist dagegen. */
@@ -160,6 +181,8 @@ object Party {
 
     private fun needsReview(g: GameData): Boolean = when (g.kind) {
         GameKind.CITY -> g.party!!.now.entries.values.any { l -> l.any { it.isNotBlank() } }
+        GameKind.SECRET -> true
+        GameKind.PHOTO -> g.level == GameLevel.HARD && g.party!!.now.entries.values.any { it.first().isNotBlank() }
         GameKind.WORDGRID -> g.players.size > 1 && g.party!!.now.entries.values.any { l -> l.any { !WordGrid.known(it) } }
         else -> false
     }
@@ -170,8 +193,9 @@ object Party {
         GameKind.WORDGRID -> r.entries.mapValues { (m, l) -> l.mapIndexed { i, w ->
             if (WordGrid.known(w) || (g.players.size > 1 && !rejected(g, r, m, i))) WordGrid.points(w) * if (g.players.size > 1 && r.entries.count { w in it.value } == 1) 2 else 1 else 0
         } }
-        GameKind.MAZE -> r.entries.filterValues { it.firstOrNull().orEmpty().isNotEmpty() }.keys.sortedBy { r.ms[it] ?: Long.MAX_VALUE }
-            .let { l -> l.associateWith { m -> listOf(Maze.PLACES.getOrElse(l.indexOfFirst { r.ms[it] == r.ms[m] }) { 2 }) } }
+        GameKind.MAZE -> byTime(r, r.entries.filterValues { it.firstOrNull().orEmpty().isNotEmpty() }.keys)
+        GameKind.PHOTO -> byTime(r, r.entries.filter { (m, l) -> l.firstOrNull().orEmpty().let { if (g.level == GameLevel.HARD) it.isNotBlank() && !rejected(g, r, m, 0) else it == r.text } }.keys)
+        GameKind.SECRET -> Secret.points(r)
         GameKind.ESTIMATE -> {
             val v = r.questions.first().value
             val d = r.entries.mapNotNull { (m, l) -> l.firstOrNull()?.toDoubleOrNull()?.let { m to abs(it - v) } }.toMap()
@@ -185,12 +209,17 @@ object Party {
         else -> emptyMap()
     }
 
+    /** Die Schnellsten bekommen am meisten. */
+    private fun byTime(r: PartyRound, who: Set<String>): Map<String, List<Int>> = who.sortedBy { r.ms[it] ?: Long.MAX_VALUE }
+        .let { l -> l.associateWith { m -> listOf(Maze.PLACES.getOrElse(l.indexOfFirst { r.ms[it] == r.ms[m] }) { 2 }) } }
+
     private fun bonus(g: GameData, p: Map<String, List<Int>>): Map<String, Int> = p.mapValues { (_, l) -> when (g.kind) {
         GameKind.CITY -> l.count { it >= 10 } / 2
         GameKind.WORDGRID -> l.count { it > 0 } / 3
         GameKind.MAZE -> 2
         GameKind.ESTIMATE -> if (l.sum() >= 10) 2 else 0
         GameKind.EITHER -> l.count { it > 0 } / 2
+        GameKind.SECRET, GameKind.PHOTO -> if (l.sum() > 0) 2 else 0
         else -> 0
     } }
 
@@ -203,18 +232,19 @@ object Party {
         val best = pts.values.max()
         val top = pts.filterValues { it == best }.keys
         val text = when {
+            g.kind == GameKind.SECRET && n.votes.isNotEmpty() -> "${names(n.focus ?: "")} hat geblufft und wurde ${if (Secret.caught(n)) "erwischt" else "nicht erwischt"}"
             best <= 0 -> "Runde vorbei – diesmal ohne Punkte"
             g.players.size == 1 -> "+$best Punkte"
             top.size == 1 -> "${names(top.first())} holt die meisten Punkte (+$best)"
             else -> "Gleichstand mit je $best Punkten"
         }
-        val used = (s.used + if (n.questions.isNotEmpty()) n.questions.map { it.id.toString() } else if (g.kind == GameKind.CITY) listOf(n.text) else emptyList()).takeLast(400)
+        val used = (s.used + if (n.questions.isNotEmpty()) n.questions.map { it.id.toString() } else if (g.kind == GameKind.CITY || g.kind == GameKind.PHOTO) listOf(n.text) else emptyList()).takeLast(400)
         val extra = bonus(g, each)
         val turn = if (g.kind == GameKind.EITHER) (g.turn + 1) % g.players.size else 0
         val round = g.round + if (turn == 0) 1 else 0
         val over = round > g.rounds
         val state = s.copy(review = false, last = done, used = used, bonus = g.players.associateWith { (s.bonus[it] ?: 0) + (extra[it] ?: 0) }, over = over,
-            now = if (over) PartyRound() else round(g.kind, g.level, g.players[turn], used, seed))
+            now = if (over) PartyRound() else round(g.kind, g.level, g.players, turn, used, seed, s.photos))
         val scored = g.copy(party = state, scores = g.players.associateWith { g.score(it) + pts.getValue(it) }, lastMove = text)
         return if (over) scored.copy(finished = true) else scored.copy(turn = turn, round = round)
     }
@@ -229,13 +259,18 @@ object Party {
     fun validStart(g: GameData): Boolean {
         val s = g.party ?: return false; val n = s.now
         if (g.players.size < minPlayers(g.kind) || g.turn != 0 || g.round != 1) return false
-        if (s != PartyState(PartyRound(n.seed, n.text, n.questions, n.focus), cats = s.cats)) return false
+        if (s != PartyState(PartyRound(n.seed, n.text, n.questions, n.focus, choices = n.choices), cats = s.cats, photos = s.photos)) return false
+        if (g.kind != GameKind.PHOTO && (s.photos.isNotEmpty() || n.choices.isNotEmpty())) return false
         return when (g.kind) {
             GameKind.CITY -> n.text in City.letters(g.level) && s.cats.size in 1..City.MAX_CATS && s.cats.all { it in City.CATEGORIES } && n.questions.isEmpty()
             GameKind.WORDGRID -> n.text.length == WordGrid.size(g.level).let { it * it } && n.text.all { it in WordGrid.ALPHABET } && n.questions.isEmpty()
             GameKind.MAZE -> n.text.isEmpty() && n.questions.isEmpty()
             GameKind.ESTIMATE -> n.questions.size == 1 && EstimateBank.of(g.level).containsAll(n.questions)
             GameKind.EITHER -> n.focus == g.players[0] && n.questions.size == Either.PER_TURN && EitherBank.of(g.level).containsAll(n.questions)
+            GameKind.SECRET -> n.focus in g.players && n.questions.size == 1 && n.text == n.questions[0].q && n.questions[0] in Secret.words(g.level)
+            GameKind.PHOTO -> s.photos.size in PhotoRiddle.min(g.level)..PhotoRiddle.MAX && s.photos.distinct().size == s.photos.size && s.photos.all { it.matches(Regex("[0-9a-f-]{36}")) } && n.text in s.photos &&
+                n.questions.isEmpty() && s.photos.containsAll(n.choices) && n.choices.distinct().size == n.choices.size &&
+                if (g.level == GameLevel.HARD) n.choices.isEmpty() else n.choices.size == PhotoRiddle.choices(g.level) && n.text in n.choices
             else -> false
         }
     }
@@ -254,7 +289,7 @@ object City {
         GameLevel.HARD -> "ABCDEFGHIJKLMNOPRSTUVWZ"
     }).map { it.toString() }
 
-    private fun plain(s: String) = s.trim().lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss").filter { it.isLetterOrDigit() }
+    internal fun plain(s: String) = s.trim().lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss").filter { it.isLetterOrDigit() }
 
     /** Beginnt die Antwort mit dem Buchstaben? Ä zählt als A, Ö als O, Ü als U. */
     fun fits(letter: String, answer: String): Boolean {
@@ -410,4 +445,65 @@ object Either {
     const val PER_TURN = 5
     const val HIT = 5
     const val SECONDS = 10
+}
+
+// ============================================================================ Geheimwort
+
+/** Alle sehen dasselbe Wort, nur [PartyRound.focus] nicht. Reihum ein Hinweis, danach wird abgestimmt. */
+object Secret {
+    const val VOTE = 10
+    const val ESCAPE = 15
+    const val GUESS = 10
+
+    /** Zusätzlich zu den Wörtern vom Strichmännchen: Stufe, Thema, Wörter. */
+    private val more = listOf(
+        Triple(1, "Ort", "Zoo Schwimmbad Bauernhof Schule Strand Kino Rathaus Zirkus"),
+        Triple(1, "Essen", "Pommes Suppe Käse Honig Popcorn Wassermelone Ketchup"),
+        Triple(1, "Zuhause", "Badewanne Kühlschrank Sofa Treppe Schlüssel Fernseher Kissen"),
+        Triple(1, "Fahrzeug", "Feuerwehr Traktor Zug Bagger Schiff Rakete Roller"),
+        Triple(2, "Ort", "Flughafen Krankenhaus Campingplatz Freizeitpark Tankstelle Supermarkt Friseursalon"),
+        Triple(2, "Anlass", "Hochzeit Weihnachten Ostern Fasching Einschulung Silvester Klassenfahrt"),
+        Triple(2, "Hobby", "Angeln Klettern Zelten Backen Skifahren Reiten Gärtnern"),
+        Triple(2, "Arbeit", "Zahnarztpraxis Polizei Feuerwache Post Bäckerei Raumfahrt Zauberei"),
+        Triple(3, "Gefühl", "Heimweh Langeweile Eifersucht Vorfreude Lampenfieber Schadenfreude"),
+        Triple(3, "Alltag", "Stau Steuererklärung Elternabend Umzug Wecker Hausordnung Warteschlange"),
+        Triple(3, "Natur", "Nordlicht Ebbe Gletscher Oase Vollmond Erdbeben Echo"),
+    )
+    private val all: List<PartyQuestion> by lazy {
+        (WordBank.words + more.flatMap { (l, topic, w) -> w.split(' ').map { WordBank.Entry(it, topic, l) } })
+            .mapIndexed { i, w -> PartyQuestion(i, w.word, w.hint, value = w.level.toDouble()) }.distinctBy { it.q }
+    }
+    fun words(level: GameLevel) = all.filter { it.value.toInt() in when (level) { GameLevel.EASY -> 1..1; GameLevel.MEDIUM -> 1..2; GameLevel.HARD -> 2..3 } }
+
+    /** Reihenfolge der Hinweise; jede Runde beginnt eine andere Person. */
+    fun order(g: GameData) = g.players.indices.map { g.players[(it + g.round - 1) % g.players.size] }
+    /** Wer den nächsten Hinweis gibt. */
+    fun next(g: GameData): String? = g.party?.now?.entries?.let { e -> order(g).firstOrNull { it !in e } }
+    /** Sieht die Person ohne Wort wenigstens das Thema? */
+    fun showsTopic(level: GameLevel) = level != GameLevel.HARD
+
+    private fun tally(r: PartyRound) = r.votes.filterKeys { it != r.focus }.values.groupingBy { it }.eachCount()
+    /** Erwischt = mehr Stimmen als jede andere Person. */
+    fun caught(r: PartyRound): Boolean { val t = tally(r); val mine = t[r.focus] ?: 0; return mine > 0 && t.all { (m, c) -> m == r.focus || c < mine } }
+    fun guessed(r: PartyRound) = City.plain(r.votes[r.focus].orEmpty()).let { it.isNotEmpty() && it == City.plain(r.text) }
+
+    /** 10 für die richtige Stimme. Wer blufft: 15, wenn es nicht auffliegt, und 10 fürs erratene Wort. */
+    fun points(r: PartyRound): Map<String, List<Int>> = if (r.votes.keys.none { it != r.focus }) emptyMap() else
+        r.votes.mapValues { (m, v) -> if (m == r.focus) listOf(if (caught(r)) 0 else ESCAPE, if (guessed(r)) GUESS else 0) else listOf(if (v == r.focus) VOTE else 0) }
+}
+
+// ============================================================================ Foto-Rätsel
+
+object PhotoRiddle {
+    /** Höchstens so viele Fotos je Spiel. */
+    const val MAX = 40
+    /** Sekunden, die das ganze Foto am Ende noch zu sehen ist. */
+    const val EXTRA = 10
+    fun choices(level: GameLevel) = if (level == GameLevel.EASY) 4 else 6
+    fun min(level: GameLevel) = if (level == GameLevel.HARD) 4 else choices(level)
+    fun zoomSeconds(level: GameLevel) = when (level) { GameLevel.EASY -> 25; GameLevel.MEDIUM -> 35; GameLevel.HARD -> 40 }
+    /** Anfangsvergrößerung. */
+    fun zoom(level: GameLevel) = when (level) { GameLevel.EASY -> 9f; GameLevel.MEDIUM -> 13f; GameLevel.HARD -> 16f }
+    /** Punkt im Bild (0–1), aus dem herausgezoomt wird – für alle derselbe. */
+    fun center(seed: Int): Pair<Float, Float> = Random(seed).let { r -> .25f + r.nextFloat() * .5f to .25f + r.nextFloat() * .5f }
 }

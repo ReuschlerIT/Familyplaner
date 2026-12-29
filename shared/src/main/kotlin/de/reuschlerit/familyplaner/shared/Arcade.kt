@@ -14,7 +14,13 @@ enum class ArcadeGame(val key: String, val title: String, val emoji: String, val
     BLOCKS("blocks", "Blocksturz", "🧱", "Fallende Steine drehen und Reihen füllen – je mehr Reihen auf einmal, desto mehr Punkte.", "Punkte"),
     PINBALL("pinball", "Flipper", "🪩", "Neon-Flipper mit Bumpern, Rampe und Bonus-Lichtern. Drei Kugeln – wie weit kommst du?", "Punkte"),
     /** 0.26.0 */
-    STACK("stack", "Turmbau", "🏗️", "Blöcke im richtigen Moment fallen lassen: Je höher der Turm, desto kniffliger.", "Stockwerke");
+    STACK("stack", "Turmbau", "🏗️", "Blöcke im richtigen Moment fallen lassen: Je höher der Turm, desto kniffliger.", "Stockwerke"),
+    /** 0.31.0 */
+    SLIDER("slider", "Zahlenschieber", "🔢", "Gleiche Zahlen zusammenschieben und verdoppeln, bis das Feld voll ist.", "Punkte"),
+    PUZZLE("puzzle", "Schiebepuzzle", "🖼️", "Steine in die Lücke schieben, bis Zahlen oder Foto wieder stimmen.", "Punkte");
+
+    /** Bringt XP (der Server vergibt sie nach jedem Spiel). */
+    val xp: Boolean get() = this == SLIDER || this == PUZZLE
 
     companion object { fun of(key: String) = entries.firstOrNull { it.key == key } }
 }

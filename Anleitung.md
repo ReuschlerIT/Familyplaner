@@ -401,7 +401,47 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.30.3
+### 4.3 Neu in Version 0.8.0 bis 0.31.0
+
+**Fünf neue Spiele (0.31.0)**
+
+Alle stehen unter **Familienspiele** und bringen XP.
+
+**🕵️ Geheimwort** (3 bis 8 Personen, am schönsten am selben Tisch)
+
+1. Karte antippen und heimlich nachsehen. Alle sehen dasselbe Wort, nur eine Person erfährt, dass sie blufft.
+2. Reihum einen Hinweis eintippen oder **Ich habe ihn laut gesagt** antippen.
+3. Danach stimmen alle ab, wer blufft. Die bluffende Person rät stattdessen das Wort.
+4. Richtig getippt: 10 Punkte. Nicht aufgeflogen: 15 Punkte, Wort erraten: 10 Punkte extra. Bei *Schwer* sieht die bluffende Person das Thema nicht.
+
+**🌈 Kartenstapel** (2 bis 6 Personen, auch gegen den Computer)
+
+- Eine Karte passt, wenn Farbe oder Zahl stimmt. Passende Karten stehen etwas höher. Passt nichts: **Karte ziehen**.
+- **Aussetzen** überspringt die nächste Person, **Richtungswechsel** dreht die Reihenfolge um, **+2** lässt zwei Karten ziehen, der **Farbwunsch** passt immer.
+- Wer zuerst keine Karten mehr hat, gewinnt die Runde und bekommt die Punkte der anderen: Zahlen nach Wert, Sonderkarten 20, Farbwunsch 40.
+- *Leicht* beginnt mit 5 Karten, sonst sind es 7. Bei *Schwer* lässt sich „Zwei ziehen“ mit einer weiteren +2 weitergeben.
+- Jede Farbe hat ein eigenes Zeichen (● ■ ▲ ◆), falls Farben schwer zu unterscheiden sind.
+
+**🔍 Foto-Rätsel**
+
+- Beim Start Alben auswählen. Verwendet werden nur Fotos, die alle Mitspielenden sehen dürfen.
+- Das Bild beginnt stark vergrößert und zoomt langsam heraus. Jede Person hat einen Versuch; je früher richtig, desto mehr Punkte.
+- *Leicht* und *Mittel*: das richtige Foto aus mehreren auswählen. *Schwer*: die Antwort eintippen, die anderen prüfen sie.
+
+**🔢 Zahlenschieber** (allein)
+
+- Wischen schiebt alle Steine. Gleiche Zahlen verschmelzen und verdoppeln sich. Schluss ist, wenn nichts mehr geht.
+- Ab 200 Punkten gibt es XP, je mehr Punkte, desto mehr (höchstens 20).
+
+**🖼️ Schiebepuzzle** (allein)
+
+- **Schwierigkeit:** Leicht 3 × 3, Mittel 4 × 4, Schwer 5 × 5.
+- **Motiv:** *Zahlen* auf Holzsteinen oder *Foto*, zufällig aus der Galerie.
+- Einen Stein in derselben Reihe oder Spalte wie die Lücke antippen oder dorthin wischen. Mehrere Steine rutschen gemeinsam. Steine am richtigen Platz zeigen ihre Zahl grün.
+- Beim Foto zeigt 👁 das ganze Bild, solange man drückt. **12** blendet die Zahlen auf den Steinen ein oder aus.
+- Jedes Puzzle ist lösbar. Weniger Züge und weniger Zeit bringen mehr Punkte. Gelöst gibt es 3 / 8 / 15 XP.
+
+Zahlenschieber und Schiebepuzzle haben eine Familien-Bestenliste und merken sich am Gerät ein angefangenes Spiel.
 
 **Zahlen-Rommé: letzten Zug ansehen (0.30.3)**
 
@@ -1442,6 +1482,8 @@ Der Infoscreen läuft jetzt auch in jedem Browser, z. B. am PC mit Windows oder 
   - Spiel gewonnen: 30 XP (Mittel +5, Schwer +10). Mitgespielt: 10 XP. Geteilter erster Platz: 20 XP.
   - Gegen den Computer: Sieg 10 / 15 / 25 XP (Leicht / Mittel / Schwer), unentschieden 5 XP, verloren 3 XP.
   - Sudoku allein gelöst: 10 / 15 / 25 XP (Leicht / Mittel / Schwer), nicht gelöst 3 XP (ab 0.19.6).
+  - Zahlenschieber: ab 200 Punkten 1 XP, dazu 1 XP je 1.000 Punkte, höchstens 20 (ab 0.31.0).
+  - Schiebepuzzle gelöst: 3 / 8 / 15 XP (3 × 3 / 4 × 4 / 5 × 5, ab 0.31.0).
   - Familieninsel (bis 0.16.2): Jedes neue Zeitalter brachte allen Mitspielern 25 XP. Die Insel gibt es ab 0.16.3 nicht mehr.
   - Aus Spielen gibt es höchstens 200 XP pro Tag. Ein Spiel zählt nur, wenn alle mindestens einmal gezogen haben.
 - Die XP vergibt nur der Server; am Handy lassen sie sich nicht verändern. Aufgaben, die schon vor dem Update erledigt waren, werden beim ersten Start des neuen Servers einmalig gutgeschrieben.
@@ -1719,6 +1761,13 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.31.0)
+
+- Die neuen Spiele brauchen den Server ab 0.31.0 und die App ab 0.31.0 auf allen beteiligten Geräten.
+- Ein angefangener Zahlenschieber oder ein angefangenes Schiebepuzzle liegt nur auf dem Gerät, auf dem es begonnen wurde.
+- An einem Spiele-Tablet gibt es im Schiebepuzzle nur Zahlen, weil dort die Galerie gesperrt ist.
+- Fotos werden für das Schiebepuzzle quadratisch zugeschnitten. Fotos mit großen gleichen Flächen sind ohne Zahlen schwer zu lösen.
 
 ### Bekannte Einschränkungen (Version 0.30.3)
 

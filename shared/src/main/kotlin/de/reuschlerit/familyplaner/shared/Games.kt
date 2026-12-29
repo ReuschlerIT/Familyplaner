@@ -38,6 +38,10 @@ enum class GameKind(val title: String, val emoji: String, val description: Strin
     MAZE("Labyrinth-Rennen", "🌀", "Alle bekommen denselben Irrgarten. Wer findet am schnellsten hinaus?"),
     ESTIMATE("Schätz-Duell", "📏", "Wie viele Schritte sind es bis zum Mond? Wer am nächsten dran liegt, gewinnt."),
     EITHER("Entweder – Oder", "⚖️", "Pizza oder Pasta? Tippe, wie sich die andere Person entscheidet."),
+    /** 0.31.0 */
+    SECRET("Geheimwort", "🕵️", "Alle kennen das geheime Wort, nur eine Person nicht. Wer blufft?"),
+    CARDS("Kartenstapel", "🌈", "Farbe auf Farbe oder Zahl auf Zahl ablegen. Wer zuerst keine Karten mehr hat, gewinnt die Runde."),
+    PHOTO("Foto-Rätsel", "🔍", "Ein Foto aus eurer Galerie zoomt langsam heraus. Wer erkennt es zuerst?"),
     ;
 
     /** Lässt sich neu starten (die Familieninsel nicht mehr). */
@@ -84,6 +88,8 @@ data class GameData(
     /** 0.26.0: Rundenspiele für alle gleichzeitig (Party.kt) und „Raus mit dir!“. */
     val party: PartyState? = null,
     val ludo: LudoState? = null,
+    /** 0.31.0: Kartenstapel. */
+    val cards: CardsState? = null,
 ) {
     val current: String? get() = players.getOrNull(turn)
     fun score(member: String) = scores[member] ?: 0
@@ -92,9 +98,9 @@ data class GameData(
 object Games {
     const val MAX_PLAYERS = 8
 
-    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null, oneRow: Boolean = false): GameData {
-        val p = players.distinct().take(if (Board.isBoard(kind) || kind == GameKind.SEA) 2 else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else if (kind == GameKind.LUDO) Ludo.MAX_PLAYERS else MAX_PLAYERS)
-            .let { l -> if (kind == GameKind.RUMMY || kind == GameKind.LUDO) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
+    fun new(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, createdBy: String, seed: Int = Random.nextInt(), pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null, oneRow: Boolean = false, photos: List<String>? = null): GameData {
+        val p = players.distinct().take(if (Board.isBoard(kind) || kind == GameKind.SEA) 2 else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else if (kind == GameKind.RUMMY) Rummy.MAX_PLAYERS else if (kind == GameKind.LUDO) Ludo.MAX_PLAYERS else if (kind == GameKind.CARDS) Cards.MAX_PLAYERS else MAX_PLAYERS)
+            .let { l -> if (kind == GameKind.RUMMY || kind == GameKind.LUDO || kind == GameKind.CARDS) l.filter { it != Board.CPU } + l.filter { it == Board.CPU }.take(1) else l }
         return GameData(
             kind = kind, title = kind.title, level = level, players = p,
             rounds = if (kind == GameKind.ISLAND) 0 else if (kind == GameKind.SUDOKU || kind == GameKind.SEA || kind == GameKind.PAIRS || kind == GameKind.LUDO) 1 else if (kind == GameKind.DICE) Dice.FIELDS else rounds.coerceIn(1, 20),
@@ -109,8 +115,9 @@ object Games {
             draw = if (kind == GameKind.DRAW) Draw.create(level, seed) else null,
             sea = if (kind == GameKind.SEA) Sea.create(level, p, seed) else null,
             pairs = if (kind == GameKind.PAIRS) Pairs.create(level, p, pairs, seed) else null,
-            party = if (Party.isParty(kind)) Party.create(kind, level, p, cats, seed) else null,
+            party = if (Party.isParty(kind)) Party.create(kind, level, p, cats, seed, photos) else null,
             ludo = if (kind == GameKind.LUDO) Ludo.create(level, p.size, colors) else null,
+            cards = if (kind == GameKind.CARDS) Cards.deal(p.size, level, seed) else null,
         )
     }
 
@@ -173,6 +180,8 @@ object Games {
             if (new.players.size != 2) return "bad_players"
         } else if (new.kind == GameKind.LUDO) {
             if (new.players.size !in 2..Ludo.MAX_PLAYERS) return "bad_players"
+        } else if (new.kind == GameKind.CARDS) {
+            if (new.players.size !in Cards.MIN_PLAYERS..Cards.MAX_PLAYERS) return "bad_players"
         } else if (Board.CPU in new.players) return "bad_players"
         if (new.kind == GameKind.PAIRS && new.players.size > Pairs.MAX_PLAYERS) return "bad_players"
         if (old == null) {
@@ -187,6 +196,7 @@ object Games {
             if (new.kind == GameKind.SEA && !Sea.validStart(new)) return "bad_start"
             if (new.kind == GameKind.PAIRS && !Pairs.validStart(new)) return "bad_start"
             if (new.kind == GameKind.LUDO && !Ludo.validStart(new)) return "bad_start"
+            if (new.kind == GameKind.CARDS && !Cards.validStart(new)) return "bad_start"
             if (Party.isParty(new.kind) && !Party.validStart(new)) return "bad_start"
             return null
         }
@@ -206,6 +216,7 @@ object Games {
         if (new.kind == GameKind.SEA) return Sea.check(old, new, caller, admin)
         if (new.kind == GameKind.PAIRS) return Pairs.check(old, new, caller, admin)
         if (new.kind == GameKind.LUDO) return Ludo.check(old, new, caller, admin)
+        if (new.kind == GameKind.CARDS) return Cards.check(old, new, caller, admin)
         return null
     }
 }

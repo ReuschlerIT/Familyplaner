@@ -26,6 +26,7 @@ class XpService(
             when (type) {
                 RecordTypes.TASK -> if (!deleted) task(caller.familyId, id, decode(old), decode(new))
                 RecordTypes.GAME -> if (!deleted) decode<GameData>(new)?.let { game(caller.familyId, id, decode(old), it) }
+                RecordTypes.ARCADE_SCORE -> if (!deleted) decode<ArcadeScoreData>(new)?.let { arcade(caller.familyId, id, decode(old), it) }
             }
         }.onFailure { log.warn("XP-Vergabe fehlgeschlagen", it) }
     }
@@ -82,6 +83,15 @@ class XpService(
             val xp = minOf(award.first, Xp.GAME_DAILY_CAP - gameXpToday(familyId, m, all))
             grant(familyId, Xp.gameId(gameId, m), XpEntryData(m, xp, award.second, award.third, gameId, clock.now()), all)
         }
+    }
+
+    /** 0.31.0: Zahlenschieber und Schiebepuzzle – XP nach jedem Spiel, innerhalb der Tagesgrenze. */
+    private fun arcade(familyId: String, id: String, old: ArcadeScoreData?, s: ArcadeScoreData) {
+        val game = ArcadeGame.of(s.game)?.takeIf { it.xp } ?: return
+        if (s.plays <= (old?.plays ?: 0)) return
+        val all = entries(familyId)
+        val xp = minOf(Xp.forArcade(game, s.lastScore), Xp.GAME_DAILY_CAP - gameXpToday(familyId, s.memberId, all))
+        grant(familyId, Xp.arcadeId(s.game, s.memberId, s.plays), XpEntryData(s.memberId, xp, "${game.title}: ${s.lastScore} Punkte", XpKind.GAME, id, clock.now()), all)
     }
 
     /** Beim Start: bereits erledigte Aufgaben nachträglich gutschreiben (einmalig je Aufgabe, ohne Benachrichtigung). */

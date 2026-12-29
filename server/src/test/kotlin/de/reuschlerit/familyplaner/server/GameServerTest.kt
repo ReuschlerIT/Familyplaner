@@ -185,6 +185,45 @@ class GameServerTest {
         val tablet = Caller(c.lena.memberId, c.client.get("$base/family") { bearerAuth(c.papa.accessToken) }.body<FamilyDto>().id, "d", Role.CHILD, gamesOnly = true)
         assertNotNull(c.services.media.file(tablet, shared[0], true))
         assertFailsWith<ApiException> { c.services.media.file(tablet, hidden[0], true) }
+        // 0.31.0: Foto-Rätsel nach denselben Regeln
+        suspend fun riddle(photos: List<String>, with: TokenResponse) = c.push(c.papa.accessToken, RecordTypes.GAME, GameData.serializer(),
+            Games.new(GameKind.PHOTO, listOf(c.papa.memberId, with.memberId), GameLevel.EASY, 1, c.papa.memberId, photos = photos), uid())
+        assertEquals("bad_photos", riddle(hidden, c.lena).error)
+        val more = photos(open)
+        assertFailsWith<ApiException> { c.services.media.file(tablet, more[0], false) }
+        assertTrue(riddle(more, c.lena).accepted)
+        assertNotNull(c.services.media.file(tablet, more[0], false))
+    }
+
+    /** 0.31.0: Geheimwort – zu Beginn schauen alle ihr Wort an, danach bekommt nur die nächste Person Bescheid. Kartenstapel zählt nur echte Züge. */
+    @Test
+    fun secretWordAndCards() = withFamily { c ->
+        val all = listOf(c.papa, c.mama, c.lena); val id = java.util.UUID.randomUUID().toString()
+        suspend fun turns(t: TokenResponse) = c.client.get("$base/notifications") { bearerAuth(t.accessToken) }.body<NotificationList>().items.filter { it.kind == NotificationKind.GAME_TURN }
+        var g = Games.new(GameKind.SECRET, all.map { it.memberId }, GameLevel.EASY, 1, c.papa.memberId)
+        assertTrue(c.push(c.papa.accessToken, RecordTypes.GAME, GameData.serializer(), g, id).accepted)
+        assertTrue(turns(c.lena).any { "Wort" in it.text } && turns(c.mama).any { "Wort" in it.text })
+        assertEquals(400, c.client.postJson("$base/games/$id/party", PartyAction(PartyActionKind.SUBMIT, Party.key(g), listOf("x")), c.lena.accessToken).status.value)
+        assertEquals(200, c.client.postJson("$base/games/$id/party", PartyAction(PartyActionKind.SUBMIT, Party.key(g), listOf("weich")), c.papa.accessToken).status.value)
+        assertTrue(turns(c.mama).any { "Hinweis dran" in it.text } && turns(c.lena).none { "Hinweis dran" in it.text })
+        val k = java.util.UUID.randomUUID().toString()
+        g = Games.new(GameKind.CARDS, listOf(c.lena.memberId, Board.CPU), GameLevel.EASY, 1, c.lena.memberId)
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), g, k).accepted)
+        assertFalse(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), g.copy(moves = 1, scores = mapOf(c.lena.memberId to 90)), k).accepted)
+        assertTrue(c.push(c.lena.accessToken, RecordTypes.GAME, GameData.serializer(), Cards.act(g, CardStep(0))!!, k).accepted)
+    }
+
+    /** 0.31.0: Zahlenschieber bringt nach jedem Spiel XP, die anderen Arcade-Spiele nicht. */
+    @Test
+    fun sliderGivesXp() = withFamily { c ->
+        val me = c.lena.memberId
+        suspend fun play(game: String, old: ArcadeScoreData?, score: Long): ArcadeScoreData { val s = Arcade.record(old, me, game, score, 5)
+            assertTrue(c.push(c.lena.accessToken, RecordTypes.ARCADE_SCORE, ArcadeScoreData.serializer(), s, Arcade.idFor(game, me)).accepted); return s }
+        suspend fun xp() = c.visible(c.lena.accessToken, RecordTypes.XP_ENTRY).map { FamilyJson.decodeFromJsonElement(XpEntryData.serializer(), it.data!!).xp }
+        play("stack", null, 5000); assertEquals(emptyList(), xp())
+        val a = play("slider", null, 3400); assertEquals(listOf(4), xp())
+        play("slider", a, 100); assertEquals(1, xp().size)
+        play("puzzle", null, 566); assertEquals(listOf(3, 4), xp().sorted())
     }
 
     /** 0.21.0: Zahlen-Rommé live – Zwischenstand nur für Mitspielende, nur von der Person am Zug. */

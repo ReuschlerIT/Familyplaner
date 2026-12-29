@@ -64,6 +64,8 @@ private class PartyDraft {
     val picks: SnapshotStateList<String> = mutableStateListOf()
     var path by mutableStateOf("")
     var number by mutableStateOf("")
+    /** Hinweis (Geheimwort) oder getippte Antwort (Foto-Rätsel). */
+    var text by mutableStateOf("")
     /** Fertig gespielt; bleibt die Verbindung weg, lässt sich die Abgabe wiederholen. */
     var ready by mutableStateOf<List<String>?>(null)
     var ms = 0L
@@ -99,7 +101,9 @@ fun PartyGame(ctx: GameCtx) {
     }
     when {
         g.finished || (unseen && !s.review) -> Result(ctx, last) { PartyMemory.seen[id] = last!!.seed }
+        s.review && g.kind == GameKind.SECRET -> SecretVote(ctx, busy) { v -> ctx.vm.party(id, PartyAction(PartyActionKind.CONFIRM, key, listOf(v))) }
         s.review -> Review(ctx, busy)
+        g.kind == GameKind.SECRET -> SecretPlay(ctx, draft.text, { draft.text = it }, busy) { ctx.vm.party(id, PartyAction(PartyActionKind.SUBMIT, key, it)) }
         !playing || me in s.now.entries -> Waiting(ctx, busy)
         draft.ready != null -> Center {
             if (busy) { CircularProgressIndicator(); Text("Wird übertragen …") } else {
@@ -118,6 +122,10 @@ fun PartyGame(ctx: GameCtx) {
             GameKind.MAZE -> MazePlay(ctx, draft, ::submit)
             GameKind.ESTIMATE -> EstimatePlay(ctx, draft, ::submit)
             GameKind.EITHER -> EitherPlay(ctx, draft, ::submit)
+            GameKind.PHOTO -> {
+                val left = rememberLeft(draft.start, Party.seconds(g)) { submit(listOf(draft.text)) }
+                PhotoPlay(ctx, draft.start, left, { TimerBar(left, Party.seconds(g)) }, draft.text, { draft.text = it }) { submit(it) }
+            }
             else -> {}
         }
     }
@@ -147,6 +155,8 @@ private fun roundTitle(ctx: GameCtx) = ctx.g.let { g -> if (g.rounds > 1) "Runde
 private fun Intro(ctx: GameCtx, busy: Boolean, onStart: () -> Unit) {
     val g = ctx.g; val s = g.party!!
     val focusMe = s.now.focus == ctx.myId
+    // Foto-Rätsel: erst starten, wenn das Foto geladen ist
+    val loaded = if (g.kind == GameKind.PHOTO) rememberPhotoReady(s.now.text) else true
     Center {
         Text(roundTitle(ctx), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (g.kind == GameKind.EITHER) PlayerAvatar(ctx, s.now.focus ?: "", 84.dp) else Text(g.kind.emoji, fontSize = 64.sp)
@@ -155,16 +165,19 @@ private fun Intro(ctx: GameCtx, busy: Boolean, onStart: () -> Unit) {
             GameKind.MAZE -> "Finde den Weg nach unten rechts!"
             GameKind.ESTIMATE -> "Wie gut kannst du schätzen?"
             GameKind.WORDGRID -> "Finde so viele Wörter wie möglich!"
+            GameKind.PHOTO -> "Was ist auf dem Foto?"
             else -> "Bereit für den Buchstaben?"
         }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(when (g.kind) {
             GameKind.EITHER -> if (focusMe) "Tippe bei ${Either.PER_TURN} Fragen an, was dir lieber ist. Die anderen raten, was du gewählt hast." else "${Either.PER_TURN} schnelle Fragen mit je ${Either.SECONDS} Sekunden. Jeder richtige Tipp bringt ${Either.HIT} Punkte."
             GameKind.MAZE -> "Zieh die Kugel mit dem Finger durch die Gänge. Die Zeit läuft ab „Los!“."
             GameKind.ESTIMATE -> "Nach „Los!“ siehst du die Frage und hast ${Party.seconds(g)} Sekunden für deine Schätzung."
+            GameKind.PHOTO -> "Das Foto ist erst stark vergrößert und zoomt ${PhotoRiddle.zoomSeconds(g.level)} Sekunden lang heraus. " + if (s.now.choices.isEmpty()) "Schreib so schnell wie möglich, was du erkennst." else "Tippe so schnell wie möglich das richtige Foto an. Du hast einen Versuch."
             GameKind.WORDGRID -> "Verbinde Nachbarbuchstaben mit dem Finger, auch schräg. Mindestens ${WordGrid.minLength(g.level)} Buchstaben, lange Wörter zählen mehr. Du hast ${clock(Party.seconds(g) * 1000L)} Minuten."
             else -> "${s.cats.size} Kategorien, ${clock(Party.seconds(g) * 1000L)} Minuten Zeit: " + s.cats.joinToString(", ")
         }, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onStart, enabled = !busy, modifier = Modifier.widthIn(min = 220.dp).height(56.dp)) { Text("Los!", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        Button(onClick = onStart, enabled = !busy && loaded == true, modifier = Modifier.widthIn(min = 220.dp).height(56.dp)) { Text("Los!", fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        if (loaded != true) Text(if (loaded == null) "Das Foto wird geladen …" else "Das Foto lässt sich gerade nicht laden. Ist es gelöscht, kann die Person, die das Spiel gestartet hat, über ⋮ die Runde auswerten.", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         Text("Alle spielen dieselbe Runde – jede Person dann, wenn es passt.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -488,7 +501,8 @@ private fun Review(ctx: GameCtx, busy: Boolean) {
     val open = Party.canAct(g, ctx.myId)
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (g.kind == GameKind.CITY) "Antworten mit ${r.text}" else "Gelten diese Wörter?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (g.kind == GameKind.PHOTO) PhotoFull(r.text)
+            Text(if (g.kind == GameKind.CITY) "Antworten mit ${r.text}" else if (g.kind == GameKind.PHOTO) "Wer hat es erkannt?" else "Gelten diese Wörter?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(if (open) "Stimmt etwas nicht? Tippe die Antwort an. Sie zählt nicht, wenn mehr als die Hälfte der anderen dagegen ist." else "Warten auf: " + Party.waitingFor(g).joinToString(", ") { ctx.name(it) },
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val row: @Composable (String, Int, String) -> Unit = { m, i, t ->
@@ -508,7 +522,8 @@ private fun Review(ctx: GameCtx, busy: Boolean) {
                 val given = g.players.filter { r.entries[it]?.getOrNull(i).orEmpty().isNotBlank() }
                 if (given.isEmpty()) Text("Niemand hatte etwas.", style = MaterialTheme.typography.bodySmall)
                 given.forEach { m -> row(m, i, r.entries[m]!![i]) }
-            } else g.players.forEach { m -> r.entries[m].orEmpty().forEachIndexed { i, w -> if (!WordGrid.known(w)) row(m, i, w) } }
+            } else if (g.kind == GameKind.PHOTO) g.players.forEach { m -> r.entries[m]?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { row(m, 0, it) } }
+            else g.players.forEach { m -> r.entries[m].orEmpty().forEachIndexed { i, w -> if (!WordGrid.known(w)) row(m, i, w) } }
         }
         if (open) Button(onClick = { ctx.vm.party(id, PartyAction(PartyActionKind.CONFIRM, key)) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("👍 So passt es", fontWeight = FontWeight.Bold) }
         else if (ctx.vm.isAdmin(ctx.item)) TextButton(onClick = { ctx.vm.skip(id) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Nicht warten – Runde auswerten") }
@@ -532,6 +547,14 @@ private fun Result(ctx: GameCtx, r: PartyRound?, onNext: () -> Unit) {
                 when (g.kind) {
                     GameKind.CITY -> CityResult(ctx, r, each)
                     GameKind.WORDGRID -> GridResult(ctx, r, each)
+                    GameKind.SECRET -> SecretResult(ctx, r) { p, t, x -> Line(ctx, p, t, x) }
+                    GameKind.PHOTO -> {
+                        PhotoFull(r.text)
+                        ranked(g, r).forEach { p ->
+                            val e = r.entries[p]?.firstOrNull().orEmpty(); val time = "⏱ ${exact(r.ms[p] ?: 0)}"
+                            Line(ctx, p, if (e.isBlank()) "nicht erkannt" else if (g.level == GameLevel.HARD) "„$e“ · $time" else if (e == r.text) "✅ $time" else "❌ falsches Foto", r.points[p] ?: 0)
+                        }
+                    }
                     GameKind.MAZE -> {
                         val m = remember(r.seed) { Maze.of(g.level, r.seed) }
                         ranked(g, r).forEach { p -> Line(ctx, p, if (r.entries[p]?.firstOrNull().orEmpty().isEmpty()) "nicht gefunden" else "⏱ ${exact(r.ms[p] ?: 0)}", r.points[p] ?: 0) }

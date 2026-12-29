@@ -1,3 +1,45 @@
+# Update: Version 0.31.0
+
+Datum: 29. Dezember 2026 · Fünf neue Spiele: Geheimwort, Kartenstapel, Foto-Rätsel, Zahlenschieber und Schiebepuzzle
+
+## Deutsch
+
+### Neu
+- **🕵️ Geheimwort** (3 bis 8 Personen): Alle kennen dasselbe Wort, nur eine Person nicht. Reihum gibt jede Person einen Hinweis, danach stimmt ihr ab, wer blufft.
+- **🌈 Kartenstapel** (2 bis 6 Personen, auch gegen den Computer): Farbe auf Farbe oder Zahl auf Zahl, dazu Aussetzen, Richtungswechsel, Zwei ziehen und Farbwunsch.
+- **🔍 Foto-Rätsel:** Ein Foto aus eurer Galerie zoomt langsam heraus. Je früher die richtige Antwort, desto mehr Punkte.
+- **🔢 Zahlenschieber** (allein): Gleiche Zahlen zusammenschieben und verdoppeln.
+- **🖼️ Schiebepuzzle** (allein): Steine in die Lücke schieben, mit Zahlen auf Holz oder einem zufälligen Foto aus der Galerie. Leicht 3 × 3, Mittel 4 × 4, Schwer 5 × 5.
+- Alle fünf Spiele bringen XP. Zahlenschieber und Schiebepuzzle haben eine Familien-Bestenliste und merken sich ein angefangenes Spiel.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps auf allen Geräten.
+- Foto-Rätsel und Foto-Puzzle verwenden Bilder aus der Galerie. Am Foto-Rätsel nehmen nur Fotos teil, die alle Mitspielenden sehen dürfen.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Alle fünf Spiele im Emulator angesehen.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.31.0 (29 December 2026), five new games, all with XP:
+- Secret word: everyone knows the word except one person. Give hints in turn, then vote on who is bluffing (3–8 players).
+- Card stack: match colour or number, with skip, reverse, draw two and colour wish cards (2–6 players or against the computer).
+- Photo riddle: a photo from your gallery slowly zooms out; the earlier you recognise it, the more points.
+- Number slider: merge equal numbers. Sliding puzzle: numbers on wood or a random gallery photo, 3 × 3, 4 × 4 or 5 × 5. Both have a family high-score list.
+- Update the server first, then the apps.
+
+## Français
+
+Version 0.31.0 (29 décembre 2026), cinq nouveaux jeux, tous avec XP :
+- Mot secret : tout le monde connaît le mot sauf une personne. Chacun donne un indice, puis on vote (3 à 8 personnes).
+- Pile de cartes : même couleur ou même nombre, avec cartes spéciales (2 à 6 personnes ou contre l'ordinateur).
+- Énigme photo : une photo de la galerie se dévoile peu à peu ; plus la réponse est rapide, plus elle rapporte.
+- Nombres à glisser : fusionner les nombres égaux. Taquin : nombres sur bois ou photo de la galerie au hasard, 3 × 3, 4 × 4 ou 5 × 5. Les deux ont un classement familial.
+- Mettre à jour d'abord le serveur, puis les applications.
+
+---
+
 # Update: Version 0.30.3
 
 Datum: 29. Dezember 2026 · Rommé: letzten Zug einer gewonnenen Runde ansehen

@@ -164,13 +164,17 @@ class NotificationRules(
         // 0.26.0: Rundenspiele – beim Start, bei jeder neuen Runde und zum Anschauen der Antworten alle einladen, die noch etwas tun können
         val p = g.party
         if (p != null) {
+            // Geheimwort: Zu Beginn einer Runde schauen sich alle ihr Wort an, auch wenn erst eine Person dran ist
+            val newRound = g.kind == GameKind.SECRET && (old == null || Party.key(old) != Party.key(g))
             val text = when {
-                old == null -> "${name(fam, caller.memberId)} hat ein Spiel gestartet – alle spielen gleichzeitig!"
+                old == null -> if (g.kind == GameKind.SECRET) "${name(fam, caller.memberId)} hat ein Spiel gestartet – schau dir dein Wort an!" else "${name(fam, caller.memberId)} hat ein Spiel gestartet – alle spielen gleichzeitig!"
                 Party.key(old) != Party.key(g) -> listOfNotNull(g.lastMove, if (g.kind == GameKind.EITHER) "Jetzt geht es um ${name(fam, p.now.focus ?: "")}." else "Runde ${g.round} kann losgehen.").joinToString(" · ")
+                p.review && old.party?.review == false && g.kind == GameKind.SECRET -> "Alle Hinweise sind da – stimm ab, wer blufft!"
+                g.kind == GameKind.SECRET && !p.review && Secret.next(old) != Secret.next(g) -> listOfNotNull(g.lastMove, "Du bist mit einem Hinweis dran.").joinToString(" · ")
                 p.review && old.party?.review == false -> "Alle sind fertig – schau dir die Antworten an."
                 else -> return
             }
-            notifications.emit(fam, readers.filter { it.memberId != caller.memberId && Party.canAct(g, it.memberId) }, NotificationKind.GAME_TURN, title, text, link, caller.memberId, groupKey = "game-$id")
+            notifications.emit(fam, readers.filter { it.memberId != caller.memberId && (Party.canAct(g, it.memberId) || (newRound && it.memberId in g.players)) }, NotificationKind.GAME_TURN, title, text, link, caller.memberId, groupKey = "game-$id")
             return
         }
         val current = g.current ?: return

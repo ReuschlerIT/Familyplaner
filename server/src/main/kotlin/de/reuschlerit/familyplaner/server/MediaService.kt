@@ -93,8 +93,8 @@ class MediaService(private val db: Db, config: ServerConfig, private val clock: 
         if (!id.matches(Regex("[0-9a-f-]{36}"))) throw notFound()
         val info = info(caller.familyId, id) ?: throw notFound()
         // 0.19.7: Spiele-Tablets bekommen nur Profilbilder, keine Fotos aus Chat oder Galerie
-        // (Ausnahme 0.25.0: die Motive der Familien-Paare, bei denen die Person mitspielt)
-        if (caller.gamesOnly && db.tx { Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.avatarMediaId eq id) }.empty() } && !inMyPairs(caller, id)) throw notFound()
+        // (Ausnahme 0.25.0/0.31.0: die Fotos aus Familien-Paaren und Foto-Rätseln, bei denen die Person mitspielt)
+        if (caller.gamesOnly && db.tx { Members.selectAll().where { (Members.familyId eq caller.familyId) and (Members.avatarMediaId eq id) }.empty() } && !inMyGames(caller, id)) throw notFound()
         // 0.16.3: H.264-Fassung für alte Tablets (vom Handy umgewandelt); fehlt sie, gibt es 404
         if (compat) return File(dir, "$id.compat").takeIf { it.exists() }?.let { info.copy(mime = "video/mp4") to it } ?: throw notFound()
         val f = if (thumb && info.hasThumb) File(dir, "$id.thumb") else File(dir, id)
@@ -102,11 +102,11 @@ class MediaService(private val db: Db, config: ServerConfig, private val clock: 
         return (if (thumb && info.hasThumb) info.copy(mime = "image/jpeg") else info) to f
     }
 
-    private fun inMyPairs(caller: Caller, id: String): Boolean = db.tx {
+    private fun inMyGames(caller: Caller, id: String): Boolean = db.tx {
         Records.selectAll().where { (Records.familyId eq caller.familyId) and (Records.type eq RecordTypes.GAME) and (Records.deleted eq false) }.any { row ->
             val d = row.recordData()?.takeIf { id in it } ?: return@any false
             val g = runCatching { FamilyJson.decodeFromString(GameData.serializer(), d) }.getOrNull() ?: return@any false
-            caller.memberId in g.players && g.pairs?.gallery == true && id in g.pairs!!.motifs
+            caller.memberId in g.players && ((g.pairs?.gallery == true && id in g.pairs!!.motifs) || id in g.party?.photos.orEmpty())
         }
     }
 

@@ -64,7 +64,7 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel(), ta
             item {
                 // 0.19.3: Haustier (früher 3D-Tierwelt) als Kachel; XP-Zeichen bei allen Spielen, die XP bringen (Xp.forFinishedGame)
                 val tiles = listOf(TileSpec("🐾", "Haustier", null, listOf(Color(0xFF38BDF8), Color(0xFF1E3A8A)), 0, xp = false, always = true) { nav.navigate("petworld") }) +
-                    ArcadeGame.entries.map { a -> TileSpec(a.emoji, a.title, if (a == ArcadeGame.SNAKE) "live mit allen" else null, arcadeColors(a), a.ordinal + 1, xp = false) { nav.navigate("arcade/${a.key}") } } +
+                    ArcadeGame.entries.map { a -> TileSpec(a.emoji, a.title, if (a == ArcadeGame.SNAKE) "live mit allen" else null, arcadeColors(a), a.ordinal + 1, xp = a.xp) { nav.navigate("arcade/${a.key}") } } +
                     GameKind.entries.filter { it.available }.map { k -> TileSpec(k.emoji, k.title, null, kindColors(k), k.ordinal + 4, xp = k != GameKind.ISLAND) { newKind = k } }
                 tiles.chunked(3).forEach { row ->
                     Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,9 +116,9 @@ fun GamesScreen(nav: NavHostController, vm: GamesViewModel = hiltViewModel(), ta
         )
     }
     newKind?.let { k ->
-        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, vm, onDismiss = { newKind = null }) { players, level, rounds, pairs, cats, colors, oneRow ->
+        NewGameDialog(k, members.filter { it.role != Role.GUEST }, myId, vm, onDismiss = { newKind = null }) { players, level, rounds, pairs, cats, colors, oneRow, photos ->
             newKind = null
-            vm.create(k, players, level, rounds, pairs, cats, colors, oneRow) { id -> nav.navigate("game/$id") }
+            vm.create(k, players, level, rounds, pairs, cats, colors, oneRow, photos) { id -> nav.navigate("game/$id") }
         }
     }
 }
@@ -155,6 +155,8 @@ private fun arcadeColors(a: ArcadeGame) = when (a) {
     ArcadeGame.BLOCKS -> listOf(Color(0xFFF97316), Color(0xFFDB2777))
     ArcadeGame.PINBALL -> listOf(Color(0xFF8B5CF6), Color(0xFF2563EB))
     ArcadeGame.STACK -> listOf(Color(0xFFFF5C7A), Color(0xFF312E81))
+    ArcadeGame.SLIDER -> listOf(Color(0xFF14B8A6), Color(0xFF6D28D9))
+    ArcadeGame.PUZZLE -> listOf(Color(0xFFD9954A), Color(0xFF6B3216))
 }
 
 private fun kindColors(k: GameKind) = when (k) {
@@ -178,6 +180,9 @@ private fun kindColors(k: GameKind) = when (k) {
     GameKind.MAZE -> listOf(Color(0xFF4ADE80), Color(0xFF166534))
     GameKind.ESTIMATE -> listOf(Color(0xFF60A5FA), Color(0xFF4338CA))
     GameKind.EITHER -> listOf(Color(0xFFF97316), Color(0xFF6D28D9))
+    GameKind.SECRET -> listOf(Color(0xFF8B5CF6), Color(0xFF1E1B4B))
+    GameKind.CARDS -> listOf(Color(0xFF14B8A6), Color(0xFF0B2F3A))
+    GameKind.PHOTO -> listOf(Color(0xFF38BDF8), Color(0xFFBE185D))
 }
 
 /** Spiel-Kachel: Farbverlauf, Symbol auf leuchtendem Kreis, Name ohne Trennung mitten im Wort. */
@@ -252,7 +257,7 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
                     g.kind == GameKind.SUDOKU -> "Alle lösen gleichzeitig · ${g.sudoku?.done?.size ?: 0}/${g.players.size} fertig"
                     g.kind == GameKind.DRAW && g.current != myId && g.draw?.word != null -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} " + (if (g.draw?.done == true) "hat gemalt" else "malt gerade") + if (myTurn) " – rate mit!" else ""
                     g.kind == GameKind.DRAW && g.current == myId && g.draw?.done == true -> "Die anderen raten dein Bild"
-                    g.party != null -> if (myTurn) (if (g.party!!.review) "Schau dir die Antworten an!" else "Du kannst spielen!") else "Warten auf " + Party.waitingFor(g).joinToString(", ") { p -> members.firstOrNull { it.id == p }?.name ?: "?" }
+                    g.party != null -> if (myTurn && g.kind == GameKind.SECRET) (if (g.party!!.review) "Stimm ab, wer blufft!" else "Gib einen Hinweis!") else if (myTurn) (if (g.party!!.review) "Schau dir die Antworten an!" else "Du kannst spielen!") else "Warten auf " + Party.waitingFor(g).joinToString(", ") { p -> members.firstOrNull { it.id == p }?.name ?: "?" }
                     myTurn -> "Du bist am Zug!"
                     else -> "${members.firstOrNull { it.id == g.current }?.name ?: "?"} ist am Zug"
                 }
@@ -273,7 +278,7 @@ private fun GameRow(item: Item<GameData>, myId: String?, members: List<MemberDto
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, vm: GamesViewModel, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int, PairsSetup?, List<String>?, List<Int>?, Boolean) -> Unit) {
+private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String?, vm: GamesViewModel, onDismiss: () -> Unit, onStart: (List<String>, GameLevel, Int, PairsSetup?, List<String>?, List<Int>?, Boolean, List<String>?) -> Unit) {
     var players by remember { mutableStateOf(listOfNotNull(myId)) }
     var level by remember { mutableStateOf(GameLevel.EASY) }
     var rounds by remember { mutableIntStateOf(if (kind == GameKind.QUIZ) 4 else if (kind == GameKind.DRAW || kind == GameKind.EITHER) 2 else if (kind == GameKind.ESTIMATE) 5 else 3) }
@@ -281,7 +286,8 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
     val board = Board.isBoard(kind) || kind == GameKind.SEA
     val rummy = kind == GameKind.RUMMY
     val ludo = kind == GameKind.LUDO
-    val minPlayers = if (kind == GameKind.DRAW || ludo) 2 else if (Party.isParty(kind)) Party.minPlayers(kind) else 1
+    val cards = kind == GameKind.CARDS
+    val minPlayers = if (kind == GameKind.DRAW || ludo || cards) 2 else if (Party.isParty(kind)) Party.minPlayers(kind) else 1
     var cats by remember { mutableStateOf(City.DEFAULT) }
     val pairs = remember { PairsChoice() }
     /** 0.27.1: Zahlen-Rommé – 30 Punkte in einer einzelnen Reihe statt als Summe. */
@@ -308,7 +314,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     }
                 } else Text("Wer spielt mit? (Reihenfolge = Antippen)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 if (!board) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val max = if (rummy) Rummy.MAX_PLAYERS else if (ludo) Ludo.MAX_PLAYERS else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else Games.MAX_PLAYERS
+                    val max = if (rummy) Rummy.MAX_PLAYERS else if (ludo) Ludo.MAX_PLAYERS else if (cards) Cards.MAX_PLAYERS else if (kind == GameKind.PAIRS) Pairs.MAX_PLAYERS else Games.MAX_PLAYERS
                     members.forEach { m ->
                         val idx = players.indexOf(m.id)
                         FilterChip(idx >= 0, onClick = {
@@ -316,7 +322,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                         }, label = { Text(if (idx >= 0) "${idx + 1}. ${m.name}" else m.name) }, leadingIcon = { MemberAvatar(m, 22.dp) })
                     }
                     // 0.16.6: Zahlen-Rommé auch mit dem Computer (spielt immer als Letzter)
-                    if (rummy || ludo) FilterChip(Board.CPU in players, onClick = {
+                    if (rummy || ludo || cards) FilterChip(Board.CPU in players, onClick = {
                         players = if (Board.CPU in players) players - Board.CPU else if (players.size < max) players + Board.CPU else players
                     }, label = { Text("Computer") }, leadingIcon = { Text("🤖") })
                 }
@@ -337,7 +343,10 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     // Eine vergebene Farbe wird getauscht
                     LudoColors(colors[i], emptySet()) { c -> wish = players.indices.associate { players[it] to colors[it] } + listOfNotNull(colors.indexOf(c).takeIf { it >= 0 }?.let { players[it] to colors[i] }, p to c) }
                 }
-                if (Party.isParty(kind)) Text((if (minPlayers == 1) "Allein oder mit bis zu ${Games.MAX_PLAYERS} Personen." else "2 bis ${Games.MAX_PLAYERS} Mitspielende.") + " Alle spielen dieselbe Runde, jede Person dann, wenn es passt.", style = MaterialTheme.typography.bodySmall,
+                if (cards) Text("2 bis ${Cards.MAX_PLAYERS} Mitspielende, auf Wunsch mit dem Computer.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                if (kind == GameKind.SECRET) Text("3 bis ${Games.MAX_PLAYERS} Mitspielende. Am schönsten am selben Tisch, es geht aber auch von unterwegs.", style = MaterialTheme.typography.bodySmall,
+                    color = if (players.size < minPlayers) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                else if (Party.isParty(kind)) Text((if (minPlayers == 1) "Allein oder mit bis zu ${Games.MAX_PLAYERS} Personen." else "2 bis ${Games.MAX_PLAYERS} Mitspielende.") + " Alle spielen dieselbe Runde, jede Person dann, wenn es passt.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                 if (kind == GameKind.DRAW) Text("2 bis ${Games.MAX_PLAYERS} Mitspielende. In jeder Runde malt jede Person einmal.", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -356,6 +365,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                     }
                 }
                 if (kind == GameKind.PAIRS) PairsOptions(pairs, vm, players, level, members)
+                if (kind == GameKind.PHOTO) PhotoOptions(pairs, vm, players, PhotoRiddle.min(level))
                 if (kind != GameKind.ISLAND && kind != GameKind.SUDOKU && kind != GameKind.DICE && kind != GameKind.SEA && kind != GameKind.PAIRS && !ludo) {
                     Text("Runden: $rounds", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
                     if (board) Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..9f, steps = 7)
@@ -364,7 +374,7 @@ private fun NewGameDialog(kind: GameKind, members: List<MemberDto>, myId: String
                 }
             }
         },
-        confirmButton = { Button(onClick = { onStart(players, level, rounds, if (kind == GameKind.PAIRS) pairs.setup(level, players) else null, if (kind == GameKind.CITY) City.CATEGORIES.filter { it in cats } else null, colors.ifEmpty { null }, rummy && oneRow) }, enabled = players.size >= minPlayers && (kind != GameKind.CITY || cats.isNotEmpty()) && (kind != GameKind.PAIRS || pairs.enough(level)) && players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
+        confirmButton = { Button(onClick = { onStart(players, level, rounds, if (kind == GameKind.PAIRS) pairs.setup(level, players) else null, if (kind == GameKind.CITY) City.CATEGORIES.filter { it in cats } else null, colors.ifEmpty { null }, rummy && oneRow, if (kind == GameKind.PHOTO) pairs.photos.shuffled().take(PhotoRiddle.MAX) else null) }, enabled = players.size >= minPlayers && (kind != GameKind.PHOTO || pairs.photos.size >= PhotoRiddle.min(level)) && (kind != GameKind.CITY || cats.isNotEmpty()) && (kind != GameKind.PAIRS || pairs.enough(level)) && players.isNotEmpty() && myId in players && (!board || players.size == 2) &&
             (!rummy || players.size in Rummy.MIN_PLAYERS..Rummy.MAX_PLAYERS) && players.firstOrNull() != Board.CPU) { Text("Los geht's") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
@@ -377,6 +387,9 @@ private fun rulesOf(k: GameKind) = when (k) {
     GameKind.MAZE -> "Alle bekommen in jeder Runde denselben zufälligen Irrgarten. Zieh die Kugel von oben links zur Fahne unten rechts. Die Zeit läuft ab „Los!“. Wer am schnellsten ist, bekommt 10 Punkte, danach 7, 5, 4 und 3."
     GameKind.ESTIMATE -> "In jeder Runde schätzen alle dieselbe Zahl. Wer am nächsten dran liegt, bekommt 10 Punkte, danach 5 und 3, alle anderen 1. Genau getroffen bringt 5 extra. Die Zeit läuft ab „Los!“: Ist sie um, zählt, was gerade im Feld steht."
     GameKind.EITHER -> "Reihum geht es um eine Person: Sie wählt bei 5 Fragen, was ihr lieber ist. Die anderen tippen, wie sie sich entscheidet, und haben je Frage 10 Sekunden. Jeder richtige Tipp bringt 5 Punkte."
+    GameKind.SECRET -> "Alle sehen dasselbe geheime Wort, nur eine Person nicht. Reihum gibt jede Person einen kurzen Hinweis: so, dass die anderen merken, dass du das Wort kennst, aber ohne es zu verraten. Danach stimmt ihr ab, wer blufft. Richtig getippt bringt 10 Punkte. Wer blufft und nicht auffliegt, bekommt 15 Punkte, und 10 extra, wenn das Wort erraten ist."
+    GameKind.CARDS -> "Leg eine Karte auf den Stapel, die in Farbe oder Zahl passt. Passt nichts, ziehst du eine Karte und darfst sie gleich legen, wenn sie passt. 🚫 Aussetzen: Die nächste Person ist nicht dran. ⇄ Richtungswechsel: Es geht andersherum weiter. +2: Die nächste Person zieht zwei Karten und setzt aus. 🎨 Farbwunsch passt immer, und du bestimmst die Farbe. Wer zuerst keine Karten mehr hat, gewinnt die Runde und bekommt die Punkte der anderen: Zahlen nach Wert, Sonderkarten 20, Farbwunsch 40."
+    GameKind.PHOTO -> "In jeder Runde sehen alle dasselbe Foto, erst stark vergrößert, dann zoomt es langsam heraus. Tippe das richtige Foto an, sobald du es erkennst. Du hast nur einen Versuch. Die schnellste richtige Antwort bringt 10 Punkte, danach 7, 5, 4 und 3. Auf Schwer gibt es keine Auswahl: Du schreibst, was zu sehen ist, und die anderen prüfen die Antworten."
     GameKind.DRAW -> "Wer dran ist, sucht sich eins von drei Wörtern aus und malt es mit dem Finger. Die anderen sehen das Bild live entstehen oder später als Film und tippen ein, was es ist. Fürs Erraten gibt es 10 Punkte und bis zu 5 extra für Schnelligkeit. Wer malt, bekommt 5 Punkte für jede Person, die das Bild errät. Bitte keine Buchstaben oder Zahlen malen."
     GameKind.SEA -> "Beide verstecken Schiffe und Schatztruhen im eigenen Meer. Dann sucht ihr abwechselnd beim anderen. Bei einem Treffer oder einer Truhe bist du noch einmal dran, bei Wasser wechselt ihr. Truhen bringen 2 Punkte und ein Extra: 🔭 Fernrohr (zeigt 9 Felder auf einmal) oder 💥 Salve (untersucht 5 Felder auf einmal). Wer zuerst alle Schiffe gefunden hat, gewinnt. Schiffe berühren sich nie."
     GameKind.PAIRS -> "Decke zwei Karten auf. Sind sie gleich, gehört dir das Paar und du bist noch einmal dran. Sonst drehen sie sich wieder um. Ein Paar bringt 10 Punkte, mehrere hintereinander immer 5 mehr. Allein spielen geht auch."
@@ -422,11 +435,7 @@ private fun PairsOptions(c: PairsChoice, vm: GamesViewModel, players: List<Strin
     if (!c.gallery) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (listOf(Pairs.MIXED) + Pairs.THEMES.keys).forEach { t -> FilterChip(c.theme == t, onClick = { c.theme = t }, label = { Text(t) }) }
     } else {
-        Text("Aus welchen Alben?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(c.albums.isEmpty(), onClick = { c.albums = emptySet() }, label = { Text("Alle") })
-            shared.forEach { (id, title, ids) -> FilterChip(id in c.albums, onClick = { c.albums = if (id in c.albums) c.albums - id else c.albums + id }, label = { Text("$title (${ids.size})", maxLines = 1) }) }
-        }
+        AlbumChips(c, shared)
         val need = Pairs.pairs(level)
         Text(if (c.photos.size >= need) "$need zufällige Fotos aus ${c.photos.size}. Alle Mitspielenden sehen sie." else "Das sind nur ${c.photos.size} Fotos, gebraucht werden $need. Bitte mehr Alben oder eine leichtere Stufe wählen.",
             style = MaterialTheme.typography.bodySmall, color = if (c.photos.size >= need) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
@@ -440,6 +449,33 @@ private fun PairsOptions(c: PairsChoice, vm: GamesViewModel, players: List<Strin
         }
         Text("Wer ausgewählt ist, darf nach einem Fehlversuch noch einmal aufdecken.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AlbumChips(c: PairsChoice, shared: List<Triple<String, String, List<String>>>) {
+    Text("Aus welchen Alben?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(c.albums.isEmpty(), onClick = { c.albums = emptySet() }, label = { Text("Alle") })
+        shared.forEach { (id, title, ids) -> FilterChip(id in c.albums, onClick = { c.albums = if (id in c.albums) c.albums - id else c.albums + id }, label = { Text("$title (${ids.size})", maxLines = 1) }) }
+    }
+}
+
+/** 0.31.0: Foto-Rätsel – Alben auswählen, die alle Mitspielenden sehen dürfen. */
+@Composable
+private fun PhotoOptions(c: PairsChoice, vm: GamesViewModel, players: List<String>, need: Int) {
+    val albums by vm.albums.collectAsStateWithLifecycle()
+    val photos by vm.photos.collectAsStateWithLifecycle()
+    val shared = remember(albums, photos, players) { if (vm.gamesOnly) emptyList() else vm.sharedAlbums(albums, photos, players) }
+    LaunchedEffect(shared, c.albums) { c.photos = shared.filter { c.albums.isEmpty() || it.first in c.albums }.flatMap { it.third }.distinct() }
+    if (shared.isNotEmpty()) AlbumChips(c, shared)
+    val ok = c.photos.size >= need
+    Text(when {
+        vm.gamesOnly -> "Fotospiele lassen sich am Spiele-Tablet nicht starten, nur mitspielen."
+        shared.isEmpty() -> "Dafür braucht ihr ein Album mit Fotos, das alle Mitspielenden sehen dürfen."
+        ok -> "${c.photos.size} Fotos stehen zur Wahl. Alle Mitspielenden sehen sie."
+        else -> "Gebraucht werden mindestens $need Fotos, hier sind es ${c.photos.size}. Bitte mehr Alben wählen."
+    }, style = MaterialTheme.typography.bodySmall, color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
 }
 
 /** „🏆 Lena (2 Punkte)“ oder „Unentschieden“. */
@@ -457,6 +493,9 @@ private fun levelHint(k: GameKind, l: GameLevel) = when (k) {
     GameKind.MAZE -> Maze.size(l).let { (w, h) -> "Irrgarten mit $w × $h Feldern" }
     GameKind.ESTIMATE -> when (l) { GameLevel.EASY -> "Kleine Zahlen aus dem Alltag"; GameLevel.MEDIUM -> "Gemischt, auch Bauwerke und Jahre"; GameLevel.HARD -> "Auch riesige Zahlen und Kniffliges" } + ", ${Party.estimateSeconds(l)} Sekunden je Frage"
     GameKind.EITHER -> when (l) { GameLevel.EASY -> "Fragen für alle"; GameLevel.MEDIUM -> "Dazu Alltag und Familie"; GameLevel.HARD -> "Auch Fragen zum Nachdenken" }
+    GameKind.SECRET -> when (l) { GameLevel.EASY -> "Einfache Wörter. Wer blufft, sieht das Thema"; GameLevel.MEDIUM -> "Einfache und mittlere Wörter. Wer blufft, sieht das Thema"; GameLevel.HARD -> "Schwierigere Wörter ohne jede Hilfe fürs Bluffen" }
+    GameKind.CARDS -> when (l) { GameLevel.EASY -> "5 Karten, der Computer spielt locker"; GameLevel.MEDIUM -> "7 Karten"; GameLevel.HARD -> "7 Karten. „Zwei ziehen“ darfst du weitergeben, dann werden es 4, 6 …" }
+    GameKind.PHOTO -> if (l == GameLevel.HARD) "Ohne Auswahl: Du schreibst, was zu sehen ist" else "${PhotoRiddle.choices(l)} Fotos zur Auswahl, nach ${PhotoRiddle.zoomSeconds(l)} Sekunden ist alles zu sehen"
     GameKind.DRAW -> when (l) { GameLevel.EASY -> "Einfache Wörter, auch für Kinder"; GameLevel.MEDIUM -> "Einfache und mittlere Wörter"; GameLevel.HARD -> "Knifflige Wörter wie Heimweh oder Stau" }
     GameKind.SEA -> "Meer mit ${Sea.size(l)} × ${Sea.size(l)} Feldern, ${Sea.fleet(l).size} Schiffe, ${Sea.chests(l)} Truhen. Der Computer spielt " + when (l) { GameLevel.EASY -> "locker."; GameLevel.MEDIUM -> "ordentlich."; GameLevel.HARD -> "stark." }
     GameKind.PAIRS -> "${2 * Pairs.pairs(l)} Karten"
@@ -533,11 +572,12 @@ fun GameScreen(nav: NavHostController, id: String, vm: GamesViewModel = hiltView
                 GameKind.SEA -> SeaGame(ctx)
                 GameKind.PAIRS -> PairsGame(ctx)
                 GameKind.LUDO -> LudoGame(ctx)
-                GameKind.CITY, GameKind.WORDGRID, GameKind.MAZE, GameKind.ESTIMATE, GameKind.EITHER -> PartyGame(ctx)
+                GameKind.CITY, GameKind.WORDGRID, GameKind.MAZE, GameKind.ESTIMATE, GameKind.EITHER, GameKind.SECRET, GameKind.PHOTO -> PartyGame(ctx)
+                GameKind.CARDS -> CardsGame(ctx)
             }
             if (it.data.finished && it.data.kind != GameKind.ISLAND) Confetti(Modifier.matchParentSize())
             // Familien-Paare und Schatzsuche zeigen erst den Zug der anderen und melden sich danach selbst
-            if (it.data.kind != GameKind.PAIRS && it.data.kind != GameKind.SEA && it.data.kind != GameKind.LUDO && it.data.party == null) YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())
+            if (it.data.kind != GameKind.PAIRS && it.data.kind != GameKind.SEA && it.data.kind != GameKind.LUDO && it.data.kind != GameKind.CARDS && it.data.party == null) YourTurnFlash(ctx.myTurn, Modifier.matchParentSize())
         }
         }
     }

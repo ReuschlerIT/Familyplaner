@@ -37,11 +37,11 @@ class GamesViewModel @Inject constructor(
     /** Darf eingreifen (überspringen, beenden, löschen): wer das Spiel gestartet hat, und Eltern. */
     fun isAdmin(item: Item<GameData>): Boolean = isParent || item.ownerId == myId || item.data.createdBy == myId
 
-    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null, oneRow: Boolean = false, onCreated: (String) -> Unit) {
+    fun create(kind: GameKind, players: List<String>, level: GameLevel, rounds: Int, pairs: PairsSetup? = null, cats: List<String>? = null, colors: List<Int>? = null, oneRow: Boolean = false, photos: List<String>? = null, onCreated: (String) -> Unit) {
         val me = myId ?: return
         viewModelScope.launch {
             // Buchstabenfeld und Sudoku brauchen etwas Rechenzeit
-            val g = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Games.new(kind, players, level, rounds, me, pairs = pairs, cats = cats, colors = colors, oneRow = oneRow) }
+            val g = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Games.new(kind, players, level, rounds, me, pairs = pairs, cats = cats, colors = colors, oneRow = oneRow, photos = photos) }
             onCreated(sync.save(RecordTypes.GAME, GameData.serializer(), g))
         }
     }
@@ -62,7 +62,7 @@ class GamesViewModel @Inject constructor(
 
     private fun skipTurn(id: String) = move(id) { g ->
         val base = g.copy(moves = g.moves + 1, lastBy = myId, lastMove = "${name(g.current)} wurde übersprungen")
-        if (g.kind == GameKind.PAIRS) Pairs.skip(base) else if (g.kind == GameKind.LUDO) Ludo.skip(base) else Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
+        if (g.kind == GameKind.PAIRS) Pairs.skip(base) else if (g.kind == GameKind.LUDO) Ludo.skip(base) else if (g.kind == GameKind.CARDS) Cards.skip(base) else Games.advance(base).let { if (g.kind == GameKind.WORDS) it.copy(round = g.round) else it }
             // 0.19.0: Würfelglück – die nächste Person beginnt mit frischen Würfeln
             .let { if (it.kind == GameKind.DICE) it.copy(dice = it.dice?.copy(dice = List(5) { 0 }, held = List(5) { false }, rolls = 0)) else it }
     }

@@ -925,6 +925,7 @@ class SyncService(
                     }
                 }
                 if (old == null && new.pairs?.gallery == true) requireSharedPhotos(caller, new.pairs!!.motifs, new.players)
+                if (old == null && new.kind == GameKind.PHOTO) requireSharedPhotos(caller, new.party!!.photos, new.players)
                 val createdBy = old?.createdBy ?: caller.memberId
                 return FamilyJson.encodeToJsonElement(new.copy(createdBy = createdBy, title = new.title.trim().take(60)))
             }

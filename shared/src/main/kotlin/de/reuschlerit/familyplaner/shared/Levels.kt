@@ -41,6 +41,13 @@ object Xp {
     /** Sieg gegen den Computer, je nach Stärke. */
     fun cpuWin(level: GameLevel) = when (level) { GameLevel.EASY -> 10; GameLevel.MEDIUM -> 15; GameLevel.HARD -> 25 }
 
+    /** Zahlenschieber (0.31.0): 1 XP und 1 weiterer je 1000 Punkte, höchstens 20 je Spiel; ganz kurze Spiele bringen nichts. */
+    fun forSlider(score: Long) = if (score < 200) 0 else (1 + score / 1000).coerceAtMost(20).toInt()
+    /** Schiebepuzzle (0.31.0): Die Punkte verraten die Größe – 3 × 3 ab 400, 4 × 4 ab 1200, 5 × 5 ab 2600. */
+    fun forPuzzle(score: Long) = if (score < 400) 0 else if (score < 1200) 3 else if (score < 2600) 8 else 15
+    fun forArcade(game: ArcadeGame, score: Long) = when (game) { ArcadeGame.SLIDER -> forSlider(score); ArcadeGame.PUZZLE -> forPuzzle(score); else -> 0 }
+    fun arcadeId(game: String, member: String, play: Int) = stableId("xp-arcade-$game-$member-$play")
+
     /** Sudoku gelöst, je nach Stufe (0.19.6). Allein gespielt gab es vorher immer 10. */
     fun sudokuSolved(level: GameLevel) = cpuWin(level)
 
@@ -59,6 +66,8 @@ object Xp {
         GameKind.DRAW -> 2 * ((g.draw?.hits?.get(m) ?: 0) + (g.draw?.painted?.get(m) ?: 0))
         // 0.26.0: eigene Antworten, Wörter, gelöste Irrgärten, beste Schätzungen und richtige Tipps; 2 je Rauswurf
         GameKind.LUDO -> if (g.ludo?.let { Ludo.winner(it) } == null) 0 else 2 * (g.ludo!!.kicks.getOrNull(g.players.indexOf(m)) ?: 0)
+        // 0.31.0: 2 je gewonnener Runde
+        GameKind.CARDS -> if (!Cards.over(g)) 0 else 2 * (g.cards!!.wins.getOrNull(g.players.indexOf(m)) ?: 0)
         else -> g.party?.takeIf { it.over }?.bonus?.get(m) ?: 0
     }.coerceIn(0, 25)
 
@@ -69,7 +78,7 @@ object Xp {
         val title = g.kind.title
         // Vorzeitig beendet: kein Sieg nach Zwischenstand
         if ((g.kind == GameKind.SEA && Sea.winner(g) == null) || (g.kind == GameKind.PAIRS && !Pairs.complete(g)) ||
-            (g.kind == GameKind.LUDO && g.ludo?.let { Ludo.winner(it) } == null) || (Party.isParty(g.kind) && g.party?.over != true))
+            (g.kind == GameKind.LUDO && g.ludo?.let { Ludo.winner(it) } == null) || (Party.isParty(g.kind) && g.party?.over != true) || (g.kind == GameKind.CARDS && !Cards.over(g)))
             return humans.associateWith { Triple(3, "$title gespielt, nicht beendet", XpKind.GAME) }
         if (Board.hasCpu(g) && humans.size == 1) {
             val h = humans.first()

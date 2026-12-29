@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Schiebepuzzle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;background:#2a1710}
+body{background:radial-gradient(120% 80% at 50% 30%,#a8683a 0%,#5f3019 45%,#24110a 100%)}
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 0 calc(8px + env(safe-area-inset-left));pointer-events:none;z-index:2}
+#hud{flex:1;text-align:center;line-height:1.1}
+#sc{font-size:34px;font-weight:900;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+#sub{font-size:14px;font-weight:600;opacity:.9;min-height:18px}
+.tb{pointer-events:auto;width:42px;height:42px;border:0;border-radius:14px;background:rgba(255,235,205,.2);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
+#back{font-size:32px;padding-bottom:4px}
+#fr{position:fixed;border-radius:30px;background:linear-gradient(145deg,#e0a062,#8d4d22 45%,#6a3516 70%,#a9672f);box-shadow:0 24px 50px rgba(0,0,0,.55),inset 0 2px 2px rgba(255,235,200,.7),inset 0 -3px 5px rgba(0,0,0,.45)}
+#bd{position:fixed;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#21100a,#3d2114);box-shadow:inset 0 6px 16px rgba(0,0,0,.8)}
+.t{position:absolute;left:0;top:0;transition:transform .13s ease-out;will-change:transform;padding:1.5px}
+.f{position:relative;width:100%;height:100%;border-radius:14%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-family:Georgia,"Noto Serif",serif;font-weight:700;box-shadow:0 4px 7px rgba(0,0,0,.5);
+ background:repeating-linear-gradient(93deg,rgba(150,92,38,.10) 0 2px,rgba(150,92,38,0) 2px 9px,rgba(150,92,38,.07) 9px 11px,rgba(150,92,38,0) 11px 23px),linear-gradient(150deg,#fff1cf,#f0cd8f 55%,#d9a961);color:#8a3f12;text-shadow:0 1px 0 rgba(255,250,230,.95),0 -1px 1px rgba(70,25,0,.55)}
+.f:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;border-radius:inherit;box-shadow:inset 0 2px 1px rgba(255,255,255,.75),inset 2px 0 1px rgba(255,255,255,.3),inset 0 -4px 3px rgba(90,40,5,.45),inset -2px 0 2px rgba(90,40,5,.25);pointer-events:none}
+.ok .f.num{color:#2f6b2c}
+.f.pic{text-shadow:none;background-color:#3d2114}
+.f.pic b{position:absolute;left:7%;top:6%;font:800 13px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:1px 6px}
+.nonum .f.pic b{display:none}
+.won .t{padding:0;transition:transform .13s ease-out,padding .5s}
+.won .f.pic{border-radius:0}.won .f.pic:after{box-shadow:none}.won .f.pic b{display:none}
+#pv{position:fixed;display:none;background-size:cover;border-radius:16px;z-index:3;box-shadow:0 0 0 4px #ffd68a}
+#cf{position:fixed;left:0;top:0;pointer-events:none;z-index:4}
+.seg{display:flex;gap:8px;margin:8px 0 12px}
+.seg button{flex:1;border:2px solid rgba(255,235,205,.25);border-radius:16px;background:rgba(255,235,205,.1);color:#fff;padding:9px 4px;font:700 15px inherit;font-family:inherit}
+.seg button small{display:block;font-weight:500;opacity:.8;font-size:12px}
+.seg button.on{background:linear-gradient(180deg,#ffe2a3,#f2a93f);color:#3b1d0a;border-color:#fff3d6}
+.seg button:disabled{opacity:.4}
+.lb{text-align:left;font-weight:700;font-size:14px}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,8,30,.55);z-index:5}
+#ov.show{display:flex}
+.card{width:88vw;max-width:350px;max-height:92vh;overflow:auto;background:linear-gradient(170deg,rgba(110,62,28,.98),rgba(58,28,14,.98));border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:20px 20px 18px;text-align:center;animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.ttl{font-size:32px;font-weight:900;margin:2px 0 6px;background:linear-gradient(90deg,#ffe9bd,#ffc65c,#ff9d5c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hi{font-size:16px;margin-bottom:8px}
+.how{font-size:14px;line-height:1.4;text-align:left;background:rgba(255,255,255,.09);border-radius:14px;padding:10px 12px;margin:8px 0}
+.how div{margin:3px 0}
+.stats{display:flex;justify-content:space-around;margin:10px 0}
+.stats div{font-size:12px;opacity:.85}
+.stats b{display:block;font-size:24px}
+.best{font-size:15px;margin:8px 0}
+.nb{color:#ffd24a;font-weight:800;font-size:17px}
+.top{background:rgba(255,255,255,.09);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:14px}
+.tt{font-weight:700;margin-bottom:4px}
+.row{display:flex;align-items:center;gap:8px;margin:3px 0}
+.row .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.go{display:block;width:100%;border:0;border-radius:999px;padding:14px;margin-top:10px;font-size:19px;font-weight:800;color:#3b1d0a;background:linear-gradient(180deg,#ffe2a3,#f2a93f);font-family:inherit}
+.go.alt{background:rgba(255,255,255,.14);color:#fff;font-size:16px;padding:11px}
+@media(max-height:480px){.how{display:none}.card{max-width:500px;padding:10px 20px 12px}.ttl{font-size:26px;margin:0}.go{padding:9px;margin-top:8px}.seg{margin:4px 0 6px}}
+</style>
+</head>
+<body>
+<div id="top">
+ <button class="tb" id="back" aria-label="Zurück">‹</button>
+ <div id="hud"><div id="sc">0:00</div><div id="sub"></div></div>
+ <button class="tb" id="eye" aria-label="Ganzes Foto zeigen">👁</button>
+ <button class="tb" id="nr" aria-label="Zahlen auf dem Foto an oder aus">12</button>
+ <button class="tb" id="nw" aria-label="Pause">❚❚</button>
+</div>
+<div id="fr"></div><div id="bd"></div><div id="pv"></div><canvas id="cf"></canvas>
+<div id="ov"></div>
+<script>
+(function(){
+'use strict';
+/*LOGIC*/
+// v: Feld -> Stein (1 bis n*n-1), 0 = Lücke
+function solvedBoard(n){var v=[];for(var i=1;i<n*n;i++)v.push(i);v.push(0);return v;}
+function isSolved(v){for(var i=0;i<v.length-1;i++)if(v[i]!==i+1)return false;return true;}
+// Schiebt alle Steine zwischen Feld p und Lücke; null, wenn p nicht in derselben Zeile oder Spalte liegt. Liefert {v, count}
+function push(v,n,p){
+ var g=v.indexOf(0);if(p===g||p<0||p>=n*n)return null;
+ var row=Math.floor(p/n)===Math.floor(g/n);if(!row&&p%n!==g%n)return null;
+ var st=row?(p>g?1:-1):(p>g?n:-n),w=v.slice(),c=0;
+ while(g!==p){w[g]=w[g+st];g+=st;c++;}
+ w[p]=0;return{v:w,count:c};
+}
+// Mischen nur mit erlaubten Zügen: So ist jedes Puzzle lösbar.
+function shuffle(n,rnd){
+ var v=solvedBoard(n),last=-1;
+ do{for(var k=0;k<n*n*40;k++){var g=v.indexOf(0),o=[];
+  if(g%n>0)o.push(g-1);if(g%n<n-1)o.push(g+1);if(g>=n)o.push(g-n);if(g+n<n*n)o.push(g+n);
+  o=o.filter(function(x){return x!==last;});var p=o[Math.floor(rnd()*o.length)];last=g;v=push(v,n,p).v;}
+ }while(isSolved(v));
+ return v;
+}
+var LV={3:{name:"Leicht",base:400,extra:200,moves:120,secs:120},4:{name:"Mittel",base:1200,extra:600,moves:400,secs:480},5:{name:"Schwer",base:2600,extra:1200,moves:1000,secs:1200}};
+function points(n,moves,secs){var l=LV[n];return Math.round(l.base+l.extra/2*Math.max(0,1-moves/l.moves)+l.extra/2*Math.max(0,1-secs/l.secs));}
+/*END*/
+var $=function(id){return document.getElementById(id);};
+var ov=$("ov"),bd=$("bd"),fr=$("fr"),pv=$("pv"),cf=$("cf");
+var prof={name:"Du",color:"#d97706",best:0,top:[],photos:false};
+var G={st:"start",n:3,v:[],moves:0,ms:0,photo:null},S=80,els={},opt={n:3,photo:false,num:true},wait=null;
+function bridge(fn,arg){try{var A=window.Android;if(A&&typeof A[fn]==="function"){if(arg===undefined)A[fn]();else A[fn](arg);return;}}catch(e){}console.log("[Android-Stub] "+fn,arg===undefined?"":arg);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";";});}
+function safeCol(c){return /^#[0-9a-f]{3,8}$/i.test(String(c))?c:"#14b8a6";}
+function fmt(n){return(Number(n)||0).toLocaleString("de-DE");}
+
+function clock(ms){var s=Math.floor(ms/1000);return Math.floor(s/60)+":"+("0"+s%60).slice(-2);}
+function key(k){return"fp-puzzle-"+k+"-"+prof.name;}
+function save(){try{if(G.st==="won"||G.st==="start")localStorage.removeItem(key("game"));else localStorage.setItem(key("game"),JSON.stringify({n:G.n,v:G.v,m:G.moves,t:G.ms,p:G.photo?G.photo.id:""}));}catch(e){}}
+function saved(){try{var d=JSON.parse(localStorage.getItem(key("game"))||"null");if(!d||!LV[d.n]||!Array.isArray(d.v)||isSolved(d.v))return null;
+ return d.v.slice().sort(function(a,b){return a-b;}).every(function(x,i){return x===i;})&&d.v.length===d.n*d.n&&(!d.p||prof.photos)?d:null;}catch(e){return null;}}
+function saveOpt(){try{localStorage.setItem(key("opt"),JSON.stringify(opt));}catch(e){}}
+function loadOpt(){try{var o=JSON.parse(localStorage.getItem(key("opt"))||"null");if(o&&LV[o.n])opt={n:o.n,photo:!!o.photo,num:o.num!==false};}catch(e){}}
+window.fpInit=function(d){
+ if(typeof d==="string"){try{d=JSON.parse(d);}catch(e){return;}}
+ d=d||{};if(d.name)prof.name=String(d.name);prof.color=safeCol(d.color);prof.photos=!!d.photos;
+ prof.best=Math.max(prof.best,Number(d.best)||0);if(Array.isArray(d.top))prof.top=d.top.slice(0,3);
+ if(G.st==="start"&&!wait){loadOpt();showStart();}
+};
+window.fpPhoto=function(d){
+ var w=wait;if(!w)return;
+ if(!d||!/^data:image\/jpeg;base64,/.test(d.data||"")){wait=null;fail();return;}
+ var im=new Image();im.onload=function(){if(wait!==w)return;wait=null;w({id:String(d.id),url:d.data});};im.onerror=function(){wait=null;fail();};im.src=d.data;
+};
+function fail(){showOv('<div class="ttl">Kein Foto</div><div class="hi">Das Foto lässt sich gerade nicht laden.</div><button class="go" id="bnum">Mit Zahlen spielen</button><button class="go alt" id="bst">Zurück zur Auswahl</button>');bind("bnum",function(){begin(opt.n,null,null);});bind("bst",toStart);}
+function askPhoto(id,fn){wait=fn;showOv('<div class="ttl">Einen Moment …</div><div class="hi">Das Foto wird geladen.</div>');bridge("photo",id);}
+function place(e,i){e.style.transform="translate("+(i%G.n*S)+"px,"+(Math.floor(i/G.n)*S)+"px)";}
+function build(){
+ bd.innerHTML="";els={};bd.className=G.photo&&!opt.num?"nonum":"";
+ for(var k=1;k<=G.n*G.n;k++){
+  // Der letzte Stein fehlt beim Spielen und kommt am Ende dazu
+  var t=document.createElement("div"),f=document.createElement("div");t.className="t";f.className="f "+(G.photo?"pic":"num");
+  if(G.photo){f.style.backgroundImage="url("+G.photo.url+")";f.innerHTML="<b>"+k+"</b>";}else f.textContent=k;
+  t.appendChild(f);bd.appendChild(t);els[k]=t;if(k===G.n*G.n)t.style.display="none";
+ }
+ layout();
+}
+function layout(){
+ var W=window.innerWidth,H=window.innerHeight,wide=W>H,topH=wide?0:86,rim=wide?14:18,side=Math.min(wide?W-300:W-24,H-topH-(wide?16:40),620)-2*rim;
+ S=Math.floor(side/G.n);side=S*G.n;var x=(W-side)/2,y=wide?(H-side)/2:topH+rim+Math.max(8,(H-topH-side-2*rim)/2.5);
+ function box(e,m){e.style.left=x-m+"px";e.style.top=y-m+"px";e.style.width=e.style.height=side+2*m+"px";}
+ box(fr,rim);box(bd,0);box(pv,0);$("hud").style.textAlign=wide?"left":"center";
+ for(var k in els){var e=els[k],f=e.firstChild;e.style.width=e.style.height=S+"px";f.style.fontSize=S*(k>9?.46:.56)+"px";
+  if(G.photo){f.style.backgroundSize=side+"px "+side+"px";f.style.backgroundPosition=-((k-1)%G.n)*S+"px "+-Math.floor((k-1)/G.n)*S+"px";}}
+ draw();cf.width=W;cf.height=H;
+}
+function draw(){G.v.forEach(function(x,i){if(x&&els[x]){place(els[x],i);els[x].classList.toggle("ok",x===i+1);}});}
+function begin(n,photo,old){
+ G={st:"play",n:n,v:old?old.v:shuffle(n,Math.random),moves:old?old.m:0,ms:old?old.t:0,photo:photo};
+ if(photo)pv.style.backgroundImage="url("+photo.url+")";
+ build();hideOv();hud();save();
+}
+function newGame(){if(opt.photo&&prof.photos)askPhoto("",function(p){begin(opt.n,p,null);});else begin(opt.n,null,null);}
+function cont(old){if(old.p)askPhoto(old.p,function(p){begin(old.n,p,old);});else begin(old.n,null,old);}
+function tap(p){
+ if(G.st!=="play")return;var r=push(G.v,G.n,p);if(!r)return;
+ G.v=r.v;G.moves+=r.count;bridge("haptic");draw();hud();
+ if(isSolved(G.v))win();else save();
+}
+function win(){
+ G.st="won";save();var sc=points(G.n,G.moves,G.ms/1000),isNew=sc>prof.best;if(isNew)prof.best=sc;
+ var e=els[G.n*G.n];e.style.display="";e.classList.add("ok");place(e,G.n*G.n-1);bd.classList.add("won");confetti();
+ bridge("score",JSON.stringify({game:"puzzle",score:sc}));
+ setTimeout(function(){if(G.st==="won")showWon(sc,isNew);},G.photo?2600:1500);
+}
+function hud(){
+ $("sc").textContent=G.st==="start"?"":clock(G.ms);$("sub").textContent=G.st==="start"?"":G.moves+(G.moves===1?" Zug":" Züge")+" · "+LV[G.n].name;
+ var ph=G.photo&&G.st==="play"?"flex":"none";$("eye").style.display=ph;$("nr").style.display=ph;$("nr").style.opacity=opt.num?1:.5;$("nw").style.display=G.st==="play"?"flex":"none";
+}
+function confetti(){
+ var c=cf.getContext("2d"),P=[],t0=null,C=["#ffd24a","#ff6b86","#4ade9f","#5bb8ff","#c084fc"];
+ for(var i=0;i<110;i++)P.push([Math.random(),Math.random()*-.6,.4+Math.random()*.6,C[i%5],Math.random()*6]);
+ function f(t){if(t0===null)t0=t;var d=(t-t0)/1000;c.clearRect(0,0,cf.width,cf.height);if(d>4)return;
+  P.forEach(function(p){c.save();c.translate((p[0]+Math.sin(d*2+p[4])*.02)*cf.width,(p[1]+d*p[2])*cf.height);c.rotate(d*4+p[4]);c.fillStyle=p[3];c.fillRect(-5,-3,10,6);c.restore();});requestAnimationFrame(f);}
+ requestAnimationFrame(f);
+}
+function topHtml(){
+ var h='<div class="best">Bestwert: <b>'+fmt(prof.best)+' Punkte</b></div>';
+ if(prof.top.length){h+='<div class="top"><div class="tt">Familien-Top 3</div>';prof.top.forEach(function(e,i){h+='<div class="row"><b>'+(i+1)+'.</b><span class="dot" style="background:'+safeCol(e.color)+'"></span><span class="nm">'+esc(e.name)+'</span><b>'+fmt(e.score)+'</b></div>';});h+='</div>';}
+ return h;
+}
+function showOv(h){ov.innerHTML='<div class="card">'+h+'</div>';ov.classList.add("show");}
+function hideOv(){ov.classList.remove("show");ov.innerHTML="";}
+function bind(id,fn){var e=$(id);if(e)e.addEventListener("click",fn);}
+
+function toStart(){G.st="start";G.photo=null;wait=null;demo();showStart();}
+function seg(list){return'<div class="seg">'+list.map(function(x){return'<button id="'+x[0]+'" class="'+(x[3]?"on":"")+'"'+(x[4]?" disabled":"")+'>'+x[1]+'<small>'+x[2]+'</small></button>';}).join("")+'</div>';}
+function showStart(){
+ var old=saved(),ph=opt.photo&&prof.photos;hud();
+ showOv('<div class="ttl">Schiebepuzzle</div><div class="how"><div>👆 Tippe einen Stein neben der Lücke an oder wische ihn hinein. Auch ganze Reihen rutschen mit.</div><div>🏁 Fertig ist es, wenn alles wieder an seinem Platz liegt.</div></div>'+
+ '<div class="lb">Schwierigkeit</div>'+seg([3,4,5].map(function(n){return["n"+n,LV[n].name,n+" × "+n,opt.n===n];}))+
+ '<div class="lb">Motiv</div>'+seg([["m0","🔢 Zahlen","auf Holz",!ph],["m1","🖼️ Foto",prof.photos?"zufällig aus der Galerie":"keine Fotos da",ph,!prof.photos]])+
+ (old?'<button class="go" id="bold">Weiterspielen ('+LV[old.n].name+', '+clock(old.t)+')</button><button class="go alt" id="bgo">Neues Spiel</button>':'<button class="go" id="bgo">Los geht\'s</button>')+topHtml());
+ [3,4,5].forEach(function(n){bind("n"+n,function(){opt.n=n;saveOpt();showStart();});});
+ bind("m0",function(){opt.photo=false;saveOpt();showStart();});bind("m1",function(){opt.photo=true;saveOpt();showStart();});
+ bind("bold",function(){cont(old);});bind("bgo",newGame);
+}
+function pause(){if(G.st!=="play")return;G.st="pause";save();hud();showOv('<div class="ttl">Pause</div><div class="hi">'+clock(G.ms)+' · '+G.moves+' Züge</div><button class="go" id="bres">Weiter</button><button class="go alt" id="bst">Neues Spiel</button>');bind("bres",function(){G.st="play";hideOv();hud();});bind("bst",toStart);}
+function showWon(sc,isNew){
+ showOv('<div class="ttl">Geschafft!</div>'+(isNew?'<div class="nb">🎉 Neuer Bestwert!</div>':'')+'<div class="stats"><div><b>'+fmt(sc)+'</b>Punkte</div><div><b>'+clock(G.ms)+'</b>Zeit</div><div><b>'+G.moves+'</b>Züge</div></div>'+topHtml()+'<button class="go" id="bagain">'+(G.photo?"Nächstes Foto":"Nochmal")+'</button><button class="go alt" id="bst">Andere Auswahl</button>');
+ bind("bagain",newGame);bind("bst",toStart);
+}
+$("back").addEventListener("click",function(){save();bridge("back");});
+$("nw").addEventListener("click",pause);
+$("nr").addEventListener("click",function(){opt.num=!opt.num;saveOpt();bd.classList.toggle("nonum",!opt.num);hud();});
+["pointerdown"].forEach(function(n){$("eye").addEventListener(n,function(){pv.style.display="block";});});
+["pointerup","pointercancel","blur"].forEach(function(n){window.addEventListener(n,function(){pv.style.display="none";});});
+var p0=null;
+function cellAt(x,y){var r=bd.getBoundingClientRect(),c=Math.floor((x-r.left)/S),l=Math.floor((y-r.top)/S);return c<0||l<0||c>=G.n||l>=G.n?-1:l*G.n+c;}
+bd.addEventListener("pointerdown",function(e){p0={x:e.clientX,y:e.clientY,c:cellAt(e.clientX,e.clientY)};});
+window.addEventListener("pointerup",function(e){
+ if(!p0)return;var a=p0,dx=e.clientX-a.x,dy=e.clientY-a.y;p0=null;if(a.c<0||G.st!=="play")return;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>S*.3){
+  // Wischen nur in Richtung der Lücke
+  var g=G.v.indexOf(0),h=Math.abs(dx)>Math.abs(dy),gx=g%G.n-a.c%G.n,gy=Math.floor(g/G.n)-Math.floor(a.c/G.n);
+  if(h?(gy!==0||gx*dx<=0):(gx!==0||gy*dy<=0))return;
+ }
+ tap(a.c);
+});
+document.addEventListener("keydown",function(e){var g=G.v.indexOf(0),n=G.n,p={ArrowUp:g+n<n*n?g+n:-1,ArrowDown:g-n,ArrowLeft:g%n<n-1?g+1:-1,ArrowRight:g%n>0?g-1:-1}[e.key];if(p!==undefined){if(p>=0)tap(p);e.preventDefault();}});
+document.addEventListener("visibilitychange",function(){if(document.hidden)pause();});
+window.addEventListener("resize",layout);
+var last=Date.now(),sh=0;setInterval(function(){var t=Date.now();if(G.st==="play"){G.ms+=Math.min(1000,t-last);if(++sh%5===0)hud();if(sh%25===0)save();}last=t;},200);
+function demo(){G.n=3;G.v=[1,2,3,4,5,6,7,0,8];build();}
+demo();loadOpt();showStart();
+if(window.__fpTest)window.__fpTest({G:function(){return G;},tap:tap});
+var pre=window.fpInitData||window.__fpInit;if(pre)window.fpInit(pre);
+})();
+</script>
+</body>
+</html>

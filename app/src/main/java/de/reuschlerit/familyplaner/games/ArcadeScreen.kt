@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import coil.imageLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.reuschlerit.familyplaner.data.AccountRepository
 import de.reuschlerit.familyplaner.data.ApiClient
@@ -64,13 +65,36 @@ class ArcadeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val myId get() = account.me.value?.member?.id
 
+    /** 0.31.0: Schiebepuzzle – Fotos aus den Alben, die man selbst sehen darf (am Spiele-Tablet keine). */
+    private val photos = sync.observe(RecordTypes.PHOTO, PhotoData.serializer()).map { l -> l.filter { it.data.kind == PhotoKind.IMAGE }.map { it.data.mediaId }.distinct() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private var lastPhoto = ""
+
+    /** Bestimmtes ([wanted]) oder zufälliges Foto, quadratisch zugeschnitten, als JSON für window.fpPhoto; „null“, wenn es nicht geht. */
+    suspend fun photo(context: android.content.Context, wanted: String): String {
+        val all = photos.value
+        val id = if (wanted.isNotEmpty()) wanted.takeIf { it in all } else (all - lastPhoto).ifEmpty { all }.randomOrNull()
+        val url = id?.let { api.mediaUrl(it, false) } ?: return "null"
+        val req = coil.request.ImageRequest.Builder(context).data(url).size(1000).scale(coil.size.Scale.FILL).allowHardware(false).build()
+        val bmp = ((context.imageLoader.execute(req) as? coil.request.SuccessResult)?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: return "null"
+        lastPhoto = id
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val side = minOf(bmp.width, bmp.height)
+            val cut = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+            val small = if (side > 1000) android.graphics.Bitmap.createScaledBitmap(cut, 1000, 1000, true) else cut
+            val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, out)
+            buildJsonObject { put("id", id); put("data", "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)) }.toString()
+        }
+    }
+
     /** JSON für window.fpInit. */
-    fun init(game: ArcadeGame): Flow<String> = combine(scores, account.members, account.me) { list, members, me ->
+    fun init(game: ArcadeGame): Flow<String> = combine(scores, account.members, account.me, photos) { list, members, me, pics ->
         val mine = list.firstOrNull { it.data.game == game.key && it.data.memberId == me?.member?.id }?.data
         buildJsonObject {
             put("name", me?.member?.name ?: "Du")
             put("color", me?.member?.color ?: "#22c55e")
             put("best", mine?.best ?: 0)
+            put("photos", pics.isNotEmpty())
             putJsonArray("top") {
                 list.filter { it.data.game == game.key && it.data.best > 0 }.sortedByDescending { it.data.best }.take(3).forEach { s ->
                     val m = members.firstOrNull { it.id == s.data.memberId } ?: return@forEach
@@ -157,6 +181,7 @@ fun ArcadeScreen(nav: NavHostController, key: String, vm: ArcadeViewModel = hilt
     var ready by remember { mutableStateOf(false) }
     var crashed by remember { mutableStateOf(false) }
     var web by remember { mutableStateOf<WebView?>(null) }
+    val scope = rememberCoroutineScope()
     val init by remember(game) { vm.init(game) }.collectAsState(initial = null)
     LaunchedEffect(ready, init, web) {
         val i = init ?: return@LaunchedEffect
@@ -186,6 +211,8 @@ fun ArcadeScreen(nav: NavHostController, key: String, vm: ArcadeViewModel = hilt
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     setBackgroundColor(android.graphics.Color.parseColor("#0B1020"))
                     settings.javaScriptEnabled = true
+                    // 0.31.0: Zahlenschieber merkt sich das angefangene Spiel
+                    settings.domStorageEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
                     webChromeClient = object : WebChromeClient() {
@@ -216,6 +243,11 @@ fun ArcadeScreen(nav: NavHostController, key: String, vm: ArcadeViewModel = hilt
                             val s = o["score"]?.jsonPrimitive?.longOrNull ?: return
                             main.post { vm.score(g, s) }
                         }
+                        /** Schiebepuzzle: Foto holen; leer = zufällig. */
+                        @JavascriptInterface fun photo(id: String) { scope.launch {
+                            val json = runCatching { vm.photo(context, id) }.getOrDefault("null")
+                            web?.evaluateJavascript("window.fpPhoto && window.fpPhoto($json)", null)
+                        } }
                         @JavascriptInterface fun send(json: String) { vm.sendSnake(json) }
                     }, "Android")
                     loadUrl("file:///android_asset/arcade/${game.key}.html")
