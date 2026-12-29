@@ -494,10 +494,27 @@ private fun BigButton(symbol: String, label: String, color: Color, modifier: Mod
 @Composable
 private fun RoundResult(ctx: GameCtx, s: RummyState) {
     val g = ctx.g
-    Card {
+    // 0.30.3: Überschrift antippen wechselt zwischen Ergebnis und dem Tisch nach dem letzten Zug
+    var showTable by rememberSaveable(ctx.item.id, g.round) { mutableStateOf(false) }
+    val winner = s.winner?.let { g.players.getOrNull(it) }?.let { ctx.name(it) }
+    Card(onClick = { showTable = !showTable }) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (winner != null) "Runde ${g.round}: $winner gewinnt!" else "Runde ${g.round}: unentschieden",
+                Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (showTable) "🏁 Ergebnis" else "👁 Letzter Zug", Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    if (showTable) {
+        Text(if (s.last.isEmpty()) "Zum Schluss wurde nichts mehr ausgelegt." else "Zuletzt gelegt (grün): ${s.last.size} ${if (s.last.size == 1) "Stein" else "Steine"}" + (winner?.let { " von $it" } ?: ""),
+            color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            s.table.forEach { m ->
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { m.forEach { t -> TileView(t, 30.dp, false, false, newDraw = t in s.last, onClick = null) } }
+            }
+        }
+    } else Card {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (s.winner != null && s.winner!! >= 0) "Runde ${g.round}: ${ctx.name(g.players[s.winner!!])} gewinnt!" else "Runde ${g.round}: unentschieden",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             g.players.forEachIndexed { i, p ->
                 val rack = s.racks.getOrNull(i) ?: emptyList()
                 Row(verticalAlignment = Alignment.CenterVertically) {

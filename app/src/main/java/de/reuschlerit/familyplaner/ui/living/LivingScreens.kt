@@ -113,8 +113,32 @@ class LivingViewModel @Inject constructor(
     val health: StateFlow<ServerHealth?> = _health.asStateFlow()
     private val _healthError = MutableStateFlow<String?>(null)
     val healthError: StateFlow<String?> = _healthError.asStateFlow()
+    /** 0.30.2: Der Server sucht gerade nach einer neuen Version. */
+    private val _checking = MutableStateFlow(false)
+    val checking: StateFlow<Boolean> = _checking.asStateFlow()
+
     fun loadHealth() = viewModelScope.launch {
-        runCatching { api.serverHealth() }.onSuccess { _health.value = it; _healthError.value = null; it.update?.let { u -> _update.value = u; if (u.running || u.requested) watchUpdate() } }
+        if (_checking.value) return@launch
+        val r = runCatching { api.serverHealth() }
+        // Ein inzwischen gestartetes „Aktualisieren“ geht vor
+        if (!_checking.value) showHealth(r)
+    }
+
+    /** „Aktualisieren“: erst nach der Suche nach einer neuen Version steht fest, ob der Server aktuell ist (0.30.2). */
+    fun checkHealth() {
+        if (_checking.value) return
+        _checking.value = true
+        viewModelScope.launch {
+            try {
+                val r = runCatching { api.serverHealth(check = true) }
+                showHealth(r)
+                Feedback.show(r.fold({ versionText(it) ?: "Server-Zustand aktualisiert ✓" }, { it.message ?: "Server nicht erreichbar" }))
+            } finally { _checking.value = false }
+        }
+    }
+
+    private fun showHealth(r: Result<ServerHealth>) {
+        r.onSuccess { _health.value = it; _healthError.value = null; it.update?.let { u -> _update.value = u; if (u.running || u.requested) watchUpdate() } }
             .onFailure { _healthError.value = it.message }
     }
 
@@ -896,24 +920,48 @@ private fun AutomationDialog(
 // Server-Zustand
 // =====================================================================================
 
+/** Ergebnis der Versionsprüfung in einem Satz; null = Server älter als 0.30.2, der prüft nicht auf Wunsch. */
+private fun versionText(s: ServerHealth): String? = when (s.versionCheck) {
+    null -> null
+    VersionCheck.OFF -> "Die Suche nach neuen Versionen ist auf dem Server abgeschaltet."
+    VersionCheck.FAILED -> "Suche nach einer neuen Version fehlgeschlagen."
+    VersionCheck.OK -> if (s.updateAvailable) "Neue Version ${s.latestVersion} verfügbar" else "Server ist aktuell ✓"
+}
+
 @Composable
 fun ServerHealthScreen(nav: NavHostController, vm: LivingViewModel = hiltViewModel()) {
     val h by vm.health.collectAsStateWithLifecycle()
     val error by vm.healthError.collectAsStateWithLifecycle()
     val upd by vm.update.collectAsStateWithLifecycle()
     val updError by vm.updateError.collectAsStateWithLifecycle()
+    val checking by vm.checking.collectAsStateWithLifecycle()
     var askUpdate by remember { mutableStateOf(false) }
     // 0.19.0: Auslastung alle 15 s auffrischen, solange die Seite offen ist
     LaunchedEffect(Unit) { while (true) { vm.loadHealth(); delay(15_000) } }
     val dt = DateTimeFormatter.ofPattern("d.M.yyyy HH:mm", DE)
     fun at(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(dt)
     fun gb(b: Long) = "%.1f GB".format(DE, b / 1_000_000_000.0)
-    SubScaffold("Server-Zustand", nav, actions = { IconButton(onClick = { vm.loadHealth() }) { Icon(Icons.Default.Refresh, "Aktualisieren") } }) { pad ->
+    SubScaffold("Server-Zustand", nav, actions = {
+        IconButton(onClick = { vm.checkHealth() }, enabled = !checking) {
+            if (checking) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Default.Refresh, "Aktualisieren")
+        }
+    }) { pad ->
         Column(Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             error?.let { Text("⚠ $it", color = MaterialTheme.colorScheme.error) }
             val s = h ?: run { if (error == null) LinearProgressIndicator(Modifier.fillMaxWidth()); return@Column }
-            if (s.warnings.isEmpty()) FpCard { Text("✅ Alles in Ordnung", fontWeight = FontWeight.SemiBold) }
-            s.warnings.forEach { w -> FpCard { Text("⚠ $w", color = MaterialTheme.colorScheme.error) } }
+            if (checking) FpCard {
+                Text("Suche nach einer neuen Version …", fontWeight = FontWeight.SemiBold)
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+            } else if (error == null && (s.warnings.isEmpty() || s.versionCheck != null)) FpCard {
+                if (s.warnings.isEmpty()) Text("✅ Alles in Ordnung", fontWeight = FontWeight.SemiBold)
+                versionText(s)?.let { t ->
+                    val ok = s.versionCheck == VersionCheck.OK
+                    Text((if (ok) if (s.updateAvailable) "🆕 " else "✅ " else "ℹ️ ") + t.removeSuffix(" ✓"), fontWeight = if (ok) FontWeight.SemiBold else null)
+                    s.latestCheckedAt?.let { Text("Zuletzt geprüft: ${at(it)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+            // Die neue Version steht schon in der Karte darüber
+            s.warnings.filterNot { s.versionCheck != null && it.startsWith("Neue Version ") }.forEach { w -> FpCard { Text("⚠ $w", color = MaterialTheme.colorScheme.error) } }
             FpCard {
                 HealthRow("Server-Version", s.version + if (s.updateAvailable) " (neu: ${s.latestVersion})" else "")
                 HealthRow("App auf dem Server", s.appVersionOnServer ?: "keine bereitgestellt")

@@ -401,7 +401,18 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.30.1
+### 4.3 Neu in Version 0.8.0 bis 0.30.3
+
+**Zahlen-Rommé: letzten Zug ansehen (0.30.3)**
+
+- Nach dem Ende einer Runde auf „Runde …: … gewinnt!“ tippen: Der Tisch erscheint so, wie er nach dem letzten Zug lag. Die zuletzt gelegten Steine sind grün.
+- Noch einmal tippen zeigt wieder das Ergebnis mit den übrigen Steinen.
+
+**Server-Zustand sucht nach neuer Version (0.30.2)**
+
+- **Aktualisieren** (oben rechts im *Server-Zustand*) sucht sofort nach einer neuen Server-Version. Solange steht dort „Suche nach einer neuen Version …“.
+- Danach erscheint „Server ist aktuell“ oder „Neue Version … verfügbar“ mit dem Zeitpunkt der letzten Prüfung. Zum Aktualisieren unten **Auf … aktualisieren** antippen.
+- Ohne Antippen sucht der Server beim Öffnen der Seite höchstens einmal pro Stunde.
 
 **Einkaufsliste bleibt beim Abhaken stehen (0.30.1)**
 
@@ -1709,6 +1720,15 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
+### Bekannte Einschränkungen (Version 0.30.3)
+
+- Der letzte Zug einer Runde lässt sich nur ansehen, bis jemand die nächste Runde startet. Nach der letzten Runde bleibt er sichtbar.
+
+### Bekannte Einschränkungen (Version 0.30.2)
+
+- Eine gerade erst auf GitHub veröffentlichte Version wird manchmal erst nach einigen Minuten gefunden, weil GitHub die Datei zwischenspeichert.
+- Die Suche auf Knopfdruck braucht Server und App ab 0.30.2.
+
 ### Bekannte Einschränkungen (Version 0.30.1)
 
 - Keine neuen. Die Punkte zu 0.30.0 gelten weiter.
@@ -2065,7 +2085,7 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - „Dunkel“ für Automatiken ist eine grobe Schätzung nach Monat (Mitteleuropa), keine genaue Sonnenuntergangszeit.
 - Automatiken nach Ort hängen davon ab, wann die Handys ihren Standort melden; das kann einige Minuten dauern.
 - Der Bewegungsmelder wird alle 3 Sekunden abgefragt; der Bildschirm wacht also mit kurzer Verzögerung auf. Ein echtes Abschalten des Displays gibt es nicht, nur Schwarz.
-- Die Versionsprüfung im Server-Zustand fragt GitHub (die `info.json` des eingestellten Repositorys) höchstens einmal pro Stunde ab. Mit `FP_UPDATE_CHECK_URL=aus` abschaltbar.
+- Die Versionsprüfung im Server-Zustand fragt GitHub (die `info.json` des eingestellten Repositorys) von selbst höchstens einmal pro Stunde ab, mit **Aktualisieren** sofort (ab 0.30.2). Mit `FP_UPDATE_CHECK_URL=aus` abschaltbar.
 - Eine signierte Release-App ersetzt die bisherige Debug-App nicht, sondern wird daneben installiert (andere App-Kennung). Daten in der App (Anmeldung, Zwischenspeicher) müssen neu verbunden werden; die Daten auf dem Server bleiben.
 
 

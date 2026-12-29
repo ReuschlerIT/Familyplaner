@@ -1,3 +1,61 @@
+# Update: Version 0.30.3
+
+Datum: 29. Dezember 2026 · Rommé: letzten Zug einer gewonnenen Runde ansehen
+
+## Deutsch
+
+### Neu
+- **🃏 Zahlen-Rommé:** Ist eine Runde vorbei, zeigt ein Tipp auf „Runde …: … gewinnt!“ den Tisch nach dem letzten Zug. Die zuletzt gelegten Steine sind grün. Noch ein Tipp führt zurück zum Ergebnis.
+
+### Hinweis
+- Das geht, bis jemand die nächste Runde startet, nach der letzten Runde dauerhaft.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Ansicht im Emulator geprüft.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.30.3 (29 December 2026):
+- Number rummy: when a round is over, tap the "Runde …: … gewinnt!" headline to see the table after the final move, with the tiles laid last in green. Tap again to return to the result. Available until the next round starts.
+
+## Français
+
+Version 0.30.3 (29 décembre 2026) :
+- Rami des chiffres : à la fin d'une manche, toucher le titre « Runde … : … gewinnt! » affiche la table après le dernier coup, avec les dernières pièces posées en vert. Toucher à nouveau pour revenir au résultat. Possible jusqu'au début de la manche suivante.
+
+---
+
+# Update: Version 0.30.2
+
+Datum: 29. Dezember 2026 · Server-Zustand sucht beim Aktualisieren nach einer neuen Version
+
+## Deutsch
+
+### Neu
+- **🖥️ Server-Zustand:** „Aktualisieren“ sucht jetzt sofort nach einer neuen Server-Version. Erst danach erscheint „Server ist aktuell“ oder „Neue Version … verfügbar“, mit dem Zeitpunkt der letzten Prüfung.
+- Klappt die Suche nicht, steht das jetzt da.
+
+### Hinweis
+- Bitte zuerst den Server aktualisieren, dann die Apps. Mit einem älteren Server frischt der Knopf wie bisher nur die Werte auf.
+- GitHub liefert eine gerade erst veröffentlichte Version manchmal mit einigen Minuten Verzögerung aus.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Alle Ergebnisse der Prüfung im Emulator angesehen.
+- **Noch nicht geprüft:** echte Handys und der echte Server.
+
+## English
+
+Version 0.30.2 (29 December 2026):
+- Server status: the refresh button now looks for a new server version right away and only then reports "up to date" or "new version available", including the time of the last check. Update the server first, then the apps.
+
+## Français
+
+Version 0.30.2 (29 décembre 2026) :
+- État du serveur : le bouton d'actualisation recherche désormais tout de suite une nouvelle version et n'affiche qu'ensuite « à jour » ou « nouvelle version disponible », avec l'heure de la dernière vérification. Mettre à jour le serveur d'abord, puis les apps.
+
+---
+
 # Update: Version 0.30.1
 
 Datum: 29. Dezember 2026 · Einkaufsliste springt beim Abhaken nicht mehr

@@ -46,8 +46,8 @@ class LivingService(
     private val clock: AppClock,
     /** Für Tests austauschbar: Produktsuche per Barcode. */
     var productLookup: (suspend (String) -> ProductInfo?)? = null,
-    /** Für Tests austauschbar: aktuelle Versionsangabe aus dem Repository (info.json). */
-    var latestInfo: suspend () -> AppUpdateInfo? = { null },
+    /** Aktuelle Versionsangabe aus dem Repository (info.json), für Tests austauschbar; null = Prüfung abgeschaltet oder kein Repository bekannt. */
+    var latestInfo: (suspend () -> AppUpdateInfo?)? = null,
     /** 0.19.0: Auslastung und Update aus der App (für Tests austauschbar). */
     var monitor: SystemMonitor = SystemMonitor(),
     var updater: ServerUpdater = ServerUpdater(
@@ -314,9 +314,22 @@ class LivingService(
 
     // ====================== Server-Zustand ======================
 
-    @Volatile private var latestCache: Pair<Long, AppUpdateInfo?>? = null
+    /** [info] stammt von der letzten gelungenen Suche ([okAt]) und bleibt bei einem Fehlschlag erhalten. */
+    private data class LatestCheck(val triedAt: Long, val okAt: Long?, val info: AppUpdateInfo?) { val ok get() = okAt == triedAt }
 
-    suspend fun health(caller: Caller): ServerHealth {
+    @Volatile private var latestCache: LatestCheck? = null
+
+    /** Von selbst höchstens stündlich, nach einem Fehlschlag nach 5 Minuten; mit [force] sofort. null = Prüfung abgeschaltet. */
+    private suspend fun latest(force: Boolean, now: Long): LatestCheck? {
+        val fetch = latestInfo ?: return null
+        val cached = latestCache
+        if (!force && cached != null && now - cached.triedAt < (if (cached.ok) 3_600_000 else 300_000)) return cached
+        val info = runCatching { fetch() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        return (if (info != null) LatestCheck(now, now, info) else LatestCheck(now, cached?.okAt, cached?.info)).also { latestCache = it }
+    }
+
+    /** [check]: jetzt nach einer neuen Version suchen statt den gemerkten Stand zu nehmen (0.30.2). */
+    suspend fun health(caller: Caller, check: Boolean = false): ServerHealth {
         if (!caller.isParent) throw forbidden("Nur Eltern.")
         val now = clock.now()
         val dir = config.dataDir
@@ -326,9 +339,8 @@ class LivingService(
         val backup = runCatching { backupFile.readLines() }.getOrNull()
         val backupAt = backup?.firstOrNull()?.trim()?.toLongOrNull()?.let { it * 1000 }
         val ha = extras.haHealth()
-        val cached = latestCache
-        val latest = if (cached != null && now - cached.first < 3_600_000) cached.second
-            else runCatching { latestInfo() }.getOrNull().also { latestCache = now to it }
+        val checked = latest(check, now)
+        val latest = checked?.info
         val app = updates.info()
         val newer = latest != null && Versions.compare(latest.versionName, ApiInfo.VERSION_NAME) > 0
         val warnings = buildList {
@@ -347,7 +359,8 @@ class LivingService(
             appVersionOnServer = app?.versionName, warnings = warnings,
             cpuPercent = sys?.cpuPercent, cpuCores = sys?.cores, load1 = sys?.load1,
             memUsedBytes = sys?.memUsed, memTotalBytes = sys?.memTotal, processMemBytes = sys?.processMem,
-            update = updater.state(),
+            update = updater.state(), latestCheckedAt = checked?.okAt,
+            versionCheck = when { checked == null -> VersionCheck.OFF; checked.ok -> VersionCheck.OK; else -> VersionCheck.FAILED },
         )
     }
 

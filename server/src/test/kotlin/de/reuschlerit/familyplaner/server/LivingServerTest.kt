@@ -140,6 +140,27 @@ class LivingServerTest {
         assertTrue(h.warnings.any { "Sicherung" in it }, h.warnings.toString())
     }
 
+    /** 0.30.2: „Aktualisieren“ sucht sofort nach einer neuen Version, das regelmäßige Auffrischen nutzt den gemerkten Stand. */
+    @Test
+    fun healthChecksForNewVersionOnDemand() = withFamily { c ->
+        suspend fun health(q: String = "") = c.client.get("$base/admin/health$q") { bearerAuth(c.parent.accessToken) }.body<ServerHealth>()
+        c.services.living.latestInfo = null
+        health("?check=1").let { assertEquals(VersionCheck.OFF, it.versionCheck); assertFalse(it.updateAvailable); assertEquals(null, it.latestCheckedAt) }
+        var calls = 0
+        var answer: AppUpdateInfo? = AppUpdateInfo(versionCode = 1, versionName = ApiInfo.VERSION_NAME)
+        c.services.living.latestInfo = { calls++; answer }
+        val first = health()
+        assertEquals(VersionCheck.OK, first.versionCheck); assertFalse(first.updateAvailable); assertTrue(first.latestCheckedAt != null)
+        answer = AppUpdateInfo(versionCode = 999, versionName = "9.9.9")
+        assertFalse(health().updateAvailable); assertEquals(1, calls)
+        assertTrue(health("?check=1").updateAvailable); assertEquals(2, calls)
+        assertTrue(health().updateAvailable); assertEquals(2, calls)
+        // Nicht erreichbar: gemeldet, die bekannte neue Version bleibt stehen
+        answer = null
+        health("?check=1").let { assertEquals(VersionCheck.FAILED, it.versionCheck); assertTrue(it.updateAvailable); assertEquals("9.9.9", it.latestVersion) }
+        assertEquals(HttpStatusCode.Forbidden, c.client.get("$base/admin/health?check=1") { bearerAuth(c.lena.accessToken) }.status)
+    }
+
     @Test
     fun wastePlacesImportSeparately() = withFamily { c ->
         val tomorrow = LocalDate.now(berlin).plusDays(1)

@@ -157,6 +157,8 @@ class RummyTest {
         assertNull(Rummy.checkTurn(s, 0, next, emptyList()))
         val won = Rummy.play(g, next, emptyList())!!
         assertEquals(0, won.rummy!!.winner)
+        // Tisch und zuletzt gelegte Steine bleiben für „Letzter Zug“ stehen (0.30.3)
+        assertEquals(next, won.rummy!!.table); assertEquals(setOf(r(4), r(9)), won.rummy!!.last.toSet())
         assertEquals(6, won.score("a"), "Punkte der anderen: 1+2+3")
         assertNull(Games.validate(g, won, "a", false))
         // Nächste Runde: b beginnt und gibt neu

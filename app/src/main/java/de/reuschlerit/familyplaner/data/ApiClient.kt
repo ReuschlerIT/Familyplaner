@@ -325,7 +325,8 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
         if (!res.status.isSuccess()) throw ApiError("live", "Bild konnte nicht geladen werden (${res.status.value}).")
         return res.readRawBytes()
     }
-    suspend fun serverHealth(): ServerHealth = authed(HttpMethod.Get, "/admin/health")
+    /** [check] = der Server sucht jetzt nach einer neuen Version (0.30.2), sonst höchstens stündlich. */
+    suspend fun serverHealth(check: Boolean = false): ServerHealth = authed(HttpMethod.Get, "/admin/health" + if (check) "?check=1" else "")
     /** 0.19.0: Server-Update aus der App (null = auf dem Server nicht eingerichtet). */
     suspend fun serverUpdateState(): ServerUpdateState? {
         val res = rawAuthed(HttpMethod.Get, "/admin/update", null)

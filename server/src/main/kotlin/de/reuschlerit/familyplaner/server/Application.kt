@@ -466,7 +466,12 @@ fun Application.familyplanerModule(services: Services) {
                     services.rateLimiter.check("pantry:" + caller.memberId, 60)
                     call.respond(services.living.lookup(caller, call.parameters["code"]!!))
                 }
-                get("/admin/health") { call.respond(services.living.health(call.caller())) }
+                get("/admin/health") {
+                    val caller = call.caller()
+                    val check = call.request.queryParameters["check"] == "1"
+                    if (check) services.rateLimiter.check("vercheck:" + caller.memberId, 10)
+                    call.respond(services.living.health(caller, check))
+                }
                 get("/admin/update") {
                     val s = services.living.updateState(call.caller())
                     if (s == null) call.respond(HttpStatusCode.NoContent) else call.respond(s)

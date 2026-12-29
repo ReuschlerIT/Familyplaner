@@ -482,7 +482,14 @@ data class ServerHealth(
     val processMemBytes: Long? = null,
     /** 0.19.0: Update aus der App; null = auf dem Server noch nicht eingerichtet. */
     val update: ServerUpdateState? = null,
+    /** 0.30.2: letzte gelungene Suche nach einer neuen Version; null = noch keine (oder älterer Server). */
+    val latestCheckedAt: Long? = null,
+    /** 0.30.2: Ergebnis der letzten Suche; null = älterer Server. */
+    val versionCheck: VersionCheck? = null,
 )
+
+@Serializable
+enum class VersionCheck { OK, FAILED, OFF }
 
 /** 0.19.0: Stand eines aus der App angestoßenen Server-Updates. */
 @Serializable
