@@ -117,6 +117,7 @@ class AppUpdater @Inject constructor(
     private fun inUse(): Boolean {
         if (calls.get().state.value.phase !in setOf(de.reuschlerit.familyplaner.call.CallManager.Phase.IDLE, de.reuschlerit.familyplaner.call.CallManager.Phase.ENDED)) return true
         if (de.reuschlerit.familyplaner.sos.SosAlarm.active.value) return true
+        if (de.reuschlerit.familyplaner.baby.BabyService.running) return true // Babyfon darf nachts nicht neu starten
         if (de.reuschlerit.familyplaner.kiosk.ScreenPower.isInfoscreen(context)) return false
         return androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
     }

@@ -85,6 +85,7 @@ object AppSearch {
         "holidays" to "ferien schulferien betreuung",
         "trips" to "urlaub reise packliste koffer",
         "weather" to "wetter regen sonne temperatur pollen radar",
+        "babyfon" to "babyphone baby babyfon überwachen kinderzimmer schlafen weinen kamera mikrofon dormi",
         "cycle" to "periode periodenkalender zyklus menstruation tage fruchtbar eisprung",
         "medication" to "medikamente tabletten arzt termin pille",
         "emergency" to "notfall allergie arzt blutgruppe",

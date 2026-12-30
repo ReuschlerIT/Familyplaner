@@ -37,6 +37,8 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
     @Inject lateinit var appScope: kotlinx.coroutines.CoroutineScope
     @Inject lateinit var account: de.reuschlerit.familyplaner.data.AccountRepository
     @Inject lateinit var updater: de.reuschlerit.familyplaner.update.AppUpdater
+    @Inject lateinit var babyStation: dagger.Lazy<de.reuschlerit.familyplaner.baby.BabyStation>
+    @Inject lateinit var babyListener: dagger.Lazy<de.reuschlerit.familyplaner.baby.BabyListener>
 
     /** Bilder vom eigenen Server laden: mit Anmelde-Token, dauerhaft zwischengespeichert (auch offline sichtbar). */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -84,6 +86,8 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
             }
         })
         de.reuschlerit.familyplaner.kiosk.Kiosk.protectFrame(this)
+        // 0.32.0: Babyfon wurde unsanft beendet (Akku leer, Neustart): Klingelton und „Nicht stören“ zurückstellen
+        runCatching { de.reuschlerit.familyplaner.baby.BabyQuiet.exit(this) }
         SyncWorker.schedulePeriodic(this)
         de.reuschlerit.familyplaner.data.FolderShare.schedule(this)
         de.reuschlerit.familyplaner.data.VideoCompat.schedule(this)
@@ -98,6 +102,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
                     previous = null
                     locationSharing.stop()
                     de.reuschlerit.familyplaner.push.LiveService.stop(this@FamilyplanerApp)
+                    babyStation.get().stop(); babyListener.get().stop()
                     return@collect
                 }
                 if (previous != device) sync.restartLive()

@@ -15,7 +15,7 @@ Privater Familienorganizer ohne Werbung, ohne Abo und ohne Cloud eines Konzerns:
 
 ## Funktionen
 
-Aktuelle Version: **0.31.1**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
+Aktuelle Version: **0.32.0**. Was sich in welcher Version geändert hat, steht in [UPDATE.md](UPDATE.md).
 
 ### Startseite und Bedienung
 
@@ -44,6 +44,7 @@ Aktuelle Version: **0.31.1**. Was sich in welcher Version geändert hat, steht i
 ### Kommunikation und Sicherheit
 
 - **Chat** mit Fotos, Sprachnachrichten, Dateien und Umfragen. Einmal geladene Bilder, Sprachnachrichten und Dateien bleiben auf dem Handy; die Liste der Benachrichtigungen ist auch offline da.
+- **Babyfon:** Zwei Geräte per QR-Code koppeln. Bei Geräuschen zeigt das Elternhandy Kamera und Ton, das Babygerät bleibt dunkel und stumm. Nach dem Verschmelzen auch ohne Internet über WLAN oder Bluetooth, Ende-zu-Ende verschlüsselt.
 - **App-Anrufe** über WLAN oder mobile Daten, ohne Telefonnummer, mit Anrufbildschirm und Klingelton, auch über Bluetooth-Headset, bei gesperrtem Handy und geschlossener App. Anrufe erscheinen auch auf der Smartwatch. Kinder und Gäste rufen nur nach Freigabe an.
 - **Karte:** Wo ist wer? 3D- oder 2D-Ansicht, Satellitenbilder, Sicherheitszonen mit Meldung, Verlauf, Status wie „ist auf dem Heimweg“. „Wer ist wo“ zeigt automatisch die Zone („📍 ist in der Schule“) oder „🚶 Unterwegs“.
 - **SOS-Knopf** im Kinder-Modus (Eltern benachrichtigen oder lauter Alarm) und **Handy suchen** (klingelt auch bei lautlos).

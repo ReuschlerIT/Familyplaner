@@ -49,6 +49,7 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
     val chats by vm.chats.collectAsStateWithLifecycle()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
+    val activityContext = androidx.compose.ui.platform.LocalContext.current
     // „Zuletzt geöffnet“ unter Mehr: nur Bereiche aus dem Katalog merken
     LaunchedEffect(current) { de.reuschlerit.familyplaner.ui.home.ModuleCatalog.byRoute(current)?.let { de.reuschlerit.familyplaner.ui.screens.UsageStore.opened(it.key) } }
 
@@ -60,6 +61,10 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
         } else if (deepLink?.data?.host == "pair") {
             // 0.20.0: QR-Code eines Infoscreens mit der Handy-Kamera gescannt
             nav.navigate("infoscreens?pair=" + android.net.Uri.encode(deepLink.dataString))
+            onDeepLinkHandled()
+        } else if (deepLink?.data?.host == "babyfon") {
+            // 0.32.0: QR-Code eines Babygeräts mit der Handy-Kamera gescannt
+            if (vm.mayUseBabyfon()) deepLink.dataString?.let { activityContext.startActivity(de.reuschlerit.familyplaner.baby.BabyActivity.intent(activityContext, link = it)) }
             onDeepLinkHandled()
         } else if (deepLink?.data != null) {
             // Aus einer Benachrichtigung geöffnet → als gelesen markieren (11.6)
@@ -181,6 +186,10 @@ fun MainScreen(deepLink: Intent?, onDeepLinkHandled: () -> Unit, vm: FamilyViewM
                 de.reuschlerit.familyplaner.ui.guard.GuardChildScreen(nav, e.arguments?.getString("memberId") ?: "")
             }
             composable("guard-live/{id}") { e -> de.reuschlerit.familyplaner.ui.guard.GuardLiveScreen(nav, e.arguments?.getString("id") ?: "") }
+            // Eigene Oberfläche: öffnen und diese Seite gleich wieder schließen
+            composable("babyfon", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/babyfon" })) {
+                LaunchedEffect(Unit) { if (vm.mayUseBabyfon()) activityContext.startActivity(de.reuschlerit.familyplaner.baby.BabyActivity.intent(activityContext)); nav.popBackStack() }
+            }
             composable("tickets", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/tickets" })) { de.reuschlerit.familyplaner.ui.phase3.TicketsScreen(nav) }
             composable("holidays", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/holidays" })) { de.reuschlerit.familyplaner.ui.phase3.HolidaysScreen(nav) }
             composable("trips", deepLinks = listOf(navDeepLink { uriPattern = "familyplaner://open/trips" })) { de.reuschlerit.familyplaner.ui.phase3.TripsScreen(nav) }

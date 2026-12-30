@@ -76,7 +76,7 @@ object Kiosk {
         "more", "design", "profile", "devices", "members", "member", "invite", "requests", "family", "notification",
         "location", "zones", "zone", "infoscreen", "home-layout", "permissions", "tiles", "search", "calendar-import",
         "sos", "history", "map", "chat", "calls", "cycle", "household", "codes", "tickets", "former-members", "guard", "guard-live", "games", "game", "level", "stickers", "settings",
-        "notifications", "backup",
+        "notifications", "backup", "babyfon",
     )
 
     fun blockedRoute(route: String): Boolean {

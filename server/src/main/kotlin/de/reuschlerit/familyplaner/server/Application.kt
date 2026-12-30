@@ -45,6 +45,8 @@ class Services(val config: ServerConfig, val clock: AppClock = AppClock(), val a
     val party = PartyService(sync, family, clock)
     /** 0.19.0: Schlangen-Party (Live-Spielfeld je Familie). */
     val snake = SnakeHub()
+    /** 0.32.0: Babyfon (nur Weitergabe verschlüsselter Pakete). */
+    val baby = BabyHub()
     val push = PushSender(config.pushRewrite)
     val media = MediaService(db, config, clock)
     var weather = WeatherService(clock)
@@ -249,6 +251,19 @@ fun Application.familyplanerModule(services: Services) {
                 } finally {
                     leave()
                 }
+            }
+
+            // 0.32.0: Babyfon – nur Geräte von Eltern; der Raum steht im QR-Code am Babygerät
+            webSocket("/ws/babyfon") {
+                val q = call.request.queryParameters
+                val caller = q["token"]?.let { services.tokens.parse(it) }
+                val valid = caller != null && caller.isParent && runCatching { services.family.checkCaller(caller) }.isSuccess
+                val room = q["room"]
+                if (!valid || !BabyPairing.validRoom(room)) {
+                    close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
+                    return@webSocket
+                }
+                services.baby.serve(caller!!.familyId, room!!, q["as"] == "baby", this)
             }
 
             // ---------- mit Anmeldung ----------

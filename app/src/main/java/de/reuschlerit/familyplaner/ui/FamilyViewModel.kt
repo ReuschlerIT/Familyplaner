@@ -100,6 +100,9 @@ class FamilyViewModel @Inject constructor(
     /** 0.19.7: Spiele-Tablet (nur Familienspiele). */
     val gamesOnly: Boolean get() = account.session.value?.gamesOnly == true
     val isParent: Boolean get() = me.value?.member?.role == Role.PARENT && !gamesOnly
+
+    /** 0.32.0: Gleich nach dem Start ist das eigene Konto kurz unbekannt – dann entscheidet der Server, ob es ein Elternkonto ist. */
+    suspend fun mayUseBabyfon(): Boolean = !gamesOnly && (kotlinx.coroutines.withTimeoutOrNull(2_000) { me.first { it != null } }?.let { it.member.role == Role.PARENT } ?: true)
     val myId: String? get() = me.value?.member?.id
 
     /** Inhalte für die App-Suche: nur Bereiche, die diese Person sehen darf. */

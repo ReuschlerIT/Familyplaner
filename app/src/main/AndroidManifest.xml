@@ -33,6 +33,15 @@
     <!-- App-Anrufe über Bluetooth-Headset auf Android 8 bis 11; ab Android 12 nicht nötig -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- 0.32.0: Babyfon ohne Internet – direkt im WLAN oder über Bluetooth (ab Android 10) -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="31" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Optional: Anrufbildschirm auch bei entsperrtem Handy sofort zeigen (Nutzer erlaubt es in den Einstellungen) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -173,6 +182,19 @@
             android:excludeFromRecents="true"
             android:taskAffinity="de.reuschlerit.familyplaner.call"
             android:theme="@style/Theme.Familyplaner" />
+        <!-- 0.32.0: Babyfon -->
+        <activity
+            android:name=".baby.BabyActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="de.reuschlerit.familyplaner.baby"
+            android:label="Babyfon"
+            android:theme="@style/Theme.Familyplaner" />
+        <service
+            android:name=".baby.BabyService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|camera|mediaPlayback" />
         <!-- Homescreen-Widgets (Jetpack Glance) -->
         <receiver android:name=".widgets.TodayWidgetReceiver" android:exported="true" android:label="Familyplaner: Heute">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

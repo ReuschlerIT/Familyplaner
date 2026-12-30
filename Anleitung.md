@@ -401,7 +401,42 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.31.1
+### 4.3 Neu in Version 0.8.0 bis 0.32.0
+
+**👶 Babyfon (0.32.0)**
+
+Ihr braucht zwei Geräte. Beide müssen mit einem **Elternkonto** angemeldet sein. Der Server muss mindestens Version 0.32.0 haben.
+
+*Koppeln (einmalig, mit Internet)*
+
+1. Auf beiden Geräten die Kachel **Babyfon** öffnen.
+2. Am Gerät im Kinderzimmer **Beim Baby** wählen. Es zeigt einen QR-Code.
+3. Am eigenen Handy **Bei den Eltern** wählen und den Code scannen.
+4. Am Babygerät unter **Vorbereitung** alles erlauben: Mikrofon, Kamera, *Nicht stören* und *Bildschirm sofort aus*.
+
+*Auch ohne Internet: Verschmelzen*
+
+1. Beide Geräte nebeneinanderlegen, WLAN und Bluetooth einschalten.
+2. Am Elterngerät auf **Jetzt verschmelzen** tippen und die Abfrage zu Bluetooth erlauben.
+3. Die App testet beide Wege. Grüne Haken bedeuten: bereit.
+
+Danach wählt die App selbst den besten Weg: direkt über WLAN, sonst über den Server, sonst über Bluetooth. Ohne Router geht auch der **Hotspot** eines der beiden Handys. Wi-Fi Direct wird nicht benutzt.
+
+*Benutzen*
+
+- An beiden Geräten den Regler auf **Start** schieben. Antippen reicht nicht, damit nichts aus Versehen passiert.
+- Das Babygerät wird nach etwa 8 Sekunden dunkel und bleibt stumm. Einmal tippen (oder die Einschalttaste drücken) zeigt den Regler wieder.
+- Bei einem Geräusch geht das Elternhandy an und zeigt Bild und Ton. Ist **Kamera automatisch** aus, kommt nur der Ton.
+- **Ton durchgehend** überträgt auch die Stille, das sind rund 30 MB pro Stunde.
+- **Empfindlichkeit** hat fünf Stufen. Probiert sie vor der ersten Nacht aus.
+- **Pause** schaltet Mikrofon und Kamera ab. **Beenden** stellt Ton und „Nicht stören“ am Babygerät wieder her.
+- Fehlt die Verbindung länger als 30 Sekunden, schlägt das Elterngerät Alarm. Dasselbe gilt bei höchstens 15 % Akku am Babygerät und bei stummem Mikrofon.
+
+*Wichtig*
+
+- Babygerät ans Ladegerät, mindestens einen Meter vom Bett entfernt und Kabel außer Reichweite.
+- Das Babyfon ersetzt nicht die Aufsicht und ist kein medizinisches Gerät.
+- *Bildschirm sofort aus* macht die App zum Geräteadministrator. Wer die App später deinstallieren will, muss das vorher in den Android-Einstellungen abschalten.
 
 **Schiebepuzzle: Alben auswählen und neue Optik (0.31.1)**
 
@@ -1767,6 +1802,14 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.32.0)
+
+- Das Babyfon ist nur in Emulatoren geprüft. Bluetooth-Reichweite, Mikrofon-Empfindlichkeit und der Betrieb über eine ganze Nacht sind auf echten Geräten noch offen. Manche Hersteller beenden Apps im Hintergrund: Bitte die Akku-Optimierung für Familyplaner ausschalten.
+- Bluetooth geht erst ab Android 10. Unter Android 10 und 11 braucht das Elterngerät dafür die Standort-Berechtigung. Über Bluetooth ist das Bild kleiner und langsamer.
+- Ein Elterngerät hört ein Babygerät ab. Ein neuer Scan ersetzt die alte Kopplung. Mehrere Elterngeräte pro Babygerät gehen.
+- Gegensprechen ist nicht enthalten.
+- SOS-Alarm und „Handy finden“ klingeln auch am Babygerät. Normale App-Anrufe klingeln dort nicht.
 
 ### Bekannte Einschränkungen (Version 0.31.0)
 

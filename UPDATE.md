@@ -1,3 +1,49 @@
+# Update: Version 0.32.0
+
+Datum: 30. Dezember 2026 · Neu: Babyfon mit Kamera, auch ohne Internet
+
+## Deutsch
+
+### Neu
+- **👶 Babyfon:** Zwei Geräte werden zum Babyfon, eines beim Baby, eines bei den Eltern. Es hat eine eigene Oberfläche mit einem Schieberegler für *Start*, *Pause* und *Beenden*.
+- **Koppeln per QR-Code:** Das Babygerät zeigt den Code, das Elterngerät scannt ihn.
+- **Kamera bei Geräusch:** Weint das Baby, geht das Elternhandy an und zeigt Bild und Ton, auch wenn es gesperrt war. Auf Wunsch auch jederzeit von Hand, mit Licht und Wechsel zwischen vorderer und hinterer Kamera.
+- **Dunkel und stumm:** Das Babygerät schaltet den Bildschirm aus und stellt auf „Bitte nicht stören“. Nach dem Beenden gilt wieder die vorherige Einstellung.
+- **Verschmelzen:** Danach finden sich beide Geräte auch ohne Internet, direkt über WLAN oder Bluetooth. Der Wechsel geht von selbst.
+- **Warnung** am Elterngerät, wenn die Verbindung länger als 30 Sekunden fehlt, der Akku des Babygeräts leer wird oder dessen Mikrofon nichts liefert.
+- Bild und Ton sind zwischen beiden Geräten verschlüsselt. Der Server leitet nur weiter und speichert nichts.
+
+### Hinweis
+- **Zuerst den Server aktualisieren**, dann die App auf beiden Geräten.
+- Beide Geräte müssen mit einem Elternkonto angemeldet sein.
+- Bluetooth geht erst ab Android 10.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Mit zwei Emulatoren geprüft: Koppeln, Geräusch, Kamera, ausgeschalteter Bildschirm, Stummschaltung, Wechsel von WLAN zu Bluetooth und zurück, Warnung bei Verbindungsverlust.
+- **Noch nicht geprüft:** echte Handys, also Reichweite, Mikrofon-Empfindlichkeit und eine ganze Nacht am Stück.
+
+## English
+
+Version 0.32.0 (30 December 2026):
+- New baby monitor: pair two devices with a QR code and use a slider for start, pause and stop.
+- When the baby makes a noise, the parent phone wakes up and shows the camera with sound.
+- The baby device keeps its screen off and switches to do not disturb.
+- After "merging", both devices also connect without internet, directly over Wi-Fi or Bluetooth.
+- Warnings for lost connection, low battery and a silent microphone. Picture and sound are end-to-end encrypted.
+- Update the server first. Not yet tested on real devices.
+
+## Français
+
+Version 0.32.0 (30 décembre 2026) :
+- Nouveau babyphone : deux appareils couplés par QR code, avec un curseur pour démarrer, mettre en pause et arrêter.
+- Au moindre bruit, le téléphone des parents s'allume et affiche la caméra avec le son.
+- L'appareil du bébé garde l'écran éteint et passe en mode « Ne pas déranger ».
+- Après la « fusion », les appareils se connectent aussi sans internet, directement en Wi-Fi ou en Bluetooth.
+- Alertes en cas de connexion perdue, de batterie faible ou de micro muet. Image et son sont chiffrés de bout en bout.
+- Mettre d'abord le serveur à jour. Pas encore testé sur de vrais appareils.
+
+---
+
 # Update: Version 0.31.1
 
 Datum: 29. Dezember 2026 · Schiebepuzzle: neue Optik, Albumauswahl und Fotos aus der Galerie repariert

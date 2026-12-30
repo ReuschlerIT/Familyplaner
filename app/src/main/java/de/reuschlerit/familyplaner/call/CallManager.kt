@@ -121,6 +121,8 @@ class CallManager @Inject constructor(
     /** Neue CALL-Benachrichtigung: klingeln lassen und beobachten, ob der Anrufer wieder auflegt. */
     fun incoming(callId: String, fromId: String?, fromName: String?, avatar: Bitmap?) {
         if (_state.value.callId == callId) return
+        // 0.32.0: Gerät steht als Babyfon im Kinderzimmer – nicht klingeln, auch nicht ablehnen (andere Handys klingeln weiter)
+        if (de.reuschlerit.familyplaner.baby.BabyService.quietDevice) return
         if (busy) {
             scope.launch { runCatching { api.callSignal(callId, CallSignal("decline")) } }
             return
