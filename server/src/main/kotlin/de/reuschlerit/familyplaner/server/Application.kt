@@ -256,14 +256,16 @@ fun Application.familyplanerModule(services: Services) {
             // 0.32.0: Babyfon – nur Geräte von Eltern; der Raum steht im QR-Code am Babygerät
             webSocket("/ws/babyfon") {
                 val q = call.request.queryParameters
-                val caller = q["token"]?.let { services.tokens.parse(it) }
-                val valid = caller != null && caller.isParent && runCatching { services.family.checkCaller(caller) }.isSuccess
                 val room = q["room"]
+                val baby = q["as"] == "baby"
+                // 0.32.1: Babygerät ohne Anmeldung – mit dem Zugang, den ihm ein Elterngerät gegeben hat
+                val caller = q["token"]?.let { services.tokens.parse(it) } ?: q["ticket"]?.takeIf { baby }?.let { services.tokens.parseBabyTicket(it, room) }
+                val valid = caller != null && caller.isParent && runCatching { services.family.checkCaller(caller) }.isSuccess
                 if (!valid || !BabyPairing.validRoom(room)) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "unauthorized"))
                     return@webSocket
                 }
-                services.baby.serve(caller!!.familyId, room!!, q["as"] == "baby", this)
+                services.baby.serve(caller!!.familyId, room!!, baby, this)
             }
 
             // ---------- mit Anmeldung ----------
@@ -320,6 +322,14 @@ fun Application.familyplanerModule(services: Services) {
                 post("/members/{id}/permissions/template") {
                     val body = call.receive<ApplyTemplateRequest>()
                     call.respond(services.family.applyTemplate(call.caller(), call.parameters["id"]!!, body.template).forApp(call.appVersion()))
+                }
+
+                post("/babyfon/ticket") {
+                    val caller = call.caller()
+                    if (!caller.isParent) throw forbidden()
+                    val room = call.receive<BabyTicketRequest>().room
+                    if (!BabyPairing.validRoom(room)) throw badRequest("bad_room", "Ungültiges Babyfon.")
+                    call.respond(BabyTicket(services.tokens.babyTicket(caller, room)))
                 }
 
                 post("/invites") { call.respond(services.family.createInvite(call.caller(), call.receive())) }

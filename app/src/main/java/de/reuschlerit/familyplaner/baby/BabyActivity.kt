@@ -65,7 +65,9 @@ class BabyActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (session.session.value == null || session.session.value?.gamesOnly == true) { finish(); return }
+        val setup = intent?.getBooleanExtra(SETUP, false) == true
+        if (session.session.value?.gamesOnly == true || guest && !setup && station.store.role != BabyRole.BABY) { finish(); return }
+        setUp(intent)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         role = station.store.role
         if (savedInstanceState == null) handle(intent)
@@ -80,7 +82,7 @@ class BabyActivity : ComponentActivity() {
                 key(refresh) {
                     when {
                         dark && running -> BabyDark { touched = System.currentTimeMillis() }
-                        role == BabyRole.BABY -> BabyDeviceScreen(baby, station.pairing(), checks(), ::slideBaby, onUnpair = { station.forget(); role = BabyRole.NONE }, onClose = ::finish)
+                        role == BabyRole.BABY -> BabyDeviceScreen(baby, station.pairing(), checks(), ::slideBaby, onUnpair = { station.forget(); role = BabyRole.NONE; if (guest) finish() }, onClose = ::finish)
                         role == BabyRole.PARENT -> ParentDeviceScreen(parent, listener, parentHints(), ::slideParent, onScan = ::scan, onMerge = ::merge,
                             onUnpair = { listener.forget(); role = BabyRole.NONE }, onClose = ::finish)
                         else -> BabyChooser(onBaby = { station.choose(); role = BabyRole.BABY }, onParent = ::scan, onClose = ::finish)
@@ -111,7 +113,16 @@ class BabyActivity : ComponentActivity() {
         station.visible(false); listener.visible(false)
     }
 
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handle(intent) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); setUp(intent); handle(intent) }
+
+    /** 0.32.1: Ohne Anmeldung (Einrichtungsbildschirm) kann dieses Gerät nur das Babygerät sein. */
+    private val guest: Boolean get() = session.session.value == null
+
+    private fun setUp(i: Intent?) {
+        if (!guest || i?.getBooleanExtra(SETUP, false) != true || station.store.role == BabyRole.BABY) return
+        listener.forget(); station.forget(); station.choose()
+        role = BabyRole.BABY
+    }
 
     override fun onUserInteraction() { super.onUserInteraction(); if (!dark) touched = System.currentTimeMillis() }
 
@@ -177,7 +188,7 @@ class BabyActivity : ComponentActivity() {
         when {
             p == null -> Toast.makeText(this, "Das ist kein QR-Code eines Babyfons.", Toast.LENGTH_LONG).show()
             p.room == station.store.pairing?.room && role == BabyRole.BABY -> Toast.makeText(this, "Diesen Code bitte mit dem anderen Handy scannen.", Toast.LENGTH_LONG).show()
-            p == listener.store.pairing -> Unit
+            p.same(listener.store.pairing) && listener.store.paired -> Unit
             // Ein fremder Link soll eine bestehende Kopplung nicht stillschweigend ersetzen
             role != BabyRole.NONE || fromLink -> newPairing = p
             else -> pair(p)
@@ -188,6 +199,8 @@ class BabyActivity : ComponentActivity() {
         if (role == BabyRole.BABY) station.forget()
         listener.pair(p)
         role = BabyRole.PARENT
+        // Babygerät ohne Anmeldung: Es ist nur direkt zu finden, also gleich verschmelzen
+        if (p.direct) merge()
     }
 
     // ---------------- Verschmelzen ----------------
@@ -246,6 +259,9 @@ class BabyActivity : ComponentActivity() {
     companion object {
         private const val WAKE = "wake"
         private const val LINK = "link"
+        private const val SETUP = "setup"
+        /** Vom Einrichtungsbildschirm: dieses Gerät wird ohne Konto zum Babygerät. */
+        fun setup(c: Context) = intent(c).putExtra(SETUP, true)
         fun intent(c: Context, wake: Boolean = false, link: String? = null) = Intent(c, BabyActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WAKE, wake).apply { link?.let { putExtra(LINK, it) } }
     }

@@ -25,6 +25,9 @@ class BabyStore(context: Context) {
     var merged: Boolean get() = p.getBoolean("merged", false); set(v) = put("merged", v)
     /** Letzte Adressen des Babygeräts im Heimnetz */
     var ips: List<String> get() = p.getString("ips", "").orEmpty().split(',').filter { it.isNotBlank() }; set(v) = put("ips", v.take(6).joinToString(","))
+    /** 0.32.1: Babygerät ohne Anmeldung – Server und Zugang, die ein Elterngerät geschickt hat */
+    var server: String? get() = p.getString("server", null); set(v) = put("server", v)
+    var ticket: String? get() = p.getString("ticket", null); set(v) = put("ticket", v)
     var port: Int get() = p.getInt("port", 0); set(v) = put("port", v)
     var wifiTested: Boolean get() = p.getBoolean("wifiTested", false); set(v) = put("wifiTested", v)
     var bluetoothTested: Boolean get() = p.getBoolean("btTested", false); set(v) = put("btTested", v)
@@ -37,5 +40,5 @@ class BabyStore(context: Context) {
     val id: String get() = p.getString("id", null) ?: UUID.randomUUID().toString().also { put("id", it) }
 
     /** Kopplung vergessen; die eigenen Vorlieben bleiben. */
-    fun forget() = p.edit().apply { listOf("role", "pairing", "paired", "merged", "ips", "port", "wifiTested", "btTested", "listening").forEach { remove(it) } }.apply()
+    fun forget() = p.edit().apply { listOf("role", "pairing", "paired", "merged", "ips", "port", "wifiTested", "btTested", "listening", "server", "ticket").forEach { remove(it) } }.apply()
 }

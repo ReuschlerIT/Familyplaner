@@ -37,6 +37,9 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         // (z. B. aus einer Chat-Benachrichtigung) darf dann nicht noch einmal aufgehen.
         if (savedInstanceState?.getBoolean(LINK_HANDLED) != true) incomingIntent.value = intent
         startAlarmFrom(intent)
+        // 0.32.1: Als Babyfon ohne Konto eingerichtet – gleich dessen Oberfläche zeigen
+        if (savedInstanceState == null && account.session.value == null && intent?.data == null &&
+            de.reuschlerit.familyplaner.baby.BabyStore(this).role == de.reuschlerit.familyplaner.baby.BabyRole.BABY) startActivity(de.reuschlerit.familyplaner.baby.BabyActivity.intent(this))
         de.reuschlerit.familyplaner.kiosk.RemoteControl.handle(this, intent, updater)
         if (Build.VERSION.SDK_INT >= 33) {
             registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)

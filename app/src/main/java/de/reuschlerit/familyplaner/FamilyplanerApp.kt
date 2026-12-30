@@ -99,10 +99,11 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
             var previous: String? = store.session.value?.deviceId
             store.session.map { it?.deviceId }.distinctUntilChanged().collect { device ->
                 if (device == null) {
+                    // 0.32.1: Wirklich abgemeldet (nicht: als Babyfon ohne Konto gestartet) – dann auch die Kopplung vergessen
+                    if (previous != null) { babyStation.get().forget(); babyListener.get().forget() }
                     previous = null
                     locationSharing.stop()
                     de.reuschlerit.familyplaner.push.LiveService.stop(this@FamilyplanerApp)
-                    babyStation.get().stop(); babyListener.get().stop()
                     return@collect
                 }
                 if (previous != device) sync.restartLive()

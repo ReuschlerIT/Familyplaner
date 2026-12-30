@@ -9,6 +9,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.reuschlerit.familyplaner.data.ApiClient
+import de.reuschlerit.familyplaner.data.ApiError
 import de.reuschlerit.familyplaner.data.SessionStore
 import de.reuschlerit.familyplaner.data.deviceName
 import de.reuschlerit.familyplaner.shared.*
@@ -62,6 +63,8 @@ class BabyListener @Inject constructor(
         val wifiTested: Boolean = false,
         val bluetoothTested: Boolean = false,
         val bluetooth: BabyBluetooth = BabyBluetooth.UNSUPPORTED,
+        /** 0.32.1: Babygerät ohne Anmeldung, das noch nie gefunden wurde */
+        val firstContact: Boolean = false,
     )
 
     val store = BabyStore(context)
@@ -87,16 +90,23 @@ class BabyListener @Inject constructor(
     @Volatile private var manual: Boolean? = null
     @Volatile private var noiseEnded = 0L
 
+    /** 0.32.1: Server-Zugang für ein Babygerät ohne Anmeldung, wird täglich erneuert */
+    @Volatile private var ticket: String? = null
+    @Volatile private var ticketAt = 0L
+
     val active: Boolean get() = _state.value.run != Run.OFF
 
     private fun fromStore() = State(babyName = store.pairing?.name.orEmpty(), sensitivity = store.sensitivity, autoCamera = store.autoCamera, always = store.always, front = store.frontCamera,
-        merged = store.merged, wifiTested = store.wifiTested, bluetoothTested = store.bluetoothTested)
+        merged = store.merged, wifiTested = store.wifiTested, bluetoothTested = store.bluetoothTested,
+        firstContact = store.pairing?.direct == true && !store.paired)
 
     /** QR-Code des Babygeräts gescannt. */
     fun pair(p: BabyPairing) {
         stop()
         store.forget()
         store.pairing = p; store.role = BabyRole.PARENT
+        if (p.direct) { store.merged = true; store.ips = p.ips; store.port = p.port }
+        ticket = null; ticketAt = 0
         _state.value = fromStore()
         restartNet()
     }
@@ -187,7 +197,8 @@ class BabyListener @Inject constructor(
 
     private fun wish(): ByteArray {
         val s = _state.value
-        return FamilyJson.encodeToString(BabyWish.serializer(), BabyWish(store.id, deviceName(), s.run == Run.RUNNING, s.always, s.sensitivity, s.watching, s.front, s.light, store.merged)).toByteArray()
+        return FamilyJson.encodeToString(BabyWish.serializer(), BabyWish(store.id, deviceName(), s.run == Run.RUNNING, s.always, s.sensitivity, s.watching, s.front, s.light, store.merged,
+            session.session.value?.serverUrl?.takeIf { ticket != null }, ticket)).toByteArray()
     }
 
     private fun sendWish() { val w = wish(); links.forEach { it.send(Babyfon.T_WISH, w) } }
@@ -219,6 +230,19 @@ class BabyListener @Inject constructor(
                         radio.connect(p)?.let { run(p, it, BabyRoute.BLUETOOTH) }
                         delay(2_000)
                     }
+                }
+            }
+            launch {
+                while (true) {
+                    if (_state.value.status?.guest == true && links.isNotEmpty() && System.currentTimeMillis() - ticketAt > 24 * 3600_000L) {
+                        val e = runCatching { ticket = api.babyTicket(p.room); ticketAt = System.currentTimeMillis(); sendWish() }.exceptionOrNull()
+                        if (e != null) {
+                            ensureActive()
+                            if ((e as? ApiError)?.status == 404) _state.update { it.copy(error = "Bitte den Server auf 0.32.1 aktualisieren. Bis dahin geht das Babyfon nur direkt über WLAN und Bluetooth.") }
+                            delay(30_000)
+                        }
+                    }
+                    delay(2_000)
                 }
             }
             launch {
@@ -290,7 +314,7 @@ class BabyListener @Inject constructor(
     private fun connected() {
         lastLink = System.currentTimeMillis()
         val best = links.minByOrNull { it.route.ordinal }?.route
-        _state.update { it.copy(route = best, error = if (best != null) null else it.error) }
+        _state.update { it.copy(route = best, error = if (best != null) null else it.error, firstContact = it.firstContact && !store.paired) }
         if (best != null && _state.value.lost) { _state.update { it.copy(lost = false) }; BabyNotifier.cancelAlarm(context) }
         if (active) BabyService.start(context)
     }

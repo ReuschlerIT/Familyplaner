@@ -118,7 +118,7 @@ fun BabyChooser(onBaby: () -> Unit, onParent: () -> Unit, onClose: () -> Unit) =
     Text("Wo ist dieses Gerät?", fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Choice("🧸", "Beim Baby", "Zeigt einen QR-Code, hört zu und bleibt dunkel und stumm", Moon, onBaby)
     Choice("🛋️", "Bei den Eltern", "Scannt den QR-Code am Babygerät, spielt den Ton und zeigt das Bild", Mint, onParent)
-    Text("Beide Geräte müssen in Familyplaner mit einem Elternkonto angemeldet sein.", color = Soft, fontSize = 14.sp, textAlign = TextAlign.Center)
+    Text("Das Babygerät braucht kein Konto: Dort auf dem Einrichtungsbildschirm „Als Babyfon einrichten“ wählen.", color = Soft, fontSize = 14.sp, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -194,11 +194,13 @@ fun BabyDeviceScreen(s: BabyStation.State, pairing: BabyPairing, checks: List<Ba
         Page("Babyfon koppeln", { if (showCode) showCode = false else onClose() }, if (showCode) emptyList() else listOf("Doch nicht das Babygerät" to onUnpair)) {
             Text("🧸", fontSize = 48.sp)
             Text("Mit dem Handy der Eltern scannen", fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Box(Modifier.clip(RoundedCornerShape(28.dp)).background(Color.White).padding(16.dp)) { QrCode(pairing.toUri(), 250.dp) }
+            Box(Modifier.clip(RoundedCornerShape(28.dp)).background(Color.White).padding(16.dp)) { QrCode(if (s.guest) s.link ?: pairing.copy(direct = true).toUri() else pairing.toUri(), 250.dp) }
             Text("Dort Familyplaner → Babyfon → „Bei den Eltern“ öffnen. Der Code enthält den Schlüssel für Ton und Bild: bitte nicht weitergeben.", color = Soft, textAlign = TextAlign.Center)
+            if (s.guest) Text("Beide Geräte bitte ins selbe WLAN bringen. Ohne WLAN geht es über Bluetooth, dann nah beieinander.", color = Soft, textAlign = TextAlign.Center)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (s.serverOk) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Text(if (s.serverOk) "Warte auf das Elterngerät …" else "Server nicht erreichbar. Zum ersten Koppeln brauchen beide Geräte Internet.", color = if (s.serverOk) Color.White else Amber, textAlign = TextAlign.Center)
+                val ready = if (s.guest) s.wifi || s.bluetooth == BabyBluetooth.ON else s.serverOk
+                if (ready) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(if (ready) "Warte auf das Elterngerät …" else if (s.guest) "Bitte das WLAN oder Bluetooth einschalten." else "Server nicht erreichbar. Zum ersten Koppeln brauchen beide Geräte Internet.", color = if (ready) Color.White else Amber, textAlign = TextAlign.Center)
             }
             if (showCode && s.listeners.isNotEmpty()) { Listeners(s); Button(onClick = { showCode = false }) { Text("Fertig") } }
         }
@@ -269,6 +271,10 @@ fun ParentDeviceScreen(s: BabyListener.State, l: BabyListener, hints: List<BabyC
         if (s.lost) Panel(Modifier.background(Rose.copy(alpha = .35f), RoundedCornerShape(24.dp))) {
             Text("⚠️ Keine Verbindung", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Bitte nach dem Baby sehen. Die App versucht es weiter" + if (s.merged) " über Server, WLAN und Bluetooth." else ".")
+        }
+        if (s.firstContact && s.route == null) Panel {
+            Text("Gerät wird gesucht", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Beim ersten Mal müssen beide Geräte im selben WLAN sein (kein Gäste-WLAN) oder mit Bluetooth nah beieinanderliegen. Das Babyfon am anderen Gerät bitte geöffnet lassen.", color = Soft)
         }
         View(s, baby, picture, l)
         BabySlider(when (run) { BabyListener.Run.RUNNING -> SlideStep.START; BabyListener.Run.PAUSED -> SlideStep.PAUSE; else -> SlideStep.STOP }, onSlide)

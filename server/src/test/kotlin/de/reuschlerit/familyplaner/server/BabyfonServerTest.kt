@@ -45,6 +45,22 @@ class BabyfonServerTest {
                     assertEquals(CloseReason.Codes.VIOLATED_POLICY.code, withTimeout(5_000) { s.closeReason.await() }?.code)
                 }
 
+                // 0.32.1: Zugang für ein Babygerät ohne Anmeldung: nur Eltern stellen ihn aus, er gilt nur für diesen Raum und nur als Babygerät
+                suspend fun ask(token: String, room: String) = client.post("$base/babyfon/ticket") { contentType(ContentType.Application.Json); bearerAuth(token); setBody(BabyTicketRequest(room)) }
+                assertEquals(403, ask(kid.accessToken, p.room).status.value)
+                assertEquals(400, ask(papa.accessToken, "kurz").status.value)
+                val ticket = ask(papa.accessToken, p.room).body<BabyTicket>().ticket
+                assertEquals(401, client.get("$base/me") { bearerAuth(ticket) }.status.value)
+                suspend fun withTicket(room: String, role: String) = client.webSocketSession("$base/ws/babyfon?ticket=$ticket&room=$room&as=$role")
+                val refused = listOf(withTicket(BabyPairing.create("x").room, "baby"), withTicket(p.room, "parent"), client.open(ticket, p.room, "baby"))
+                refused.forEach { s -> assertEquals(CloseReason.Codes.VIOLATED_POLICY.code, withTimeout(5_000) { s.closeReason.await() }?.code) }
+                val guest = withTicket(p.room, "baby")
+                val first = client.open(papa.accessToken, p.room, "parent")
+                assertEquals("on", first.text())
+                assertTrue(guest.text().startsWith("join "))
+                first.close(); assertTrue(guest.text().startsWith("leave ")); guest.close()
+                withTimeout(5_000) { while (services.baby.roomCount > 0) delay(20) }
+
                 val mama = client.open(papa.accessToken, p.room, "parent")
                 val baby = client.open(papa.accessToken, p.room, "baby")
                 assertEquals("on", mama.text())
@@ -78,6 +94,9 @@ class BabyfonServerTest {
                 again.close()
                 assertEquals("off", mama.text())
                 mama.close()
+                // Abgemeldetes Elterngerät: sein Zugang fürs Babygerät ist damit auch ungültig
+                client.delete("$base/devices/${papa.deviceId}") { bearerAuth(papa.accessToken) }
+                assertEquals(CloseReason.Codes.VIOLATED_POLICY.code, withTimeout(5_000) { withTicket(p.room, "baby").closeReason.await() }?.code)
                 withTimeout(5_000) { while (services.baby.roomCount > 0) delay(20) }
             }
         } finally { services.close() }

@@ -85,6 +85,7 @@ class ApiClient @Inject constructor(private val store: SessionStore) {
     suspend fun forgetMember(id: String): Unit = authed(HttpMethod.Delete, "/members/former/$id")
     suspend fun updateFamily(req: UpdateFamilyRequest): FamilyDto = authedBody(HttpMethod.Patch, "/family", req)
 
+    suspend fun babyTicket(room: String): String = authedBody<BabyTicket, BabyTicketRequest>(HttpMethod.Post, "/babyfon/ticket", BabyTicketRequest(room)).ticket
     suspend fun createInvite(req: InviteCreateRequest): InviteDto = authedBody(HttpMethod.Post, "/invites", req)
     suspend fun invites(): List<InviteDto> = authed(HttpMethod.Get, "/invites")
     suspend fun revokeInvite(id: String): Unit = authed(HttpMethod.Delete, "/invites/$id")

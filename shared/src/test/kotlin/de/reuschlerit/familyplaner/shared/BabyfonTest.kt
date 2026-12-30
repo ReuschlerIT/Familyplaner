@@ -22,6 +22,10 @@ class BabyfonTest {
     fun qrCode() {
         val p = BabyPairing.create("Tablet im Kinderzimmer & Co")
         assertEquals(p, BabyPairing.parse(p.toUri()))
+        // 0.32.1: ohne Anmeldung, mit Adressen im Heimnetz (fremde Adressen fallen weg)
+        val d = p.copy(direct = true, ips = listOf("192.168.1.20"), port = 47811)
+        assertEquals(d, BabyPairing.parse(d.copy(ips = d.ips + "8.8.8.8").toUri()))
+        assertTrue(d.same(p)); assertFalse(d.same(BabyPairing.create("x")))
         assertNull(BabyPairing.parse("familyplaner://pair?ip=1"))
         assertNull(BabyPairing.parse("familyplaner://babyfon?r=kurz&k=${p.key}"))
         assertNull(BabyPairing.parse("familyplaner://babyfon?r=${p.room}&k=abc"))

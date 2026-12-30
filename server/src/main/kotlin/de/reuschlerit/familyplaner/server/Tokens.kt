@@ -46,6 +46,7 @@ fun badRequest(code: String, message: String) = ApiException(HttpStatusCode.BadR
 class Tokens(private val config: ServerConfig, @Suppress("unused") private val clock: AppClock) {
     private val algorithm = Algorithm.HMAC256(config.jwtSecret)
     private val issuer = "familyplaner"
+    private companion object { const val BABY_ISSUER = "familyplaner-babyfon" }
 
     val verifier: JWTVerifier = JWT.require(algorithm).withIssuer(issuer).build()
 
@@ -65,6 +66,22 @@ class Tokens(private val config: ServerConfig, @Suppress("unused") private val c
             .sign(algorithm)
         return token to expires
     }
+
+    /**
+     * 0.32.1: Zugang für ein Babygerät ohne Anmeldung. Eigener Aussteller, damit er nirgends sonst als Anmeldung zählt:
+     * Er öffnet nur diesen einen Raum und nur, solange das ausstellende Elterngerät noch gültig ist.
+     */
+    fun babyTicket(caller: Caller, room: String): String = JWT.create()
+        .withIssuer(BABY_ISSUER).withSubject(caller.memberId)
+        .withClaim("fam", caller.familyId).withClaim("dev", caller.deviceId).withClaim("role", caller.role.name).withClaim("room", room)
+        .withExpiresAt(Date(System.currentTimeMillis() + 400L * 86_400_000))
+        .sign(algorithm)
+
+    /** Elterngerät, das den Zugang ausgestellt hat; null = ungültig oder für einen anderen Raum. */
+    fun parseBabyTicket(ticket: String, room: String?): Caller? = runCatching {
+        val jwt = JWT.require(algorithm).withIssuer(BABY_ISSUER).withClaim("room", room!!).build().verify(ticket)
+        Caller(jwt.subject, jwt.getClaim("fam").asString(), jwt.getClaim("dev").asString(), Role.valueOf(jwt.getClaim("role").asString()))
+    }.getOrNull()
 
     /** Prüft ein Token (z. B. für den WebSocket) und liefert den Aufrufer. */
     fun parse(token: String): Caller? = runCatching {

@@ -1,3 +1,42 @@
+# Update: Version 0.32.1
+
+Datum: 30. Dezember 2026 · Babyfon direkt auf dem Einrichtungsbildschirm, ohne Konto
+
+## Deutsch
+
+### Neu
+- **👶 „Als Babyfon einrichten“** steht jetzt auf dem Einrichtungsbildschirm. Ein altes Handy oder Tablet wird so zum Babygerät, ganz ohne Konto und Anmeldung.
+- Das Elternhandy scannt den QR-Code und findet das Babygerät direkt über WLAN oder Bluetooth. Beide sind danach gleich verschmolzen.
+- Damit das Babyfon auch über den Server läuft, gibt das Elternhandy einen Zugang weiter, der nur für dieses Babyfon gilt. Kalender, Chat und alles andere bleiben für das Babygerät gesperrt.
+
+### Geändert
+- Beim Abmelden vergisst die App jetzt auch die Babyfon-Kopplung.
+
+### Hinweis
+- Server und App auf dem Elternhandy müssen beide auf 0.32.1 sein.
+- Beim ersten Koppeln beide Geräte ins selbe WLAN bringen oder mit Bluetooth nah beieinanderlegen.
+- Ein Babygerät ohne Konto bekommt App-Updates nicht von selbst. Dort die neue APK von Hand installieren.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Mit zwei Emulatoren geprüft: Einrichten ohne Konto, Koppeln mit dem angezeigten QR-Code, WLAN, Bluetooth, Betrieb nur über den Server, Neustart der App, Kopplung lösen.
+- **Noch nicht geprüft:** echte Handys und Tablets.
+
+## English
+
+Version 0.32.1 (30 December 2026):
+- "Set up as baby monitor" is now on the setup screen. The baby device needs no account.
+- The parent phone finds it directly over Wi-Fi or Bluetooth and hands over a server access that is valid for this baby monitor only.
+- Update the server and the parent phone first. Baby devices without an account need app updates installed by hand.
+
+## Français
+
+Version 0.32.1 (30 décembre 2026) :
+- « Configurer comme babyphone » figure désormais sur l'écran de configuration. L'appareil du bébé n'a pas besoin de compte.
+- Le téléphone des parents le trouve directement en Wi-Fi ou en Bluetooth et lui transmet un accès au serveur valable uniquement pour ce babyphone.
+- Mettre d'abord à jour le serveur et le téléphone des parents. Sans compte, l'appareil du bébé doit être mis à jour à la main.
+
+---
+
 # Update: Version 0.32.0
 
 Datum: 30. Dezember 2026 · Neu: Babyfon mit Kamera, auch ohne Internet

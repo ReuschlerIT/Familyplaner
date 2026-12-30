@@ -401,13 +401,23 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.32.0
+### 4.3 Neu in Version 0.8.0 bis 0.32.1
 
-**👶 Babyfon (0.32.0)**
+**👶 Babyfon (0.32.0, ohne Konto ab 0.32.1)**
 
-Ihr braucht zwei Geräte. Beide müssen mit einem **Elternkonto** angemeldet sein. Der Server muss mindestens Version 0.32.0 haben.
+Ihr braucht zwei Geräte. Das Elternhandy muss mit einem **Elternkonto** angemeldet sein, das Babygerät braucht **kein Konto**. Server und Elternhandy müssen mindestens Version 0.32.1 haben.
 
-*Koppeln (einmalig, mit Internet)*
+*Babygerät ohne Konto einrichten (empfohlen für ein altes Handy oder Tablet)*
+
+1. Familyplaner installieren und öffnen. Auf dem Einrichtungsbildschirm **Als Babyfon einrichten** antippen und die Freigaben erlauben. Es erscheint ein QR-Code.
+2. Beide Geräte ins selbe WLAN bringen (kein Gäste-WLAN). Ohne WLAN geht es über Bluetooth, dann nah beieinander.
+3. Am Elternhandy **Babyfon → Bei den Eltern** öffnen und den Code scannen.
+
+Das Verschmelzen passiert dabei von selbst. Beim nächsten Start öffnet die App gleich das Babyfon. **Kopplung lösen** (Menü oben rechts) führt zurück zum Einrichtungsbildschirm. Das Babygerät sieht nichts aus eurem Familienplaner.
+
+*Babygerät mit Elternkonto*
+
+Ist auf dem Babygerät schon ein Elternkonto angemeldet, geht es über die Kachel:
 
 1. Auf beiden Geräten die Kachel **Babyfon** öffnen.
 2. Am Gerät im Kinderzimmer **Beim Baby** wählen. Es zeigt einen QR-Code.
@@ -1802,6 +1812,11 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - Ohne Internet am Kindgerät prüft die Eltern-PIN der Server nicht; dann hilft nur Entsperren in der Eltern-App, sobald das Kindgerät wieder online ist.
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
+
+### Bekannte Einschränkungen (Version 0.32.1)
+
+- Ein Babygerät ohne Konto bekommt App-Updates nicht von selbst. Dort die neue APK von Hand installieren.
+- Sein Server-Zugang hängt am Elternhandy, das ihn vergeben hat. Meldet sich dieses ab, geht das Babyfon nur noch direkt über WLAN und Bluetooth, bis ein Elternhandy neu koppelt.
 
 ### Bekannte Einschränkungen (Version 0.32.0)
 

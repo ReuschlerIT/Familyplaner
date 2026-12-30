@@ -25,9 +25,16 @@ import kotlin.math.sqrt
  * oder über Bluetooth. Ton, Bild und Meldungen sind von Gerät zu Gerät verschlüsselt.
  */
 
-/** Inhalt des QR-Codes am Babygerät. */
-data class BabyPairing(val room: String, val key: String, val name: String) {
-    fun toUri(): String = "familyplaner://babyfon?r=$room&k=$key&n=" + URLEncoder.encode(name, "UTF-8")
+/**
+ * Inhalt des QR-Codes am Babygerät.
+ * 0.32.1: [direct] = Babygerät ohne Anmeldung. Es kennt den Server noch nicht; das Elterngerät findet es direkt im WLAN
+ * ([ips], [port]) oder über Bluetooth und gibt ihm dann einen Zugang nur für diesen Raum.
+ */
+data class BabyPairing(val room: String, val key: String, val name: String, val direct: Boolean = false, val ips: List<String> = emptyList(), val port: Int = 0) {
+    fun toUri(): String = "familyplaner://babyfon?r=$room&k=$key&n=" + URLEncoder.encode(name, "UTF-8") + if (direct) "&d=1&i=${ips.joinToString(",")}&o=$port" else ""
+
+    /** Dasselbe Babygerät? Adressen dürfen sich ändern. */
+    fun same(o: BabyPairing?) = o != null && o.room == room && o.key == key
 
     /** Womit sich gekoppelte Geräte im WLAN und über Bluetooth finden – verrät weder Raum noch Schlüssel. */
     val beacon: UUID get() = UUID.nameUUIDFromBytes("familyplaner-babyfon:$room".toByteArray())
@@ -44,7 +51,8 @@ data class BabyPairing(val room: String, val key: String, val name: String) {
             val q = t.substringAfter('?').split('&').associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), "UTF-8") }
             val room = q["r"]?.takeIf { validRoom(it) } ?: return null
             val key = q["k"]?.takeIf { Base64.getUrlDecoder().decode(it).size == 32 } ?: return null
-            BabyPairing(room, key, q["n"].orEmpty().take(60).ifBlank { "Babygerät" })
+            BabyPairing(room, key, q["n"].orEmpty().take(60).ifBlank { "Babygerät" }, q["d"] == "1",
+                q["i"].orEmpty().split(',').filter { PairLink.isLocal(it) }.take(6), q["o"]?.toIntOrNull()?.takeIf { it in 1024..65535 } ?: 0)
         }.getOrNull()
     }
 }
@@ -79,6 +87,8 @@ data class BabyStatus(
     val ips: List<String> = emptyList(),
     val port: Int = 0,
     val bluetooth: BabyBluetooth = BabyBluetooth.UNSUPPORTED,
+    /** 0.32.1: Ohne Anmeldung eingerichtet; braucht den Server-Zugang vom Elterngerät. */
+    val guest: Boolean = false,
 )
 
 /** Elterngerät → Babygerät: wer hört zu und was wird gebraucht. */
@@ -97,7 +107,13 @@ data class BabyWish(
     val light: Boolean = false,
     /** Verschmelzen: Babygerät soll auch ohne Internet erreichbar sein. */
     val merge: Boolean = false,
+    /** 0.32.1: Server und Zugang für ein Babygerät ohne Anmeldung (gilt nur für diesen Raum). */
+    val server: String? = null,
+    val ticket: String? = null,
 )
+
+@Serializable data class BabyTicketRequest(val room: String)
+@Serializable data class BabyTicket(val ticket: String)
 
 object Babyfon {
     const val RATE = 16_000

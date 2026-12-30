@@ -153,6 +153,16 @@ private fun Welcome(onJoin: () -> Unit, onInfoscreen: () -> Unit, onSetup: () ->
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onInfoscreen, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Als Infoscreen einrichten") }
         Spacer(Modifier.height(12.dp))
+        val context = androidx.compose.ui.platform.LocalContext.current
+        var isBaby by remember { mutableStateOf(false) }
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            isBaby = de.reuschlerit.familyplaner.baby.BabyStore(context).role == de.reuschlerit.familyplaner.baby.BabyRole.BABY
+            onPauseOrDispose { }
+        }
+        OutlinedButton(onClick = { context.startActivity(de.reuschlerit.familyplaner.baby.BabyActivity.setup(context)) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text(if (isBaby) "👶 Babyfon öffnen" else "Als Babyfon einrichten")
+        }
+        Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onSetup, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Neue Familie einrichten") }
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = onLogin) { Text("Als Elternteil anmelden") }

@@ -18,6 +18,7 @@ import de.reuschlerit.familyplaner.data.deviceName
 import de.reuschlerit.familyplaner.pairing.localIps
 import de.reuschlerit.familyplaner.shared.*
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readBytes
 import io.ktor.websocket.readText
@@ -51,6 +52,11 @@ class BabyStation @Inject constructor(
         val paired: Boolean = false,
         val bluetooth: BabyBluetooth = BabyBluetooth.UNSUPPORTED,
         val quiet: Boolean = false,
+        /** 0.32.1: ohne Anmeldung eingerichtet */
+        val guest: Boolean = false,
+        /** Inhalt des QR-Codes ohne Anmeldung (mit den Adressen im WLAN) */
+        val link: String? = null,
+        val wifi: Boolean = false,
     )
 
     private class Peer(val link: BabySession) {
@@ -80,7 +86,22 @@ class BabyStation @Inject constructor(
     fun pairing(): BabyPairing = store.pairing ?: BabyPairing.create(deviceName()).also { store.pairing = it }
 
     /** Dieses Gerät wird das Babygerät. */
-    fun choose() { pairing(); store.role = BabyRole.BABY; refresh() }
+    fun choose() {
+        pairing(); store.role = BabyRole.BABY
+        // Ohne Anmeldung gibt es anfangs nur die direkten Wege
+        if (guest) store.merged = true
+        _state.update { it.copy(merged = store.merged, guest = guest) }
+        refresh()
+    }
+
+    /** 0.32.1: Auf dem Einrichtungsbildschirm als Babyfon eingerichtet, ohne Konto. */
+    private val guest: Boolean get() = session.session.value == null
+
+    private fun updateLink() {
+        val g = guest
+        val ips = if (g) localIps() else emptyList()
+        _state.update { it.copy(guest = g, wifi = ips.isNotEmpty(), link = if (g) pairing().copy(direct = true, ips = ips, port = port).toUri() else null) }
+    }
 
     /** Kopplung lösen: neuer Schlüssel, alle Elterngeräte müssen neu scannen. */
     fun forget() {
@@ -150,7 +171,7 @@ class BabyStation @Inject constructor(
 
     private suspend fun network() = coroutineScope {
         val p = pairing()
-        launch { while (true) { sendStatus(); delay(2_000) } }
+        launch { while (true) { updateLink(); sendStatus(); delay(2_000) } }
         launch { server(p) }
         launch {
             while (!store.merged) delay(500)
@@ -174,10 +195,11 @@ class BabyStation @Inject constructor(
 
     private suspend fun server(p: BabyPairing) {
         while (true) {
-            val s = session.session.value
-            if (s != null) runCatching {
-                val url = s.serverUrl.replaceFirst("http", "ws") + ApiInfo.BASE_PATH + "/ws/babyfon?as=baby&room=${p.room}&token=" + api.freshAccessToken()
-                api.http.webSocket(url) {
+            val base = session.session.value?.serverUrl ?: store.server?.takeIf { store.ticket != null }
+            var refused = false
+            if (base != null) runCatching {
+                val access = if (guest) "&ticket=" + store.ticket else "&token=" + api.freshAccessToken()
+                api.http.webSocket(base.replaceFirst("http", "ws") + ApiInfo.BASE_PATH + "/ws/babyfon?as=baby&room=${p.room}" + access) {
                     val boxes = ConcurrentHashMap<Int, MailboxPipe>()
                     _state.update { it.copy(serverOk = true) }
                     try {
@@ -200,10 +222,12 @@ class BabyStation @Inject constructor(
                             else -> Unit
                         }
                     } finally { boxes.values.forEach { it.close() } }
+                    refused = withTimeoutOrNull(1_000) { closeReason.await() }?.code == CloseReason.Codes.VIOLATED_POLICY.code
                 }
             }.onFailure { currentCoroutineContext().ensureActive() }
             _state.update { it.copy(serverOk = false) }
-            delay(3_000)
+            // Abgewiesen: Erst ein neuer Zugang vom Elterngerät hilft, nicht ständig anklopfen
+            delay(if (refused) 30_000 else 3_000)
         }
     }
 
@@ -230,6 +254,7 @@ class BabyStation @Inject constructor(
         peer.detector.sensitivity = w.sensitivity
         if (!store.paired) { store.paired = true; _state.update { it.copy(paired = true) } }
         if (w.merge && !store.merged) { store.merged = true; _state.update { it.copy(merged = true) } }
+        if (guest && w.server?.startsWith("http") == true && w.ticket != null && (w.ticket != store.ticket || w.server != store.server)) { store.server = w.server; store.ticket = w.ticket }
         if (changed) { publish(); updateCamera() }
         if (first || changed) peer.link.send(Babyfon.T_STATUS, status(peer))
     }
@@ -251,7 +276,7 @@ class BabyStation @Inject constructor(
         val s = _state.value
         val (percent, charging) = battery()
         return FamilyJson.encodeToString(BabyStatus.serializer(), BabyStatus(s.state, deviceName(), p.detector.active, percent, charging, s.micOk, camera.running, cameraError,
-            store.merged, if (store.merged) localIps() else emptyList(), port, radio.state())).toByteArray()
+            store.merged, if (store.merged) localIps() else emptyList(), port, radio.state(), guest)).toByteArray()
     }
 
     private fun sendStatus() = peers.forEach { it.link.send(Babyfon.T_STATUS, status(it)) }
