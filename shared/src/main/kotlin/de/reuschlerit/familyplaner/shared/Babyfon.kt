@@ -134,6 +134,11 @@ object Babyfon {
     const val T_LEVEL: Byte = 4
     const val T_IMAGE: Byte = 5
     const val T_IMAGE_OK: Byte = 6
+    /** 0.33.0: Elterngerät gibt dem Babygerät einen Namen („Zimmer Emma“). */
+    const val T_NAME: Byte = 7
+    /** So viele Babygeräte kann ein Elterngerät gleichzeitig überwachen. */
+    const val MAX_ROOMS = 6
+    fun cleanName(s: String) = s.filter { !it.isISOControl() }.trim().take(40)
 
     /** Frage und Antwort im WLAN: „Wo ist mein Babygerät?“ */
     fun question(p: BabyPairing) = "FPB?${p.beacon}"

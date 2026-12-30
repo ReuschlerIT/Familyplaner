@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -83,15 +84,15 @@ fun BabyDark(onTouch: () -> Unit) = Box(Modifier.fillMaxSize().background(Color.
     .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Bedienung zeigen", onClick = onTouch))
 
 @Composable
-private fun Page(title: String, onClose: () -> Unit, menu: List<Pair<String, () -> Unit>> = emptyList(), content: @Composable ColumnScope.() -> Unit) {
+private fun Page(title: String, onClose: () -> Unit, menu: List<Pair<String, () -> Unit>> = emptyList(), back: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Night, Dusk, Night)))) {
         Canvas(Modifier.fillMaxSize()) {
             for (i in 0 until 46) drawCircle(Color.White.copy(alpha = .12f + (i * 37 % 10) / 28f), 1f + i % 3, Offset(size.width * ((i * 73) % 100) / 100f, size.height * ((i * 41) % 97) / 97f))
         }
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Schließen", tint = Color.White) }
-                Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                IconButton(onClick = onClose) { Icon(if (back) Icons.AutoMirrored.Filled.ArrowBack else Icons.Default.Close, if (back) "Zur Übersicht" else "Schließen", tint = Color.White) }
+                Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (menu.isNotEmpty()) Box {
                     var open by remember { mutableStateOf(false) }
                     IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Weitere Aktionen", tint = Color.White) }
@@ -116,7 +117,7 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
 fun BabyChooser(onBaby: () -> Unit, onParent: () -> Unit, onClose: () -> Unit) = Page("Babyfon", onClose) {
     Text("🌙", fontSize = 72.sp)
     Text("Wo ist dieses Gerät?", fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    Choice("🧸", "Beim Baby", "Zeigt einen QR-Code, hört zu und bleibt dunkel und stumm", Moon, onBaby)
+    Choice("🐻", "Beim Baby", "Zeigt einen QR-Code, hört zu und bleibt dunkel und stumm", Moon, onBaby)
     Choice("🛋️", "Bei den Eltern", "Scannt den QR-Code am Babygerät, spielt den Ton und zeigt das Bild", Mint, onParent)
     Text("Das Babygerät braucht kein Konto: Dort auf dem Einrichtungsbildschirm „Als Babyfon einrichten“ wählen.", color = Soft, fontSize = 14.sp, textAlign = TextAlign.Center)
 }
@@ -131,9 +132,24 @@ private fun Choice(emoji: String, title: String, text: String, color: Color, onC
     }
 
 @Composable
-fun ReplaceDialog(name: String, onYes: () -> Unit, onNo: () -> Unit) = AlertDialog(onDismissRequest = onNo, title = { Text("Mit „$name“ koppeln?") },
-    text = { Text("Dieses Handy wird dann das Elterngerät. Eine bisherige Kopplung wird ersetzt.") },
+fun ReplaceDialog(name: String, wasBaby: Boolean, onYes: () -> Unit, onNo: () -> Unit) = AlertDialog(onDismissRequest = onNo, title = { Text("Mit „$name“ koppeln?") },
+    text = { Text(if (wasBaby) "Dieses Gerät ist bisher das Babygerät. Es wird dann zum Elterngerät." else "Dieses Handy ist das Elterngerät. Schon gekoppelte Räume bleiben.") },
     confirmButton = { TextButton(onClick = onYes) { Text("Koppeln") } }, dismissButton = { TextButton(onClick = onNo) { Text("Abbrechen") } })
+
+/** 0.33.0: Name des Raums, am Elterngerät oder am Babygerät */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Wie heißt dieses Babyfon?") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Name oder Raum") }, singleLine = true)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Kinderzimmer", "Babyzimmer", "Schlafzimmer", "Reisebett").forEach { s -> SuggestionChip(onClick = { name = s }, label = { Text(s) }) }
+            }
+        }
+    }, confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Speichern") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } })
+}
 
 @Composable
 fun QuietDialog(onOpen: () -> Unit, onStart: () -> Unit, onDismiss: () -> Unit) = AlertDialog(onDismissRequest = onDismiss, title = { Text("Gerät stumm schalten?") },
@@ -185,14 +201,17 @@ fun BabySlider(current: SlideStep, onChange: (SlideStep) -> Unit) {
 // ====================== Babygerät ======================
 
 @Composable
-fun BabyDeviceScreen(s: BabyStation.State, pairing: BabyPairing, checks: List<BabyCheck>, onSlide: (SlideStep) -> Unit, onUnpair: () -> Unit, onClose: () -> Unit) {
+fun BabyDeviceScreen(s: BabyStation.State, pairing: BabyPairing, checks: List<BabyCheck>, onSlide: (SlideStep) -> Unit, onRename: (String) -> Unit, onUnpair: () -> Unit, onClose: () -> Unit) {
+    var rename by remember { mutableStateOf(false) }
+    if (rename) NameDialog(s.name, { rename = false; onRename(it) }, { rename = false })
     var showCode by remember { mutableStateOf(false) }
     var unpair by remember { mutableStateOf(false) }
     val running = s.state == BabyState.RUNNING || s.state == BabyState.PAUSED
     if (unpair) UnpairDialog(true, { unpair = false; onUnpair() }, { unpair = false })
     if (!s.paired || showCode) {
         Page("Babyfon koppeln", { if (showCode) showCode = false else onClose() }, if (showCode) emptyList() else listOf("Doch nicht das Babygerät" to onUnpair)) {
-            Text("🧸", fontSize = 48.sp)
+            Text("🐻", fontSize = 48.sp)
+            TextButton(onClick = { rename = true }) { Text(s.name, fontSize = 17.sp); Spacer(Modifier.width(6.dp)); Icon(Icons.Default.Edit, "Umbenennen", Modifier.size(18.dp)) }
             Text("Mit dem Handy der Eltern scannen", fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Box(Modifier.clip(RoundedCornerShape(28.dp)).background(Color.White).padding(16.dp)) { QrCode(if (s.guest) s.link ?: pairing.copy(direct = true).toUri() else pairing.toUri(), 250.dp) }
             Text("Dort Familyplaner → Babyfon → „Bei den Eltern“ öffnen. Der Code enthält den Schlüssel für Ton und Bild: bitte nicht weitergeben.", color = Soft, textAlign = TextAlign.Center)
@@ -206,8 +225,8 @@ fun BabyDeviceScreen(s: BabyStation.State, pairing: BabyPairing, checks: List<Ba
         }
         return
     }
-    Page("Babygerät", onClose, listOf("Weiteres Elterngerät koppeln" to { showCode = true }, "Kopplung lösen" to { unpair = true })) {
-        Text(when (s.state) { BabyState.RUNNING -> "🌙"; BabyState.PAUSED -> "⏸️"; else -> "🧸" }, fontSize = 64.sp)
+    Page(s.name.ifBlank { "Babygerät" }, onClose, listOf("Umbenennen" to { rename = true }, "Weiteres Elterngerät koppeln" to { showCode = true }, "Kopplung lösen" to { unpair = true })) {
+        Text(when (s.state) { BabyState.RUNNING -> "🌙"; BabyState.PAUSED -> "⏸️"; else -> "🐻" }, fontSize = 64.sp)
         Text(when (s.state) { BabyState.RUNNING -> "Babyfon hört zu"; BabyState.PAUSED -> "Pause"; else -> "Bereit" }, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text(when {
             s.state == BabyState.RUNNING && !s.quiet -> "Achtung: Dieses Gerät ist nicht stumm geschaltet."
@@ -261,13 +280,16 @@ private fun Meter(level: Int, noise: Boolean) {
 // ====================== Elterngerät ======================
 
 @Composable
-fun ParentDeviceScreen(s: BabyListener.State, l: BabyListener, hints: List<BabyCheck>, onSlide: (SlideStep) -> Unit, onScan: () -> Unit, onMerge: () -> Unit, onUnpair: () -> Unit, onClose: () -> Unit) {
+fun ParentDeviceScreen(rooms: BabyRooms, l: BabyListener, others: List<BabyListener>, hints: List<BabyCheck>, onSlide: (SlideStep) -> Unit, onScan: () -> Unit, onMerge: () -> Unit, onRename: () -> Unit,
+                       onUnpair: () -> Unit, onShow: (Int) -> Unit, onClose: () -> Unit) {
+    val s by l.state.collectAsStateWithLifecycle()
     val picture by l.picture.collectAsStateWithLifecycle()
     var unpair by remember { mutableStateOf(false) }
     if (unpair) UnpairDialog(false, { unpair = false; onUnpair() }, { unpair = false })
     val run = s.run
     val baby = s.status?.state?.takeIf { s.route != null }
-    Page("Babyfon", onClose, listOf("QR-Code neu scannen" to onScan, "Kopplung lösen" to { unpair = true })) {
+    Page(s.babyName.ifBlank { "Babyfon" }, onClose, listOf("Weiteres Babyfon koppeln" to onScan, "Umbenennen" to onRename, "Kopplung lösen" to { unpair = true }), back = others.isNotEmpty()) {
+        others.forEach { o -> key(o.id) { OtherRoom(o) { onShow(o.id) } } }
         if (s.lost) Panel(Modifier.background(Rose.copy(alpha = .35f), RoundedCornerShape(24.dp))) {
             Text("⚠️ Keine Verbindung", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("Bitte nach dem Baby sehen. Die App versucht es weiter" + if (s.merged) " über Server, WLAN und Bluetooth." else ".")
@@ -279,7 +301,9 @@ fun ParentDeviceScreen(s: BabyListener.State, l: BabyListener, hints: List<BabyC
         View(s, baby, picture, l)
         BabySlider(when (run) { BabyListener.Run.RUNNING -> SlideStep.START; BabyListener.Run.PAUSED -> SlideStep.PAUSE; else -> SlideStep.STOP }, onSlide)
         s.error?.let { Text(it, color = Amber, textAlign = TextAlign.Center) }
+        if (others.isEmpty()) OutlinedButton(onClick = onScan, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Weiteres Babyfon koppeln") }
         MergePanel(s, onMerge, l)
+        SignalPanel(rooms)
         Panel {
             Toggle("Kamera automatisch", "Bei einem Geräusch gleich das Bild zeigen", s.autoCamera, l::autoCamera)
             Toggle("Ton durchgehend", if (s.always) "Alles ist zu hören, auch leises Atmen (etwa 30 MB pro Stunde)" else "Nur bei Geräuschen ist etwas zu hören", s.always, l::always)
@@ -301,36 +325,84 @@ fun ParentDeviceScreen(s: BabyListener.State, l: BabyListener, hints: List<BabyC
     }
 }
 
+/** 0.33.0: Meldet sich ein anderer Raum, während man gerade diesen ansieht? */
+@Composable
+private fun OtherRoom(l: BabyListener, onShow: () -> Unit) {
+    val s by l.state.collectAsStateWithLifecycle()
+    if (!s.noise && !s.lost) return
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Rose.copy(alpha = .3f)).clickable(onClick = onShow).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (s.noise) "👶" else "⚠️", fontSize = 26.sp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { Text(s.babyName, fontWeight = FontWeight.Bold); Text(if (s.noise) "Geräusch! Antippen zum Nachsehen" else "Keine Verbindung", fontSize = 14.sp) }
+        Icon(Icons.Default.ChevronRight, null)
+    }
+}
+
+/** 0.33.0: Alle Räume auf einen Blick, mit einem Regler für alle. */
+@Composable
+fun BabyOverview(all: BabyRooms, rooms: List<BabyListener>, hints: List<BabyCheck>, onSlide: (SlideStep) -> Unit, onScan: () -> Unit, onShow: (Int) -> Unit, onClose: () -> Unit) =
+    Page("Babyfon", onClose, listOf("Weiteres Babyfon koppeln" to onScan)) {
+        val states = rooms.map { r -> key(r.id) { r.state.collectAsStateWithLifecycle().value } }
+        Text("Alle Räume", color = Soft, fontWeight = FontWeight.SemiBold)
+        BabySlider(when { states.any { it.run == BabyListener.Run.RUNNING } -> SlideStep.START; states.any { it.run == BabyListener.Run.PAUSED } -> SlideStep.PAUSE; else -> SlideStep.STOP }, onSlide)
+        rooms.forEachIndexed { i, r ->
+            key(r.id) {
+                val picture by r.picture.collectAsStateWithLifecycle()
+                View(states[i], states[i].status?.state?.takeIf { states[i].route != null }, picture, r) { onShow(r.id) }
+            }
+        }
+        OutlinedButton(onClick = onScan, Modifier.fillMaxWidth()) { Icon(Icons.Default.Add, null); Spacer(Modifier.width(6.dp)); Text("Weiteres Babyfon koppeln") }
+        SignalPanel(all)
+        if (hints.isNotEmpty()) Checks("Noch besser", hints)
+    }
+
+/** 0.33.0: Zeichen am Elterngerät, einzeln schaltbar */
+@Composable
+private fun SignalPanel(rooms: BabyRooms) {
+    val g by rooms.signal.collectAsStateWithLifecycle()
+    Panel {
+        Text("Bei einem Geräusch", fontWeight = FontWeight.Bold)
+        Toggle("Vibrieren", "Zweimal kurz, auch wenn das Handy stumm ist", g.vibrate, rooms::vibrate)
+        Toggle("Piepton", "Kurzer Ton in der Lautstärke des Weckers", g.beep, rooms::beep)
+        if (rooms.all.collectAsStateWithLifecycle().value.size > 1) Text("Gilt für alle Räume.", color = Soft, fontSize = 13.sp)
+    }
+}
+
 @Composable
 private fun Toggle(title: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.SemiBold); Text(text, color = Soft, fontSize = 13.sp) }
     Switch(on, onChange, Modifier.semantics { contentDescription = title })
 }
 
+/** [onOpen]: Karte in der Übersicht, kompakt und antippbar */
 @Composable
-private fun View(s: BabyListener.State, baby: BabyState?, picture: Bitmap?, l: BabyListener) = Panel {
+private fun View(s: BabyListener.State, baby: BabyState?, picture: Bitmap?, l: BabyListener, onOpen: (() -> Unit)? = null) =
+    Panel(if (onOpen == null) Modifier else Modifier.clip(RoundedCornerShape(24.dp)).clickable(onClickLabel = "Raum öffnen", onClick = onOpen)) {
     val listening = s.run == BabyListener.Run.RUNNING
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(s.babyName, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(when {
+                s.lost -> "Keine Verbindung! Bitte nach dem Baby sehen."
                 s.route == null -> "Suche das Babygerät …"
                 baby == BabyState.RUNNING -> "Verbunden über ${s.route.label}"
                 baby == BabyState.PAUSED -> "Am Babygerät pausiert"
                 else -> "Verbunden, am Babygerät noch nicht gestartet"
-            }, color = if (baby == BabyState.RUNNING) Mint else Amber, fontSize = 13.sp)
+            }, color = if (s.lost) Rose else if (baby == BabyState.RUNNING) Mint else Amber, fontSize = 13.sp)
         }
         s.status?.battery?.takeIf { s.route != null }?.let { Text((if (s.status.charging) "🔌 " else if (it <= 15) "🪫 " else "🔋 ") + "$it %", color = if (it <= 15 && !s.status.charging) Rose else Soft) }
+        if (onOpen != null) Icon(Icons.Default.ChevronRight, null, tint = Soft)
     }
     val shape = RoundedCornerShape(20.dp)
     // Hochkant-Bilder nicht riesig werden lassen, Querformat in voller Breite
     val ratio = picture?.let { (it.width.toFloat() / it.height).coerceAtLeast(1f) } ?: (16f / 10)
-    Box(Modifier.fillMaxWidth().aspectRatio(ratio).clip(shape).background(Color(0xFF070A1C)).then(if (s.noise) Modifier.border(3.dp, Rose, shape) else Modifier), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().then(if (onOpen != null && !(s.watching && picture != null)) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(ratio)).clip(shape).background(Color(0xFF070A1C)).then(if (s.noise) Modifier.border(3.dp, Rose, shape) else Modifier), contentAlignment = Alignment.Center) {
         if (s.watching && picture != null) {
             Image(picture.asImageBitmap(), "Bild vom Babygerät", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             Text("LIVE", Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(Rose).padding(horizontal = 10.dp, vertical = 3.dp), color = Night, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(12.dp)) {
-            if (s.watching && s.status?.cameraError == null) CircularProgressIndicator() else Text(if (s.noise) "👶" else if (listening && baby == BabyState.RUNNING) "😴" else "🌙", fontSize = 56.sp)
+        } else {
+            val inner: @Composable () -> Unit = {
+            if (s.watching && s.status?.cameraError == null) CircularProgressIndicator() else Text(if (s.noise) "👶" else if (listening && baby == BabyState.RUNNING) "😴" else "🌙", fontSize = if (onOpen == null) 56.sp else 30.sp)
             Text(when {
                 s.watching && s.status?.cameraError != null -> s.status.cameraError.orEmpty()
                 s.watching -> "Kamera startet …"
@@ -340,6 +412,9 @@ private fun View(s: BabyListener.State, baby: BabyState?, picture: Bitmap?, l: B
                 s.noise -> "Geräusch!"
                 else -> "Alles ruhig"
             }, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            }
+            if (onOpen == null) Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { inner() }
+            else Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { inner() }
         }
     }
     if (listening && baby == BabyState.RUNNING) {

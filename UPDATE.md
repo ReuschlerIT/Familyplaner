@@ -1,3 +1,47 @@
+# Update: Version 0.33.0
+
+Datum: 30. Dezember 2026 · Mehrere Babyfone mit Namen, Vibration und Piepton
+
+## Deutsch
+
+### Neu
+- **👶 Mehrere Babyfone:** Ein Elternhandy überwacht bis zu 6 Räume gleichzeitig. Einfach **Weiteres Babyfon koppeln** antippen und den nächsten QR-Code scannen.
+- **Namen:** Jedes Babyfon bekommt beim Koppeln einen Namen, zum Beispiel „Kinderzimmer“. Ändern geht an beiden Geräten über **Umbenennen**.
+- **Übersicht:** Alle Räume auf einen Blick, mit einem Regler für alle. Antippen öffnet einen Raum mit eigenem Regler, eigener Kamera und eigener Empfindlichkeit. Meldet sich dabei ein anderer Raum, erscheint oben ein Hinweis.
+- **Vibration und Piepton** am Elternhandy, wenn das Babyfon ein Geräusch erkennt. Beides lässt sich einzeln ein- und ausschalten.
+
+### Geändert
+- Ein neuer QR-Code ersetzt die alte Kopplung nicht mehr, er kommt dazu.
+- Alle Meldungen nennen den Raum.
+
+### Behoben
+- „Geräusch“ konnte mehrfach hintereinander anspringen, wenn beide Geräte über mehrere Wege zugleich verbunden waren.
+
+### Hinweis
+- Die bisherige Kopplung bleibt erhalten.
+- Bitte auch die Babygeräte aktualisieren. Ältere Babygeräte laufen weiter, zeigen den neuen Namen aber nur am Elternhandy.
+- Der Piepton richtet sich nach der Wecker-Lautstärke.
+
+### Getestet
+- Alle automatischen Tests und der App-Build sind bestanden. Mit drei Emulatoren geprüft: zwei Räume gleichzeitig, Namen, Übernahme der alten Kopplung, Hinweis aus dem anderen Raum, Alarm für einen einzelnen Raum, Vibration und Piepton einzeln, beides an und beides aus.
+- **Noch nicht geprüft:** echte Handys und Tablets, mehr als zwei Räume gleichzeitig.
+
+## English
+
+Version 0.33.0 (30 December 2026):
+- One parent phone can now monitor up to 6 rooms at once. Every baby monitor has its own name, camera, sensitivity and alarm.
+- The parent phone vibrates and beeps when a noise is detected. Both can be switched on and off separately.
+- Existing pairings are kept. Please update the baby devices too.
+
+## Français
+
+Version 0.33.0 (30 décembre 2026) :
+- Un téléphone parent peut surveiller jusqu'à 6 pièces à la fois. Chaque babyphone a son nom, sa caméra, sa sensibilité et son alarme.
+- Le téléphone vibre et émet un bip lorsqu'un bruit est détecté. Les deux se règlent séparément.
+- Les appairages existants sont conservés. Mettre aussi à jour les appareils des bébés.
+
+---
+
 # Update: Version 0.32.1
 
 Datum: 30. Dezember 2026 · Babyfon direkt auf dem Einrichtungsbildschirm, ohne Konto

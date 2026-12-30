@@ -21,6 +21,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.ByteBuffer
 import kotlin.coroutines.resume
@@ -80,7 +82,9 @@ class BabyRadio(private val context: Context, private val baby: Boolean) {
     // ---------------- Elterngerät ----------------
 
     /** Sucht bis zu [timeoutMs] nach dem Babygerät und verbindet sich. */
-    suspend fun connect(pairing: BabyPairing, timeoutMs: Long = 10_000): BabyPipe? {
+    suspend fun connect(pairing: BabyPairing, timeoutMs: Long = 10_000): BabyPipe? = turn.withLock { find(pairing, timeoutMs) }
+
+    private suspend fun find(pairing: BabyPairing, timeoutMs: Long): BabyPipe? {
         if (state() != BabyBluetooth.ON || Build.VERSION.SDK_INT < 29) return null
         val uuid = ParcelUuid(pairing.beacon)
         val hit = withTimeoutOrNull(timeoutMs) { search(uuid) } ?: return null
@@ -115,6 +119,8 @@ class BabyRadio(private val context: Context, private val baby: Boolean) {
 
     companion object {
         private const val TAG = "FpBaby"
+        /** Mehrere Räume suchen nacheinander: Android erlaubt nur wenige Suchen kurz hintereinander. */
+        private val turn = Mutex()
         fun permissions(baby: Boolean): List<String> = when {
             Build.VERSION.SDK_INT >= 31 && baby -> listOf(Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT)
             Build.VERSION.SDK_INT >= 31 -> listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)

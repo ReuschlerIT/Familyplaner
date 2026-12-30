@@ -7,8 +7,8 @@ import java.util.UUID
 enum class BabyRole { NONE, BABY, PARENT }
 
 /** Einstellungen des Babyfons auf diesem Gerät (bleiben auf dem Gerät, Sicherung ist abgeschaltet). */
-class BabyStore(context: Context) {
-    private val p = context.getSharedPreferences("babyfon", Context.MODE_PRIVATE)
+class BabyStore(private val context: Context, file: String = "babyfon") {
+    private val p = context.getSharedPreferences(file, Context.MODE_PRIVATE)
     private fun put(key: String, v: Any?) = p.edit().apply {
         when (v) { null -> remove(key); is Boolean -> putBoolean(key, v); is Int -> putInt(key, v); is Long -> putLong(key, v); else -> putString(key, v.toString()) }
     }.apply()
@@ -16,6 +16,13 @@ class BabyStore(context: Context) {
     var role: BabyRole
         get() = runCatching { BabyRole.valueOf(p.getString("role", null) ?: "NONE") }.getOrDefault(BabyRole.NONE)
         set(v) = put("role", v.name)
+    /** 0.33.0: Elterngerät – Nummern der gekoppelten Babygeräte, jedes mit eigener Ablage */
+    var rooms: List<Int> get() = p.getString("rooms", "").orEmpty().split(',').mapNotNull { it.toIntOrNull() }; set(v) = put("rooms", v.joinToString(","))
+    /** 0.33.0: Zeichen bei einem Geräusch am Elterngerät (gilt für alle Räume) */
+    var vibrate: Boolean get() = p.getBoolean("vibrate", true); set(v) = put("vibrate", v)
+    var beep: Boolean get() = p.getBoolean("beep", true); set(v) = put("beep", v)
+    /** 0.33.0: Name dieses Babygeräts bzw. am Elterngerät ein Name, den das Babygerät noch nicht bestätigt hat */
+    var label: String? get() = p.getString("label", null); set(v) = put("label", v)
     var pairing: BabyPairing?
         get() = BabyPairing.parse(p.getString("pairing", null))
         set(v) = put("pairing", v?.toUri())
@@ -38,6 +45,13 @@ class BabyStore(context: Context) {
     /** Elterngerät hört zu (für die Fortsetzung, falls Android die App beendet). */
     var listening: Boolean get() = p.getBoolean("listening", false); set(v) = put("listening", v)
     val id: String get() = p.getString("id", null) ?: UUID.randomUUID().toString().also { put("id", it) }
+
+    fun clear() = p.edit().clear().apply()
+
+    /** Bis 0.32.1 lag die einzige Kopplung des Elterngeräts hier. */
+    fun copyTo(o: BabyStore) = o.p.edit().apply {
+        p.all.forEach { (k, v) -> if (k != "role" && k != "rooms") when (v) { is Boolean -> putBoolean(k, v); is Int -> putInt(k, v); is Long -> putLong(k, v); is String -> putString(k, v) } }
+    }.apply()
 
     /** Kopplung vergessen; die eigenen Vorlieben bleiben. */
     fun forget() = p.edit().apply { listOf("role", "pairing", "paired", "merged", "ips", "port", "wifiTested", "btTested", "listening", "server", "ticket").forEach { remove(it) } }.apply()

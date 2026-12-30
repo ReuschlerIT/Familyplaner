@@ -7,7 +7,6 @@ import android.graphics.Matrix
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import dagger.hilt.android.qualifiers.ApplicationContext
 import de.reuschlerit.familyplaner.data.ApiClient
 import de.reuschlerit.familyplaner.data.ApiError
 import de.reuschlerit.familyplaner.data.SessionStore
@@ -25,15 +24,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.CopyOnWriteArrayList
-import javax.inject.Inject
-import javax.inject.Singleton
 
-/** 0.32.0: Das Gerät bei den Eltern. Spielt den Ton ab, zeigt das Bild und schlägt Alarm, wenn die Verbindung abreißt. */
-@Singleton
-class BabyListener @Inject constructor(
-    @ApplicationContext private val context: Context,
+/**
+ * 0.32.0: Das Gerät bei den Eltern. Spielt den Ton ab, zeigt das Bild und schlägt Alarm, wenn die Verbindung abreißt.
+ * 0.33.0: Eines je Babygerät (Raum), verwaltet von [BabyRooms].
+ */
+class BabyListener(
+    private val context: Context,
     private val api: ApiClient,
     private val session: SessionStore,
+    /** Nummer des Raums; trennt Ablage und Benachrichtigungen */
+    val id: Int,
+    private val onNoise: () -> Unit,
+    /** Dienst starten, auffrischen oder beenden, je nachdem ob noch ein Raum läuft */
+    private val service: () -> Unit,
 ) {
     enum class Run { OFF, RUNNING, PAUSED }
     data class Noise(val from: Long, val to: Long?)
@@ -67,7 +71,7 @@ class BabyListener @Inject constructor(
         val firstContact: Boolean = false,
     )
 
-    val store = BabyStore(context)
+    val store = BabyStore(context, "babyfon_room_$id")
     private val _state = MutableStateFlow(fromStore())
     val state: StateFlow<State> = _state.asStateFlow()
     private val _picture = MutableStateFlow<Bitmap?>(null)
@@ -96,7 +100,7 @@ class BabyListener @Inject constructor(
 
     val active: Boolean get() = _state.value.run != Run.OFF
 
-    private fun fromStore() = State(babyName = store.pairing?.name.orEmpty(), sensitivity = store.sensitivity, autoCamera = store.autoCamera, always = store.always, front = store.frontCamera,
+    private fun fromStore() = State(babyName = store.label ?: store.pairing?.name.orEmpty(), sensitivity = store.sensitivity, autoCamera = store.autoCamera, always = store.always, front = store.frontCamera,
         merged = store.merged, wifiTested = store.wifiTested, bluetoothTested = store.bluetoothTested,
         firstContact = store.pairing?.direct == true && !store.paired)
 
@@ -104,7 +108,7 @@ class BabyListener @Inject constructor(
     fun pair(p: BabyPairing) {
         stop()
         store.forget()
-        store.pairing = p; store.role = BabyRole.PARENT
+        store.pairing = p
         if (p.direct) { store.merged = true; store.ips = p.ips; store.port = p.port }
         ticket = null; ticketAt = 0
         _state.value = fromStore()
@@ -120,7 +124,7 @@ class BabyListener @Inject constructor(
     fun visible(on: Boolean) { visible = on; if (!on) { manual = null; _state.update { it.copy(light = false) } }; refresh() }
 
     @Synchronized private fun refresh() {
-        val want = store.role == BabyRole.PARENT && store.pairing != null && (visible || active)
+        val want = store.pairing != null && (visible || active)
         _state.update { it.copy(bluetooth = radio.state()) }
         if (want && net?.isActive != true) net = scope.launch { network() }
         else if (!want) { net?.cancel(); net = null }
@@ -140,7 +144,7 @@ class BabyListener @Inject constructor(
         _state.update { it.copy(run = Run.RUNNING) }
         store.listening = true
         batteryWarned = false; micWarned = false
-        BabyService.start(context)
+        service()
         refresh(); sendWish()
     }
 
@@ -148,8 +152,8 @@ class BabyListener @Inject constructor(
         if (_state.value.run != Run.RUNNING) return
         _state.update { it.copy(run = Run.PAUSED, noise = false, level = 0, lost = false) }
         endNoise()
-        BabyNotifier.clear(context)
-        BabyService.start(context)
+        BabyNotifier.clear(context, id)
+        service()
         updateCamera(); sendWish()
     }
 
@@ -161,8 +165,8 @@ class BabyListener @Inject constructor(
         expected = false
         manual = null
         updateCamera(); sendWish()
-        BabyNotifier.clear(context)
-        BabyService.stop(context)
+        BabyNotifier.clear(context, id)
+        service()
         // Den letzten Wunsch („höre nicht mehr zu“) noch abschicken
         scope.launch { delay(500); refresh() }
     }
@@ -177,6 +181,14 @@ class BabyListener @Inject constructor(
     fun autoCamera(v: Boolean) { store.autoCamera = v; _state.update { it.copy(autoCamera = v) }; updateCamera() }
 
     /** Verschmelzen: Babygerät bekommt den Auftrag, danach werden beide direkten Wege ausprobiert. */
+    /** 0.33.0: Raum benennen; das Babygerät übernimmt den Namen, sobald es verbunden ist. */
+    fun rename(n: String) {
+        val name = Babyfon.cleanName(n).ifBlank { return }
+        store.label = name
+        _state.update { it.copy(babyName = name) }
+        sendWish()
+    }
+
     fun merge() { store.merged = true; _state.update { it.copy(merged = true) }; sendWish(); test() }
 
     fun test() {
@@ -201,7 +213,10 @@ class BabyListener @Inject constructor(
             session.session.value?.serverUrl?.takeIf { ticket != null }, ticket)).toByteArray()
     }
 
-    private fun sendWish() { val w = wish(); links.forEach { it.send(Babyfon.T_WISH, w) } }
+    private fun sendWish() {
+        val w = wish(); val name = store.label?.toByteArray()
+        links.forEach { l -> l.send(Babyfon.T_WISH, w); name?.let { l.send(Babyfon.T_NAME, it) } }
+    }
 
     // ---------------- Verbindungen ----------------
 
@@ -315,8 +330,8 @@ class BabyListener @Inject constructor(
         lastLink = System.currentTimeMillis()
         val best = links.minByOrNull { it.route.ordinal }?.route
         _state.update { it.copy(route = best, error = if (best != null) null else it.error, firstContact = it.firstContact && !store.paired) }
-        if (best != null && _state.value.lost) { _state.update { it.copy(lost = false) }; BabyNotifier.cancelAlarm(context) }
-        if (active) BabyService.start(context)
+        if (best != null && _state.value.lost) { _state.update { it.copy(lost = false) }; BabyNotifier.cancelAlarm(context, id) }
+        if (active) service()
     }
 
     private fun decode(b: ByteArray): Bitmap? = runCatching {
@@ -329,7 +344,11 @@ class BabyListener @Inject constructor(
 
     private fun status(s: BabyStatus) {
         val before = _state.value.status
-        _state.update { it.copy(status = s, babyName = s.name.ifBlank { it.babyName }) }
+        // Eigener Name gilt, bis das Babygerät ihn übernommen hat (ältere Babygeräte kennen Namen noch nicht)
+        if (store.label == s.name) store.label = null
+        val name = store.label ?: s.name.ifBlank { _state.value.babyName }
+        store.pairing?.let { if (it.name != name && name.isNotBlank()) store.pairing = it.copy(name = name) }
+        _state.update { it.copy(status = s, babyName = name) }
         if (store.merged && s.ips.isNotEmpty()) {
             val ips = (s.ips + store.ips).distinct().take(6)
             if (ips != store.ips) store.ips = ips
@@ -340,18 +359,18 @@ class BabyListener @Inject constructor(
             if (s.state == BabyState.RUNNING) expected = true
             else {
                 noise(false)
-                if (expected && s.state != BabyState.PAUSED) BabyNotifier.info(context, "Babyfon beendet", "Am Babygerät wurde das Babyfon ausgeschaltet.")
-                else if (expected) BabyNotifier.info(context, "Babyfon pausiert", "Am Babygerät wurde auf Pause gestellt.")
+                if (expected && s.state != BabyState.PAUSED) BabyNotifier.info(context, id, "${_state.value.babyName}: Babyfon beendet", "Am Babygerät wurde das Babyfon ausgeschaltet.")
+                else if (expected) BabyNotifier.info(context, id, "${_state.value.babyName}: Babyfon pausiert", "Am Babygerät wurde auf Pause gestellt.")
                 expected = false
             }
             if (s.state == BabyState.RUNNING) noise(s.noise)
             val low = (s.battery ?: 100) <= Babyfon.LOW_BATTERY && !s.charging
-            if (low && !batteryWarned) { batteryWarned = true; BabyNotifier.alarm(context, "🪫 Akku vom Babygerät fast leer", "Noch ${s.battery} %. Bitte ans Ladegerät anschließen.") }
+            if (low && !batteryWarned) { batteryWarned = true; BabyNotifier.alarm(context, id, "🪫 ${_state.value.babyName}: Akku fast leer", "Noch ${s.battery} %. Bitte ans Ladegerät anschließen.") }
             if (s.charging) batteryWarned = false
-            if (!s.micOk && s.state == BabyState.RUNNING && !micWarned) { micWarned = true; BabyNotifier.alarm(context, "🎙️ Kein Ton vom Babygerät", "Das Mikrofon liefert nichts. Vielleicht benutzt es eine andere App.") }
+            if (!s.micOk && s.state == BabyState.RUNNING && !micWarned) { micWarned = true; BabyNotifier.alarm(context, id, "🎙️ ${_state.value.babyName}: kein Ton", "Das Mikrofon liefert nichts. Vielleicht benutzt es eine andere App.") }
             if (s.micOk) micWarned = false
         }
-        if (before?.state != s.state) BabyService.start(context, onlyIfRunning = true)
+        if (before?.state != s.state && active) service()
     }
 
     private fun level(level: Int, loud: Boolean) {
@@ -368,7 +387,9 @@ class BabyListener @Inject constructor(
             // „Aus“ von Hand gilt nur bis zum nächsten Geräusch
             if (manual == false) manual = null
             updateCamera()
-            if (!visible) BabyNotifier.noise(context, s.babyName, openCamera = s.autoCamera)
+            // Kurze Aussetzer (Wechsel des Wegs) zählen nicht als neues Geräusch
+            if (System.currentTimeMillis() - noiseEnded > 1_500) onNoise()
+            if (!visible) BabyNotifier.noise(context, id, s.babyName, openCamera = s.autoCamera)
         } else { _state.update { it.copy(noise = false) }; endNoise(); updateCamera() }
     }
 
@@ -385,7 +406,7 @@ class BabyListener @Inject constructor(
         else if (s.run == Run.RUNNING && now - lastLink > Babyfon.SILENCE_MS) noise(false)
         if (s.run == Run.RUNNING && expected && !s.lost && now - lastLink > Babyfon.LOST_MS) {
             _state.update { it.copy(lost = true, level = 0) }
-            BabyNotifier.alarm(context, "⚠️ Babyfon nicht erreichbar", "Seit ${(now - lastLink) / 1000} Sekunden keine Verbindung. Bitte nach dem Baby sehen.")
+            BabyNotifier.alarm(context, id, "⚠️ ${s.babyName} nicht erreichbar", "Seit ${(now - lastLink) / 1000} Sekunden keine Verbindung. Bitte nach dem Baby sehen.")
         }
         if (s.testing && (now > testUntil || store.wifiTested && store.bluetoothTested)) _state.update { it.copy(testing = false) }
         // Bluetooth wieder schließen, sobald ein besserer Weg seit 20 Sekunden steht

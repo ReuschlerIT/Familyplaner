@@ -401,9 +401,9 @@ Das **Haushaltsbuch** ist immer nur für Eltern.
 | **Familienspiele** | Familien-Quiz, Strichmännchen, Tic-Tac-Toe, Vier in einer Reihe, Mühle, Dame, Zahlen-Rommé, Sudoku und Wahrheit oder Pflicht: alle spielen abwechselnd, wer dran ist, bekommt eine Benachrichtigung (siehe 4.3 und 4.4). |
 | **Level & Sticker** | Erfahrungspunkte (XP) für erledigte Aufgaben und Spiele, Level 1 bis 100, Familien-Rangliste und Stickeralbum mit 1000 Stickern (siehe 4.3). |
 
-### 4.3 Neu in Version 0.8.0 bis 0.32.1
+### 4.3 Neu in Version 0.8.0 bis 0.33.0
 
-**👶 Babyfon (0.32.0, ohne Konto ab 0.32.1)**
+**👶 Babyfon (0.32.0, ohne Konto ab 0.32.1, mehrere Räume ab 0.33.0)**
 
 Ihr braucht zwei Geräte. Das Elternhandy muss mit einem **Elternkonto** angemeldet sein, das Babygerät braucht **kein Konto**. Server und Elternhandy müssen mindestens Version 0.32.1 haben.
 
@@ -423,6 +423,18 @@ Ist auf dem Babygerät schon ein Elternkonto angemeldet, geht es über die Kache
 2. Am Gerät im Kinderzimmer **Beim Baby** wählen. Es zeigt einen QR-Code.
 3. Am eigenen Handy **Bei den Eltern** wählen und den Code scannen.
 4. Am Babygerät unter **Vorbereitung** alles erlauben: Mikrofon, Kamera, *Nicht stören* und *Bildschirm sofort aus*.
+
+*Mehrere Babyfone, für jeden Raum eines (ab 0.33.0)*
+
+1. Im nächsten Raum ein weiteres Gerät als Babygerät einrichten, wie oben beschrieben.
+2. Am Elternhandy im Babyfon **Weiteres Babyfon koppeln** antippen und den Code scannen.
+3. Einen Namen vergeben, zum Beispiel „Kinderzimmer“. Das Babygerät übernimmt ihn. Ändern: Menü oben rechts → **Umbenennen**, an beiden Geräten.
+
+Bis zu 6 Räume gehen gleichzeitig. Ab zwei Räumen zeigt das Elternhandy eine Übersicht. Der Regler oben gilt für alle Räume. Einen Raum antippen öffnet seine eigene Ansicht mit Regler, Kamera, Empfindlichkeit und den letzten Geräuschen. Macht dabei ein anderer Raum ein Geräusch, erscheint oben ein Hinweis zum Antippen. Der Ton mehrerer Räume läuft gleichzeitig.
+
+*Vibration und Piepton (ab 0.33.0)*
+
+Erkennt das Babyfon ein Geräusch, vibriert das Elternhandy und piept kurz. Unter **Bei einem Geräusch** schaltest du **Vibrieren** und **Piepton** einzeln ein und aus. Das gilt für alle Räume. Der Piepton richtet sich nach der Wecker-Lautstärke des Handys.
 
 *Auch ohne Internet: Verschmelzen*
 
@@ -1813,6 +1825,12 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 - „Vollbild-Benachrichtigungen“ setzt Android weiterhin bei jedem Update zurück; das lässt sich bei Apps außerhalb des Play Store nicht verhindern.
 - Während eines Familyplaner-Updates ist „Keine Apps installieren“ für bis zu 3 Minuten aufgehoben.
 
+### Bekannte Einschränkungen (Version 0.33.0)
+
+- Mehrere Räume sind mit zwei Babygeräten in Emulatoren geprüft, noch nicht auf echten Geräten.
+- Vibration und Piepton gelten für alle Räume gemeinsam. Der Alarm bei fehlender Verbindung bleibt davon unberührt und klingelt immer.
+- Babygeräte vor 0.33.0 übernehmen den Namen nicht. Er steht dann nur am Elternhandy.
+
 ### Bekannte Einschränkungen (Version 0.32.1)
 
 - Ein Babygerät ohne Konto bekommt App-Updates nicht von selbst. Dort die neue APK von Hand installieren.
@@ -1822,7 +1840,7 @@ Jedes Elternteil legt fest, ob die Kinder den eigenen Standort auf der Karte seh
 
 - Das Babyfon ist nur in Emulatoren geprüft. Bluetooth-Reichweite, Mikrofon-Empfindlichkeit und der Betrieb über eine ganze Nacht sind auf echten Geräten noch offen. Manche Hersteller beenden Apps im Hintergrund: Bitte die Akku-Optimierung für Familyplaner ausschalten.
 - Bluetooth geht erst ab Android 10. Unter Android 10 und 11 braucht das Elterngerät dafür die Standort-Berechtigung. Über Bluetooth ist das Bild kleiner und langsamer.
-- Ein Elterngerät hört ein Babygerät ab. Ein neuer Scan ersetzt die alte Kopplung. Mehrere Elterngeräte pro Babygerät gehen.
+- Mehrere Babygeräte pro Elternhandy gehen erst ab 0.33.0. Mehrere Elterngeräte pro Babygerät gehen.
 - Gegensprechen ist nicht enthalten.
 - SOS-Alarm und „Handy finden“ klingeln auch am Babygerät. Normale App-Anrufe klingeln dort nicht.
 

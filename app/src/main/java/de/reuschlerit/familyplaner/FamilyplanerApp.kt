@@ -38,7 +38,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
     @Inject lateinit var account: de.reuschlerit.familyplaner.data.AccountRepository
     @Inject lateinit var updater: de.reuschlerit.familyplaner.update.AppUpdater
     @Inject lateinit var babyStation: dagger.Lazy<de.reuschlerit.familyplaner.baby.BabyStation>
-    @Inject lateinit var babyListener: dagger.Lazy<de.reuschlerit.familyplaner.baby.BabyListener>
+    @Inject lateinit var babyRooms: dagger.Lazy<de.reuschlerit.familyplaner.baby.BabyRooms>
 
     /** Bilder vom eigenen Server laden: mit Anmelde-Token, dauerhaft zwischengespeichert (auch offline sichtbar). */
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -100,7 +100,7 @@ class FamilyplanerApp : Application(), Configuration.Provider, ImageLoaderFactor
             store.session.map { it?.deviceId }.distinctUntilChanged().collect { device ->
                 if (device == null) {
                     // 0.32.1: Wirklich abgemeldet (nicht: als Babyfon ohne Konto gestartet) – dann auch die Kopplung vergessen
-                    if (previous != null) { babyStation.get().forget(); babyListener.get().forget() }
+                    if (previous != null) { babyStation.get().forget(); babyRooms.get().forgetAll() }
                     previous = null
                     locationSharing.stop()
                     de.reuschlerit.familyplaner.push.LiveService.stop(this@FamilyplanerApp)

@@ -44,7 +44,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class BabyActivity : ComponentActivity() {
     @Inject lateinit var station: BabyStation
-    @Inject lateinit var listener: BabyListener
+    @Inject lateinit var rooms: BabyRooms
     @Inject lateinit var session: SessionStore
 
     private var role by mutableStateOf(BabyRole.NONE)
@@ -56,6 +56,11 @@ class BabyActivity : ComponentActivity() {
     /** Freigaben neu lesen, wenn man aus den Einstellungen zurückkommt */
     private var refresh by mutableIntStateOf(0)
     private var newPairing by mutableStateOf<BabyPairing?>(null)
+    /** 0.33.0: Raum in Großansicht; null = Übersicht (bei nur einem Raum immer dessen Ansicht) */
+    private var shown by mutableStateOf<Int?>(null)
+    /** Raum, der gerade einen Namen bekommt */
+    private var naming by mutableStateOf<Int?>(null)
+    private var afterGrant: () -> Unit = {}
 
     private val startPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { afterPermissions() }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
@@ -74,17 +79,23 @@ class BabyActivity : ComponentActivity() {
         setContent {
             BabyTheme {
                 val baby by station.state.collectAsStateWithLifecycle()
-                val parent by listener.state.collectAsStateWithLifecycle()
+                val all by rooms.all.collectAsStateWithLifecycle()
+                val states = all.map { r -> key(r.id) { r.state.collectAsStateWithLifecycle().value } }
+                val room = all.firstOrNull { it.id == shown } ?: all.singleOrNull()
                 val running = role == BabyRole.BABY && baby.state == BabyState.RUNNING
                 LaunchedEffect(running, touched) { dark = false; if (running) { delay(8_000); dark = true } }
-                LaunchedEffect(role, running, dark, parent.watching, parent.run) { window(running) }
+                LaunchedEffect(role, running, dark, states.any { it.watching }, states.any { it.run != BabyListener.Run.OFF }) { window(running) }
+                androidx.activity.compose.BackHandler(role == BabyRole.PARENT && all.size > 1 && room != null) { shown = null }
                 LaunchedEffect(baby.merged) { if (baby.merged && role == BabyRole.BABY && baby.bluetooth != BabyBluetooth.UNSUPPORTED && baby.bluetooth != BabyBluetooth.ON) bluetooth() }
                 key(refresh) {
                     when {
                         dark && running -> BabyDark { touched = System.currentTimeMillis() }
-                        role == BabyRole.BABY -> BabyDeviceScreen(baby, station.pairing(), checks(), ::slideBaby, onUnpair = { station.forget(); role = BabyRole.NONE; if (guest) finish() }, onClose = ::finish)
-                        role == BabyRole.PARENT -> ParentDeviceScreen(parent, listener, parentHints(), ::slideParent, onScan = ::scan, onMerge = ::merge,
-                            onUnpair = { listener.forget(); role = BabyRole.NONE }, onClose = ::finish)
+                        role == BabyRole.BABY -> BabyDeviceScreen(baby, station.pairing(), checks(), ::slideBaby, onRename = station::rename, onUnpair = { station.forget(); role = BabyRole.NONE; if (guest) finish() }, onClose = ::finish)
+                        role == BabyRole.PARENT && room != null -> key(room.id) {
+                            ParentDeviceScreen(rooms, room, all - room, parentHints(), { slideParent(listOf(room), it) }, onScan = ::scan, onMerge = { merge(room) }, onRename = { naming = room.id },
+                                onUnpair = { rooms.forget(room); shown = null; role = station.store.role }, onShow = { shown = it }, onClose = { if (all.size > 1) shown = null else finish() })
+                        }
+                        role == BabyRole.PARENT && all.isNotEmpty() -> BabyOverview(rooms, all, parentHints(), { slideParent(all, it) }, onScan = ::scan, onShow = { shown = it }, onClose = ::finish)
                         else -> BabyChooser(onBaby = { station.choose(); role = BabyRole.BABY }, onParent = ::scan, onClose = ::finish)
                     }
                 }
@@ -92,7 +103,8 @@ class BabyActivity : ComponentActivity() {
                     onOpen = { askQuiet = false; open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) },
                     onStart = { askQuiet = false; begin() }, onDismiss = { askQuiet = false },
                 )
-                newPairing?.let { p -> ReplaceDialog(p.name, onYes = { newPairing = null; pair(p) }, onNo = { newPairing = null }) }
+                newPairing?.let { p -> ReplaceDialog(p.name, role == BabyRole.BABY, onYes = { newPairing = null; pair(p) }, onNo = { newPairing = null }) }
+                all.firstOrNull { it.id == naming }?.let { r -> NameDialog(r.state.value.babyName, onSave = { naming = null; r.rename(it) }, onDismiss = { naming = null }) }
             }
         }
     }
@@ -100,9 +112,9 @@ class BabyActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (isFinishing) return
-        BabyNotifier.cancelNoise(this)
+        rooms.all.value.forEach { BabyNotifier.cancelNoise(this, it.id) }
         touched = System.currentTimeMillis()
-        station.visible(true); listener.visible(true)
+        station.visible(true); rooms.visible(true)
     }
 
     override fun onResume() { super.onResume(); refresh++; bluetoothChanged() }
@@ -110,7 +122,7 @@ class BabyActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (isChangingConfigurations) return
-        station.visible(false); listener.visible(false)
+        station.visible(false); rooms.visible(false)
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); setUp(intent); handle(intent) }
@@ -120,7 +132,7 @@ class BabyActivity : ComponentActivity() {
 
     private fun setUp(i: Intent?) {
         if (!guest || i?.getBooleanExtra(SETUP, false) != true || station.store.role == BabyRole.BABY) return
-        listener.forget(); station.forget(); station.choose()
+        rooms.forgetAll(); station.forget(); station.choose()
         role = BabyRole.BABY
     }
 
@@ -132,12 +144,13 @@ class BabyActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
             else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
+        i?.getIntExtra(ROOM, 0)?.takeIf { n -> rooms.all.value.any { it.id == n } }?.let { shown = it; i.removeExtra(ROOM) }
         i?.getStringExtra(LINK)?.let { i.removeExtra(LINK); scanned(it, fromLink = true) }
     }
 
     /** Fenster passend zum Zustand: Babygerät dunkel und nicht wach gehalten, Elterngerät wach, solange die Kamera läuft. */
     private fun window(running: Boolean) {
-        val parentRuns = role == BabyRole.PARENT && listener.active
+        val parentRuns = role == BabyRole.PARENT && rooms.active
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(running || station.active || parentRuns); if (!parentRuns) setTurnScreenOn(false) }
         val black = running && dark
         window.attributes = window.attributes.apply { screenBrightness = if (black) 0f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
@@ -145,7 +158,7 @@ class BabyActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (black) hide(WindowInsetsCompat.Type.systemBars()) else show(WindowInsetsCompat.Type.systemBars())
         }
-        val keepOn = role == BabyRole.PARENT && listener.state.value.watching || role == BabyRole.BABY && !station.store.paired
+        val keepOn = role == BabyRole.PARENT && rooms.all.value.any { it.state.value.watching } || role == BabyRole.BABY && !station.store.paired
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Mit Geräteverwaltung geht der Bildschirm sofort aus, sonst nach der Wartezeit des Handys (bis dahin schwarz)
         if (black && Kiosk.canLock(this)) lifecycleScope.launch { delay(1_500); if (dark && station.active) Kiosk.lockNow(this@BabyActivity) }
@@ -165,7 +178,7 @@ class BabyActivity : ComponentActivity() {
 
     private fun afterPermissions() {
         refresh++
-        if (role != BabyRole.BABY) { listener.start(); return }
+        if (role != BabyRole.BABY) { afterGrant(); return }
         if (!granted(Manifest.permission.RECORD_AUDIO)) Toast.makeText(this, "Ohne Mikrofon hört das Babyfon nichts. Bitte in den Android-Einstellungen erlauben.", Toast.LENGTH_LONG).show()
         else if (!BabyQuiet.allowed(this)) askQuiet = true
         else begin()
@@ -173,10 +186,13 @@ class BabyActivity : ComponentActivity() {
 
     private fun begin() { station.start(); touched = System.currentTimeMillis() }
 
-    private fun slideParent(step: SlideStep) = when (step) {
-        SlideStep.START -> if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) startPermissions.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) else listener.start()
-        SlideStep.PAUSE -> listener.pause()
-        SlideStep.STOP -> listener.stop()
+    private fun slideParent(l: List<BabyListener>, step: SlideStep) = when (step) {
+        SlideStep.START -> if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
+            afterGrant = { l.forEach { it.start() } }
+            startPermissions.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+        } else l.forEach { it.start() }
+        SlideStep.PAUSE -> l.forEach { it.pause() }
+        SlideStep.STOP -> l.forEach { it.stop() }
     }
 
     // ---------------- Kopplung ----------------
@@ -188,37 +204,40 @@ class BabyActivity : ComponentActivity() {
         when {
             p == null -> Toast.makeText(this, "Das ist kein QR-Code eines Babyfons.", Toast.LENGTH_LONG).show()
             p.room == station.store.pairing?.room && role == BabyRole.BABY -> Toast.makeText(this, "Diesen Code bitte mit dem anderen Handy scannen.", Toast.LENGTH_LONG).show()
-            p.same(listener.store.pairing) && listener.store.paired -> Unit
-            // Ein fremder Link soll eine bestehende Kopplung nicht stillschweigend ersetzen
-            role != BabyRole.NONE || fromLink -> newPairing = p
+            role == BabyRole.PARENT && rooms.find(p)?.store?.paired == true -> shown = rooms.find(p)?.id
+            // Ein fremder Link soll nichts stillschweigend koppeln oder ersetzen
+            role == BabyRole.BABY || fromLink -> newPairing = p
             else -> pair(p)
         }
     }
 
     private fun pair(p: BabyPairing) {
         if (role == BabyRole.BABY) station.forget()
-        listener.pair(p)
+        val r = rooms.pair(p)
         role = BabyRole.PARENT
+        if (r == null) { Toast.makeText(this, "Mehr als ${de.reuschlerit.familyplaner.shared.Babyfon.MAX_ROOMS} Babyfone gehen nicht gleichzeitig.", Toast.LENGTH_LONG).show(); return }
+        shown = r.id
+        naming = r.id
         // Babygerät ohne Anmeldung: Es ist nur direkt zu finden, also gleich verschmelzen
-        if (p.direct) merge()
+        if (p.direct) merge(r)
     }
 
     // ---------------- Verschmelzen ----------------
 
-    private fun merge() { bluetooth(); listener.merge() }
+    private fun merge(r: BabyListener) { bluetooth(); r.merge() }
 
-    private fun missing() = if (role == BabyRole.BABY) station.missingBluetooth() else listener.missingBluetooth()
+    private fun missing() = if (role == BabyRole.BABY) station.missingBluetooth() else BabyRadio(this, baby = false).missing()
 
     private fun bluetooth() { if (missing().isNotEmpty()) bluetoothPermission.launch(missing().toTypedArray()) else bluetoothOn() }
 
     private fun bluetoothOn() {
-        val state = if (role == BabyRole.BABY) station.state.value.bluetooth else listener.state.value.bluetooth
+        val state = if (role == BabyRole.BABY) station.state.value.bluetooth else BabyRadio(this, baby = false).state()
         if (missing().isEmpty() && state != BabyBluetooth.UNSUPPORTED && !isBluetoothOn()) runCatching { bluetoothEnable.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
         bluetoothChanged()
     }
 
     private fun isBluetoothOn() = getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.isEnabled == true
-    private fun bluetoothChanged() { if (role == BabyRole.BABY) station.bluetoothChanged() else if (role == BabyRole.PARENT) listener.bluetoothChanged() }
+    private fun bluetoothChanged() { if (role == BabyRole.BABY) station.bluetoothChanged() else if (role == BabyRole.PARENT) rooms.all.value.forEach { it.bluetoothChanged() } }
 
     // ---------------- Vorbereitung ----------------
 
@@ -259,10 +278,11 @@ class BabyActivity : ComponentActivity() {
     companion object {
         private const val WAKE = "wake"
         private const val LINK = "link"
+        private const val ROOM = "room"
         private const val SETUP = "setup"
         /** Vom Einrichtungsbildschirm: dieses Gerät wird ohne Konto zum Babygerät. */
         fun setup(c: Context) = intent(c).putExtra(SETUP, true)
-        fun intent(c: Context, wake: Boolean = false, link: String? = null) = Intent(c, BabyActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WAKE, wake).apply { link?.let { putExtra(LINK, it) } }
+        fun intent(c: Context, wake: Boolean = false, link: String? = null, room: Int = 0) = Intent(c, BabyActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(WAKE, wake).putExtra(ROOM, room).apply { link?.let { putExtra(LINK, it) } }
     }
 }

@@ -52,6 +52,7 @@ class BabyStation @Inject constructor(
         val paired: Boolean = false,
         val bluetooth: BabyBluetooth = BabyBluetooth.UNSUPPORTED,
         val quiet: Boolean = false,
+        val name: String = "",
         /** 0.32.1: ohne Anmeldung eingerichtet */
         val guest: Boolean = false,
         /** Inhalt des QR-Codes ohne Anmeldung (mit den Adressen im WLAN) */
@@ -66,7 +67,7 @@ class BabyStation @Inject constructor(
     }
 
     val store = BabyStore(context)
-    private val _state = MutableStateFlow(State(merged = store.merged, paired = store.paired))
+    private val _state = MutableStateFlow(State(merged = store.merged, paired = store.paired, name = name()))
     val state: StateFlow<State> = _state.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -83,7 +84,15 @@ class BabyStation @Inject constructor(
     /** Läuft das Babyfon? Dann klingelt hier nichts, und die App wird nicht aktualisiert. */
     val active: Boolean get() = _state.value.state.let { it == BabyState.RUNNING || it == BabyState.PAUSED }
 
-    fun pairing(): BabyPairing = store.pairing ?: BabyPairing.create(deviceName()).also { store.pairing = it }
+    fun pairing(): BabyPairing = (store.pairing ?: BabyPairing.create(name()).also { store.pairing = it }).copy(name = name())
+
+    /** 0.33.0: Name des Raums, sonst das Handymodell */
+    fun name(): String = store.label ?: deviceName()
+    fun rename(n: String) {
+        store.label = Babyfon.cleanName(n).ifBlank { null }
+        _state.update { it.copy(name = name()) }
+        updateLink(); sendStatus()
+    }
 
     /** Dieses Gerät wird das Babygerät. */
     fun choose() {
@@ -108,7 +117,7 @@ class BabyStation @Inject constructor(
         stop()
         store.forget()
         restartNet()
-        _state.value = State()
+        _state.value = State(name = name())
     }
 
     fun visible(on: Boolean) { visible = on; refresh() }
@@ -239,6 +248,7 @@ class BabyStation @Inject constructor(
                 when (type) {
                     Babyfon.T_WISH -> wish(peer, FamilyJson.decodeFromString(BabyWish.serializer(), String(data)))
                     Babyfon.T_IMAGE_OK -> peer.imagePending = 0
+                    Babyfon.T_NAME -> rename(String(data))
                 }
             }
         } finally {
@@ -272,10 +282,13 @@ class BabyStation @Inject constructor(
         return (if (level < 0 || max <= 0) null else level * 100 / max) to (i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
     }
 
+    /** Ein Elterngerät hängt oft über mehrere Wege dran: überall dasselbe melden, sonst flackert „Geräusch“. */
+    private fun noisy(p: Peer) = p.detector.active || p.wish?.id?.let { id -> peers.any { it.wish?.id == id && it.detector.active } } == true
+
     private fun status(p: Peer): ByteArray {
         val s = _state.value
         val (percent, charging) = battery()
-        return FamilyJson.encodeToString(BabyStatus.serializer(), BabyStatus(s.state, deviceName(), p.detector.active, percent, charging, s.micOk, camera.running, cameraError,
+        return FamilyJson.encodeToString(BabyStatus.serializer(), BabyStatus(s.state, name(), noisy(p), percent, charging, s.micOk, camera.running, cameraError,
             store.merged, if (store.merged) localIps() else emptyList(), port, radio.state(), guest)).toByteArray()
     }
 
@@ -329,7 +342,7 @@ class BabyStation @Inject constructor(
                 if (loud || w.always) p.link.send(Babyfon.T_AUDIO, packed)
             }
             if (++blocks % 10 == 0) {
-                for (p in best()) if (p.wish?.listening == true) p.link.send(Babyfon.T_LEVEL, byteArrayOf(peak.toByte(), if (p.detector.active) 1 else 0))
+                for (p in best()) if (p.wish?.listening == true) p.link.send(Babyfon.T_LEVEL, byteArrayOf(peak.toByte(), if (noisy(p)) 1 else 0))
                 _state.update { it.copy(level = peak, noise = noise) }
                 peak = 0
             }
